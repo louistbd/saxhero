@@ -18,7 +18,8 @@ apprendre les notes, s'entraîner, ou juste s'amuser.
 - Trois modes : **Apprendre** (note par note, le jeu attend), **S'entraîner** (ralenti, passage en boucle),
   **Jouer** (score, série).
 - Le jeu note la justesse et le rythme.
-- Trois morceaux très soignés d'abord. On vérifie que c'est amusant avant d'en ajouter.
+- Trois morceaux très soignés d'abord, puis trois compositions soul, funk et disco après les premières parties de Louis,
+  qui trouvait le choix trop maigre. Six en tout ; on vérifie que c'est amusant avant d'en ajouter.
 
 ## Le clavier
 
