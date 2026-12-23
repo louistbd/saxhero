@@ -228,8 +228,14 @@ export function drum(name: Drum, rate: number): Float32Array<ArrayBuffer> {
   }
 }
 
+/** Une salle : durée de la traîne en secondes, et clarté de ce qui reste à la fin (0 à 1). */
+export interface RoomShape {
+  readonly decay: number;
+  readonly clear: number;
+}
+
 /** Réponse d'une petite salle de club : premières réflexions puis traîne qui s'assombrit. */
-export function roomImpulse(rate: number, side: 0 | 1): Float32Array<ArrayBuffer> {
+export function roomImpulse(rate: number, side: 0 | 1, shape: RoomShape = { decay: 0.2, clear: 0.12 }): Float32Array<ArrayBuffer> {
   const seconds = 1.1;
   const out = new Float32Array(Math.round(seconds * rate));
   const random = randomFrom(101 + side);
@@ -238,8 +244,8 @@ export function roomImpulse(rate: number, side: 0 | 1): Float32Array<ArrayBuffer
     const t = i / rate;
     if (t < 0.014) continue;
     const keep = Math.exp(-t * 9);
-    dark += (random() * 2 - 1 - dark) * (0.12 + 0.6 * keep);
-    out[i] = dark * Math.exp(-t / 0.2);
+    dark += (random() * 2 - 1 - dark) * (shape.clear + 0.6 * keep);
+    out[i] = dark * Math.exp(-t / shape.decay);
   }
   for (let k = 0; k < 7; k++) out[Math.round((0.008 + 0.045 * random()) * rate)]! += (random() < 0.5 ? -1 : 1) * 1.2 * (1 - k * 0.1);
   // Énergie 1 : le réglage d'envoi garde le même sens quelle que soit la fréquence du contexte.

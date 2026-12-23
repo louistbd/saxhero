@@ -3,6 +3,9 @@
  *
  *   node tools/mesurer-son.mjs [dossier où écrire des mp3 d'écoute]
  *
+ * COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
+ * SAX=B (ou C, D, E) mesure un candidat de la page d'écoute au lieu du sax du jeu, sans les essais en direct.
+ *
  * Il faut Playwright (installé globalement ou non) et ffmpeg pour les mp3.
  */
 import { execFileSync } from "node:child_process";
@@ -12,14 +15,18 @@ import { createServer } from "vite";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const SR = 48000;
-const server = await createServer({ server: { port: 5199 }, logLevel: "error" });
+const SAX = process.env.SAX;
+// Un sax au niveau vivant et au vibrato joué bouge plus qu'une boucle aplatie.
+const LIMIT = SAX ? { attack: 0.06, cents: 15, sway: 7 } : { attack: 0.05, cents: 8, sway: 3.5 };
+const server = await createServer({ server: { port: 5199 + (SAX ? SAX.charCodeAt(0) : 0) }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage();
 page.on("pageerror", (e) => console.log("erreur de page :", e.message));
 await page.route("**/mesure", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
-await page.goto("http://localhost:5199/mesure");
-await page.evaluate(async () => {
+await page.goto(`http://localhost:${server.config.server.port}/mesure`);
+await page.evaluate(async (sax) => {
+  const candidate = sax && (await import(`${location.origin}/tools/ecoute/candidats.ts`)).CANDIDATES.find((c) => c.letter === sax).voice;
   const [studio, engine, notation, songs] = await Promise.all(
     ["studio.ts", "engine.ts", "../core/notation.ts", "../songs/index.ts"].map((f) => import(new URL(f, `${location.origin}/src/audio/`).href)));
   // Un seul décodage par fichier : les sons décodés se partagent entre les rendus.
@@ -36,16 +43,20 @@ await page.evaluate(async () => {
     const ctx = new OfflineAudioContext(2, Math.ceil(seconds * 48000), 48000);
     const decode = ctx.decodeAudioData.bind(ctx);
     ctx.decodeAudioData = (f) => {
-      if (!decoded.has(f)) decoded.set(f, fetch(`/sons/${f}`).then((r) => r.arrayBuffer()).then(decode));
+      if (!decoded.has(f)) decoded.set(f, fetch(f.startsWith("ecoute/") ? `/tools/ecoute/sons/${f.slice(7)}` : `/sons/${f}`).then((r) => r.arrayBuffer()).then(decode));
       return decoded.get(f);
     };
     const s = new studio.Studio(ctx);
     await s.load(read);
+    if (candidate) {
+      await s.loadSax(candidate, read);
+      s.useSax(candidate);
+    }
     await setup(s, ctx);
     const out = await ctx.startRendering();
     return [pack(out.getChannelData(0)), pack(out.getChannelData(1))];
   };
-});
+}, SAX);
 const unpack = (s) => { const b = Buffer.from(s, "base64"); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 
 const failures = [];
@@ -91,9 +102,9 @@ for (let first = 58; first <= 90; first += 11) {
     const off = Math.max(...c.map(Math.abs));
     worst = { attack: Math.max(worst.attack, attack), cents: Math.max(worst.cents, off), sway: Math.max(worst.sway, sway) };
     levels.push(db(steady));
-    check(attack < 0.05, `note ${m} : attaque de ${(attack * 1000).toFixed(0)} ms`);
-    check(off < 8, `note ${m} : ${off.toFixed(1)} cents`);
-    check(sway < 3.5, `note ${m} : niveau qui varie de ${sway.toFixed(1)} dB pendant la tenue`);
+    check(attack < LIMIT.attack, `note ${m} : attaque de ${(attack * 1000).toFixed(0)} ms`);
+    check(off < LIMIT.cents, `note ${m} : ${off.toFixed(1)} cents`);
+    check(sway < LIMIT.sway, `note ${m} : niveau qui varie de ${sway.toFixed(1)} dB pendant la tenue`);
     if (process.env.DETAIL) console.log(m, (attack * 1000).toFixed(0) + " ms", c.map((x) => x.toFixed(1)).join(" "), sway.toFixed(1) + " dB", db(steady).toFixed(1), peak(a).toFixed(2));
   });
 }
@@ -114,11 +125,11 @@ console.log("== Gestes : attaque, liaison, nouvelle attaque, relâchement");
   check(slur > -6, "la note liée se troue");
   check(tongue < -8, "la réattaque ne s'entend pas");
   check(after < -25, "le son traîne après le souffle");
-  check(Math.abs(cents(a, 0.8, 67)) < 8, "la note liée n'est pas à la bonne hauteur");
+  check(Math.abs(cents(a, 0.8, 67)) < LIMIT.cents, "la note liée n'est pas à la bonne hauteur");
 }
 
 console.log("== Morceaux : crête, niveau, écart sax/orchestre");
-const songs = await page.evaluate(() => window.api.SONGS.map((s) => s.id));
+const songs = process.env.COURT ? [] : await page.evaluate(() => window.api.SONGS.map((s) => s.id));
 await Promise.all(songs.map(async (id) => {
   const stem = async (volumes, melody, part) => (await page.evaluate(([id, volumes, melody, part]) => {
     const { SONGS, compileScore, makeTimeline, planBand } = window.api;
@@ -157,8 +168,8 @@ await Promise.all(songs.map(async (id) => {
   }
 }));
 
-console.log("== En direct : horloge, avance et arrêt");
-{
+if (!SAX && !process.env.COURT) {
+  console.log("== En direct : horloge, avance et arrêt");
   const r = await page.evaluate(async () => {
     const { createAudioEngine, SONGS, compileScore, makeTimeline } = window.api;
     const e = createAudioEngine();
