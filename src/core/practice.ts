@@ -1,28 +1,6 @@
-/** Aides au joueur : souffle automatique et mode Apprendre. */
+/** Aide au joueur : le mode Apprendre, où le morceau attend. */
 import type { PlayerState } from "./judge";
 import type { TimedNote } from "./notation";
-
-/** Petite coupure avant de répéter la même note, comme un coup de langue. */
-const TONGUE_GAP = 0.035;
-
-/**
- * Souffle du mode débutant à l'instant t : 0 = silence, sinon un numéro de souffle.
- * Deux notes différentes qui se touchent partagent le même souffle.
- */
-export function autoBreathAt(notes: readonly TimedNote[], t: number): number {
-  let breath = 0;
-  for (let i = 0; i < notes.length; i++) {
-    const n = notes[i]!;
-    if (n.start > t) return 0;
-    const prev = notes[i - 1];
-    if (!prev || prev.midi === n.midi || n.start - prev.end > 0.01) breath = i + 1;
-    const next = notes[i + 1];
-    const repeated = next !== undefined && next.midi === n.midi && next.start - n.end <= 0.01;
-    if (t < n.end - (repeated ? Math.min(TONGUE_GAP, (n.end - n.start) / 3) : 0)) return breath;
-    if (next && t < next.start) return 0;
-  }
-  return 0;
-}
 
 export type GuideResult = "juste" | "fausse" | "attend";
 

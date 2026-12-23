@@ -7,8 +7,9 @@ import { soundingPitch, primaryFingering } from "../core/fingerings";
 import { Judge, type JudgeEvent, type PlayerState } from "../core/judge";
 import type { Fingering } from "../core/keys";
 import { makeTimeline, TICKS, type Score, type TimedNote, type Timeline } from "../core/notation";
-import { autoBreathAt, WaitingGuide } from "../core/practice";
+import { WaitingGuide } from "../core/practice";
 import { ScoreKeeper } from "../core/score";
+import { SETTLE, Soloist, type Sounding } from "../core/soloist";
 import type { NoteResult } from "../render/types";
 
 export type Mode = "apprendre" | "entrainer" | "jouer";
@@ -67,6 +68,10 @@ export class Run {
   #hands: Hands = { state: { breath: 0, pitch: soundingPitch(new Set()) }, keys: new Set() };
   #judge: Judge;
   #guide: WaitingGuide;
+  #soloist: Soloist;
+  /** Apprendre : dernière hauteur des doigts, et quand elle a changé. */
+  #moved = { pitch: -1, at: 0 };
+  #heard: Sounding = { breath: 0, pitch: -1 };
   #band: BandHandle | undefined;
   /** Heure du contexte audio qui correspond à l'instant 0 du morceau. */
   #zero = 0;
@@ -95,6 +100,7 @@ export class Run {
     this.score = new ScoreKeeper(this.#notes.length);
     this.#judge = this.#newJudge();
     this.#guide = this.#newGuide();
+    this.#soloist = new Soloist(this.#notes);
     this.time = options.mode === "apprendre" ? (this.#notes[0]?.start ?? 0) : this.#from - this.#countInSeconds();
   }
 
@@ -148,7 +154,12 @@ export class Run {
 
   /** Souffle qu'on entend vraiment, automatique ou non. */
   get blowing(): boolean {
-    return this.options.demo ? this.hands.state.breath > 0 : this.#breathNow() > 0;
+    return this.options.demo ? this.hands.state.breath > 0 : this.sounding.breath > 0;
+  }
+
+  /** Ce que joue le sax du joueur en ce moment. */
+  get sounding(): Sounding {
+    return this.phase === "joue" ? this.#heard : { breath: 0, pitch: this.#hands.state.pitch };
   }
 
   start(): void {
@@ -253,6 +264,7 @@ export class Run {
     this.#launchedAt = begin;
     this.#zero = startAt - begin;
     this.time = this.#audio.heard() - this.#zero;
+    this.#soloist = new Soloist(this.#notes);
     this.#band = this.#audio.startBand({
       timeline: this.timeline, fromTick: tick, toTick: this.#toTick, startAt,
       countInBeats: this.#countInBeats(), melody: this.options.demo, metronome: this.options.metronome,
@@ -276,19 +288,24 @@ export class Run {
     this.onEvent?.({ type: "hit", note: note.index, grade: "parfait", delta: 0, time: note.start });
   }
 
-  #breathNow(): number {
-    if (this.phase !== "joue") return 0;
-    if (!this.options.autoBreath) return this.#hands.state.breath;
-    if (this.options.mode !== "apprendre") return autoBreathAt(this.#notes, this.#audio.clock() - this.#zero);
-    // Apprendre : on entend ce que font les doigts, et le do♯ (aucune clé) quand c'est lui qu'on attend.
+  /** Au souffle automatique, un soliste joue proprement ce que les doigts choisissent. */
+  #voice(): Sounding {
+    const { state, keys } = this.#hands;
+    if (!this.options.autoBreath) return state;
+    if (this.options.mode !== "apprendre") return this.#soloist.at(this.#audio.clock() - this.#zero, state.pitch, keys.size === 0);
+    // Apprendre : on entend ce que font les doigts une fois posés, et le do♯ (aucune clé) quand c'est lui qu'on attend.
+    const now = this.#audio.clock();
+    if (state.pitch !== this.#moved.pitch) this.#moved = { pitch: state.pitch, at: now };
     const index = this.#guide.index;
     const last = this.#notes[index - 1];
-    if (last && this.#hands.state.pitch === last.midi && this.#hands.keys.size === 0) return index;
-    return this.#hands.keys.size > 0 ? index + 1 : 0;
+    if (last && state.pitch === last.midi) return { breath: index, pitch: state.pitch };
+    if (keys.size === 0) return { breath: 0, pitch: state.pitch };
+    return now - this.#moved.at < SETTLE ? this.#heard : { breath: index + 1, pitch: state.pitch, wrong: true };
   }
 
   #sound(): void {
-    this.#audio.play({ breath: this.#breathNow(), pitch: this.#hands.state.pitch });
+    this.#heard = this.#voice();
+    this.#audio.play(this.#heard);
   }
 
   #silence(): void {
