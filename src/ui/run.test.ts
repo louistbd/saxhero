@@ -20,7 +20,15 @@ function fakeAudio(): AudioEngine & { now: number; bands: BandRequest[]; stopped
   };
   return a;
 }
-const score = compileScore(saints);
+/** Un couplet fixe : ces tests ne changent pas quand on arrange les vrais morceaux. */
+const score = compileScore({
+  ...saints, arrangement: undefined, horns: undefined, sections: [{ name: "Couplet", from: 1, to: 16 }],
+  melody: `r:4 F4:4 A4:4 Bb4:4 | C5:1 | r:4 F4:4 A4:4 Bb4:4 | C5:1 |
+    r:4 F4:4 A4:4 Bb4:4 | C5:2 A4:2 | F4:2 A4:2 | G4:1 |
+    r:4 A4:4 A4:4 G4:4 | F4:2. F4:4 | A4:2 C5:4 C5:4 | C5:4 Bb4:2.~ |
+    Bb4:4 r:4 A4:4 Bb4:4 | C5:2 A4:2 | F4:2 G4:2 | F4:1`,
+  chords: "Ab | Ab | Ab | Ab | Ab | Ab | Ab | Eb7 | Eb7 | Ab | Ab7 | Db | Db | Ab | Eb7 | Ab",
+});
 const options = (over: Partial<RunOptions> = {}): RunOptions => ({
   mode: "jouer", speed: 1, autoBreath: false, fromMeasure: 1, toMeasure: score.measures.length,
   loop: false, metronome: false, demo: false, latency: 0, ...over,
