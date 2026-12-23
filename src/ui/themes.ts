@@ -48,7 +48,7 @@ export function wear(el: HTMLElement, theme: Theme, multiplier = 1): void {
 }
 
 /** Papiers dont la photo est faite. */
-const PHOTOS: readonly string[] = ["vert", "rose"];
+const PHOTOS: readonly string[] = ["vert", "rose", "rouge", "ocre"];
 
 /** La photo du papier ; sans elle, il reste la couleur. */
 export function photo(theme: Theme, className = ""): HTMLElement {
@@ -56,4 +56,4 @@ export function photo(theme: Theme, className = ""): HTMLElement {
   return h("img", { class: className, alt: "", src: publicFile(`photos/${theme.name}.webp`), draggable: false });
 }
 /** La même, en fond d'écran derrière le texte. */
-export const backdrop = (theme: Theme): HTMLElement => h("div", { class: "photo", aria: { hidden: "true" } }, photo(theme));
+export const backdrop = (theme: Theme): HTMLElement => h("div", { class: `photo photo-${theme.name}`, aria: { hidden: "true" } }, photo(theme));
