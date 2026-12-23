@@ -63,7 +63,7 @@ export class Judge {
   #state: PlayerState = { breath: 0, pitch: 0 };
   /** Une mauvaise note a sonné dans la fenêtre de la note attendue. */
   #heardWrong = false;
-  #active: { note: TimedNote; from: number; breath: number; held: number } | undefined;
+  #active: { index: number; note: TimedNote; from: number; breath: number; held: number } | undefined;
   /** Souffle qui a servi à la dernière note réussie. */
   #lastHit = { index: -1, breath: 0 };
 
@@ -180,7 +180,7 @@ export class Judge {
       type: "hit", note: index, delta, time: t,
       grade: off <= w.parfait ? "parfait" : off <= w.bien ? "bien" : "juste",
     });
-    this.#active = { note, from: Math.max(t, note.start), breath: this.#state.breath, held: 0 };
+    this.#active = { index, note, from: Math.max(t, note.start), breath: this.#state.breath, held: 0 };
     this.#lastHit = { index, breath: this.#state.breath };
     this.#next = index + 1;
     this.#heardWrong = false;
@@ -191,7 +191,7 @@ export class Judge {
     if (!a) return;
     this.#active = undefined;
     const required = Math.max(0.02, (a.note.end - a.from) * HOLD_SHARE - HOLD_GRACE);
-    out.push({ type: "held", note: a.note.index, ratio: Math.min(1, a.held / required), time: t });
+    out.push({ type: "held", note: a.index, ratio: Math.min(1, a.held / required), time: t });
   }
 
   #miss(out: JudgeEvent[], t: number): void {
