@@ -202,6 +202,8 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
     return true;
   });
   restart();
+  // Pour les essais automatiques, en développement seulement.
+  if (import.meta.env.DEV) Object.assign(window, { saxhero: { app, run: () => run } });
 
   const stop = everyFrame(() => {
     run.frame();
