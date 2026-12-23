@@ -7,7 +7,7 @@
  * quand des trous sont fermés sous le premier trou ouvert.
  */
 import { fingering, type Fingering, type SaxKey } from "./keys";
-import { HIGHEST_WRITTEN, midiToPitch, frenchName } from "./pitch";
+import { midiToPitch, frenchName } from "./pitch";
 
 /** Notes écrites des trous, sans la clé d'octave. */
 const N = { Bb3: 58, B3: 59, C4: 60, Cs4: 61, D4: 62, Eb4: 63, E4: 64, F4: 65, Fs4: 66, G4: 67, Gs4: 68, A4: 69, Bb4: 70, B4: 71, C5: 72, Cs5: 73 } as const;
@@ -15,23 +15,20 @@ const N = { Bb3: 58, B3: 59, C4: 60, Cs4: 61, D4: 62, Eb4: 63, E4: 64, F4: 65, F
 /** Clés de paume et de côté du registre aigu, de la plus basse à la plus haute. */
 const HIGH_KEYS: readonly SaxKey[] = ["paumeRe", "paumeMib", "coteMi", "paumeFa", "faDieseAigu"];
 
-/** Demi-tons gagnés au-dessus du do♯ ouvert, de 0 (aucune clé aiguë) à 5 (fa♯). */
+/**
+ * Demi-tons gagnés au-dessus du do♯ ouvert, de 0 (aucune clé aiguë) à 5 (fa♯).
+ * Une clé dont les deux voisines du dessous restent fermées sonne un demi-ton plus bas : c'est décrit pour
+ * mi♭ (donne ré) et mi (donne ré♯), et étendu au fa et au fa♯. Une seule clé oubliée ne change pas la note.
+ */
 function highKeyLevel(keys: Fingering): number {
-  let top = 0;
-  HIGH_KEYS.forEach((k, i) => { if (keys.has(k)) top = i + 1; });
-  if (top === 0) return 0;
-  const missing = HIGH_KEYS.slice(0, top - 1).filter((k) => !keys.has(k)).length;
-  // À partir du mi, une seule clé oubliée baisse à peine la note ; au-delà elle descend.
-  const tolerated = top >= 3 ? 1 : 0;
-  return Math.max(1, top - Math.max(0, missing - tolerated));
+  const top = HIGH_KEYS.findLastIndex((k) => keys.has(k));
+  const isolated = top > 0 && !HIGH_KEYS.slice(Math.max(0, top - 2), top).some((k) => keys.has(k));
+  return top + (isolated ? 0 : 1);
 }
 
-/** Premier trou ouvert en partant du bec, sans l'octave. */
+/** Premier trou ouvert en partant du bec, sans l'octave ni les clés de l'aigu. */
 function basePitch(keys: Fingering): number {
   const has = (k: SaxKey): boolean => keys.has(k);
-  const high = highKeyLevel(keys);
-  if (high > 0) return N.Cs5 + high;
-
   const g1 = has("g1") || has("bis"); // l'index couvre les deux
   const g2 = has("g2");
   const rightHand = has("d1") || has("d2") || has("d3");
@@ -63,7 +60,16 @@ export function soundingPitch(keys: Fingering): number {
     if (keys.has("g3")) return 88;
     return keys.has("coteSib") || keys.has("faDieseAigu") ? 90 : 89;
   }
-  return Math.min(HIGHEST_WRITTEN, basePitch(keys) + (octave ? 12 : 0));
+  const base = basePitch(keys);
+  const high = highKeyLevel(keys);
+  if (high > 0) {
+    // Tous les doigts posés, la clé de paume n'ouvre qu'un évent : elle remplace la clé d'octave.
+    if (base <= N.Eb4) return base + 12;
+    return N.Cs5 + high + (octave ? 12 : 0);
+  }
+  // L'annulaire gauche fait passer l'octave du bocal au corps : avec lui seul, le do♯ reste médium.
+  if (octave && base === N.Cs5 && keys.has("g3")) return N.Cs5;
+  return base + (octave ? 12 : 0);
 }
 
 export interface NamedFingering {
@@ -104,6 +110,7 @@ function buildChart(): ReadonlyMap<number, readonly NamedFingering[]> {
   ]);
   for (const [midi, list] of low)
     chart.set(midi + 12, list.map((x) => f(x.name === "aucune clé" ? "octave seule" : x.name, "octave", ...x.keys)));
+  chart.get(N.Cs5)!.push(f("octave et annulaire", "octave", "g3"));
   chart.get(74)!.push(f("clé de paume, sans octave", "paumeRe"));
   chart.set(86, [f("paume", "octave", "paumeRe")]);
   chart.set(87, [f("paume", "octave", "paumeRe", "paumeMib")]);

@@ -5,12 +5,40 @@
 - Tablature de référence : `@pepperhorn/fingering-components` 0.2.2 (npm, licence MIT),
   `fingerings/saxophone.json` : du si♭ grave au fa♯ aigu, doigtés principaux et alternatifs, dont
   l'auteur dit l'avoir contrôlée sur une tablature publiée. Recopiée dans `src/core/fingerings.test.ts`.
-- Clés de l'aigu recoupées avec les descriptions de jazzfuel.com, learnsaxophone.com et noteatlas.org.
-- Ajouté d'après la conception : si♭ avec G1 + D1 (la tablature cite G1 + D2, les deux existent).
+- Deuxième table, indépendante : [`sax-fingering-chart`](https://crates.io/crates/sax-fingering-chart) 0.2.5
+  (paquet Rust d'Eolu), fichier `cfg.ron`, lu en entier : du si♭ grave au fa aigu. Recopiée dans le même test.
+  Elle confirme les 32 notes qu'elle couvre et leur doigté principal, sauf le si♭ grave (ci-dessous).
+  Elle ajoute si♭ avec G1 + D1, la avec la clé de sol♯, si avec la clé de côté si♭, do♯ aigu avec D1 + D2,
+  et do♯ médium avec octave + G3.
+
+**Désaccords entre les deux tables.** Le jeu garde la première.
+
+- Si♭ grave : la deuxième table met la clé de mi♭ au lieu de la clé de do. Aucune autre source ne le dit.
+- Clé de si grave sans clé de do : si grave pour la première table, simple variante du ré pour la deuxième.
+  Cela dépend de la mécanique de l'instrument. Question posée au saxophoniste.
+- Fa♯ médium de trille : la deuxième table l'écrit sans l'octave, alors que ses autres notes médiums l'ont.
+
+**Usages décrits par des saxophonistes.** Les sites sont bloqués par le réseau de la session : seuls des
+extraits donnés par un moteur de recherche ont été lus, pas les pages entières.
+
+| Doigté | Note | Source |
+| --- | --- | --- |
+| octave + G3, avec ou sans D2 | do♯ médium | [dansr.com](https://www.dansr.com/resources/alternate-fingerings-utilizing-situational-rules-to-simplify-difficult-passages) ; impossible sur les Selmer à évent de do♯ |
+| do♯ grave + octave | do♯ médium | [saxontheweb.net](https://www.saxontheweb.net/threads/middle-c-sharp-alternate-fingerings.166405/) |
+| ré + paume ré, à la place de l'octave ou en plus | ré médium | [saxontheweb.net](https://www.saxontheweb.net/threads/the-stuffy-middle-d.384779/), [bestsaxophonewebsiteever.com](https://bestsaxophonewebsiteever.com/ask-a-saxophone-repairman-why-your-middle-d-plays-too-soft-and-what-to-do-about-it/) |
+| G2 + paume ré | ré médium | [dawkes.co.uk](https://www.dawkes.co.uk/sound-room/saxophone-fingerings-a-complete-guide-to-alternatives/) |
+| G2 + paume mi♭ | ré médium | [saxontheweb.net](https://www.saxontheweb.net/threads/when-to-use-the-short-fingering-of-middle-d-c2.246039/) |
+| octave + paume mi♭ seule | ré aigu | [thefingeringchart.com](https://thefingeringchart.com/tenor-saxophone/notes/high-d/) (ténor) |
+| clé de mi aigu seule, avec ou sans octave | trille do♯-ré♯ | [wfg.woodwind.org](https://www.wfg.woodwind.org/sax/sax_fing.html) |
+| mi aigu sans paume mi♭ | mi aigu, justesse discutée | [saxontheweb.net](https://www.saxontheweb.net/threads/using-alternative-grips-keys-to-get-a-clean-high-e-f.178834/) |
+
+**Clés de paume incomplètes.** Règle tirée de ces exemples : une clé de l'aigu dont les deux voisines du
+dessous restent fermées sonne un demi-ton plus bas ; une seule clé oubliée ne change pas la note. Pour le fa
+et le fa♯ aigus, c'est **déduit**, sans source. Un message de forum dit même que la clé de mi seule peut
+donner un mi un peu haut. À confirmer par un saxophoniste.
 
 **Ce que le modèle simplifie.** Le jeu prend le premier trou ouvert. Un vrai sax peut baisser,
-étouffer ou faire canarder certaines combinaisons fautives. Les combinaisons de clés de paume
-incomplètes sont une approximation. À confirmer par un saxophoniste.
+étouffer ou faire canarder certaines combinaisons fautives.
 
 ## Mélodies
 

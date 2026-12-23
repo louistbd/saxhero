@@ -70,6 +70,65 @@ describe("doigtés publiés", () => {
       it(`${note} : ${text || "aucune clé"}`, () => expect(soundingPitch(decode(text))).toBe(M(note)));
 });
 
+/**
+ * Deuxième table, indépendante : paquet Rust `sax-fingering-chart` 0.2.5, `cfg.ron` (voir docs/sources.md),
+ * recopiée en entier sauf trois lignes, qui contredisent les autres sources :
+ * si♭ grave avec la clé de mi♭, ré médium avec la clé de si grave, et fa♯ médium de trille sans l'octave.
+ */
+const SECOND: [string, string[]][] = [
+  ["B3", ["123456 lB lC"]], ["C4", ["123456 lC"]], ["C#4", ["123456 lC lC#"]], ["D4", ["123456"]], ["Eb4", ["123456 Eb"]],
+  ["E4", ["12345"]], ["F4", ["1234"]], ["F#4", ["1235"]], ["G4", ["123"]], ["G#4", ["123 G#"]], ["A4", ["12", "12 G#"]],
+  ["Bb4", ["14", "12 sBb", "1 bis"]], ["B4", ["1", "1 sBb"]], ["C5", ["2", "1 sC"]], ["C#5", ["", "T3"]],
+  ["D5", ["T123456"]], ["Eb5", ["T123456 Eb"]], ["E5", ["T12345"]], ["F5", ["T1234"]], ["F#5", ["T1235"]], ["G5", ["T123"]], ["G#5", ["T123 G#"]],
+  ["A5", ["T12"]], ["Bb5", ["T14", "T12 sBb", "T1 bis"]], ["B5", ["T1"]], ["C6", ["T2", "T1 sC"]], ["C#6", ["T", "T45"]],
+  ["D6", ["T pD"]], ["Eb6", ["T pD pEb"]], ["E6", ["T pD pEb sE", "T23 fF"]], ["F6", ["T pD pEb pF sE", "T2 fF"]],
+];
+
+/** Usages décrits en toutes lettres par des saxophonistes, un par un dans docs/sources.md. */
+const DESCRIBED: [string, string, string][] = [
+  ["C#5", "T35", "do♯ médium assoupli, avec le majeur droit en plus"],
+  ["C#5", "T123456 lC lC#", "do♯ « long » : do♯ grave et octave"],
+  ["D5", "123456 pD", "ré médium, clé de paume à la place de l'octave"],
+  ["D5", "T123456 pD", "ré médium ouvert par la clé de paume ré"],
+  ["D5", "2 pD", "trille do-ré"],
+  ["D5", "2 pEb", "trille do-ré à l'alto"],
+  ["D6", "T pEb", "ré aigu près du do"],
+  ["Eb5", "sE", "trille do♯-ré♯ avec la clé de mi aigu"],
+  ["Eb6", "T sE", "le même trille, une octave plus haut"],
+  ["E6", "T pD sE", "mi aigu sans la clé de paume mi♭"],
+];
+
+describe("deuxième table publiée", () => {
+  for (const [note, list] of SECOND)
+    for (const text of list)
+      it(`${note} : ${text || "aucune clé"}`, () => expect(soundingPitch(decode(text))).toBe(M(note)));
+});
+
+describe("usages décrits par des saxophonistes", () => {
+  for (const [note, text, use] of DESCRIBED)
+    it(`${use} (${note} : ${text})`, () => expect(soundingPitch(decode(text))).toBe(M(note)));
+});
+
+describe("clés de l'aigu incomplètes : déduit, à confirmer", () => {
+  it("une clé isolée sonne un demi-ton sous sa note", () => {
+    for (const [text, note] of [["T pEb", "D6"], ["T sE", "Eb6"], ["T pF", "E6"], ["T hF#", "F6"]] as const)
+      expect(soundingPitch(decode(text))).toBe(M(note));
+  });
+  it("oublier une seule clé en dessous laisse la note", () => {
+    for (const [text, note] of [["T pD pEb pF", "F6"], ["T pEb pF sE", "F6"], ["T pD pEb pF hF#", "F#6"]] as const)
+      expect(soundingPitch(decode(text))).toBe(M(note));
+  });
+  it("ajouter une clé ne fait jamais baisser la note", () => {
+    const high = ["pD", "pEb", "sE", "pF", "hF#"];
+    for (let mask = 0; mask < 32; mask++)
+      for (let i = 0; i < 5; i++) {
+        const keys = high.filter((_, j) => mask & (1 << j));
+        const more = high.filter((_, j) => (mask | (1 << i)) & (1 << j));
+        expect(soundingPitch(decode(["T", ...more].join(" ")))).toBeGreaterThanOrEqual(soundingPitch(decode(["T", ...keys].join(" "))));
+      }
+  });
+});
+
 describe("table des doigtés du jeu", () => {
   it("donne à chaque note un doigté principal qui sonne juste", () => {
     for (let m = LOWEST_WRITTEN; m <= HIGHEST_WRITTEN; m++) {
