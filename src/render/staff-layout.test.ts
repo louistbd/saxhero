@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import { compileScore, makeTimeline, type SongSource } from "../core/notation";
+import { SMALL } from "./diagram-layout";
+import { degreeY, labelSlots, layoutStaff, ledgerDegrees, staffMetrics } from "./staff-layout";
+
+const GAP = 14;
+const song = (melody: string, extra: Partial<SongSource> = {}): SongSource => ({
+  id: "essai", title: "Essai", credit: "", level: "Facile", reed: "2", bpm: 120, beats: 4, beatUnit: 4,
+  swing: 0.5, fifths: 0, style: "swing", sections: [], melody,
+  chords: melody.split("|").map(() => "C").join(" | "), ...extra,
+});
+const layout = (melody: string, pps = 200, extra: Partial<SongSource> = {}) =>
+  layoutStaff(makeTimeline(compileScore(song(melody, extra)), 1), pps, GAP);
+
+describe("positions", () => {
+  it("place mi4 sur la ligne du bas et fa5 sur celle du haut", () => {
+    expect(degreeY(30, GAP)).toBeCloseTo(0);
+    expect(degreeY(38, GAP)).toBeCloseTo(-4 * GAP);
+  });
+
+  it("ajoute les lignes supplémentaires du si♭ grave au fa♯ aigu", () => {
+    expect(ledgerDegrees(27)).toEqual([28]); // si3 : ligne du do
+    expect(ledgerDegrees(29)).toEqual([]); // ré4
+    expect(ledgerDegrees(39)).toEqual([]); // sol5
+    expect(ledgerDegrees(45)).toEqual([40, 42, 44]); // fa6
+  });
+
+  it("espace les notes comme le temps", () => {
+    const { glyphs } = layout("C5:4 C5:8 C5:8 C5:2");
+    expect(glyphs.map((g) => Math.round(g.x))).toEqual([0, 100, 150, 200]);
+  });
+
+  it("centre une pause d'une mesure", () => {
+    expect(layout("r:1").glyphs[0]!.x).toBeCloseTo(200);
+  });
+});
+
+describe("hampes et ligatures", () => {
+  it("lève les hampes sous la ligne du milieu et les baisse à partir d'elle", () => {
+    const { glyphs } = layout("A4:4 B4:4 C5:4 r:4");
+    expect(glyphs.slice(0, 3).map((g) => g.up)).toEqual([true, false, false]);
+    expect(layout("C5:1").glyphs[0]!.stem).toBeUndefined();
+  });
+
+  it.each([
+    "C4:16 E4:16 G4:16 C5:16 r:4 r:2",
+    "C6:16 A5:16 F5:16 D5:16 r:4 r:2",
+    "F4:8 F5:8 r:4 r:2",
+    "Bb3:8 F#6:8 r:4 r:2",
+    "G4:16 C5:8 G4:16 r:4 r:2",
+    "D6:32 C6:32 B5:32 A5:32 G5:16 F5:16 r:4 r:2",
+  ])("incline sans excès et garde des hampes assez longues : %s", (melody) => {
+    const [group] = layout(melody).groups;
+    const beam = group!.beams[0]!;
+    const slope = Math.abs((beam.y2 - beam.y1) / (beam.x2 - beam.x1));
+    expect(slope).toBeLessThanOrEqual(0.2501);
+    expect(Math.abs(beam.y2 - beam.y1)).toBeLessThanOrEqual(GAP + 1e-6);
+    for (const g of group!.glyphs) {
+      const length = (g.y - g.stem!.y2) * (group!.up ? 1 : -1);
+      expect(length).toBeGreaterThanOrEqual(2.7 * GAP);
+      // Chaque hampe s'arrête exactement sur la ligature.
+      const t = (g.stem!.x2 - beam.x1) / (beam.x2 - beam.x1);
+      expect(g.stem!.y2).toBeCloseTo(beam.y1 + (beam.y2 - beam.y1) * t);
+    }
+  });
+
+  it("suit la mélodie : une ligature monte quand les notes montent", () => {
+    const up = layout("E4:8 G4:8 r:4 r:2").groups[0]!.beams[0]!;
+    const down = layout("G4:8 E4:8 r:4 r:2").groups[0]!.beams[0]!;
+    expect(up.y2).toBeLessThan(up.y1);
+    expect(down.y2).toBeGreaterThan(down.y1);
+  });
+
+  it("met un croc à la double isolée", () => {
+    const { groups } = layout("C5:8. D5:16 r:4 r:2");
+    expect(groups[0]!.beams).toHaveLength(2);
+    const stub = groups[0]!.beams[1]!;
+    expect(stub.x2 - stub.x1).toBeCloseTo(1.1 * GAP);
+    expect(stub.x2).toBeCloseTo(groups[0]!.beams[0]!.x2);
+  });
+});
+
+describe("liaisons, triolets et barres", () => {
+  it("relie les notes tenues", () => {
+    const { ties } = layout("r:2 C5:2~ | C5:1");
+    expect(ties).toHaveLength(1);
+    expect(ties[0]!.above).toBe(true);
+  });
+
+  it("met un seul 3 par triolet, avec crochet sans ligature", () => {
+    const { triplets } = layout("C5:8t D5:8t E5:8t A4:4t C5:8t C5:4t D5:4t E5:4t");
+    expect(triplets.map((t) => t.bracket)).toEqual([false, true, true]);
+  });
+
+  it("place la barre avant la première note et son altération", () => {
+    const { barlines, glyphs } = layout("C5:1 | F#5:1");
+    expect(barlines).toHaveLength(3);
+    expect(glyphs[1]!.x - barlines[1]!.x).toBeGreaterThan(2 * GAP);
+    expect(barlines[2]!.final).toBe(true);
+  });
+});
+
+describe("noms et schémas", () => {
+  it("donne à chaque note une largeur sans chevauchement", () => {
+    const xs = [0, 46, 92, 300, 320];
+    const slots = labelSlots(xs);
+    for (let i = 1; i < xs.length; i++) expect(xs[i - 1]! + slots[i - 1]! / 2).toBeLessThanOrEqual(xs[i]! - slots[i]! / 2);
+  });
+
+  it("garde le schéma entier pour des doubles croches à 46 px", () => {
+    // À 120 à la noire, une double dure 1/8 s : 368 px/s.
+    const { slots } = layout("C5:16 D5:16 E5:16 F5:16 r:4 r:2", 368);
+    expect(Math.min(...slots)).toBeCloseTo(46);
+    for (const height of [260, 300, 360, 440]) {
+      const m = staffMetrics({ x: 0, y: 0, width: 1400, height }, true, true);
+      expect((m.diagramHeight * SMALL.width) / SMALL.height).toBeLessThan(46);
+      expect(m.diagramY + m.diagramHeight).toBeLessThanOrEqual(height);
+      expect(m.gap).toBeGreaterThanOrEqual(12);
+    }
+  });
+});

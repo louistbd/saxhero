@@ -1,18 +1,60 @@
-/** Version provisoire du petit schéma de doigté, vertical comme dans les méthodes. */
-import type { Fingering, SaxKey } from "../core/keys";
+/** Schéma de doigté vertical, comme dans les méthodes : plein = fermé, creux = ouvert. */
+import { KEY_INFO, type Fingering } from "../core/keys";
+import { diagramLayout, FAMILIES, LARGE, type DiagramShape } from "./diagram-layout";
+import { drawLettering, letteringWidth } from "./lettering";
+import { PALETTE } from "./palette";
 import type { Box } from "./types";
 
-const COLUMN: readonly SaxKey[] = ["g1", "g2", "g3", "d1", "d2", "d3"];
-
-export function drawFingering(ctx: CanvasRenderingContext2D, box: Box, keys: Fingering, color = "#F3EEE6"): void {
+export function drawFingering(ctx: CanvasRenderingContext2D, box: Box, keys: Fingering, color: string = PALETTE.nacre): void {
+  const layout = diagramLayout(box.height);
+  const detailed = layout === LARGE;
+  const k = Math.min(box.width / layout.width, box.height / layout.height);
+  const alpha = ctx.globalAlpha;
   ctx.save();
+  ctx.translate(box.x + (box.width - layout.width * k) / 2, box.y + (box.height - layout.height * k) / 2);
+  ctx.scale(k, k);
   ctx.fillStyle = ctx.strokeStyle = color;
-  const step = box.height / 7;
-  COLUMN.forEach((k, i) => {
-    ctx.beginPath();
-    ctx.arc(box.x + box.width / 2, box.y + step * (i + 0.5 + (i > 2 ? 1 : 0)), step * 0.38, 0, Math.PI * 2);
-    if (keys.has(k)) ctx.fill();
-    else ctx.stroke();
-  });
+  ctx.lineWidth = detailed ? 1.6 : 1.1;
+
+  const { divider } = layout;
+  ctx.globalAlpha = alpha * 0.7;
+  ctx.beginPath();
+  ctx.moveTo(divider.x - divider.hw, divider.y);
+  ctx.lineTo(divider.x + divider.hw, divider.y);
+  ctx.stroke();
+
+  for (const s of layout.shapes) {
+    const closed = keys.has(s.key);
+    const main = s.round && s.key !== "bis";
+    if (closed) {
+      ctx.globalAlpha = alpha;
+      outline(ctx, s, 0);
+      ctx.fill();
+    } else if (main) {
+      ctx.globalAlpha = alpha * (detailed ? 0.8 : 0.75);
+      outline(ctx, s, ctx.lineWidth / 2);
+      ctx.stroke();
+    } else if (detailed || FAMILIES.some((f) => f.includes(s.key) && f.some((other) => keys.has(other)))) {
+      ctx.globalAlpha = alpha * (detailed ? 0.4 : 0.3);
+      outline(ctx, s, detailed ? 0.8 : 0);
+      if (detailed) ctx.stroke();
+      else ctx.fill();
+    }
+    if (detailed && !main) {
+      const text = KEY_INFO[s.key].short;
+      const size = Math.min(12, ((s.hw * 2 - 5) / letteringWidth(ctx, text, 1)));
+      if (size * k < 7.5) continue; // illisible : la place suffit à désigner la clé
+      ctx.globalAlpha = alpha * (closed ? 1 : 0.6);
+      ctx.fillStyle = closed ? PALETTE.nuit : color;
+      drawLettering(ctx, text, s.x, s.y + size * 0.32, size);
+      ctx.fillStyle = color;
+    }
+  }
   ctx.restore();
+}
+
+function outline(ctx: CanvasRenderingContext2D, s: DiagramShape, inset: number): void {
+  ctx.beginPath();
+  if (s.round) ctx.arc(s.x, s.y, s.hw - inset, 0, Math.PI * 2);
+  else ctx.roundRect(s.x - s.hw + inset, s.y - s.hh + inset, (s.hw - inset) * 2, (s.hh - inset) * 2, Math.min(s.hw, s.hh) * 0.5);
 }

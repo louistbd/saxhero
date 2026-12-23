@@ -1,0 +1,234 @@
+/**
+ * Gravure de la portée, sans dessin : positions, hampes, ligatures, liaisons, triolets.
+ *
+ * x : pixels depuis le début du morceau, proportionnels au temps. y : pixels depuis la ligne du bas
+ * de la portée, vers le bas (donc négatifs au-dessus). `gap` est l'écart entre deux lignes.
+ */
+import type { Accidental, NoteValue, ScoreSymbol, Timeline } from "../core/notation";
+import { staffDegree } from "../core/pitch";
+import type { Box } from "./types";
+
+/** Degré de la ligne du bas (mi4) et de la ligne du milieu (si4). */
+const BOTTOM_LINE = 30;
+const MIDDLE_LINE = 34;
+/** Demi-largeur d'une tête, en interlignes. */
+export const HEAD = 0.59;
+const BEAM_STEP = 0.75;
+
+export const degreeY = (degree: number, gap: number): number => ((BOTTOM_LINE - degree) * gap) / 2;
+
+export interface Line { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }
+
+export interface Glyph {
+  readonly symbol: ScoreSymbol;
+  readonly x: number;
+  readonly y: number;
+  readonly degree: number;
+  readonly up: boolean;
+  /** Hampe, absente pour une ronde. */
+  readonly stem: Line | undefined;
+  /** Crochets à dessiner au bout de la hampe : 0 si ligature. */
+  readonly flags: number;
+  readonly accidental: Accidental | undefined;
+}
+
+export interface BeamGroup { readonly beams: readonly Line[]; readonly glyphs: readonly Glyph[]; readonly up: boolean }
+export interface Tie { readonly from: Glyph; readonly to: Glyph; readonly above: boolean }
+export interface Triplet { readonly x1: number; readonly x2: number; readonly y: number; readonly above: boolean; readonly bracket: boolean }
+export interface Barline { readonly x: number; readonly measure: number; readonly final: boolean }
+
+export interface StaffLayout {
+  readonly glyphs: readonly Glyph[];
+  readonly groups: readonly BeamGroup[];
+  readonly ties: readonly Tie[];
+  readonly triplets: readonly Triplet[];
+  readonly barlines: readonly Barline[];
+  /** Place disponible pour le nom et le schéma de chaque note, centrée sur elle. */
+  readonly slots: readonly number[];
+}
+
+export const beamCount = (value: NoteValue): number => (value === 8 ? 1 : value === 16 ? 2 : value === 32 ? 3 : 0);
+
+/** Lignes supplémentaires nécessaires à un degré. */
+export function ledgerDegrees(degree: number): number[] {
+  const lines: number[] = [];
+  for (let d = BOTTOM_LINE - 2; d >= degree; d -= 2) lines.push(d);
+  for (let d = BOTTOM_LINE + 10; d <= degree; d += 2) lines.push(d);
+  return lines;
+}
+
+/** Largeur libre autour de chaque abscisse : deux étiquettes centrées qui la respectent ne se touchent pas. */
+export function labelSlots(xs: readonly number[]): number[] {
+  return xs.map((x, i) => Math.min(
+    i > 0 ? x - xs[i - 1]! : Infinity,
+    i < xs.length - 1 ? xs[i + 1]! - x : Infinity,
+  ));
+}
+
+export function layoutStaff(timeline: Timeline, pixelsPerSecond: number, gap: number): StaffLayout {
+  const { score } = timeline;
+  const xOf = (tick: number): number => timeline.seconds(tick) * pixelsPerSecond;
+  const glyphs: Glyph[] = [];
+  const groups: BeamGroup[] = [];
+
+  for (let i = 0; i < score.symbols.length; ) {
+    const first = score.symbols[i]!;
+    let end = i + 1;
+    if (first.beam !== undefined) while (score.symbols[end]?.beam === first.beam) end++;
+    const members = score.symbols.slice(i, end);
+    if (members.length > 1) {
+      const group = layoutBeam(members, members.map((s) => xOf(s.tick)), gap);
+      groups.push(group);
+      glyphs.push(...group.glyphs);
+    } else glyphs.push(layoutSingle(first, restX(first, timeline, xOf), gap));
+    i = end;
+  }
+
+  const ties: Tie[] = [];
+  glyphs.forEach((from, i) => {
+    const to = glyphs[i + 1];
+    if (from.symbol.tiedToNext && to) ties.push({ from, to, above: !from.up });
+  });
+
+  const barlines: Barline[] = score.measures.map((m, i) => {
+    const next = score.symbols.find((s) => s.tick >= m.tick);
+    return { x: xOf(m.tick) - gap * (next?.accidental ? 2.5 : 1.5), measure: i, final: false };
+  });
+  barlines.push({ x: xOf(score.ticks) - gap * 0.5, measure: score.measures.length, final: true });
+
+  return {
+    glyphs, groups, ties, barlines,
+    triplets: layoutTriplets(glyphs, groups, gap),
+    slots: labelSlots(timeline.notes.map((n) => n.start * pixelsPerSecond)),
+  };
+}
+
+/** Une pause qui remplit la mesure se place au milieu. */
+function restX(s: ScoreSymbol, timeline: Timeline, xOf: (tick: number) => number): number {
+  const m = timeline.score.measures[s.measure];
+  if (s.kind === "rest" && m && s.ticks === m.ticks) return (xOf(m.tick) + xOf(m.tick + m.ticks)) / 2;
+  return xOf(s.tick);
+}
+
+const stemX = (x: number, up: boolean, gap: number): number => x + (up ? 1 : -1) * (HEAD - 0.06) * gap;
+
+function layoutSingle(symbol: ScoreSymbol, x: number, gap: number): Glyph {
+  if (!symbol.pitch)
+    return { symbol, x, y: -2 * gap, degree: MIDDLE_LINE, up: true, stem: undefined, flags: 0, accidental: undefined };
+  const degree = staffDegree(symbol.pitch);
+  const y = degreeY(degree, gap);
+  const up = degree < MIDDLE_LINE;
+  const sign = up ? -1 : 1;
+  const sx = stemX(x, up, gap);
+  // Hampe d'une octave, prolongée jusqu'à la ligne du milieu pour les notes très hautes ou basses.
+  const natural = y + sign * 3.5 * gap;
+  const tip = up ? Math.min(natural, -2 * gap) : Math.max(natural, -2 * gap);
+  return {
+    symbol, x, y, degree, up, flags: beamCount(symbol.value), accidental: symbol.accidental,
+    stem: symbol.value === 1 ? undefined : { x1: sx, y1: y + sign * 0.17 * gap, x2: sx, y2: tip },
+  };
+}
+
+function layoutBeam(symbols: readonly ScoreSymbol[], xs: readonly number[], gap: number): BeamGroup {
+  const degrees = symbols.map((s) => staffDegree(s.pitch!));
+  const low = Math.min(...degrees);
+  const high = Math.max(...degrees);
+  const up = MIDDLE_LINE - low > high - MIDDLE_LINE;
+  const sign = up ? -1 : 1;
+  const ys = degrees.map((d) => degreeY(d, gap));
+  const sx = xs.map((x) => stemX(x, up, gap));
+  const levels = symbols.map((s) => beamCount(s.value));
+  const depth = Math.max(...levels);
+
+  // Inclinaison : la moitié de l'intervalle, au plus un interligne et 14 degrés.
+  // À plat si une note intérieure dépasse les deux extrêmes.
+  const firstY = ys[0]!;
+  const lastY = ys.at(-1)!;
+  const run = sx.at(-1)! - sx[0]!;
+  const inner = ys.slice(1, -1).some((y) => sign * y > Math.max(sign * firstY, sign * lastY));
+  const limit = Math.min(gap, run * 0.25);
+  const rise = inner ? 0 : Math.min(limit, Math.max(-limit, (lastY - firstY) / 2));
+  const slope = run > 0 ? rise / run : 0;
+
+  // La ligature principale est assez loin pour que la plus courte hampe garde sa longueur.
+  const shortest = (2.75 + BEAM_STEP * (depth - 1)) * gap;
+  const offsets = ys.map((y, i) => y + sign * shortest - slope * (sx[i]! - sx[0]!));
+  let base = up ? Math.min(...offsets) : Math.max(...offsets);
+  // Les notes à lignes supplémentaires ramènent la ligature vers la portée.
+  base = up ? Math.min(base, -2 * gap + Math.max(0, -rise)) : Math.max(base, -2 * gap - Math.min(0, rise));
+  const beamY = (x: number): number => base + slope * (x - sx[0]!);
+
+  const glyphs = symbols.map((symbol, i): Glyph => ({
+    symbol, x: xs[i]!, y: ys[i]!, degree: degrees[i]!, up, flags: 0, accidental: symbol.accidental,
+    stem: { x1: sx[i]!, y1: ys[i]! + sign * 0.17 * gap, x2: sx[i]!, y2: beamY(sx[i]!) },
+  }));
+
+  const beams: Line[] = [];
+  for (let level = 1; level <= depth; level++) {
+    const shift = -sign * BEAM_STEP * gap * (level - 1);
+    const add = (a: number, b: number): void => {
+      beams.push({ x1: a, y1: beamY(a) + shift, x2: b, y2: beamY(b) + shift });
+    };
+    for (let i = 0; i < symbols.length; i++) {
+      if (levels[i]! < level) continue;
+      let j = i;
+      while (j + 1 < symbols.length && levels[j + 1]! >= level) j++;
+      if (j > i) add(sx[i]!, sx[j]!);
+      else if (i > 0) add(sx[i]! - 1.1 * gap, sx[i]!); // croc vers la note précédente
+      else add(sx[i]!, sx[i]! + 1.1 * gap);
+      i = j;
+    }
+  }
+  return { beams, glyphs, up };
+}
+
+function layoutTriplets(glyphs: readonly Glyph[], groups: readonly BeamGroup[], gap: number): Triplet[] {
+  const triplets: Triplet[] = [];
+  let open: Glyph[] = [];
+  let ticks = 0;
+  for (const g of glyphs) {
+    if (!g.symbol.triplet) { open = []; ticks = 0; continue; }
+    open.push(g);
+    ticks += g.symbol.ticks;
+    // Un triolet se ferme dès qu'il retombe sur une division binaire.
+    if (Math.abs(ticks / 24 - Math.round(ticks / 24)) > 1e-6) continue;
+    const notes = open.filter((o) => o.symbol.kind === "note");
+    const above = notes.length === 0 || notes.filter((o) => o.up).length * 2 >= notes.length;
+    const edges = open.flatMap((o) => [o.y, o.stem?.y2 ?? o.y]);
+    const y = above ? Math.min(...edges, -4 * gap) - 1.1 * gap : Math.max(...edges, 0) + 1.1 * gap;
+    const members = open;
+    triplets.push({
+      x1: open[0]!.x - HEAD * gap, x2: open.at(-1)!.x + HEAD * gap, y, above,
+      bracket: !groups.some((b) => members.every((o) => b.glyphs.includes(o))),
+    });
+    open = [];
+    ticks = 0;
+  }
+  return triplets;
+}
+
+/** Répartition verticale de la boîte. */
+export interface StaffMetrics {
+  readonly gap: number;
+  /** Ordonnée de la ligne du bas. */
+  readonly bottom: number;
+  readonly nameY: number;
+  readonly nameSize: number;
+  readonly diagramY: number;
+  readonly diagramHeight: number;
+}
+
+/** Interlignes au-dessus de la portée (fa♯ aigu et sa marge) et en dessous (si♭ grave). */
+const ABOVE = 4.5;
+const BELOW = 2.5;
+
+export function staffMetrics(box: Box, showNames: boolean, showFingerings: boolean): StaffMetrics {
+  const diagramHeight = showFingerings ? Math.min(108, Math.max(76, box.height * 0.27)) : 0;
+  const nameSize = showNames ? Math.min(21, Math.max(17, box.height * 0.06)) : 0;
+  const under = (showNames ? nameSize + 8 : 0) + (showFingerings ? diagramHeight + 8 : 0);
+  const gap = Math.min(18, Math.max(7, (box.height - under - 6) / (ABOVE + 4 + BELOW)));
+  const top = box.y + Math.max(0, (box.height - under - 6 - gap * (ABOVE + 4 + BELOW)) / 2);
+  const bottom = top + gap * (ABOVE + 4);
+  const nameY = bottom + gap * BELOW + nameSize;
+  return { gap, bottom, nameY, nameSize, diagramY: nameY + (showNames ? 8 : 0), diagramHeight };
+}
