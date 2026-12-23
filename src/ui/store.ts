@@ -13,7 +13,7 @@ export interface Settings {
   readonly layout: LayoutChoice;
   /** Jouer un extrait au choix du morceau. */
   readonly previews: boolean;
-  /** Saxophone choisi : un `id` de SAX_VOICES ; vide, le premier. */
+  /** Saxophone choisi : un `id` de SAX_VOICES */
   readonly voice: string;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bindings: DEFAULT_BINDINGS,
   layout: "auto",
   previews: true,
-  voice: "",
+  voice: "alto",
   showNames: true,
   showFingerings: true,
   welcomed: false,
