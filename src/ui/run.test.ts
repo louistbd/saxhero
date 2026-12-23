@@ -71,6 +71,26 @@ describe("une partie", () => {
     robot(run, audio, 0.09);
     expect(run.score.summary().counts.parfait).toBe(score.notes.length);
   });
+  it("montre les doigts de la note tenue, puis annonce la suivante", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, options());
+    run.start();
+    const long = run.timeline.notes[3]!; // le do tenu quatre temps
+    let shown = -1;
+    let changedAt = 0;
+    for (let i = 0; i < 1000 && shown !== 4; i++) {
+      const before = run.target;
+      robot(run, audio, 0, 0.01);
+      const note = run.timeline.notes.find((n) => Math.abs(n.start - run.time) < 0.006);
+      if (note && !run.results.has(note.index)) {
+        run.input(audio.now * 1000, { state: { breath: note.index + 1, pitch: note.midi }, keys: primaryFingering(note.midi) });
+      }
+      shown = run.target;
+      if (before === 3 && shown === 4) changedAt = run.time;
+    }
+    expect(long.end - changedAt).toBeGreaterThan(0.4);
+    expect(long.end - changedAt).toBeLessThan(0.5);
+  });
   it("ne rien faire rate tout, sans couac", () => {
     const audio = fakeAudio();
     const run = new Run(score, audio, options());

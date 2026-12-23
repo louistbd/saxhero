@@ -5,7 +5,15 @@ l'ordinateur et les vrais doigtés, sur un accompagnement jazz.
 
 ## Jouer sur son ordinateur
 
-Il faut [Node.js](https://nodejs.org) 22 ou plus récent.
+Il faut [Git](https://git-scm.com) et [Node.js](https://nodejs.org) 22 ou plus récent.
+
+```bash
+git clone https://github.com/louistbd/saxhero.git
+```
+
+```bash
+cd saxhero
+```
 
 ```bash
 npm install
@@ -15,9 +23,36 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir l'adresse affichée (en général http://localhost:5173) dans Chrome, Edge ou Firefox.
+Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox.
+Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui retarde le son.
 
-## Documents
+## Les touches (clavier AZERTY)
+
+| | Main gauche | Main droite |
+| --- | --- | --- |
+| Index, majeur, annulaire | F, D, S | J, K, L |
+| Auriculaire | Q (sol♯), A (do♯), W (si), < (si♭) | M (mi♭), ù (do) |
+| Pouce | C ou V (octave) | Espace (souffle) |
+| Autres clés | G (bis), R E Z (paume), T (fa fourche) | U (si♭), Y (do), I (mi aigu), O (fa♯ aigu) |
+
+Tout se change dans les réglages. Échap met en pause. Pour débuter, garde le souffle automatique.
+
+## Mettre en ligne sur Vercel
+
+1. Sur [vercel.com](https://vercel.com), se connecter avec GitHub.
+2. « Add New », « Project », puis importer `louistbd/saxhero`.
+3. Vercel reconnaît Vite : commande `npm run build`, dossier `dist`. Ne rien changer, cliquer sur « Deploy ».
+
+Ensuite, chaque commit poussé sur `main` met le site à jour tout seul. Il n'y a ni compte, ni serveur, ni secret.
+
+## Travailler sur le jeu
+
+```bash
+npm run verifier
+```
+
+vérifie les types, lance les tests et construit le site.
 
 - [Conception](docs/conception.md)
 - [Règles du dépôt](AGENTS.md)
+- [Sources des doigtés et des mélodies](docs/sources.md)
