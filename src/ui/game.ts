@@ -172,7 +172,7 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
   const minGap = run.timeline.notes.reduce((g, n, i, all) => (i ? Math.min(g, n.start - all[i - 1]!.start) : g), 1);
   let shownNote = -1;
   function showLesson(): void {
-    const index = run.next;
+    const index = run.target;
     if (index === shownNote) return;
     shownNote = index;
     const note = score.notes[index];
@@ -209,7 +209,7 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
     run.frame();
     const hands = run.hands;
     const next = run.next;
-    const nextNote = run.timeline.notes[next];
+    const nextNote = run.timeline.notes[run.target];
     const count = run.countdown;
     if (count > 0) { verdict.getAnimations().forEach((a) => a.cancel()); verdict.className = "verdict decompte"; verdict.textContent = String(count); }
     else if (verdict.classList.contains("decompte")) verdict.textContent = "";
