@@ -115,10 +115,8 @@ export class App {
     // Les raccourcis du navigateur et les champs de saisie restent libres.
     if (down && (e.ctrlKey || e.metaKey || e.altKey)) return;
     if (!this.fingers.isBound(e.code)) return;
-    if (down && e.target instanceof HTMLSelectElement) {
-      if (e.code === "Space") return; // Espace ouvre la liste
-      e.target.blur(); // les doigts sont revenus sur le sax
-    }
+    // Les doigts sont revenus sur le sax. Au clavier, une liste s'ouvre avec Alt + flèche.
+    if (down && e.target instanceof HTMLSelectElement) e.target.blur();
     e.preventDefault();
     if (down ? this.fingers.press(e.code) : this.fingers.release(e.code)) this.#emit(e.timeStamp);
   }

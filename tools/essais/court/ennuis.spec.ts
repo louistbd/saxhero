@@ -73,8 +73,9 @@ test("après avoir touché à une liste de mesures, le clavier joue encore", asy
   await lancer(page, "entrainer");
   // Ouvrir la liste et reprendre la même mesure ne déclenche aucun changement : la liste garde le focus.
   await page.locator("select").first().focus();
-  for (const c of ["KeyS", "KeyD", "KeyN"]) await page.keyboard.down(c);
-  expect(await mains(page)).toMatchObject({ cles: ["g1", "g2"] });
+  // L'octave en premier : Espace ne doit pas ouvrir la liste au lieu de jouer.
+  for (const c of ["Space", "KeyS", "KeyD", "KeyN"]) await page.keyboard.down(c);
+  expect(await mains(page)).toMatchObject({ cles: ["g1", "g2", "octave"] });
   expect((await mains(page)).souffle).toBeGreaterThan(0);
 });
 
