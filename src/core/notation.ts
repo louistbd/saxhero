@@ -41,6 +41,12 @@ export interface SongSource {
   readonly sections: readonly Section[];
   /** Style d'accompagnement. */
   readonly style: "nouvelle-orleans" | "swing" | "ragtime";
+  /** Une consigne par mesure pour l'orchestre, séparées par « | » (voir `src/audio/band.ts`). */
+  readonly arrangement?: string;
+  /** Contre-chant des cuivres, en notes RÉELLES, une case par mesure. Accords entre crochets. */
+  readonly horns?: string;
+  /** Main gauche du piano écrite, en notes RÉELLES. Remplace la basse et le piano inventés. */
+  readonly leftHand?: string;
 }
 
 export type NoteValue = 1 | 2 | 4 | 8 | 16 | 32;
