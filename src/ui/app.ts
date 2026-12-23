@@ -106,15 +106,19 @@ export class App {
       if (!e.repeat) this.held.add(e.code);
       void this.audio.unlock();
     } else this.held.delete(e.code);
-    for (const listener of [...this.#keys].reverse()) {
-      if (listener(e, down)) {
-        e.preventDefault();
-        return;
-      }
-    }
+    // Un Mac n'annonce pas les touches relâchées pendant qu'on tient Cmd : sans ça, elles resteraient enfoncées.
+    if (!down && (e.code === "MetaLeft" || e.code === "MetaRight")) this.#releaseAll();
+    const kept = [...this.#keys].reverse().some((listener) => listener(e, down));
+    if (kept) e.preventDefault();
+    // Une touche lâchée l'est toujours, même si un écran la garde pour lui.
+    if (kept && down) return;
     // Les raccourcis du navigateur et les champs de saisie restent libres.
     if (down && (e.ctrlKey || e.metaKey || e.altKey)) return;
-    if (!this.fingers.isBound(e.code) || (down && e.target instanceof HTMLSelectElement)) return;
+    if (!this.fingers.isBound(e.code)) return;
+    if (down && e.target instanceof HTMLSelectElement) {
+      if (e.code === "Space") return; // Espace ouvre la liste
+      e.target.blur(); // les doigts sont revenus sur le sax
+    }
     e.preventDefault();
     if (down ? this.fingers.press(e.code) : this.fingers.release(e.code)) this.#emit(e.timeStamp);
   }

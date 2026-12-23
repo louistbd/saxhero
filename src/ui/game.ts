@@ -198,6 +198,9 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
 
   const onHidden = (): void => { if (document.hidden && run.phase === "joue") togglePause(); };
   document.addEventListener("visibilitychange", onHidden);
+  // Dans une autre fenêtre, le clavier n'arrive plus jusqu'ici. Écouter le modèle reste possible.
+  const onBlur = (): void => { if (run.phase === "joue" && !demo && !(document.activeElement instanceof HTMLSelectElement)) togglePause(); };
+  addEventListener("blur", onBlur);
   app.onHands((at, hands) => run.input(at, hands));
   app.onKey((e, down) => {
     if (e.code !== "Escape") return false;
@@ -242,6 +245,7 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
       stop();
       run.stop();
       document.removeEventListener("visibilitychange", onHidden);
+      removeEventListener("blur", onBlur);
       staffView.destroy();
       saxView.destroy();
     },
