@@ -133,18 +133,32 @@ export class App {
   }
 }
 
-/** Jeu libre : on entend ce qu'on joue, sans morceau. Renvoie l'état à dessiner. */
+/** Temps laissé aux doigts pour finir de se lever, en secondes. */
+const LIFT = 0.045;
+
+/** Jeu libre : on entend ce qu'on joue, sans morceau. À appeler à chaque image ; dit si le sax sonne. */
 export function freePlay(app: App): () => boolean {
   let breath = 0;
   let count = 1_000_000;
+  let pitch = 0;
+  let fingers = 0;
+  let liftedAt = -Infinity;
   const update = (): void => {
     const { state, keys } = app.hands;
-    if (app.settings.autoBreath && state.breath === 0) {
-      if (keys.size === 0) breath = 0;
-      else if (breath === 0) breath = ++count;
-    } else breath = state.breath;
-    app.audio.play({ breath, pitch: state.pitch });
+    const now = app.audio.clock();
+    if (!app.settings.autoBreath || state.breath) breath = state.breath;
+    else if (keys.size === 0) breath = 0;
+    else if (breath === 0) breath = ++count;
+    if (keys.size < fingers && breath) liftedAt = now;
+    else if (keys.size > fingers || !breath) liftedAt = -Infinity;
+    fingers = keys.size;
+    // Les doigts se lèvent l'un après l'autre : on ne fait pas entendre les notes de passage.
+    if (breath && now - liftedAt >= LIFT) pitch = state.pitch;
+    app.audio.play({ breath, pitch: breath ? pitch : state.pitch });
   };
   app.onHands(update);
-  return () => breath > 0;
+  return () => {
+    update();
+    return breath > 0;
+  };
 }

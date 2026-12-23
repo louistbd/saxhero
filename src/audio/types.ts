@@ -28,6 +28,25 @@ export interface Volumes {
   readonly clicks: number;
 }
 
+/** Ce que le joueur demande au sax. */
+export interface SaxGesture extends PlayerState {
+  /** Durée prévue de la note : l'attaque, le gonflement, le vibrato et la fin se dessinent dessus. */
+  readonly seconds?: number;
+  /** Fausse note : un couac de canard, bref, à la hauteur jouée. */
+  readonly wrong?: boolean;
+}
+
+/** Une voix de sax au choix. `what` la décrit en quelques mots. */
+export interface SaxVoiceInfo {
+  readonly id: string;
+  readonly name: string;
+  readonly what: string;
+}
+
+/** Sons de l'interface. « serie » : palier de série ; « foule » : applaudissements. */
+export const EFFECTS = ["choix", "valider", "retour", "serie", "couac", "foule", "record"] as const;
+export type EffectName = (typeof EFFECTS)[number];
+
 export interface AudioEngine {
   /** Charge et prépare tous les sons. Peut être appelé plusieurs fois. */
   load(onProgress?: (ratio: number) => void): Promise<void>;
@@ -46,7 +65,14 @@ export interface AudioEngine {
    * Le sax du joueur, tout de suite. `breath` 0 = silence ; un nouveau numéro = nouvelle attaque ;
    * même numéro et autre note = note liée. Appelable à chaque image : sans changement, ne fait rien.
    */
-  play(state: PlayerState): void;
+  play(state: SaxGesture): void;
+  /**
+   * Change de saxophone, même pendant un morceau. Avant `load()`, choisit celui qui sera chargé. Se résout quand il joue ;
+   * d'ici là l'ancien continue. Un nom inconnu ne change rien. Les voix sont dans `SAX_VOICES` (`timbre.ts`).
+   */
+  setVoice(id: string): Promise<void>;
+  /** Joue tout de suite un petit son de l'interface. Rien à charger. */
+  effect(name: EffectName): void;
   startBand(request: BandRequest): BandHandle;
   /** Un clic isolé, pour régler la latence. */
   click(at: number, accent: boolean): void;
