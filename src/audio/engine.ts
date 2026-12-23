@@ -1,4 +1,5 @@
 /** Le son du jeu dans le navigateur. Tout est daté par l'horloge du contexte audio. */
+import { publicFile } from "../files";
 import { TICKS } from "../core/notation";
 import { arrange } from "./band";
 import { modelNotes, Studio } from "./studio";
@@ -66,7 +67,7 @@ export function createAudioEngine(): AudioEngine {
     load(onProgress) {
       loading ??= studio
         .load(async (file) => {
-          const response = await fetch(`${import.meta.env.BASE_URL}sons/${file}`);
+          const response = await fetch(publicFile(`sons/${file}`));
           if (!response.ok) throw new Error(`Son introuvable : ${file}`);
           return response.arrayBuffer();
         }, onProgress)
