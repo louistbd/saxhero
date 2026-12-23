@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { expect, REGLAGES, test } from "../aides";
+import { expect, noter, REGLAGES, test } from "../aides";
 
 test("le site construit démarre, reste léger et lance une partie", async ({ page }) => {
   let poids = 0;
@@ -11,7 +11,7 @@ test("le site construit démarre, reste léger et lance une partie", async ({ pa
   await page.goto("http://localhost:5198/");
   await expect(page.locator(".indice")).toContainText("Pose les doigts", { timeout: 30_000 });
   await expect(page.locator(".anche")).toHaveCount(3);
-  console.log(`Poids du site au premier chargement : ${(poids / 1e6).toFixed(2)} Mo`);
+  noter(`poids du site au premier chargement : ${(poids / 1e6).toFixed(2)} Mo`);
   expect(poids).toBeLessThan(2.5e6);
   await page.locator(".mode.jouer").click();
   await expect(page.locator(".jeu")).toBeVisible();
