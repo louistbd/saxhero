@@ -55,9 +55,9 @@ canvas, img { display: block; }
 .accueil > :not(.photo), .premiers-pas > :not(.photo), .voile > :not(.photo) { position: relative; }
 .photo { position: absolute; inset: 0; overflow: hidden; }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
-/* Le bec descend loin à gauche, et le sax debout touche presque le haut : chacun son cadrage. */
+/* Le bec descend loin à gauche, et les saxs entiers touchent presque le haut : chacun son cadrage. */
 .photo-rouge { left: 6%; right: -6%; }
-.photo-ocre img { object-position: 100% 12%; }
+.photo-ocre img, .photo-nuit img { object-position: 100% 12%; }
 /* À gauche, sur le papier : la photo occupe la droite. */
 .accueil .entete, .premiers-pas .entete { justify-content: flex-start; gap: 34px; }
 .marque { font-size: 1.5rem !important; font-stretch: 78%; }

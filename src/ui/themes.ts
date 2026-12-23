@@ -47,12 +47,8 @@ export function wear(el: HTMLElement, theme: Theme, multiplier = 1): void {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", papier);
 }
 
-/** Papiers dont la photo est faite. */
-const PHOTOS: readonly string[] = ["vert", "rose", "rouge", "ocre"];
-
-/** La photo du papier ; sans elle, il reste la couleur. */
+/** La photo du papier. */
 export function photo(theme: Theme, className = ""): HTMLElement {
-  if (!PHOTOS.includes(theme.name)) return h("i", { class: className });
   return h("img", { class: className, alt: "", src: publicFile(`photos/${theme.name}.webp`), draggable: false });
 }
 /** La même, en fond d'écran derrière le texte. */
