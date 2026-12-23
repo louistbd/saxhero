@@ -3,7 +3,7 @@
  *
  *   node tools/mesurer-son.mjs [dossier où écrire des mp3 d'écoute]
  *
- * COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
+ * MORCEAUX=lumiere,saints ne mesure que ceux-là. COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
  * Il faut Playwright (installé globalement ou non) et ffmpeg pour les mp3.
  */
 import { execFileSync } from "node:child_process";
@@ -121,7 +121,7 @@ console.log("== Gestes : attaque, liaison, nouvelle attaque, relâchement");
 }
 
 console.log("== Morceaux : crête, niveau, écart sax/orchestre");
-const songs = process.env.COURT ? [] : await page.evaluate(() => window.api.SONGS.map((s) => s.id));
+const songs = process.env.COURT ? [] : await page.evaluate(() => window.api.SONGS.map((s) => s.id)).then((all) => all.filter((id) => !process.env.MORCEAUX || process.env.MORCEAUX.split(",").includes(id)));
 await Promise.all(songs.map(async (id) => {
   const stem = async (volumes, melody, part) => (await page.evaluate(([id, volumes, melody, part]) => {
     const { SONGS, compileScore, makeTimeline, planBand } = window.api;
@@ -149,7 +149,7 @@ await Promise.all(songs.map(async (id) => {
   check(over < 50, `${id} : sature`);
   check(gap > 2.5 && gap < 7.5, `${id} : équilibre sax/orchestre de ${gap.toFixed(1)} dB`);
   if (process.env.DETAIL) {
-    const parts = ["bass", "piano", "banjo", "horn", "drums"];
+    const parts = ["bass", "ebass", "piano", "keys", "guitar", "banjo", "strings", "horn", "drums"];
     const alone = await Promise.all(parts.map((x) => stem({ sax: 0, band: 0.7, clicks: 0 }, false, x)));
     console.log("  " + parts.map((x, i) => `${x} ${peak(alone[i][0]) ? active(alone[i][0]).toFixed(1) : "—"}`).join("  ") + " dB");
   }

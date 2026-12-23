@@ -16,6 +16,17 @@ travers un moteur de recherche (extraits), car le réseau de la session bloquait
   ([Bibliothèque du Congrès](https://blogs.loc.gov/copyright/2025/12/lifecycle-of-copyright-1930-works-in-the-public-domain/),
   [Cornell](https://guides.library.cornell.edu/copyright/publicdomain)).
 
+## Lumière basse, Trottoir mouillé, Boule à facettes
+
+Trois compositions originales écrites note à note pour Sax Hero en 2026 : mélodies, accords, cuivres et orchestre. Aucun
+enregistrement, extrait ou boucle existants. Les suites d'accords (septièmes et neuvièmes, boucle de quatre accords) et
+les rythmes de style soul, funk et disco sont des formes communes.
+
+**Ce qui a été contrôlé** : chaque thème a été relu en cherchant de mémoire un air connu qui
+aurait le même début ; un premier essai de « Lumière basse » (si la sol) a été écarté parce qu'il rappelait une comptine.
+Le titre « Dernier métro » a été écarté pour la même raison. **Ce qui ne l'a pas été** : aucune recherche dans une base de
+mélodies (la session n'y a pas accès) et aucune écoute humaine. À faire écouter à un musicien avant une diffusion large.
+
 ## When the Saints Go Marching In (facile)
 
 Spiritual traditionnel afro-américain, **auteur inconnu**

@@ -1,7 +1,10 @@
 import type { SongSource } from "../core/notation";
 import { entertainer } from "./entertainer";
+import { facettes } from "./facettes";
+import { lumiere } from "./lumiere";
 import { saints } from "./saints";
+import { trottoir } from "./trottoir";
 import { velours } from "./velours";
 
-/** Du plus facile au plus difficile. */
-export const SONGS: readonly SongSource[] = [saints, velours, entertainer];
+/** Les nouveaux d'abord, puis les anciens ; dans chaque groupe, du plus facile au plus difficile. */
+export const SONGS: readonly SongSource[] = [lumiere, trottoir, facettes, saints, velours, entertainer];

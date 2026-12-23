@@ -44,7 +44,7 @@ export interface SongSource {
   readonly chords: string;
   readonly sections: readonly Section[];
   /** Style d'accompagnement. */
-  readonly style: "nouvelle-orleans" | "swing" | "ragtime";
+  readonly style: "nouvelle-orleans" | "swing" | "ragtime" | "soul" | "funk" | "house";
   /** Une consigne par mesure pour l'orchestre, séparées par « | » (voir `src/audio/band.ts`). */
   readonly arrangement?: string;
   /** Contre-chant des cuivres, en notes RÉELLES, une case par mesure. Accords entre crochets. */

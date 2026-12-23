@@ -117,6 +117,13 @@ export function colours(chord: Chord, next: Chord | undefined, jazz: boolean): n
   return third === 3 ? [3, 7, 9, 14] : [4, 7, 9, 14];
 }
 
+/** Notes d'un accord dans les styles d'aujourd'hui : septième et neuvième toujours présentes, rien qui frotte. */
+export function modern(chord: Chord): number[] {
+  const [, third, fifth, seventh] = chord.intervals;
+  if (seventh === undefined) return [0, third!, fifth!, 14];
+  return [third!, seventh === 10 && third === 4 ? 9 : fifth!, seventh, 14];
+}
+
 /**
  * Place un accord dans [low, high] au plus près du précédent : les doigts bougent peu.
  * `rootless` : la note du bas est la tierce, la septième ou la sixte, comme le font les pianistes de jazz.
@@ -205,12 +212,14 @@ export function arrange(score: Score): BandEvent[] {
   const measureTicks = score.measures[0]!.ticks;
   const jazz = song.style === "swing";
 
+  /** La soul lente a peu de notes : chacune se joue un peu plus fort. */
+  const lift = song.style === "soul" ? 1.3 : 1;
   const note = (part: Part, tick: number, ticks: number, midi: number, gain: number, delay = 0): void => {
     // Micro-écarts de force : 6 % au plus, toujours les mêmes.
-    events.push({ part, tick, ticks, midi, gain: gain * (0.94 + 0.12 * pick(tick, midi)), delay });
+    events.push({ part, tick, ticks, midi, gain: gain * lift * (0.94 + 0.12 * pick(tick, midi)), delay });
   };
   const hit = (drum: Drum, tick: number, gain: number, delay = 0): void => {
-    events.push({ part: "drums", drum, tick, gain: gain * (0.92 + 0.16 * pick(tick, drum.length * 7)), delay });
+    events.push({ part: "drums", drum, tick, gain: gain * lift * (0.92 + 0.16 * pick(tick, drum.length * 7)), delay });
   };
   const strum = (part: Part, tick: number, ticks: number, midis: readonly number[], gain: number, spread = 0): void =>
     midis.forEach((m, i) => note(part, tick, ticks, m, gain, i * spread));
@@ -359,6 +368,120 @@ export function arrange(score: Score): BandEvent[] {
     }
   };
 
+  /** Accord de Rhodes, de guitare ou de cordes ; chacun garde sa main près de l'accord d'avant. */
+  const hands = new Map<Part, number[]>();
+  const handAt = (part: Part, tick: number, low: number, high: number): number[] => {
+    const { chord } = chordAt(tick);
+    const hand = voice(chord, modern(chord), low, high, hands.get(part) ?? [], true);
+    hands.set(part, hand);
+    return hand;
+  };
+  const chop = (tick: number, ticks: number, gain: number): void => strum("guitar", tick, ticks, handAt("guitar", tick, 57, 76).slice(1), gain, 0.006);
+  /** Nappe : les deux voix du haut, tenues sur chaque accord. */
+  const pad = (bar: Bar, gain: number, low = 60): void => {
+    for (const c of bar.chords) strum("strings", c.tick, c.ticks, handAt("strings", c.tick, low, low + 21).slice(1), gain);
+  };
+  const electric = (tick: number, ticks: number, midi: number, gain: number): void => {
+    note("ebass", tick, ticks, midi, gain);
+    bassFrom = midi;
+  };
+
+  /** Soul lente : Rhodes égrené, contrebasse ronde, batterie du bout des doigts. */
+  const soulBar = (bar: Bar): void => {
+    const t = bar.tick;
+    const full = bar.mode !== "light";
+    for (const c of bar.chords) {
+      const long = c.ticks > 2 * beat;
+      const root = nearest(c.chord.bass, bassFrom, 28, 43);
+      bass(c.tick, beat * (long ? 1.4 : 1.8), root, 0.9);
+      strum("keys", c.tick, c.ticks * 0.95, handAt("keys", c.tick, 50, 71), full ? 0.52 : 0.46, 0.022);
+      if (!long) continue;
+      const { next } = chordAt(c.tick);
+      const fifth = nearest((c.chord.root + c.chord.intervals[2]!) % 12, root);
+      if (full) bass(c.tick + 72, 20, root, 0.55);
+      bass(c.tick + 96, beat * 1.4, fifth, 0.78);
+      const goal = nearest(next.bass, bassFrom, 28, 43);
+      if (full) bass(c.tick + 168, 22, goal > bassFrom ? goal - 2 : goal + 2, 0.6);
+      // Le Rhodes répond tout en haut, pas à chaque fois.
+      const hand = hands.get("keys")!;
+      if (pick(bar.index, 41) > 0.45) [[108, 2], [132, 3]].forEach(([at, k]) => note("keys", c.tick + at!, 40, hand[k!]! + 12, 0.24));
+      else note("keys", c.tick + 120, 60, hand[3]!, 0.3);
+    }
+    if (bar.index < 2 && !full) { hit("hat", t + 48, 0.2); hit("hat", t + 144, 0.2); return; }
+    hit("kick", t, 0.62);
+    hit("kick", t + (bar.index % 2 ? 108 : 96), 0.42);
+    if (full) hit("kick", t + 168, 0.26);
+    for (const at of [48, 144]) hit(bar.mode === "shout" ? "brush" : "rim", t + at, bar.mode === "shout" ? 0.62 : 0.42, 0.012);
+    for (let e = 0; e < 8; e++) hit("hat", t + e * 24, e % 2 ? 0.2 : 0.3, 0.004);
+    if (full) hit("brush", t + (bar.index % 2 ? 84 : 180), 0.16);
+    if (bar.mode === "shout") {
+      pad(bar, 0.42);
+      for (const at of [36, 132]) chop(t + at, 10, 0.2);
+    }
+  };
+
+  /** Funk doux sur deux mesures : la basse pose le un, puis danse autour. */
+  const funkBar = (bar: Bar): void => {
+    const t = bar.tick;
+    const odd = bar.index % 2;
+    const full = bar.mode !== "light";
+    for (const c of bar.chords) {
+      const root = nearest(c.chord.bass, 33, 28, 40);
+      const seventh = c.chord.intervals[3] === 10 ? 10 : 7;
+      const half = c.ticks <= 2 * beat;
+      const line: readonly (readonly [number, number, number, number])[] = half
+        ? [[0, 30, 0, 0.95], [36, 9, 12, 0.6], [72, 18, 7, 0.7]]
+        : odd
+          ? [[0, 30, 0, 0.95], [60, 10, 0, 0.55], [84, 9, 12, 0.6], [96, 22, 0, 0.8], [132, 10, seventh, 0.6], [156, 10, 12, 0.6], [168, 20, 7, 0.72]]
+          : [[0, 30, 0, 0.95], [36, 9, 12, 0.62], [84, 9, 7, 0.55], [96, 22, 0, 0.8], [156, 10, seventh, 0.6], [180, 10, 12, 0.6]];
+      for (const [at, long, up, g] of line) electric(c.tick + at, long, root + up, full ? g : g * 0.85);
+      const stabs = half ? [[24, 14]] as const : odd ? [[24, 14], [108, 40]] as const : [[24, 14], [84, 50]] as const;
+      for (const [at, long] of stabs) strum("keys", c.tick + at, long, handAt("keys", c.tick, 53, 74), full ? 0.5 : 0.42, 0.004);
+    }
+    hit("kick", t, 0.7);
+    hit("kick", t + (odd ? 60 : 84), 0.4);
+    hit("kick", t + 108, 0.55);
+    for (const at of [48, 144]) hit(full ? "snare" : "rim", t + at, full ? 0.46 : 0.45);
+    for (let e = 0; e < 16; e++) if (e % 2 === 0 || full) hit("hat", t + e * 12, [0.36, 0.13, 0.26, 0.15][e % 4]!);
+    if (full) {
+      hit("brush", t + (odd ? 84 : 108), 0.2);
+      hit("brush", t + 180, 0.16);
+      if (odd) hit("open", t + 168, 0.26);
+      for (const at of odd ? [36, 60, 132, 156] : [36, 84, 132, 180]) chop(t + at, 8, 0.3);
+    }
+    if (bar.mode === "shout") {
+      pad(bar, 0.4);
+      for (let e = 0; e < 8; e++) hit("shaker", t + e * 24 + 12, 0.24);
+    }
+  };
+
+  /** Disco-house : grosse caisse sur chaque temps, charleston ouvert entre les temps, basse en octaves. */
+  const houseBar = (bar: Bar): void => {
+    const t = bar.tick;
+    const full = bar.mode !== "light";
+    const shout = bar.mode === "shout";
+    const { chord, next } = chordAt(t);
+    const root = nearest(chord.bass, 34, 28, 40);
+    const goal = nearest(next.bass, 34, 28, 40);
+    if (full)
+      for (let b = 0; b < 4; b++) {
+        electric(t + b * beat, 18, root, 0.85);
+        electric(t + b * beat + 24, 16, b === 3 ? (goal > root ? goal - 1 : goal + 2) : root + 12, 0.66);
+      }
+    else for (const [at, long] of [[0, 60], [72, 20], [108, 60]] as const) electric(t + at, long, root, 0.8);
+    for (const [at, long] of full ? ([[0, 24], [36, 24], [72, 40], [132, 40]] as const) : ([[0, 60], [72, 90]] as const))
+      strum("keys", t + at, long, handAt("keys", t, 53, 74), full ? 0.44 : 0.42, 0.003);
+    for (let b = 0; b < 4; b++) {
+      hit("kick", t + b * beat, full ? 0.72 : 0.6);
+      hit("open", t + b * beat + 24, full ? 0.34 : 0.2);
+    }
+    for (const at of [48, 144]) { hit("snare", t + at, full ? 0.36 : 0.16); hit("rim", t + at, 0.3); }
+    for (let e = 0; e < 16; e++) if (full) hit("shaker", t + e * 12, [0.2, 0.12, 0.28, 0.14][e % 4]!);
+    if (full) for (const at of [24, 60, 120, 156]) chop(t + at, 8, shout ? 0.34 : 0.26);
+    if (shout || bar.mode === "light") pad(bar, shout ? 0.5 : 0.3, shout ? 65 : 58);
+  };
+  const isModern = song.style === "soul" || song.style === "funk" || song.style === "house";
+
   const fills: Record<typeof song.style, (t: number, i: number) => void> = {
     "nouvelle-orleans": (t) => {
       hit("press", t + 96, 0.5);
@@ -371,10 +494,26 @@ export function arrange(score: Score): BandEvent[] {
     ragtime: (t) => {
       for (const [at, g] of [[48, 0.3], [60, 0.2], [72, 0.34], [84, 0.26]] as const) hit("snare", t + at, g * 0.8);
     },
+    soul: (t) => {
+      for (const [at, g] of [[156, 0.3], [168, 0.4], [180, 0.34]] as const) hit("brush", t + at, g);
+    },
+    funk: (t) => {
+      for (const [at, g] of [[156, 0.26], [168, 0.36], [180, 0.42]] as const) hit("snare", t + at, g);
+      hit("tom", t + 132, 0.36);
+    },
+    house: (t) => {
+      for (const [at, g] of [[96, 0.16], [120, 0.2], [144, 0.26], [156, 0.24], [168, 0.34], [180, 0.4]] as const) hit("snare", t + at, g);
+    },
   };
 
   const tutti = (tick: number, ticks: number, gain: number): void => {
     const { chord } = chordAt(tick);
+    if (isModern) {
+      note(song.style === "soul" ? "bass" : "ebass", tick, ticks, nearest(chord.bass, 34, 28, 40), gain * 0.9);
+      strum("keys", tick, ticks, handAt("keys", tick, 52, 73), gain * 0.55, song.style === "soul" ? 0.03 : 0.006);
+      hit("kick", tick, 0.65 * gain);
+      return;
+    }
     bass(tick, ticks, nearest(chord.bass, bassFrom), gain);
     strum("piano", tick, ticks, pianoAt(tick), gain * 0.62, 0.003);
     if (song.style === "nouvelle-orleans") strum("banjo", tick, ticks, banjoAt(tick), gain * 0.5, 0.007);
@@ -384,6 +523,14 @@ export function arrange(score: Score): BandEvent[] {
   /** Fin composée : le sax tient sa note, l'orchestre signe. */
   const ending = (bar: Bar): void => {
     const t = bar.tick;
+    if (isModern) {
+      // Un dernier accord qu'on laisse sonner.
+      tutti(t, measureTicks, 0.95);
+      pad(bar, 0.4);
+      hit("crash", t, song.style === "soul" ? 0.14 : 0.3);
+      note("keys", t + 96, 90, handAt("keys", t, 52, 73)[3]! + 12, 0.26);
+      return;
+    }
     if (song.style === "ragtime") {
       if (!song.leftHand) tutti(t, 40, 0.9);
       hit("kick", t, 0.4);
@@ -421,14 +568,22 @@ export function arrange(score: Score): BandEvent[] {
     if (playing) {
       if (song.style === "swing") swingBar(bar);
       else if (song.style === "ragtime") ragBar(bar);
+      else if (song.style === "soul") soulBar(bar);
+      else if (song.style === "funk") funkBar(bar);
+      else if (song.style === "house") houseBar(bar);
       else paradeBar(bar);
-      if (bar.mode === "shout" && previous !== "shout" && song.style !== "ragtime") hit("crash", t, 0.34);
+      if (bar.mode === "shout" && previous !== "shout" && song.style !== "ragtime") hit("crash", t, song.style === "soul" ? 0.12 : 0.34);
     } else if (bar.mode === "drums") {
       if (song.style === "nouvelle-orleans") streetBeat(bar, 1);
+      else if (song.style === "house") for (let b = 0; b < 4; b++) {
+        hit("kick", t + b * beat, 0.66);
+        hit(bar.index ? "open" : "hat", t + b * beat + 24, 0.3);
+        if (bar.index && b % 2) hit("rim", t + b * beat, 0.36);
+      }
       else for (let b = 0; b < song.beats; b++) hit(b % 2 ? "foot" : "ride", t + b * beat, 0.45);
     } else if (bar.mode === "break") {
       tutti(t, 24, 0.95);
-      hit("choke", t, 0.35);
+      if (!isModern) hit("choke", t, 0.35);
     } else if (bar.mode === "stop") {
       for (let b = 0; b < song.beats; b += 2) {
         tutti(t + b * beat, 20, 0.85);
