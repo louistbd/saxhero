@@ -210,9 +210,9 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bo
 .tablature { overflow: hidden; }
 .notes { display: grid; align-content: start; gap: 22px; padding: 4px var(--marge); overflow: auto; min-height: 0; }
 .registres { display: grid; gap: 12px; }
-.registre { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.registre h3 { flex: 0 0 9.2em; }
-.note { border: 0; border-radius: 8px; padding: 7px 10px 8px; min-width: 46px; font-weight: 650; background: color-mix(in srgb, var(--texte) 13%, transparent); }
+.registre { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.registre h3 { flex: 0 0 7.2em; }
+.note { border: 0; border-radius: 8px; padding: .4rem .25rem .5rem; min-width: 2.75rem; font-weight: 650; background: color-mix(in srgb, var(--texte) 13%, transparent); }
 .note.alteree { font-weight: 500; }
 .note:hover { background: color-mix(in srgb, var(--texte) 26%, transparent); }
 .note[aria-pressed="true"] { background: var(--texte); color: var(--papier); }
@@ -220,9 +220,13 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bo
 .doigte-choix { border: 0; border-radius: 10px; padding: 10px 12px; background: none; display: grid; justify-items: center; gap: 6px; font-weight: 600; max-width: 170px; }
 .doigte-choix:hover { background: color-mix(in srgb, var(--texte) 10%, transparent); }
 .doigte-choix[aria-pressed="true"] { background: color-mix(in srgb, var(--texte) 18%, transparent); }
-.schema { width: 90px; height: 210px; }
-.tablature .fiche { display: grid; gap: 14px; justify-items: start; }
-.tablature .note-jouee { min-height: 1.5em; font-weight: 600; }
+.schema { width: 5.6rem; height: 13.1rem; }
+.tablature .fiche { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 4rem; margin-top: 1vh; }
+.fiche-note { display: grid; gap: .8rem; min-width: 15rem; }
+.fiche-note h2 { display: flex; align-items: baseline; gap: 1rem; }
+.fiche-note strong { font-size: clamp(5rem, min(12vw, 24vh), 14rem); line-height: .82; font-weight: 800; letter-spacing: -.035em; }
+.fiche-note small { font-size: 1.3rem; font-weight: 500; font-stretch: 100%; letter-spacing: 0; }
+.tablature .note-jouee { min-height: 1.5em; max-width: 16em; font-weight: 600; }
 
 /* Pages : réglages, tests, latence, relecture */
 .page { min-height: 100%; height: auto; }

@@ -33,8 +33,10 @@ export function chartScreen(app: App): Screen {
   function show(): void {
     buttons.forEach((b, m) => b.setAttribute("aria-pressed", String(m === midi)));
     sheet.replaceChildren(
-      h("h2", {}, `${frenchNameOfMidi(midi)} ${registerName(midi)}`),
-      h("p", { class: "credit" }, `Son réel : ${frenchNameOfMidi(writtenToConcert(midi))}.`),
+      h("div", { class: "fiche-note" },
+        h("h2", {}, h("strong", {}, frenchNameOfMidi(midi)), " ", h("small", {}, registerName(midi))),
+        fingeringText(expected, app.labels),
+        h("p", { class: "credit" }, `Son réel : ${frenchNameOfMidi(writtenToConcert(midi))}.`)),
       h("div", { class: "doigtes" }, ...fingeringsFor(midi).map((f) => {
         const canvas = h("canvas", { width: 180, height: 420, class: "schema" });
         const ctx = canvas.getContext("2d")!;
@@ -44,7 +46,6 @@ export function chartScreen(app: App): Screen {
           canvas, h("span", {}, f.name));
         return pick;
       })),
-      fingeringText(expected, app.labels),
     );
   }
   show();
@@ -59,7 +60,7 @@ export function chartScreen(app: App): Screen {
       h("div", { class: "registres" }, ...registers.map((r) =>
         h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => m >= r.from && m <= r.to).map((m) => buttons.get(m)!)))),
       sheet),
-    h("section", { class: "poste" }, h("div", { class: "libre-note" }, heard), keyboard.el),
+    h("section", { class: "poste" }, keyboard.el, heard),
     h("aside", { class: "etui" }, view.canvas));
 
   const stop = everyFrame(() => {
