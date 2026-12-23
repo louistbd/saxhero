@@ -70,6 +70,8 @@ export class Run {
   #zero = 0;
   /** Après une pause, on n'écoute les gestes qu'à partir d'ici. */
   #listenFrom = -Infinity;
+  /** Les mains ont pu bouger sans que le juge le voie (pause, nouveau tour). */
+  #stale = false;
   #lastClock = 0;
 
   constructor(score: Score, audio: AudioEngine, options: RunOptions) {
@@ -169,6 +171,7 @@ export class Run {
       (m) => m.tick >= this.#fromTick && this.timeline.seconds(m.tick) <= paused + 1e-6,
     );
     this.#listenFrom = paused;
+    this.#stale = true;
     this.#launch(measure?.tick ?? this.#fromTick);
   }
 
@@ -184,7 +187,10 @@ export class Run {
     if (this.options.mode === "apprendre") this.#learn();
     else {
       const t = this.#audio.heardAt(performanceMs) - this.#zero - this.options.latency;
-      if (t >= this.#listenFrom) this.#report(this.#judge.input(t, hands.state));
+      if (t >= this.#listenFrom) {
+        this.#stale = false;
+        this.#report(this.#judge.input(t, hands.state));
+      }
     }
     this.#sound();
   }
@@ -206,7 +212,10 @@ export class Run {
     this.time = this.#audio.heard() - this.#zero;
     if (!this.options.demo) {
       const judged = this.time - this.options.latency - EVENT_GRACE;
-      if (judged >= this.#listenFrom) this.#report(this.#judge.advance(judged));
+      if (judged >= this.#listenFrom) {
+        if (this.#stale) this.#catchUp(this.#listenFrom);
+        this.#report(this.#judge.advance(judged));
+      }
       this.#sound();
     }
     if (this.time > this.#to + (this.options.loop ? 0 : 1.2)) {
@@ -308,6 +317,13 @@ export class Run {
     this.#judge = this.#newJudge();
     this.#listenFrom = -Infinity;
     this.#launch(this.#fromTick);
+    this.#catchUp(this.time);
+  }
+
+  /** Dit au juge où sont les mains, sans punir un souffle commencé pendant qu'il n'écoutait pas. */
+  #catchUp(t: number): void {
+    this.#stale = false;
+    this.#report(this.#judge.input(t, this.#hands.state).filter((e) => e.type !== "couac"));
   }
 
   #finish(): void {
