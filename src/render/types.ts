@@ -100,8 +100,10 @@ export interface SaxView {
   readonly pressed: Fingering;
   /** Clés à enfoncer pour la prochaine note. */
   readonly expected?: Fingering | undefined;
-  /** Lettre du clavier à écrire sur chaque clé. */
+  /** Lettre du clavier à écrire sur chaque clé ; vide : aucune lettre. */
   readonly labels: ReadonlyMap<SaxKey, string>;
+  /** Encre des lettres écrites à côté du sax, sur le papier ; claire sinon. */
+  readonly ink?: string | undefined;
   readonly blowing: boolean;
   /** Secondes, pour les animations lentes. */
   readonly clock: number;

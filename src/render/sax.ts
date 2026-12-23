@@ -164,12 +164,12 @@ function drawLetters(ctx: Ctx, g: SaxGeometry, view: SaxView, states: ReadonlyMa
     if (PEARLS.includes(key)) {
       const at = states.has(key) && states.get(key) !== "attendue" ? middleOf(shape.pressed) : shape.centre;
       const fit = Math.min(size, (shape.inner * 1.9 * size) / letteringWidth(ctx, text, size, 800));
-      ctx.fillStyle = PALETTE.encre;
+      ctx.fillStyle = states.get(key) === "enfoncee" ? PALETTE.nacre : PALETTE.encre;
       drawLettering(ctx, text, at.x, at.y + fit * 0.33, fit, "center", 800);
     } else if (states.has(key) || key === "octave") {
       // Les deux petites clés côte à côte : la seconde lettre se pousse si la première est là.
       const pushed = key === "doDieseGrave" && states.has("siGrave") ? size * 1.3 : 0;
-      drawSideLetter(ctx, g, key, shape, text, size * 1.12, pushed);
+      drawSideLetter(ctx, g, key, shape, text, size * 1.12, pushed, view.ink ?? PALETTE.nacre);
     }
   }
 }
@@ -177,16 +177,14 @@ function drawLetters(ctx: Ctx, g: SaxGeometry, view: SaxView, states: ReadonlyMa
 /** Clés dont la voisine gêne : leur lettre s'écrit au-delà. */
 const BEYOND: Partial<Record<SaxKey, SaxKey>> = { doDieseGrave: "siGrave", faFourche: "paumeMib" };
 
-function drawSideLetter(ctx: Ctx, g: SaxGeometry, key: SaxKey, shape: KeyShape, text: string, size: number, pushed: number): void {
+function drawSideLetter(ctx: Ctx, g: SaxGeometry, key: SaxKey, shape: KeyShape, text: string, size: number, pushed: number, ink: string): void {
   const left = LEFT.includes(key);
   const xs = [shape, g.keys[BEYOND[key] ?? key]].flatMap((s) => s.outline.map((p) => p.x));
   const gap = g.place.height * 0.013;
   // Un point ou une apostrophe serait illisible à la taille d'une lettre.
   const real = /^[^\p{L}\p{N}]$/u.test(text) ? size * 1.6 : size;
   ctx.save();
-  ctx.shadowColor = PALETTE.nuit;
-  ctx.shadowBlur = 5 * ctx.getTransform().a;
-  ctx.fillStyle = PALETTE.nacre;
+  ctx.fillStyle = ink;
   drawLettering(ctx, text, left ? Math.min(...xs) - gap : Math.max(...xs) + gap + pushed, shape.centre.y + size * 0.33, real, left ? "right" : "left", 800);
   ctx.restore();
 }
