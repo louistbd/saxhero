@@ -249,6 +249,9 @@ export function learnScreen(app: App, song: SongSource): Screen {
 
   const onHidden = (): void => { if (document.hidden && run.phase === "joue") togglePause(); };
   document.addEventListener("visibilitychange", onHidden);
+  // Ce qui attend le joueur n'a pas besoin de pause ; l'enchaînement, si.
+  const onBlur = (): void => { if (run.phase === "joue" && !demo && step().kind === "enchainement") togglePause(); };
+  addEventListener("blur", onBlur);
   app.onHands((time, hands) => {
     movedAt = app.audio.clock();
     tried = true;
@@ -290,6 +293,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
       stop();
       run.stop();
       document.removeEventListener("visibilitychange", onHidden);
+      removeEventListener("blur", onBlur);
       stage.destroy();
     },
   };

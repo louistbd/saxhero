@@ -1,0 +1,64 @@
+name: Vérification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    name: Types, tests, construction
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run verifier
+
+  navigateurs:
+    name: Essais courts (${{ matrix.navigateur }})
+    needs: verifier
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { navigateur: chromium, machine: ubuntu-latest }
+          - { navigateur: firefox, machine: ubuntu-latest }
+          - { navigateur: webkit, machine: macos-latest }
+    env:
+      NAVIGATEUR: ${{ matrix.navigateur }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.navigateur }}
+      # Ces machines n'ont pas de carte son : on leur en donne une fausse, sinon l'horloge audio peut rester à l'arrêt.
+      - name: Sortie son factice
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=essais
+      - run: npm run essais
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: captures-${{ matrix.navigateur }}
+          path: captures/essais
+          retention-days: 7

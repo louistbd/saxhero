@@ -4,6 +4,7 @@ import texte700 from "@fontsource/alegreya-sans/files/alegreya-sans-latin-700-no
 import texte800 from "@fontsource/alegreya-sans/files/alegreya-sans-latin-800-normal.woff2?url";
 import titre500 from "@fontsource/sansita-swashed/files/sansita-swashed-latin-500-normal.woff2?url";
 import titre700 from "@fontsource/sansita-swashed/files/sansita-swashed-latin-700-normal.woff2?url";
+import { publicFile } from "../files";
 import { FONTS } from "./palette";
 
 const FILES: readonly (readonly [family: string, weight: string, url: string])[] = [
@@ -12,7 +13,7 @@ const FILES: readonly (readonly [family: string, weight: string, url: string])[]
   [FONTS.texte, "800", texte800],
   [FONTS.titre, "500", titre500],
   [FONTS.titre, "700", titre700],
-  [FONTS.musique, "400", `${import.meta.env.BASE_URL}polices/musique.woff2`],
+  [FONTS.musique, "400", publicFile("polices/musique.woff2")],
 ];
 
 let loading: Promise<void> | undefined;

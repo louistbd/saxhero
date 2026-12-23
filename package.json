@@ -7,14 +7,19 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "fichier": "node tools/fichier-unique.mjs",
     "types": "tsc --noEmit",
     "test": "vitest run --testTimeout=5000",
-    "verifier": "npm run types && npm run test && npm run build"
+    "verifier": "npm run types && npm run test && npm run build",
+    "essais": "tsc -p tools/essais && playwright test -c tools/essais court",
+    "essais:entiers": "playwright test -c tools/essais entiers"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

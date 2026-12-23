@@ -144,6 +144,49 @@ describe("une partie", () => {
     expect(audio.bands.every((b) => b.fromTick === score.measures[1]!.tick)).toBe(true);
     expect(run.noteCount).toBe(4);
   });
+  it("écoute les doigts déjà posés au retour d'une pause", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, options({ autoBreath: true }));
+    run.start();
+    // Pause juste avant le la : les doigts étaient sur le fa.
+    const [f, a] = [run.timeline.notes[0]!, run.timeline.notes[1]!];
+    run.input(audio.now * 1000, { state: { breath: 0, pitch: f.midi }, keys: primaryFingering(f.midi) });
+    while (run.time < a.start - 0.1) { audio.now += 0.01; run.frame(); }
+    run.pause();
+    run.resume();
+    // Pendant le décompte, le joueur pose le la et ne bouge plus.
+    run.input(audio.now * 1000, { state: { breath: 0, pitch: a.midi }, keys: primaryFingering(a.midi) });
+    while (run.time < a.end) { audio.now += 0.01; run.frame(); }
+    expect(run.results.get(1)?.outcome).toBe("parfait");
+  });
+  it("ne crédite pas une tenue lâchée pendant la pause", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, options());
+    run.start();
+    const long = run.timeline.notes[3]!;
+    while (run.time < long.start) { audio.now += 0.01; run.frame(); }
+    run.input(audio.now * 1000, { state: { breath: 1, pitch: long.midi }, keys: primaryFingering(long.midi) });
+    let held: number | undefined;
+    run.onEvent = (e) => { if (e.type === "held") held = e.ratio; };
+    while (run.time < long.start + 0.3) { audio.now += 0.01; run.frame(); }
+    run.pause();
+    run.input(audio.now * 1000, { state: { breath: 0, pitch: 73 }, keys: new Set() });
+    run.resume();
+    while (held === undefined) { audio.now += 0.01; run.frame(); }
+    expect(held).toBeLessThan(0.3);
+    expect(run.score.summary().counts.couac).toBe(0);
+  });
+  it("en boucle, garde les doigts posés d'un tour à l'autre", () => {
+    const audio = fakeAudio();
+    // Le passage finit et recommence sur la même note.
+    const run = new Run(score, audio, options({ mode: "entrainer", loop: true, fromMeasure: 2, toMeasure: 2, autoBreath: true }));
+    run.start();
+    run.input(audio.now * 1000, { state: { breath: 0, pitch: 72 }, keys: primaryFingering(72) });
+    const outcomes: string[] = [];
+    run.onEvent = (e) => { if (e.type === "hit" || e.type === "miss") outcomes.push(e.type); };
+    while (run.laps < 3) { audio.now += 0.01; run.frame(); }
+    expect(outcomes).toEqual(["hit", "hit", "hit"]);
+  });
 });
 
 describe("Apprendre", () => {
