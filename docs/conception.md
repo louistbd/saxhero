@@ -94,12 +94,19 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 
 ## Visuel
 
-L'intérieur d'un étui de saxophone : velours bleu roi, laiton, touches en nacre.
+De la photographie d'objet : le sax posé devant un grand papier de couleur unie, au soleil. Interface à plat,
+grande typographie, peu d'éléments. Rien de doré, de brillant ni de décoratif autour. Les couleurs sont dans
+`src/ui/themes.ts`, seule source.
 
-- Couleurs : velours `#1B2F86`, nuit `#0C1440`, laiton `#D9A441`, reflet `#F6D98A`, nacre `#F3EEE6`,
-  vert-de-gris `#58C2A4` (réussi), feutre rouge `#E4574B` (raté).
-- Lettres : Sansita Swashed pour les titres, comme une gravure sur un pavillon ; Alegreya Sans pour le reste.
-- La difficulté se lit comme une force d'anche : 2, 2½, 3.
-- Le sax est debout, comme on le tient. À côté, un clavier dessiné montre les touches à enfoncer.
-- La partition défile sur une vraie portée. Chaque note porte son nom et son schéma de doigté.
-- Un repère montre la note que je joue. Sur l'accueil, on joue librement tout de suite.
+- Chaque morceau a son papier : vert, rose, rouge, ocre, nuit ou pétrole, et la photo qui va avec.
+- Lettres : Mona Sans, étroite et grasse pour les titres, normale pour le reste. Dièses et bémols tirés de Bravura.
+- Accueil : on choisit un morceau comme un disque. Son titre en grand, sa photo, un extrait qui joue, et « Jouer ».
+  Flèches et Entrée suffisent.
+- Première visite : quatre notes à jouer avec S, D et F, puis le premier morceau. Pas de texte à lire.
+- La piste : les notes arrivent du fond vers les touches. Un couloir par doigt, dans l'ordre du clavier ; une bande
+  couvre les touches à poser, sa longueur est la durée. L'octave a la couleur de la barre espace. Rien à poser
+  (do dièse) : une bande vide.
+- La salle s'allume avec la série : un papier par multiplicateur, et la couleur bascule à ×4.
+- Juste et raté se distinguent aussi par la forme et par un mot, pas seulement par la couleur.
+- La partition défilante reste disponible dans les réglages.
+- Le sax du jeu enfonce ses clés en même temps que le joueur.

@@ -77,12 +77,12 @@ export async function ouvrir(page: Page, o: Ouverture = {}): Promise<void> {
   await sonsPrets(page);
 }
 
-/** Le jeu libre affiche son mode d'emploi une fois tous les sons chargés. */
+/** Le jeu le dit sur la page une fois tous les sons chargés. */
 export const sonsPrets = (page: Page): Promise<void> =>
-  expect(page.locator(".indice")).toContainText("Essaie :", { timeout: 30_000 });
+  expect(page.locator("html")).toHaveAttribute("data-sons", "prets", { timeout: 30_000 });
 
 export async function lancer(page: Page, mode: "apprendre" | "entrainer" | "jouer", morceau = 0): Promise<void> {
-  await page.locator(".anche").nth(morceau).click();
+  await page.locator(".pochette").nth(morceau).click();
   await page.locator(`.mode.${mode}`).click();
   await expect(page.locator(".jeu")).toBeVisible();
 }

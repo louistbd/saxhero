@@ -18,7 +18,18 @@
 - **Modifié** par `tools/fabriquer-sons.mjs` : début coupé, hauteur corrigée, volumes égalisés, une note tous les quatre
   demi-tons raccourcie avec un fondu de fin, mono, mp3 à 64 kbit/s.
 
-Basse, banjo, batterie, clics et réverbération sont calculés par le jeu (`src/audio/synth.ts`).
+## Orchestre (sons modifiés)
+
+- **Contrebasse** : [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), Karoryfer Samples, CC0 1.0.
+- **Batterie et percussions** : [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums), Versilian Studios
+  et Virtuosity Musical Instruments, jouée par Austin McMahon, CC0 1.0.
+- **Piano électrique** : [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d), Rhodes Mark I de 1977
+  enregistré par Jeffrey Learman, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) pour les sons. **Sons modifiés.**
+- **Basse électrique, guitare, banjo, cordes** : MuseScore_General (paquet Debian `musescore-general-soundfont-lossless`
+  0.2.1), issu de Fluid (R3), licence MIT, texte joint : [public/sons/LICENCE-orchestre.txt](public/sons/LICENCE-orchestre.txt).
+
+Modifications (`tools/fabriquer-orchestre.mjs`) : début coupé, fin en fondu, hauteur corrigée, aigus adoucis, volumes
+égalisés, mono, mp3 à 96 kbit/s. Clics, salles et air de l'attaque du sax sont calculés par le jeu.
 
 ## Partition
 
@@ -32,9 +43,8 @@ Basse, banjo, batterie, clics et réverbération sont calculés par le jeu (`src
 
 ## Polices
 
-- **Alegreya Sans**, Juan Pablo del Peral, Huerta Tipográfica. Licence SIL OFL 1.1.
-- **Sansita Swashed**, Pablo Cosgaya, Omnibus-Type. Licence SIL OFL 1.1.
-- **Signes musicaux** : « Sax Hero Musique », version modifiée de la police Bravura 1.392,
-  © Steinberg Media Technologies GmbH, licence SIL OFL 1.1. Modifications : réduite aux 31 signes
-  utiles et renommée, car « Bravura » est un nom réservé. Fabriquée par `tools/police-musique.py`.
+- **Mona Sans**, GitHub et Degarism Studio. Licence SIL OFL 1.1.
+- **Signes musicaux** : « Sax Hero Musique » et « Sax Hero Signes », versions modifiées de la police Bravura 1.392,
+  © Steinberg Media Technologies GmbH, licence SIL OFL 1.1. Modifications : réduites aux signes
+  utiles et renommées, car « Bravura » est un nom réservé. Fabriquées par `tools/police-musique.py`.
   Licence complète : [public/polices/LICENCE-musique.txt](public/polices/LICENCE-musique.txt).

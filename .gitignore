@@ -6,3 +6,4 @@ dist-fichier/
 coverage/
 .vercel/
 captures/
+__pycache__/

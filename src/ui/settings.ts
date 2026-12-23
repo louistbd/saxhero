@@ -1,11 +1,13 @@
 import { KEY_INFO } from "../core/keys";
 import { actionLabel, currentLayout, DEFAULT_BINDINGS, rebind, unboundActions, type Action, type Layout } from "../input/bindings";
 import type { App, Screen } from "./app";
+import { creditsScreen } from "./credits";
 import { h } from "./dom";
 import { homeScreen } from "./home";
 import { keyboardTestScreen } from "./keyboardTestScreen";
 import { latencyScreen } from "./latency";
 import { keycap, slider, toggle } from "./parts";
+import { themeNamed, wear } from "./themes";
 
 const GROUPS: readonly { title: string; actions: readonly Action[] }[] = [
   { title: "Main gauche", actions: ["g1", "bis", "g2", "g3", "faFourche"] },
@@ -55,8 +57,10 @@ export function settingsScreen(app: App): Screen {
     h("div", { class: "colonnes" },
       h("section", { class: "fiche" }, h("h2", {}, "Souffle et lecture"),
         toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on }), "Pour débuter : tu ne t'occupes que des doigts."),
-        toggle("Nom des notes sous la portée", app.settings.showNames, (on) => app.update({ showNames: on })),
-        toggle("Schéma des doigtés sous la portée", app.settings.showFingerings, (on) => app.update({ showFingerings: on })),
+        toggle("Nom des notes", app.settings.showNames, (on) => app.update({ showNames: on })),
+        toggle("Lire la partition", app.settings.showScore, (on) => app.update({ showScore: on }), "Une portée défilante, à la place de la piste."),
+        toggle("Schéma des doigtés sous la partition", app.settings.showFingerings, (on) => app.update({ showFingerings: on })),
+        toggle("Extrait au choix du morceau", app.settings.previews, (on) => app.update({ previews: on })),
         h("div", { class: "disposition", role: "group", aria: { label: "Lettres du clavier" } }, h("span", {}, "Lettres du clavier"),
           ...(["qwerty", "azerty"] as const).map((l: Layout) => {
             const b = h("button", { type: "button", class: "mode", aria: { pressed: String(currentLayout() === l) }, onclick: () => {
@@ -74,8 +78,10 @@ export function settingsScreen(app: App): Screen {
         h("div", { class: "modes" },
           h("button", { type: "button", class: "mode", onclick: () => app.show(keyboardTestScreen) }, h("b", {}, "Tester le clavier")),
           h("button", { type: "button", class: "mode", onclick: () => app.show(latencyScreen) }, h("b", {}, "Régler la latence"))),
-        h("p", { class: "credit" }, `Latence retirée : ${Math.round(app.settings.latency * 1000)} ms.`)),
+        h("p", { class: "credit" }, `Latence retirée : ${Math.round(app.settings.latency * 1000)} ms.`),
+        h("button", { type: "button", class: "lien", onclick: () => app.show(creditsScreen) }, "Crédits")),
       h("section", { class: "fiche" }, h("h2", {}, "Touches"), note, keys,
         h("button", { type: "button", class: "lien", onclick: () => { app.update({ bindings: DEFAULT_BINDINGS }); showKeys(); } }, "Remettre les touches d'origine"))));
+  wear(el, themeNamed("nuit"));
   return { el, destroy: () => {} };
 }

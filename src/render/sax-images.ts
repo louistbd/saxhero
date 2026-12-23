@@ -1,7 +1,7 @@
 /** Les images du sax, fabriquées par tools/sax-3d.py : l'instrument au repos, chaque clé enfoncée, et l'ombre. */
 import { publicFile } from "../files";
 import { SAX_IMAGE } from "./sax-data";
-import { layer } from "./velvet";
+import { layer } from "./layers";
 
 export interface SaxImages {
   readonly rest: CanvasImageSource;

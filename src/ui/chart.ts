@@ -8,7 +8,10 @@ import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
 import { createKeyboard } from "./keyboard";
 import { fingeringText } from "./parts";
+import { themeNamed, wear } from "./themes";
 import { reviewScreen } from "./review";
+
+const [PAPER, INK] = themeNamed("ocre").sheets[0];
 
 /** Tablature : toutes les notes de l'alto, leurs doigtés, et le sax pour essayer. */
 export function chartScreen(app: App): Screen {
@@ -30,18 +33,19 @@ export function chartScreen(app: App): Screen {
   function show(): void {
     buttons.forEach((b, m) => b.setAttribute("aria-pressed", String(m === midi)));
     sheet.replaceChildren(
-      h("h2", {}, `${frenchNameOfMidi(midi)} ${registerName(midi)}`),
-      h("p", { class: "credit" }, `Son réel : ${frenchNameOfMidi(writtenToConcert(midi))}.`),
+      h("div", { class: "fiche-note" },
+        h("h2", {}, h("strong", {}, frenchNameOfMidi(midi)), " ", h("small", {}, registerName(midi))),
+        fingeringText(expected, app.labels),
+        h("p", { class: "credit" }, `Son réel : ${frenchNameOfMidi(writtenToConcert(midi))}.`)),
       h("div", { class: "doigtes" }, ...fingeringsFor(midi).map((f) => {
         const canvas = h("canvas", { width: 180, height: 420, class: "schema" });
         const ctx = canvas.getContext("2d")!;
         ctx.scale(2, 2);
-        drawFingering(ctx, { x: 5, y: 5, width: 80, height: 200 }, f.keys);
+        drawFingering(ctx, { x: 5, y: 5, width: 80, height: 200 }, f.keys, INK, PAPER);
         const pick = h("button", { type: "button", class: "doigte-choix", aria: { pressed: String(f.keys === expected) }, onclick: () => { expected = f.keys; show(); } },
           canvas, h("span", {}, f.name));
         return pick;
       })),
-      fingeringText(expected, app.labels),
     );
   }
   show();
@@ -56,7 +60,7 @@ export function chartScreen(app: App): Screen {
       h("div", { class: "registres" }, ...registers.map((r) =>
         h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => m >= r.from && m <= r.to).map((m) => buttons.get(m)!)))),
       sheet),
-    h("section", { class: "poste" }, h("div", { class: "libre-note" }, heard), keyboard.el),
+    h("section", { class: "poste" }, keyboard.el, heard),
     h("aside", { class: "etui" }, view.canvas));
 
   const stop = everyFrame(() => {
@@ -69,5 +73,6 @@ export function chartScreen(app: App): Screen {
     sax.draw(view.begin(), { x: 0, y: 0, width: view.width, height: view.height },
       { pressed: keys, expected, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
   });
+  wear(el, themeNamed("ocre"));
   return { el, destroy: () => { stop(); view.destroy(); } };
 }

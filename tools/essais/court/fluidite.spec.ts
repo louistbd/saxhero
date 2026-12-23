@@ -43,10 +43,7 @@ test("le dessin d'une image laisse de la marge", async ({ page }) => {
     };
   });
   const f = await mesurer();
-  // Combien coûte le fond de velours, repeint par le navigateur derrière les canevas ?
-  await page.addStyleTag({ content: "body { background-image: none !important; }" });
-  const sansFond = await mesurer();
-  noter(`fluidité : ${f.parSeconde.toFixed(0)} images par seconde ; ${f.image.toFixed(1)} ms par image, dont ${f.code.toFixed(1)} ms de code du jeu (${f.couts}) ; sans le fond de velours : ${sansFond.parSeconde.toFixed(0)} images par seconde`);
+  noter(`fluidité : ${f.parSeconde.toFixed(0)} images par seconde ; ${f.image.toFixed(1)} ms par image, dont ${f.code.toFixed(1)} ms de code du jeu (${f.couts})`);
   // À 60 images par seconde, on a 16,7 ms. Firefox sans carte graphique dessine dans ce temps-là : environ 7 ms.
   expect(f.code).toBeLessThan(12);
 });

@@ -1,114 +1,115 @@
-import { frenchNameOfMidi, registerName } from "../core/pitch";
+/** L'accueil : on choisit un morceau comme on choisit un disque, on l'entend, on joue. */
 import { compileScore, makeTimeline } from "../core/notation";
-import { createSaxRenderer } from "../render/sax";
 import { SONGS } from "../songs";
-import { actionLabel, currentLayout, type Action } from "../input/bindings";
-import { freePlay, type App, type Screen } from "./app";
+import type { App, Screen } from "./app";
 import { chartScreen } from "./chart";
-import { everyFrame, h, surface } from "./dom";
+import { everyFrame, h } from "./dom";
+import { freePlayScreen } from "./freePlay";
 import { gameScreen } from "./game";
-import { createKeyboard } from "./keyboard";
 import { learnScreen } from "./learn";
-import { pearls, toggle } from "./parts";
+import { pearls } from "./parts";
+import { createPreview } from "./preview";
 import { settingsScreen } from "./settings";
 import { bestOf } from "./store";
+import { photo, themeOf, wear } from "./themes";
 import type { Mode } from "./run";
 
 let chosen = 0;
 
 const MODES: readonly { mode: Mode; name: string; what: string }[] = [
-  { mode: "apprendre", name: "Apprendre", what: "Note par note, le jeu t'attend." },
-  { mode: "entrainer", name: "S'entraîner", what: "Au ralenti, en boucle." },
-  { mode: "jouer", name: "Jouer", what: "À la vraie vitesse, pour le score." },
+  { mode: "jouer", name: "Jouer", what: "À la vraie vitesse, pour le score" },
+  { mode: "apprendre", name: "Apprendre", what: "Note par note, le jeu t'attend" },
+  { mode: "entrainer", name: "S'entraîner", what: "Au ralenti, en boucle" },
 ];
 
+const minutes = (seconds: number): string => `${Math.floor(seconds / 60)}\u00a0min\u00a0${String(Math.round(seconds % 60)).padStart(2, "0")}`;
+
 export function homeScreen(app: App): Screen {
-  const sax = createSaxRenderer();
-  const view = surface("sax-canvas", "Saxophone alto : les clés s'enfoncent quand tu joues");
-  const keyboard = createKeyboard(app, true);
-  const blowing = freePlay(app);
-  const name = h("strong", {});
-  const register = h("span", {});
-  const hint = h("span", { class: "indice" });
+  const preview = createPreview(app);
+  const title = h("h2", {});
+  const mood = h("p", { class: "credit" });
+  const record = h("p", { class: "record" });
+  const status = h("p", { class: "etat", aria: { live: "polite" } });
+  const picture = h("div", { class: "photo", aria: { hidden: "true" } });
+  const poster = h("section", { class: "affiche", aria: { label: "Morceau choisi" } },
+    title, mood,
+    h("div", { class: "modes" }, ...MODES.map((m) =>
+      h("button", { class: `mode ${m.mode}`, type: "button", title: m.what, onclick: () => void start(m.mode) }, h("b", {}, m.name)))),
+    record, status);
 
-  const detail = h("div", { class: "morceau-choisi" });
-  const reeds = SONGS.map((song, i) =>
-    h("button", {
-      class: "anche", type: "button", title: song.title,
-      aria: { label: `${song.title}, ${song.level.toLocaleLowerCase("fr")}`, pressed: "false" },
-      onclick: () => { chosen = i; select(); reeds[i]!.blur(); },
-    }, h("span", { class: "anche-force" }, song.reed), h("span", { class: "anche-niveau" }, song.level)));
-
-  function select(): void {
-    const song = SONGS[chosen]!;
-    reeds.forEach((r, i) => r.setAttribute("aria-pressed", String(i === chosen)));
-    const seconds = Math.round(makeTimeline(compileScore(song), 1).duration);
+  const sleeves = SONGS.map((song, i) => {
     const best = bestOf(song.id, app.settings.autoBreath);
-    detail.replaceChildren(
-      h("h2", {}, song.title),
-      h("p", { class: "credit" }, `${song.credit}. ${song.level}, ${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")}.`),
-      h("div", { class: "modes" }, ...MODES.map((m) =>
-        h("button", { class: `mode ${m.mode}`, type: "button", onclick: () => void start(m.mode) },
-          h("b", {}, m.name), h("span", {}, m.what)))),
-      h("p", { class: "record" }, ...(best
-        ? [pearls(best.pearls), ` Ton record : ${best.points.toLocaleString("fr-FR")} points`]
-        : ["Pas encore de record sur ce morceau."])),
-    );
+    const el = h("button", {
+      class: "pochette", type: "button",
+      aria: { label: `${song.title}, ${song.level.toLocaleLowerCase("fr")}`, pressed: "false" },
+      onclick: () => { select(i); el.blur(); },
+    }, photo(themeOf(song), "pochette-photo"), h("b", {}, song.title), h("span", {}, best ? pearls(best.pearls) : song.level));
+    wear(el, themeOf(song));
+    return el;
+  });
+
+  const el = h("main", { class: "ecran accueil" },
+    picture,
+    h("header", { class: "entete" },
+      h("h1", { class: "marque" }, "Sax Hero"),
+      h("nav", {},
+        h("button", { type: "button", class: "lien", onclick: () => app.show(freePlayScreen) }, "Jeu libre"),
+        h("button", { type: "button", class: "lien", onclick: () => app.show(chartScreen) }, "Tablature"),
+        h("button", { type: "button", class: "lien", onclick: () => app.show(settingsScreen) }, "Réglages"))),
+    poster,
+    h("section", { class: "pochettes", aria: { label: "Morceaux" } }, ...sleeves));
+
+  function select(i: number): void {
+    chosen = (i + SONGS.length) % SONGS.length;
+    const song = SONGS[chosen]!;
+    const best = bestOf(song.id, app.settings.autoBreath);
+    sleeves.forEach((s, k) => s.setAttribute("aria-pressed", String(k === chosen)));
+    sleeves[chosen]!.scrollIntoView({ block: "nearest", inline: "nearest" });
+    wear(el, themeOf(song));
+    title.textContent = song.title;
+    title.classList.toggle("long", song.title.length > 22);
+    mood.textContent = `${song.mood}. ${song.level}, ${minutes(makeTimeline(compileScore(song), 1).duration)}. ${song.credit}.`;
+    record.replaceChildren(...(best
+      ? [pearls(best.pearls), h("span", {}, `Record : ${best.points.toLocaleString("fr-FR")} points`)]
+      : ["Pas encore de record sur ce morceau."]));
+    const shot = photo(themeOf(song));
+    picture.replaceChildren(shot);
+    if (!app.calm) {
+      shot.animate([{ transform: "translateX(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
+      title.animate([{ transform: "translateY(14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+    preview.play(song);
   }
 
   // Le dernier clic l'emporte, et quitter l'accueil pendant le chargement annule le départ.
   let request = 0;
+  let loading = false;
   async function start(mode: Mode): Promise<void> {
     const mine = ++request;
+    loading = true;
     await app.audio.unlock();
-    if (!(await (app.soundFailed ? app.loadSounds() : app.loading)) || mine !== request) return;
+    const ready = await (app.soundFailed ? app.loadSounds() : app.loading);
+    if (mine === request) loading = false;
+    if (!ready || mine !== request) return;
     app.show((a) => (mode === "apprendre" ? learnScreen(a, SONGS[chosen]!) : gameScreen(a, SONGS[chosen]!, mode)));
   }
 
-  select();
-  const key = (action: Action): string => actionLabel(app.settings.bindings, action);
-  const explain = (): string => `Essaie : ${key("g1")} fait un si, ${key("g2")} un do, ${key("g1")} et ${key("g2")} un la. ${key("octave")}, au pouce, monte d'une octave. `
-    + (app.settings.autoBreath ? `Rien d'enfoncé, c'est do♯ : écoute-le avec ${key("souffle")}.` : `Souffle avec ${key("souffle")}.`);
-  const layoutName = h("span", {});
-  const layoutButton = h("button", { type: "button", class: "lien", onclick: () => {
-    app.update({ layout: currentLayout() === "qwerty" ? "azerty" : "qwerty" });
-    layoutButton.blur();
-    showLayout();
-  } });
-  function showLayout(): void {
-    const qwerty = currentLayout() === "qwerty";
-    layoutName.textContent = `Clavier ${qwerty ? "QWERTY" : "AZERTY"}`;
-    layoutButton.textContent = `Passer en ${qwerty ? "AZERTY" : "QWERTY"}`;
-  }
-  showLayout();
-
-  const el = h("main", { class: "ecran accueil" },
-    h("header", { class: "entete" },
-      h("h1", { class: "gravure" }, "Sax Hero"),
-      h("nav", {},
-        h("button", { type: "button", class: "lien", onclick: () => app.show(chartScreen) }, "Tablature"),
-        h("button", { type: "button", class: "lien", onclick: () => app.show(settingsScreen) }, "Réglages"))),
-    h("section", { class: "choix", aria: { label: "Morceaux" } },
-      h("div", { class: "boite-anches" }, ...reeds),
-      detail),
-    h("section", { class: "poste", aria: { label: "Jeu libre" } },
-      h("div", { class: "libre-note" },
-        h("p", { class: "note-jouee", aria: { live: "off" } }, name, register), hint,
-        toggle("Souffle automatique", app.settings.autoBreath, (on) => { app.update({ autoBreath: on }); select(); })),
-      h("div", { class: "clavier-et-choix" }, keyboard.el, h("p", { class: "credit" }, layoutName, layoutButton))),
-    h("aside", { class: "etui" }, view.canvas));
+  app.onKey((e, down) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
+    if (step) {
+      if (down) select(chosen + step);
+      return true;
+    }
+    // Un bouton choisi au clavier garde sa propre touche Entrée.
+    if (e.code !== "Enter" || document.activeElement instanceof HTMLButtonElement) return false;
+    if (down && !e.repeat) void start("jouer");
+    return true;
+  });
+  select(chosen);
 
   const stop = everyFrame(() => {
-    const { keys, state } = app.hands;
-    const blows = blowing();
-    name.textContent = frenchNameOfMidi(state.pitch);
-    register.textContent = registerName(state.pitch);
-    el.classList.toggle("souffle", blows);
-    hint.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis choisis un mode pour réessayer."
-      : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : explain();
-    keyboard.draw({ pressed: keys, blowing: state.breath > 0 });
-    sax.draw(view.begin(), { x: 0, y: 0, width: view.width, height: view.height },
-      { pressed: keys, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
+    status.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis choisis un mode pour réessayer."
+      : loading && app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : "";
   });
-  return { el, destroy: () => { request++; stop(); view.destroy(); } };
+  return { el, destroy: () => { request++; stop(); preview.stop(); } };
 }

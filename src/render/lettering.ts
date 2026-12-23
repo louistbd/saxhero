@@ -10,11 +10,14 @@ interface Run { readonly text: string; readonly sign: string | undefined; readon
 const UNIT = 100;
 const measured = new Map<string, { runs: Run[]; width: number }>();
 
-const fontOf = (sign: string | undefined, size: number, weight: number): string =>
+const fontOf = (sign: string | undefined, size: number, weight: number | string): string =>
   sign ? `${size * SIGN_SIZE[sign]!}px ${FONTS.musique}` : `${weight} ${size}px ${FONTS.texte}, sans-serif`;
 
+/** Titres et noms de notes : la police de texte, étroite et grasse. */
+export const NARROW = "750 condensed";
+
 /** Largeurs mesurées une fois pour toutes, à la taille 100. À n'appeler qu'après loadFonts(). */
-function measure(ctx: CanvasRenderingContext2D, text: string, weight: number): { runs: Run[]; width: number } {
+function measure(ctx: CanvasRenderingContext2D, text: string, weight: number | string): { runs: Run[]; width: number } {
   const id = `${weight}:${text}`;
   let found = measured.get(id);
   if (!found) {
@@ -32,13 +35,13 @@ function measure(ctx: CanvasRenderingContext2D, text: string, weight: number): {
   return found;
 }
 
-export const letteringWidth = (ctx: CanvasRenderingContext2D, text: string, size: number, weight = 700): number =>
+export const letteringWidth = (ctx: CanvasRenderingContext2D, text: string, size: number, weight: number | string = 700): number =>
   (measure(ctx, text, weight).width * size) / UNIT;
 
 /** Écrit un nom de note, sur la ligne de base `y`. */
 export function drawLettering(
   ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number,
-  align: "left" | "center" | "right" = "center", weight = 700,
+  align: "left" | "center" | "right" = "center", weight: number | string = 700,
 ): void {
   const { runs, width } = measure(ctx, text, weight);
   const k = size / UNIT;

@@ -2,8 +2,9 @@
 import { KEY_INFO, type Fingering, type SaxKey } from "../core/keys";
 import { h } from "./dom";
 import { keysToTouch } from "./keyboard";
+import { backdrop, type Theme } from "./themes";
 
-export function pearls(count: number, label = `${count} perles sur 5`): HTMLElement {
+export function pearls(count: number, label = `Niveau ${count} sur 5`): HTMLElement {
   return h("span", { class: "perles", role: "img", aria: { label } },
     ...Array.from({ length: 5 }, (_, i) => h("i", { class: i < count ? "perle pleine" : "perle" })));
 }
@@ -54,13 +55,13 @@ export interface Overlay {
   close(): void;
 }
 
-/** Étiquette de cuir par-dessus le jeu : pause et bilans. Le bouton principal reçoit le clavier. */
-export function overlay(): Overlay {
+/** Un papier par-dessus le jeu : pause et bilans. Le bouton principal reçoit le clavier. */
+export function overlay(theme: Theme): Overlay {
   const el = h("div", { class: "voile", hidden: true });
   return {
     el,
     open(title, ...content) {
-      el.replaceChildren(h("div", { class: "etiquette", role: "dialog", aria: { label: title } }, h("h2", {}, title), ...content.filter((c): c is Node => c !== false)));
+      el.replaceChildren(backdrop(theme), h("div", { class: "etiquette", role: "dialog", aria: { label: title } }, h("h2", {}, title), ...content.filter((c): c is Node => c !== false)));
       el.hidden = false;
       el.querySelector<HTMLButtonElement>("button.jouer")?.focus();
     },
