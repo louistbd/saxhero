@@ -24,7 +24,7 @@
 - **Batterie et percussions** : [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums), Versilian Studios
   et Virtuosity Musical Instruments, jouée par Austin McMahon, CC0 1.0.
 - **Piano électrique** : [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d), Rhodes Mark I de 1977
-  enregistré par Jeff Learman, [CC BY](https://creativecommons.org/licenses/by/4.0/) pour les sons. **Sons modifiés.**
+  enregistré par Jeffrey Learman, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) pour les sons. **Sons modifiés.**
 - **Basse électrique, guitare, banjo, cordes** : MuseScore_General (paquet Debian `musescore-general-soundfont-lossless`
   0.2.1), issu de Fluid (R3), licence MIT, texte joint : [public/sons/LICENCE-orchestre.txt](public/sons/LICENCE-orchestre.txt).
 

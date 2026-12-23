@@ -63,5 +63,5 @@ Scott Joplin, publié par John Stark & Son, Saint-Louis, 1902
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
-de jRhodes3d (« CC BY » pour les sons, sans numéro de version), `copyright` du paquet Debian de MuseScore_General (MIT,
+de jRhodes3d (CC BY 4.0 pour les sons), `copyright` du paquet Debian de MuseScore_General (MIT,
 notice jointe aux sons). Piano : CC BY 3.0. Auteurs et modifications sont cités dans `CREDITS.md`.
