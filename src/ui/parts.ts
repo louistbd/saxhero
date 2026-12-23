@@ -1,8 +1,12 @@
 /** Morceaux d'écran réutilisés. */
 import { KEY_INFO, type Fingering, type SaxKey } from "../core/keys";
-import { h } from "./dom";
+import type { Box } from "../render/types";
+import { h, type Surface } from "./dom";
 import { keysToTouch } from "./keyboard";
 import { backdrop, type Theme } from "./themes";
+
+/** La place du sax dans son canevas, qui va jusqu'au bord de la fenêtre : le reste est pour son ombre. */
+export const saxBox = (view: Surface): Box => ({ x: 0, y: 0, width: view.width * 0.93, height: view.height * 0.95 });
 
 export function pearls(count: number, label = `Niveau ${count} sur 5`): HTMLElement {
   return h("span", { class: "perles", role: "img", aria: { label } },
