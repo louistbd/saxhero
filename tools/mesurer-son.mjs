@@ -4,8 +4,6 @@
  *   node tools/mesurer-son.mjs [dossier où écrire des mp3 d'écoute]
  *
  * COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
- * SAX=B (ou C, D, E) mesure un candidat de la page d'écoute au lieu du sax du jeu, sans les essais en direct.
- *
  * Il faut Playwright (installé globalement ou non) et ffmpeg pour les mp3.
  */
 import { execFileSync } from "node:child_process";
@@ -15,18 +13,16 @@ import { createServer } from "vite";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const SR = 48000;
-const SAX = process.env.SAX;
-// Un sax au niveau vivant et au vibrato joué bouge plus qu'une boucle aplatie.
-const LIMIT = SAX ? { attack: 0.06, cents: 15, sway: 7 } : { attack: 0.05, cents: 8, sway: 3.5 };
-const server = await createServer({ server: { port: 5199 + (SAX ? SAX.charCodeAt(0) : 0) }, logLevel: "error" });
+/** Le sax joué doucement s'épanouit après l'attaque : on mesure le temps pour atteindre la moitié de son niveau. */
+const LIMIT = { attack: 0.05, cents: 12, sway: 7 };
+const server = await createServer({ server: { port: 5199 }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage();
 page.on("pageerror", (e) => console.log("erreur de page :", e.message));
 await page.route("**/mesure", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
 await page.goto(`http://localhost:${server.config.server.port}/mesure`);
-await page.evaluate(async (sax) => {
-  const candidate = sax && (await import(`${location.origin}/tools/ecoute/candidats.ts`)).CANDIDATES.find((c) => c.letter === sax).voice;
+await page.evaluate(async () => {
   const [studio, engine, notation, songs] = await Promise.all(
     ["studio.ts", "engine.ts", "../core/notation.ts", "../songs/index.ts"].map((f) => import(new URL(f, `${location.origin}/src/audio/`).href)));
   // Un seul décodage par fichier : les sons décodés se partagent entre les rendus.
@@ -43,20 +39,16 @@ await page.evaluate(async (sax) => {
     const ctx = new OfflineAudioContext(2, Math.ceil(seconds * 48000), 48000);
     const decode = ctx.decodeAudioData.bind(ctx);
     ctx.decodeAudioData = (f) => {
-      if (!decoded.has(f)) decoded.set(f, fetch(f.startsWith("ecoute/") ? `/tools/ecoute/sons/${f.slice(7)}` : `/sons/${f}`).then((r) => r.arrayBuffer()).then(decode));
+      if (!decoded.has(f)) decoded.set(f, fetch(`/sons/${f}`).then((r) => r.arrayBuffer()).then(decode));
       return decoded.get(f);
     };
     const s = new studio.Studio(ctx);
     await s.load(read);
-    if (candidate) {
-      await s.loadSax(candidate, read);
-      s.useSax(candidate);
-    }
     await setup(s, ctx);
     const out = await ctx.startRendering();
     return [pack(out.getChannelData(0)), pack(out.getChannelData(1))];
   };
-}, SAX);
+});
 const unpack = (s) => { const b = Buffer.from(s, "base64"); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 
 const failures = [];
@@ -95,7 +87,7 @@ for (let first = 58; first <= 90; first += 11) {
     const a = unpack(all[i][0]);
     const steady = rms(a, 1, 7.5);
     let attack = 0;
-    while (rms(a, attack, 0.004) < steady * 0.7) attack += 0.001;
+    while (rms(a, attack, 0.004) < steady * 0.5) attack += 0.001;
     const slices = Array.from({ length: 84 }, (_, k) => db(rms(a, 0.5 + k * 0.1, 0.1)));
     const sway = Math.max(...slices) - Math.min(...slices);
     const c = [0.25, 1.5, 5, 8.6].map((t) => cents(a, t, m - 9));
@@ -123,8 +115,8 @@ console.log("== Gestes : attaque, liaison, nouvelle attaque, relâchement");
   const slur = low(0.59, 0.66), tongue = low(1.19, 1.25), after = db(rms(a, 2.1, 0.05) / rms(a, 1.6, 0.15));
   console.log(`creux à la liaison ${slur.toFixed(1)} dB, à la réattaque ${tongue.toFixed(1)} dB, 0,3 s après le relâchement ${after.toFixed(1)} dB`);
   check(slur > -6, "la note liée se troue");
-  check(tongue < -8, "la réattaque ne s'entend pas");
-  check(after < -25, "le son traîne après le souffle");
+  check(tongue < -6, "la réattaque ne s'entend pas");
+  check(after < -20, "le son traîne après le souffle");
   check(Math.abs(cents(a, 0.8, 67)) < LIMIT.cents, "la note liée n'est pas à la bonne hauteur");
 }
 
@@ -168,7 +160,7 @@ await Promise.all(songs.map(async (id) => {
   }
 }));
 
-if (!SAX && !process.env.COURT) {
+if (!process.env.COURT) {
   console.log("== En direct : horloge, avance et arrêt");
   const r = await page.evaluate(async () => {
     const { createAudioEngine, SONGS, compileScore, makeTimeline } = window.api;

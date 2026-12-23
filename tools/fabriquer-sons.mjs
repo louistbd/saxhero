@@ -1,21 +1,21 @@
 /**
- * Fabrique public/sons et src/audio/sounds.ts à partir de deux paquets npm (CC BY 3.0, voir CREDITS.md).
+ * Fabrique public/sons et src/audio/sounds.ts (le piano) à partir d'un paquet npm (CC BY 3.0, voir CREDITS.md).
  *
  *   node tools/fabriquer-sons.mjs [dossier de travail]
  *
- * Il faut npm et ffmpeg. Les paquets vont dans un dossier temporaire, jamais dans le projet.
+ * Il faut npm et ffmpeg. Le paquet va dans un dossier temporaire, jamais dans le projet.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bakeLoop, crossing, encode, flatten, LEAD, normalise, onset, peak, rms, seconds, SR, trimAttack, tuned } from "./ondes.mjs";
+import { crossing, encode, LEAD, normalise, onset, peak, rms, seconds, trimAttack, tuned } from "./ondes.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, "public/sons");
 const WORK = process.argv[2] ?? mkdtempSync(join(tmpdir(), "saxhero-sons-"));
-const PACKAGES = { sax: "tonejs-instrument-saxophone-mp3@1.1.2", piano: "tonejs-instrument-piano-mp3@1.1.2" };
+const PACKAGES = { piano: "tonejs-instrument-piano-mp3@1.1.2" };
 const NAMES = ["C", "Cs", "D", "Ds", "E", "F", "Fs", "G", "Gs", "A", "As", "B"];
 
 function fetchPackage(kind) {
@@ -29,26 +29,7 @@ function fetchPackage(kind) {
 }
 
 const r4 = (x) => Number(x.toFixed(4));
-rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-
-const sax = [];
-const saxFile = fetchPackage("sax");
-console.log("note  source  écart(cents)  attaque avant→après(ms)  boucle(s)  ressemblance  crête");
-for (let midi = 49; midi <= 81; midi++) {
-  const from = existsSync(saxFile(midi)) ? midi : midi + 1;
-  const { a, off } = tuned(saxFile(from), midi);
-  const ref = rms(a, seconds(0.6), seconds(1.5));
-  const { sound, before } = trimAttack(a, ref);
-  flatten(sound, seconds(0.35), ref);
-  const start = seconds(0.95);
-  const loop = bakeLoop(sound, start, seconds(3), seconds(3.35));
-  normalise(loop.sound, seconds(0.5), loop.end);
-  encode(loop.sound, join(OUT, `sax-${midi}.mp3`));
-  sax.push({ midi, onset: r4(onset(loop.sound)), loopStart: r4(start / SR), loopEnd: Number((loop.end / SR).toFixed(6)) });
-  const after = crossing(loop.sound, rms(loop.sound, seconds(0.6), seconds(1.5)), 0.75) / SR - LEAD;
-  console.log(`${midi}  ${from}  ${off.toFixed(1)}  ${(before * 1000).toFixed(0)}→${(after * 1000).toFixed(0)}  ${((loop.end - start) / SR).toFixed(2)}  ${loop.match.toFixed(3)}  ${peak(loop.sound).toFixed(2)}`);
-}
 
 const piano = [];
 const pianoFile = fetchPackage("piano");
@@ -75,13 +56,7 @@ export interface Sound {
 export interface SaxSound extends Sound {
   readonly loopStart: number;
   readonly loopEnd: number;
-  /** Vibrato déjà dans le son : le jeu n'en ajoute pas. */
-  readonly alive?: boolean;
 }
-
-export const SAX_SOUNDS: readonly SaxSound[] = [
-${sax.map(line).join("\n")}
-];
 
 export const PIANO_SOUNDS: readonly Sound[] = [
 ${piano.map(line).join("\n")}
