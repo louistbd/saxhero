@@ -5,7 +5,10 @@ l'ordinateur et les vrais doigtés, sur un accompagnement jazz.
 
 ## Jouer sur son ordinateur
 
-Il faut [Git](https://git-scm.com) et [Node.js](https://nodejs.org) 22 ou plus récent.
+Le plus simple : ouvrir d'un double-clic le fichier `Sax Hero.html`, dans Chrome ou Edge. Le jeu entier est dedans,
+il marche sans internet et sans rien installer. Pour le fabriquer : `npm run fichier`, puis dossier `dist-fichier`.
+
+Pour jouer à la version en cours de travail, il faut [Git](https://git-scm.com) et [Node.js](https://nodejs.org) 22 ou plus récent.
 
 ```bash
 git clone https://github.com/louistbd/saxhero.git

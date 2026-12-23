@@ -41,6 +41,7 @@ npm run verifier
 - `src/render` : dessin sur Canvas (portée, sax, schémas de doigté). Ne lit jamais l'horloge lui-même.
 - `src/songs` : les morceaux, en données.
 - `src/ui` : écrans et boucle de jeu.
+- `src/files.ts` : adresse des fichiers de `public`, pour que le jeu tienne aussi dans un seul fichier.
 - `tools` : scripts qui fabriquent les sons et les polices.
 
 Règles de code : TypeScript strict, identifiants en anglais, commentaires et textes en français.
