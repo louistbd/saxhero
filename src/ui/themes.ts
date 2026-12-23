@@ -54,11 +54,11 @@ export function wear(el: HTMLElement, theme: Theme, multiplier = 1): void {
 }
 
 /** Papiers dont la photo est faite. */
-const PHOTOS: readonly string[] = [];
+const PHOTOS: readonly string[] = ["vert", "rose"];
 
 /** La photo du papier ; sans elle, il reste la couleur. */
 export function photo(theme: Theme, className = ""): HTMLElement {
-  if (!PHOTOS.includes(theme.name)) return h("span", {});
+  if (!PHOTOS.includes(theme.name)) return h("i", { class: className });
   return h("img", { class: className, alt: "", src: publicFile(`photos/${theme.name}.webp`), draggable: false });
 }
 /** La même, en fond d'écran derrière le texte. */

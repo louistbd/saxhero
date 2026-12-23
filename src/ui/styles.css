@@ -53,10 +53,12 @@ canvas, img { display: block; }
 .accueil > :not(.photo), .premiers-pas > :not(.photo), .voile > :not(.photo) { position: relative; }
 .photo { position: absolute; inset: 0; overflow: hidden; }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
+/* À gauche, sur le papier : la photo occupe la droite. */
+.accueil .entete, .premiers-pas .entete { justify-content: flex-start; gap: 34px; }
 .marque { font-size: 1.5rem !important; font-stretch: 78%; }
-.affiche { padding: 0 var(--marge); align-self: center; max-width: min(62vw, 860px); display: grid; gap: clamp(12px, 2.2vh, 22px); justify-items: start; }
-.affiche h2 { font-size: clamp(3.4rem, min(8.6vw, 17vh), 9rem); line-height: .88; letter-spacing: -.028em; font-weight: 800; font-stretch: 75%; }
-.affiche h2.long { font-size: clamp(2.8rem, min(6.4vw, 12.4vh), 6.8rem); }
+.affiche { padding: 0 var(--marge); align-self: center; max-width: 52vw; display: grid; gap: clamp(12px, 2.2vh, 22px); justify-items: start; }
+.affiche h2 { font-size: clamp(3.2rem, min(8.2vw, 17vh), 9.5rem); line-height: .88; letter-spacing: -.028em; font-weight: 800; font-stretch: 75%; }
+.affiche h2.long { font-size: clamp(2.6rem, min(6vw, 12.4vh), 7rem); }
 .affiche .credit { font-size: 1.1rem; max-width: 46ch; }
 .affiche .modes { margin-top: 4px; }
 .affiche .mode { font-size: 1.1rem; }
@@ -65,14 +67,15 @@ canvas, img { display: block; }
 .etat:empty { display: none; }
 .pochettes { display: flex; align-items: flex-end; gap: 12px; padding: 22px var(--marge) 24px; overflow-x: auto; scrollbar-width: none; }
 .pochette {
-  position: relative; flex: 0 1 190px; min-width: 128px; aspect-ratio: 1.18; border: 0; border-radius: 4px; padding: 12px 13px; overflow: hidden;
+  position: relative; flex: 0 1 210px; min-width: 132px; aspect-ratio: 1.28; border: 0; border-radius: 4px; padding: 12px 13px; overflow: hidden;
   display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left;
   background: var(--papier); color: var(--texte); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--texte) 28%, transparent);
   transition: transform .22s cubic-bezier(.2, .8, .2, 1);
 }
-.pochette-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 50%; }
-.pochette b, .pochette span { position: relative; }
-.pochette b { font-weight: 750; font-stretch: 78%; font-size: 1.22rem; line-height: 1; letter-spacing: -.01em; max-width: 8.5em; }
+.pochette-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 50%; }
+.pochette > * { position: relative; }
+.pochette > .pochette-photo { position: absolute; }
+.pochette b { font-weight: 750; font-stretch: 78%; font-size: 1.22rem; line-height: 1; letter-spacing: -.01em; max-width: 58%; }
 .pochette span { font-size: .9rem; font-weight: 600; }
 .pochette:hover { transform: translateY(-5px); }
 .pochette[aria-pressed="true"] { transform: translateY(-10px); box-shadow: 0 0 0 4px var(--texte); }
@@ -153,7 +156,7 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bo
 
 /* Par-dessus le jeu : pause et bilan */
 .voile { position: absolute; inset: 0; z-index: 5; display: grid; align-items: center; background: var(--papier); overflow: auto; }
-.etiquette { padding: 32px var(--marge); display: grid; gap: clamp(14px, 2.6vh, 26px); justify-items: start; }
+.etiquette { max-width: 60vw; padding: 32px var(--marge); display: grid; gap: clamp(14px, 2.6vh, 26px); justify-items: start; }
 .etiquette h2 { font-size: clamp(3.4rem, min(9vw, 17vh), 9rem); font-weight: 800; font-stretch: 75%; letter-spacing: -.028em; line-height: .88; }
 .etiquette > p { font-size: 1.15rem; max-width: 52ch; }
 .etiquette .jouer { padding: 15px 36px 17px; }
@@ -162,7 +165,9 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bo
 .total .perles { align-self: center; }
 .total .perle { width: 20px; height: 20px; }
 .bilan { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, auto)); gap: 16px 44px; }
-.bilan div { display: flex; flex-direction: column-reverse; }
+.bilan div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.bilan .detail { grid-column: 1 / -1; }
+.bilan .detail dd { font-size: 1.2rem; }
 .bilan dd { font-weight: 750; font-stretch: 78%; font-size: 1.7rem; line-height: 1.15; }
 
 /* Jeu libre et tablature */
@@ -239,7 +244,7 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bo
 /* Premiers pas */
 .premiers-pas { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .pas { padding: 0 var(--marge) 6vh; align-self: center; display: grid; gap: clamp(20px, 4vh, 40px); }
-.pas h2 { font-size: clamp(3rem, min(7.6vw, 14vh), 7.6rem); font-weight: 800; font-stretch: 75%; letter-spacing: -.028em; line-height: .9; max-width: 13em; }
+.pas h2 { font-size: clamp(2.8rem, min(6.4vw, 13vh), 7.6rem); font-weight: 800; font-stretch: 75%; letter-spacing: -.028em; line-height: .9; max-width: 40vw; min-height: 1.8em; }
 .grosses-touches { display: flex; gap: 14px; }
 .grosse-touche {
   width: clamp(84px, 13vh, 150px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 14px; font-weight: 800; font-size: clamp(2rem, 6vh, 4rem);
@@ -266,6 +271,7 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bo
 }
 @media (max-width: 900px) {
   .colonnes { grid-template-columns: 1fr; }
+  .affiche, .etiquette { max-width: none; }
   .jeu { grid-template-columns: 190px minmax(0, 1fr); }
   .jeu .etui { display: none; }
 }

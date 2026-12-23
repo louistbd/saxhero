@@ -34,7 +34,7 @@ export function firstStepsScreen(app: App): Screen {
 
   function show(): void {
     const lesson = LESSONS[index];
-    order.textContent = lesson ? lesson.say(label) : "Quatre notes. C'est tout ce qu'il faut pour le premier morceau.";
+    order.textContent = lesson ? lesson.say(label) : "Quatre notes. Place à la musique.";
     found.replaceChildren(...LESSONS.slice(0, index).map((l) => h("span", {}, frenchNameOfMidi(l.midi))));
     if (lesson) return;
     actions.replaceChildren(

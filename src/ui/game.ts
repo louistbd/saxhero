@@ -119,14 +119,14 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     const ms = Math.round(s.averageDelta * 1000);
     const early = Math.abs(ms) < 12 ? "Tu es bien au centre du temps." : `En moyenne, tu joues ${Math.abs(ms)} ms ${ms < 0 ? "en avance" : "en retard"}.`;
     const c = s.counts;
-    const row = (name: string, value: string): Node => h("div", {}, h("dt", {}, name), h("dd", {}, value));
+    const row = (name: string, value: string, className = ""): Node => h("div", { class: className }, h("dt", {}, name), h("dd", {}, value));
     panel.open(record ? "Nouveau record" : ["À retravailler", "Ça vient", "Pas mal", "Bien joué", "Très beau", "Magnifique"][s.pearls]!,
       h("p", { class: "total" }, pearls(s.pearls), h("strong", {}, s.points.toLocaleString("fr-FR")), " points"),
       h("dl", { class: "bilan" },
         row("Justesse", percent(s.justesse)), row("Rythme", percent(s.rythme)), row("Tenue des notes", percent(s.tenue)),
         row("Meilleure série", String(s.bestStreak)),
-        row("Notes", `${c.parfait} parfaites, ${c.bien} bien, ${c.juste} justes, ${c.raté} ratées`),
-        row("Couacs", String(c.couac))),
+        row("Couacs", String(c.couac)),
+        row("Notes", `${c.parfait} parfaites, ${c.bien} bien, ${c.juste} justes, ${c.raté} ratées`, "detail")),
       h("p", {}, early),
       Math.abs(ms) >= 35 && s.justesse > 0.5 && h("p", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(latencyScreen) }, "Régler la latence"), " peut corriger un décalage régulier."),
       h("div", { class: "modes" }, button("Rejouer", () => restart(), true), button("S'entraîner", () => app.show((a) => gameScreen(a, song, "entrainer"))), button("Quitter", leave)));
