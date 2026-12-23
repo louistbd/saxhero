@@ -68,11 +68,12 @@ export function homeScreen(app: App): Screen {
     wear(el, themeOf(song));
     title.textContent = song.title;
     title.classList.toggle("long", song.title.length > 22);
-    mood.textContent = `${song.mood}. ${song.level}, ${minutes(makeTimeline(compileScore(song), 1).duration)}. ${song.credit}.`;
+    mood.replaceChildren(`${song.mood}. ${song.level}, ${minutes(makeTimeline(compileScore(song), 1).duration)}.`, h("br", {}), `${song.credit}.`);
     record.replaceChildren(...(best
       ? [pearls(best.pearls), h("span", {}, `Record : ${best.points.toLocaleString("fr-FR")} points`)]
       : ["Pas encore de record sur ce morceau."]));
     const shot = photo(themeOf(song));
+    picture.className = `photo photo-${themeOf(song).name}`;
     picture.replaceChildren(shot);
     if (!app.calm) {
       shot.animate([{ transform: "translateX(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });

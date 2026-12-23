@@ -9,7 +9,7 @@ export const lumiere: SongSource = {
   title: "Lumière basse",
   credit: "Composition originale, 2026",
   level: "Facile",
-  mood: "soul lente et feutrée",
+  mood: "Soul lente et feutrée",
   preview: { from: 11, to: 14 },
   reed: "2",
   bpm: 82,

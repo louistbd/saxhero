@@ -9,7 +9,7 @@ export const facettes: SongSource = {
   title: "Boule à facettes",
   credit: "Composition originale, 2026",
   level: "Moyen",
-  mood: "disco élégante, tard le soir",
+  mood: "Disco élégante, tard le soir",
   preview: { from: 13, to: 20 },
   reed: "2½",
   bpm: 118,

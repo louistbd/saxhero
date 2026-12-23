@@ -9,7 +9,7 @@ export const trottoir: SongSource = {
   title: "Trottoir mouillé",
   credit: "Composition originale, 2026",
   level: "Facile",
-  mood: "funk doux, en marchant",
+  mood: "Funk doux, en marchant",
   preview: { from: 11, to: 14 },
   reed: "2",
   bpm: 96,
