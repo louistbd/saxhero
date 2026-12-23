@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import { compileScore, makeTimeline, parseChords, type SongSource } from "../core/notation";
+import { arrange, colours, parsePart, voice, walk, type NoteEvent } from "./band";
+import { modelNotes, nearestSound } from "./studio";
+import { PIANO_SOUNDS, SAX_SOUNDS } from "./sounds";
+
+const song = (extra: Partial<SongSource>): SongSource => ({
+  id: "essai", title: "Essai", credit: "", level: "Facile", reed: "2", bpm: 120, beats: 4, beatUnit: 4, swing: 2 / 3,
+  fifths: 0, style: "swing", melody: "C5:1 | C5:1 | C5:1 | C5:1", chords: "Bb7 | Eb7 | Cm7 F7 | Bb7",
+  sections: [{ name: "A", from: 1, to: 4 }], ...extra,
+});
+const notesOf = (s: SongSource, part: NoteEvent["part"]): NoteEvent[] =>
+  arrange(compileScore(s)).filter((e): e is NoteEvent => e.part === part);
+
+describe("accompagnement", () => {
+  it("est toujours le même, trié, dans le morceau et sous le volume maximum", () => {
+    for (const style of ["swing", "nouvelle-orleans"] as const) {
+      const score = compileScore(song({ style }));
+      const events = arrange(score);
+      expect(events).toEqual(arrange(score));
+      events.forEach((e, i) => {
+        expect(e.tick).toBeGreaterThanOrEqual(events[i - 1]?.tick ?? 0);
+        expect(e.tick).toBeLessThan(score.ticks);
+        expect(e.gain).toBeGreaterThan(0);
+        expect(e.gain).toBeLessThanOrEqual(1.2);
+      });
+    }
+  });
+
+  it("marche en noires, pose la fondamentale au changement d'accord et y mène par un pas", () => {
+    const line = notesOf(song({}), "bass").filter((e) => e.tick % 48 === 0 && e.tick < 576);
+    expect(line).toHaveLength(12);
+    const at = (tick: number): number => line.find((e) => e.tick === tick)!.midi;
+    expect(at(0) % 12).toBe(10);
+    expect(at(192) % 12).toBe(3);
+    expect(at(384) % 12).toBe(0);
+    expect(at(480) % 12).toBe(5);
+    expect(Math.abs(at(144) - at(192))).toBeLessThanOrEqual(7);
+    for (let i = 1; i < line.length; i++) {
+      expect(line[i]!.midi).not.toBe(line[i - 1]!.midi);
+      expect(Math.abs(line[i]!.midi - line[i - 1]!.midi)).toBeLessThanOrEqual(12);
+    }
+  });
+
+  it("reste dans l'étendue de la contrebasse quel que soit l'accord", () => {
+    for (const a of ["C7", "F#7", "Bm7b5", "Ddim7", "Ab"]) for (const b of ["C7", "F#7", "Eb", "G7"]) for (let seed = 0; seed < 12; seed++)
+      for (const m of walk(parseChords(a), 4, parseChords(b), 38, seed, seed % 2 === 0)) {
+        expect(m).toBeGreaterThanOrEqual(26);
+        expect(m).toBeLessThanOrEqual(50);
+      }
+  });
+
+  it("joue au piano la tierce et la septième, et bouge peu d'un accord à l'autre", () => {
+    const [bb, eb] = [parseChords("Bb7"), parseChords("Eb7")];
+    const first = voice(bb, colours(bb, eb, true), 52, 71, []);
+    const second = voice(eb, colours(eb, bb, true), 52, 71, first);
+    expect(first.map((n) => n % 12)).toEqual(expect.arrayContaining([2, 8]));
+    expect(second.map((n) => n % 12)).toEqual(expect.arrayContaining([7, 1]));
+    expect(Math.abs(first[0]! - second[0]!)).toBeLessThanOrEqual(4);
+  });
+
+  it("se tait pendant un break et signe la fin", () => {
+    const events = arrange(compileScore(song({ arrangement: "groove+ | break | tacet | end" })));
+    expect(events.filter((e) => e.tick > 192 && e.tick < 576)).toEqual([]);
+    expect(events.some((e) => e.tick === 192)).toBe(true);
+    expect(events.filter((e) => e.tick >= 576).length).toBeGreaterThan(5);
+  });
+
+  it("refuse un plan d'arrangement faux", () => {
+    expect(() => arrange(compileScore(song({ arrangement: "groove | groove" })))).toThrow(/consignes/);
+    expect(() => arrange(compileScore(song({ arrangement: "groove | groove | bazar | end" })))).toThrow(/inconnue/);
+  });
+
+  it("lit une partie écrite, avec accords et liaisons, et refuse une mesure fausse", () => {
+    expect(parsePart("C2:4 [E3 G3]:4~ | [E3 G3]:2", 96)).toEqual([
+      { tick: 0, ticks: 48, midis: [36] }, { tick: 48, ticks: 144, midis: [52, 55] },
+    ]);
+    expect(() => parsePart("C2:4 | C2:2", 96)).toThrow(/mesure 1/);
+  });
+});
+
+describe("sons", () => {
+  it("a une note de sax par demi-ton de l'alto et une boucle de plus d'une seconde", () => {
+    expect(SAX_SOUNDS.map((s) => s.midi)).toEqual(Array.from({ length: 33 }, (_, i) => 49 + i));
+    for (const s of SAX_SOUNDS) {
+      expect(s.loopEnd - s.loopStart).toBeGreaterThan(1);
+      expect(s.onset).toBeLessThan(0.07);
+    }
+  });
+  it("ne transpose jamais le piano de plus de deux demi-tons entre ses notes", () => {
+    for (let m = 29; m <= 85; m++) expect(Math.abs(nearestSound(PIANO_SOUNDS, m).midi - m)).toBeLessThanOrEqual(2);
+  });
+});
+
+describe("mélodie modèle", () => {
+  it("lie les croches, attaque les notes répétées et celles qui suivent un silence", () => {
+    const score = compileScore(song({ melody: "C5:8 D5:8 D5:8 r:8 E5:2 | C5:1 | C5:1 | C5:1" }));
+    const notes = modelNotes(makeTimeline(score, 1));
+    expect(notes.slice(0, 4).map((n) => n.attack)).toEqual([true, false, true, true]);
+    expect(notes[1]!.end).toBeLessThan(notes[2]!.start);
+    expect(notes[0]!.end).toBe(notes[1]!.start);
+  });
+});

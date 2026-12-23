@@ -37,6 +37,8 @@ export interface Hands {
 
 /** Marge pour laisser arriver un geste avant de déclarer une note manquée. */
 const EVENT_GRACE = 0.03;
+/** Avance avec laquelle on montre les doigts de la note suivante, au plus. */
+const PREPARE = 0.45;
 /** Temps pour programmer les premiers sons. */
 const LEAD = 0.15;
 
@@ -107,6 +109,20 @@ export class Run {
       if (this.options.demo ? this.time < n.end : !this.results.has(n.index)) return n.index;
     }
     return this.timeline.notes.length;
+  }
+
+  /**
+   * Note dont il faut montrer les doigts. Une note réussie reste affichée tant qu'il faut la tenir ;
+   * la suivante s'annonce juste avant, le temps de préparer les doigts.
+   */
+  get target(): number {
+    const next = this.next;
+    if (this.options.mode === "apprendre" || this.options.demo) return next;
+    const held = this.timeline.notes[next - 1];
+    const outcome = held && this.results.get(held.index)?.outcome;
+    if (!held || !outcome || outcome === "raté") return next;
+    const ahead = Math.min(PREPARE, (held.end - held.start) / 2);
+    return this.time < held.end - ahead ? held.index : next;
   }
 
   /** Temps restant du décompte, en temps entiers ; 0 = le morceau est parti. */

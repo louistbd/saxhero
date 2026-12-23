@@ -1,75 +1,117 @@
-/** Version provisoire : un son de synthèse, pour jouer avant l'arrivée des vrais sons. */
-import type { PlayerState } from "../core/judge";
+/** Le son du jeu dans le navigateur. Tout est daté par l'horloge du contexte audio. */
 import { TICKS } from "../core/notation";
-import { writtenToConcert } from "../core/pitch";
-import type { AudioEngine, BandHandle, BandRequest, Volumes } from "./types";
+import { arrange } from "./band";
+import { modelNotes, Studio } from "./studio";
+import type { AudioEngine, BandHandle, BandRequest } from "./types";
 
-const frequency = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
+/** On programme d'avance : un ralentissement de l'écran plus court que ça ne s'entend pas. */
+const AHEAD = 1.2;
+const PERIOD_MS = 120;
+
+interface Planned {
+  readonly at: number;
+  play(at: number): AudioBufferSourceNode | undefined;
+}
+
+/** Tout ce qu'une reprise doit jouer, daté en secondes du contexte et trié. */
+export function planBand(studio: Studio, r: BandRequest, out: ReturnType<Studio["openBand"]>): Planned[] {
+  const { timeline, fromTick, toTick } = r;
+  const { score } = timeline;
+  const zero = r.startAt - timeline.seconds(fromTick);
+  const when = (tick: number): number => zero + timeline.seconds(tick);
+  const beat = (TICKS * 4) / score.song.beatUnit;
+  const inside = (tick: number): boolean => tick >= fromTick && tick < toTick;
+  // Fin de passage au milieu du morceau : rien ne dépasse, la boucle repart propre.
+  const until = toTick < score.ticks ? when(toTick) : Infinity;
+  const plan: Planned[] = [];
+
+  for (let i = r.countInBeats; i > 0; i--)
+    plan.push({ at: when(fromTick - i * beat), play: (at) => studio.click(at, (r.countInBeats - i) % score.song.beats === 0, out.clicks) });
+  if (r.metronome)
+    for (let tick = Math.ceil(fromTick / beat) * beat; tick < toTick; tick += beat)
+      plan.push({ at: when(tick), play: (at) => studio.click(at, tick % score.measures[0]!.ticks === 0, out.clicks) });
+  for (const e of arrange(score)) {
+    if (!inside(e.tick)) continue;
+    const start = when(e.tick) + e.delay;
+    const seconds = e.part === "drums" ? 0 : Math.max(0.05, Math.min(until, when(e.tick + e.ticks)) - start);
+    plan.push({ at: start, play: (at) => studio.playBand(e, at, seconds, out.band) });
+  }
+  if (r.melody)
+    for (const n of modelNotes(timeline)) {
+      if (!inside(n.tick)) continue;
+      const seconds = Math.min(until, zero + n.end) - (zero + n.start);
+      plan.push({ at: zero + n.start, play: (at) => studio.playModel(n.midi, at, seconds, n.attack, out.model) });
+    }
+  return plan.sort((a, b) => a.at - b.at);
+}
 
 export function createAudioEngine(): AudioEngine {
   const ctx = new AudioContext({ latencyHint: "interactive" });
-  const master = ctx.createGain();
-  master.connect(ctx.destination);
-  const saxBus = ctx.createGain();
-  const clickBus = ctx.createGain();
-  saxBus.connect(master);
-  clickBus.connect(master);
+  const studio = new Studio(ctx);
+  let loading: Promise<void> | undefined;
 
-  const voice = ctx.createOscillator();
-  voice.type = "sawtooth";
-  const tone = ctx.createBiquadFilter();
-  tone.type = "lowpass";
-  tone.frequency.value = 1800;
-  const level = ctx.createGain();
-  level.gain.value = 0;
-  voice.connect(tone).connect(level).connect(saxBus);
-  voice.start();
-  let state: PlayerState = { breath: 0, pitch: 0 };
-
+  const latency = (): number => ctx.outputLatency || ctx.baseLatency || 0;
   const heardAt = (ms: number): number => {
-    const stamp = ctx.getOutputTimestamp();
-    if (stamp.contextTime && stamp.performanceTime) return stamp.contextTime + (ms - stamp.performanceTime) / 1000;
-    return ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) + (ms - performance.now()) / 1000;
-  };
-  const click = (at: number, accent: boolean, out: AudioNode = clickBus): void => {
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.frequency.value = accent ? 1600 : 1100;
-    g.gain.setValueAtTime(0.4, at);
-    g.gain.exponentialRampToValueAtTime(0.001, at + 0.05);
-    o.connect(g).connect(out);
-    o.start(at);
-    o.stop(at + 0.06);
+    // À l'arrêt, l'heure du contexte ne bouge plus : la sienne non plus.
+    if (ctx.state !== "running") return ctx.currentTime - latency();
+    const estimate = ctx.currentTime - latency() + (ms - performance.now()) / 1000;
+    const stamp = ctx.getOutputTimestamp?.();
+    if (!stamp?.contextTime || !stamp.performanceTime) return estimate;
+    const measured = stamp.contextTime + (ms - stamp.performanceTime) / 1000;
+    // Certains navigateurs renvoient un repère périmé juste après une reprise.
+    return Math.abs(measured - estimate) < 0.5 ? measured : estimate;
   };
 
   return {
-    load: async (onProgress) => onProgress?.(1),
+    load(onProgress) {
+      loading ??= studio
+        .load(async (file) => {
+          const response = await fetch(`${import.meta.env.BASE_URL}sons/${file}`);
+          if (!response.ok) throw new Error(`Son introuvable : ${file}`);
+          return response.arrayBuffer();
+        }, onProgress)
+        .catch((error: unknown) => {
+          loading = undefined; // on pourra réessayer
+          throw error;
+        });
+      return loading.then(() => onProgress?.(1));
+    },
     unlock: () => ctx.resume(),
     clock: () => ctx.currentTime,
     heard: () => heardAt(performance.now()),
     heardAt,
-    play(next) {
-      if (next.breath === state.breath && next.pitch === state.pitch) return;
-      const t = ctx.currentTime;
-      if (next.breath) voice.frequency.setValueAtTime(frequency(writtenToConcert(next.pitch)), t);
-      level.gain.cancelScheduledValues(t);
-      if (next.breath !== state.breath) level.gain.setTargetAtTime(0, t, 0.004);
-      if (next.breath) level.gain.setTargetAtTime(0.18, t + 0.008, 0.01);
-      state = next;
+    play: (state) => studio.play(state),
+    startBand(request): BandHandle {
+      const out = studio.openBand();
+      const plan = planBand(studio, request, out);
+      const live = new Set<AudioBufferSourceNode>();
+      let next = 0;
+      let timer: ReturnType<typeof setInterval> | undefined;
+      // La minuterie ne fait que remplir l'avance ; l'heure de chaque son vient du contexte audio.
+      const feed = (): void => {
+        const now = ctx.currentTime;
+        while (next < plan.length && plan[next]!.at < now + AHEAD) {
+          const p = plan[next++]!;
+          if (p.at < now - 0.03) continue; // trop tard : mieux vaut un trou qu'un paquet
+          const source = p.play(Math.max(p.at, now));
+          if (!source) continue;
+          live.add(source);
+          source.addEventListener("ended", () => live.delete(source));
+        }
+        if (next >= plan.length) clearInterval(timer);
+      };
+      timer = setInterval(feed, PERIOD_MS);
+      feed();
+      return {
+        stop() {
+          clearInterval(timer);
+          next = plan.length;
+          out.close();
+          for (const source of live) source.stop(ctx.currentTime + 0.02);
+        },
+      };
     },
-    startBand(r: BandRequest): BandHandle {
-      const out = ctx.createGain();
-      out.connect(clickBus);
-      const beat = (TICKS * 4) / r.timeline.score.song.beatUnit;
-      const zero = r.startAt - r.timeline.seconds(r.fromTick);
-      for (let i = r.countInBeats; i > 0; i--) click(zero + r.timeline.seconds(r.fromTick - i * beat), i === r.countInBeats, out);
-      for (let t = r.fromTick; t < r.toTick; t += beat) click(zero + r.timeline.seconds(t), false, out);
-      return { stop: () => out.disconnect() };
-    },
-    click: (at, accent) => click(at, accent),
-    setVolumes(v: Volumes) {
-      saxBus.gain.value = v.sax;
-      clickBus.gain.value = v.clicks;
-    },
+    click: (at, accent) => void studio.click(at, accent),
+    setVolumes: (v) => studio.setVolumes(v),
   };
 }

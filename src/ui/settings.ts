@@ -1,0 +1,67 @@
+import { KEY_INFO } from "../core/keys";
+import { actionLabel, DEFAULT_BINDINGS, rebind, unboundActions, type Action } from "../input/bindings";
+import type { App, Screen } from "./app";
+import { h } from "./dom";
+import { homeScreen } from "./home";
+import { keyboardTestScreen } from "./keyboardTestScreen";
+import { latencyScreen } from "./latency";
+import { keycap, slider, toggle } from "./parts";
+
+const GROUPS: readonly { title: string; actions: readonly Action[] }[] = [
+  { title: "Pouces", actions: ["souffle", "octave"] },
+  { title: "Main gauche", actions: ["g1", "g2", "g3", "bis", "faFourche"] },
+  { title: "Main droite", actions: ["d1", "d2", "d3", "faDieseAigu", "faDieseTrille"] },
+  { title: "Auriculaires", actions: ["solDiese", "doDieseGrave", "siGrave", "siBemolGrave", "cleMib", "cleDo"] },
+  { title: "Paume et côté", actions: ["paumeRe", "paumeMib", "paumeFa", "coteSib", "coteDo", "coteMi"] },
+];
+const nameOf = (a: Action): string => (a === "souffle" ? "souffle" : KEY_INFO[a].label);
+
+export function settingsScreen(app: App): Screen {
+  let waiting: Action | undefined;
+  const keys = h("div", { class: "touches" });
+  const note = h("p", { class: "consigne", aria: { live: "polite" } });
+
+  function showKeys(): void {
+    const b = app.settings.bindings;
+    keys.replaceChildren(...GROUPS.map((g) => h("div", { class: "groupe" }, h("h3", {}, g.title), ...g.actions.map((a) =>
+      h("button", { type: "button", class: waiting === a ? "reglage-touche attend" : "reglage-touche", onclick: () => { waiting = waiting === a ? undefined : a; showKeys(); } },
+        h("span", {}, nameOf(a)), waiting === a ? "appuie…" : keycap(b[a].length ? [...new Set(b[a].map((c) => actionLabel({ ...b, [a]: [c] }, a)))].join(" ou ") : "aucune"))))));
+    const lost = unboundActions(b);
+    note.textContent = waiting ? `Appuie sur la nouvelle touche pour : ${nameOf(waiting)}. Échap pour annuler.`
+      : lost.length ? `Sans touche : ${lost.map(nameOf).join(", ")}.` : "Clique sur une ligne pour changer sa touche.";
+    note.classList.toggle("alerte", !waiting && lost.length > 0);
+  }
+  app.onKey((e, down) => {
+    if (!waiting) return false;
+    if (!down || e.repeat) return true;
+    if (e.code !== "Escape") app.update({ bindings: rebind(app.settings.bindings, waiting, e.code) });
+    waiting = undefined;
+    showKeys();
+    return true;
+  });
+  showKeys();
+
+  const v = (): typeof app.settings.volumes => app.settings.volumes;
+  const percent = (x: number): string => `${Math.round(x * 100)} %`;
+  const range = { min: 0, max: 1, step: 0.05 };
+  const el = h("main", { class: "ecran page" },
+    h("header", { class: "entete" }, h("h1", {}, "Réglages"),
+      h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+    h("div", { class: "colonnes" },
+      h("section", { class: "fiche" }, h("h2", {}, "Souffle et lecture"),
+        toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on }), "Pour débuter : tu ne t'occupes que des doigts."),
+        toggle("Nom des notes sous la portée", app.settings.showNames, (on) => app.update({ showNames: on })),
+        toggle("Schéma des doigtés sous la portée", app.settings.showFingerings, (on) => app.update({ showFingerings: on })),
+        h("h2", {}, "Volumes"),
+        slider("Saxophone", v().sax, range, percent, (x) => app.update({ volumes: { ...v(), sax: x } })),
+        slider("Orchestre", v().band, range, percent, (x) => app.update({ volumes: { ...v(), band: x } })),
+        slider("Métronome", v().clicks, range, percent, (x) => app.update({ volumes: { ...v(), clicks: x } })),
+        h("h2", {}, "Matériel"),
+        h("div", { class: "modes" },
+          h("button", { type: "button", class: "mode", onclick: () => app.show(keyboardTestScreen) }, h("b", {}, "Tester le clavier")),
+          h("button", { type: "button", class: "mode", onclick: () => app.show(latencyScreen) }, h("b", {}, "Régler la latence"))),
+        h("p", { class: "credit" }, `Latence retirée : ${Math.round(app.settings.latency * 1000)} ms.`)),
+      h("section", { class: "fiche" }, h("h2", {}, "Touches"), note, keys,
+        h("button", { type: "button", class: "lien", onclick: () => { app.update({ bindings: DEFAULT_BINDINGS }); showKeys(); } }, "Remettre les touches d'origine"))));
+  return { el, destroy: () => {} };
+}

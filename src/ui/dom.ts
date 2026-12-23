@@ -1,0 +1,67 @@
+/** Petite aide pour construire les écrans. */
+type Child = Node | string | number | false | undefined | null;
+type Props<K extends keyof HTMLElementTagNameMap> = Partial<
+  Omit<HTMLElementTagNameMap[K], "style" | "dataset" | "children">
+> & { class?: string; style?: string; data?: Record<string, string>; aria?: Record<string, string>; role?: string };
+
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props<K> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  const { class: className, style, data, aria, role, ...rest } = props;
+  if (className) el.className = className;
+  if (style) el.style.cssText = style;
+  if (role) el.setAttribute("role", role);
+  for (const [k, v] of Object.entries(data ?? {})) el.dataset[k] = v;
+  for (const [k, v] of Object.entries(aria ?? {})) el.setAttribute(`aria-${k}`, v);
+  Object.assign(el, rest);
+  el.append(...children.filter((c): c is Node | string | number => c !== false && c !== undefined && c !== null).map((c) => (typeof c === "number" ? String(c) : c)));
+  return el;
+}
+
+export interface Surface {
+  readonly canvas: HTMLCanvasElement;
+  readonly width: number;
+  readonly height: number;
+  /** Contexte remis à zéro, à l'échelle de l'écran. */
+  begin(): CanvasRenderingContext2D;
+  destroy(): void;
+}
+
+/** Canvas qui suit la taille de son élément et la densité de l'écran. */
+export function surface(className: string, label: string): Surface {
+  const canvas = h("canvas", { class: className, role: "img", aria: { label } });
+  const ctx = canvas.getContext("2d")!;
+  let width = 1;
+  let height = 1;
+  const observer = new ResizeObserver(([entry]) => {
+    width = Math.max(1, entry!.contentRect.width);
+    height = Math.max(1, entry!.contentRect.height);
+  });
+  observer.observe(canvas);
+  return {
+    canvas,
+    get width() { return width; },
+    get height() { return height; },
+    begin() {
+      const scale = Math.min(3, devicePixelRatio || 1);
+      const w = Math.round(width * scale);
+      const hh = Math.round(height * scale);
+      if (canvas.width !== w || canvas.height !== hh) {
+        canvas.width = w;
+        canvas.height = hh;
+      }
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      return ctx;
+    },
+    destroy: () => observer.disconnect(),
+  };
+}
+
+/** Rappelle `draw` à chaque image jusqu'à l'arrêt. */
+export function everyFrame(draw: () => void): () => void {
+  let id = requestAnimationFrame(function loop() {
+    id = requestAnimationFrame(loop);
+    draw();
+  });
+  return () => cancelAnimationFrame(id);
+}
