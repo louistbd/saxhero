@@ -124,8 +124,15 @@ export async function robot(page: Page, jeu: Jeu = {}): Promise<void> {
     let partie: Run | undefined;
     let tour = 0;
     let arret = true;
-    let zero = Infinity;
     let suivante = 0;
+    // Heure audio du début du morceau, relevée juste après chaque image du jeu. La médiane des dernières
+    // mesures ignore un sursaut de l'horloge, fréquent quand la machine est saturée.
+    let releves: number[] = [];
+    let image = requestAnimationFrame(function relever() {
+      image = requestAnimationFrame(relever);
+      const r = run();
+      if (r === partie && !arret && r.phase === "joue" && r.laps === tour) releves = [...releves.slice(-8), app.audio.heard() - r.time];
+    });
     const minuterie = setInterval(() => {
       const r = run();
       if (r.phase !== "joue") { arret = true; return; }
@@ -134,13 +141,11 @@ export async function robot(page: Page, jeu: Jeu = {}): Promise<void> {
       if (arret || r !== partie || r.laps !== tour) {
         // Une perte de focus a levé les doigts : le robot les repose, comme un joueur.
         if (arret) { for (const c of poses) envoyer("keyup", c); poses = new Set(); }
-        partie = r; tour = r.laps; arret = false; zero = Infinity;
+        partie = r; tour = r.laps; arret = false; releves = [app.audio.heard() - r.time];
         suivante = notes.findIndex((n) => n.start >= (r.passage?.from ?? 0) - 1e-6 && !r.results.has(n.index));
         if (suivante < 0) suivante = notes.length;
       }
-      // `run.time` date de la dernière image : l'écart le plus petit est le vrai.
-      zero = Math.min(zero, app.audio.heard() - r.time);
-      const t = app.audio.heard() - zero;
+      const t = app.audio.heard() - [...releves].sort((a, b) => a - b)[releves.length >> 1]!;
       const note = notes[suivante];
       const avant = notes[suivante - 1];
       if (note && note.start < fin - 1e-6 && t >= note.start + retard / 1000) {
@@ -151,7 +156,7 @@ export async function robot(page: Page, jeu: Jeu = {}): Promise<void> {
         suivante++;
       } else if (avant && t > avant.end - 0.02 + retard / 1000 && (!note || note.start - avant.end > 0.1)) envoyer("keyup", souffle);
     }, 4);
-    window.arreterRobot = () => { clearInterval(minuterie); envoyer("keyup", souffle); for (const c of poses) envoyer("keyup", c); };
+    window.arreterRobot = () => { clearInterval(minuterie); cancelAnimationFrame(image); envoyer("keyup", souffle); for (const c of poses) envoyer("keyup", c); };
   }, jeu);
 }
 

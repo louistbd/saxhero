@@ -93,13 +93,13 @@ test("ce qu'on entend tombe sur ce qui est jugé", async ({ page }) => {
   await lancer(page, "jouer");
   const ecart = await page.evaluate(async () => {
     const { app, run } = window.saxhero;
-    let zero = Infinity;
+    const releves: number[] = [];
     for (let i = 0; i < 60; i++) {
       await new Promise(requestAnimationFrame);
-      zero = Math.min(zero, app.audio.heard() - run().time);
+      releves.push(app.audio.heard() - run().time);
     }
     const premier = Math.min(...(window as unknown as { debuts: number[] }).debuts);
-    return premier + (4 * 60) / 150 - zero; // quatre temps à 150 à la minute
+    return premier + (4 * 60) / 150 - releves.sort((a, b) => a - b)[30]!; // quatre temps à 150 à la minute
   });
   expect(Math.abs(ecart)).toBeLessThan(0.015);
 });
