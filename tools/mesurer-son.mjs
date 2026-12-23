@@ -22,7 +22,9 @@ await page.goto("http://localhost:5199/mesure");
 await page.evaluate(async () => {
   const [studio, engine, notation, songs] = await Promise.all(
     ["studio.ts", "engine.ts", "../core/notation.ts", "../songs/index.ts"].map((f) => import(new URL(f, `${location.origin}/src/audio/`).href)));
-  const read = async (f) => (await fetch(`/sons/${f}`)).arrayBuffer();
+  // Un seul décodage par fichier : les sons décodés se partagent entre les rendus.
+  const decoded = new Map();
+  const read = async (f) => f;
   window.api = { ...engine, ...notation, ...songs };
   const pack = (a) => {
     const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
@@ -32,6 +34,11 @@ await page.evaluate(async () => {
   };
   window.render = async (seconds, setup) => {
     const ctx = new OfflineAudioContext(2, Math.ceil(seconds * 48000), 48000);
+    const decode = ctx.decodeAudioData.bind(ctx);
+    ctx.decodeAudioData = (f) => {
+      if (!decoded.has(f)) decoded.set(f, fetch(`/sons/${f}`).then((r) => r.arrayBuffer()).then(decode));
+      return decoded.get(f);
+    };
     const s = new studio.Studio(ctx);
     await s.load(read);
     await setup(s, ctx);
@@ -112,7 +119,7 @@ console.log("== Gestes : attaque, liaison, nouvelle attaque, relâchement");
 
 console.log("== Morceaux : crête, niveau, écart sax/orchestre");
 const songs = await page.evaluate(() => window.api.SONGS.map((s) => s.id));
-for (const id of songs) {
+await Promise.all(songs.map(async (id) => {
   const stem = async (volumes, melody, part) => (await page.evaluate(([id, volumes, melody, part]) => {
     const { SONGS, compileScore, makeTimeline, planBand } = window.api;
     const score = compileScore(SONGS.find((s) => s.id === id));
@@ -125,10 +132,10 @@ for (const id of songs) {
       for (const p of plan) p.play(p.at);
     });
   }, [id, volumes, melody, part])).map(unpack);
-  // Volumes par défaut du jeu, puis tout au maximum pour la saturation.
-  const [band, sax, both, max] = await Promise.all([
-    stem({ sax: 0, band: 0.7, clicks: 0 }, false), stem({ sax: 0.9, band: 0, clicks: 0 }, true),
-    stem({ sax: 0.9, band: 0.7, clicks: 0.5 }, true), stem({ sax: 1, band: 1, clicks: 1 }, true)]);
+  // Deux pistes aux volumes par défaut du jeu ; le mélange est leur somme (le mixage est linéaire sous 0,8).
+  const [band, sax] = await Promise.all([stem({ sax: 0, band: 0.7, clicks: 0 }, false), stem({ sax: 0.9, band: 0, clicks: 0 }, true)]);
+  const mix = (s, b) => sax.map((c, k) => c.map((v, i) => v * s + band[k][i] * b));
+  const both = mix(1, 1), max = mix(1 / 0.9, 1 / 0.7);
   const active = (a) => { // niveau des moments où ça joue
     const s = []; for (let t = 0; t < a.length / SR - 0.4; t += 0.4) s.push(rms(a, t, 0.4));
     const loud = s.filter((x) => x > Math.max(...s) * 0.1); return db(Math.sqrt(loud.reduce((p, x) => p + x * x, 0) / loud.length));
@@ -148,7 +155,7 @@ for (const id of songs) {
     both[0].forEach((v, i) => { inter[2 * i] = v; inter[2 * i + 1] = both[1][i]; });
     execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", "-", "-b:a", "160k", join(process.argv[2], `${id}.mp3`)], { input: Buffer.from(inter.buffer) });
   }
-}
+}));
 
 console.log("== En direct : horloge, avance et arrêt");
 {

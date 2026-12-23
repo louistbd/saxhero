@@ -39,8 +39,8 @@ seulement par des extraits de pages :
   couplet. Le début « fa la si♭ do » est aussi donné en fa par [piano.org](https://piano.org/songs/hymns/when-the-saints-go-marching-in/).
 - **Durées** : la même leçon dit que l'air commence par un soupir au premier temps et contient des blanches
   pointées. Un autre cours n'y trouve que des rondes, blanches pointées, blanches et noires, comme ici.
-- **Pas recoupé** : la fin de la deuxième phrase (« that number », do puis si♭ tenu) et la dernière phrase
-  (la si♭ do la fa sol fa), hauteurs et durées, viennent de mémoire.
+- **Pas recoupé** : les hauteurs de la dernière phrase (la si♭ do la fa sol fa) et la place exacte des durées,
+  mesure par mesure, viennent de mémoire.
 
 **À faire** : comparer les mesures 5 à 20 à une partition publiée, par exemple la version en do du recueil de
 John Chambers sur [abcnotation.com](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F%7Ejc%2Fmusic%2Fabc%2Fcontrib%2FTunes%2FWhenTheSaintsGoMarchingIn%2F0000).
