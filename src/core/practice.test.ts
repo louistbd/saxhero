@@ -1,23 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { autoBreathAt, WaitingGuide } from "./practice";
+import { WaitingGuide } from "./practice";
 import type { TimedNote } from "./notation";
 
 const N = (...list: [number, number, number][]): TimedNote[] =>
   list.map(([midi, start, end], index) => ({ index, midi, start, end }));
-
-describe("souffle automatique", () => {
-  const notes = N([72, 1, 2], [74, 2, 3], [74, 3, 4], [72, 5, 6]);
-  it("souffle pendant les notes et se tait pendant les silences", () => {
-    expect(autoBreathAt(notes, 0.5)).toBe(0);
-    expect(autoBreathAt(notes, 1.5)).toBeGreaterThan(0);
-    expect(autoBreathAt(notes, 4.5)).toBe(0);
-  });
-  it("garde le même souffle entre deux notes différentes, en reprend un pour répéter", () => {
-    expect(autoBreathAt(notes, 1.5)).toBe(autoBreathAt(notes, 2.5));
-    expect(autoBreathAt(notes, 3.5)).not.toBe(autoBreathAt(notes, 2.5));
-    expect(autoBreathAt(notes, 2.99)).toBe(0); // petite coupure avant de répéter
-  });
-});
 
 describe("mode Apprendre : le jeu attend", () => {
   const notes = N([72, 0, 1], [72, 1, 2], [74, 2, 3]);

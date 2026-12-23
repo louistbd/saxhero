@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { SONGS } from "../songs";
+import { primaryFingering, soundingPitch } from "./fingerings";
+import type { SaxKey } from "./keys";
+import { compileScore, makeTimeline, type TimedNote } from "./notation";
+import { Soloist, type Sounding } from "./soloist";
+
+const SI = 71, LA = 69, SOL = 67, RIEN = 73;
+const note = (index: number, midi: number, start: number, end: number): TimedNote => ({ index, midi, start, end }) as TimedNote;
+
+/** Fait passer le temps et relève les changements. */
+function play(notes: readonly TimedNote[], hands: (t: number) => number, until: number): (Sounding & { at: number })[] {
+  const solo = new Soloist(notes);
+  const heard: (Sounding & { at: number })[] = [];
+  for (let i = 0; i <= until * 200; i++) {
+    const t = i / 200;
+    const s = solo.at(t, hands(t), hands(t) === RIEN);
+    const last = heard.at(-1);
+    if (s.breath !== (last?.breath ?? 0) || (s.breath && s.pitch !== last?.pitch)) heard.push({ ...s, at: t });
+  }
+  return heard;
+}
+const line = (h: (Sounding & { at: number })[]): string => h.map((s) => `${s.breath ? s.pitch + (s.wrong ? "!" : "") : "-"}@${s.at.toFixed(2)}`).join(" ");
+const two = [note(0, SI, 0.5, 1), note(1, LA, 1, 1.5)];
+
+describe("le soliste", () => {
+  it("attaque sur le temps quand les doigts sont en avance, sans couper la note d'avant", () => {
+    expect(line(play(two, (t) => (t < 0.4 ? RIEN : t < 0.85 ? SI : LA), 2))).toBe("71@0.50 69@1.00 -@1.50");
+  });
+  it("attend des doigts en retard en prolongeant la note d'avant", () => {
+    expect(line(play(two, (t) => (t < 1.08 ? SI : LA), 2))).toBe("71@0.50 69@1.08 -@1.50");
+  });
+  it("ignore les hauteurs de passage pendant que les doigts bougent", () => {
+    expect(line(play(two, (t) => (t < 0.98 ? SI : t < 1.02 ? RIEN : t < 1.05 ? SOL : LA), 2))).toBe("71@0.50 69@1.05 -@1.50");
+  });
+  it("joue la fausse note quand le mauvais doigté est vraiment posé", () => {
+    expect(line(play([note(0, SI, 0.5, 1.5)], () => SOL, 2))).toBe("67!@0.62 -@1.50");
+  });
+  it("se tait mains levées, sauf si le do♯ est attendu", () => {
+    expect(line(play([note(0, SI, 0.5, 1)], () => RIEN, 2))).toBe("");
+    expect(line(play([note(0, RIEN, 0.5, 1)], () => RIEN, 2))).toBe("73@0.50 -@1.00");
+  });
+  it("sépare deux notes pareilles", () => {
+    expect(line(play([note(0, SI, 0.5, 1), note(1, SI, 1, 1.5)], () => SI, 2))).toBe("71@0.50 -@0.95 71@1.00 -@1.50");
+  });
+  it("ne laisse aucun bruit parasite avec des doigts humains, sur tous les morceaux", () => {
+    for (const song of SONGS) for (const early of [0, -0.04, 0.05]) {
+      const { notes } = makeTimeline(compileScore(song), 1);
+      let seed = 7;
+      const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
+      const moves: { t: number; key: SaxKey; down: boolean }[] = [];
+      let held: ReadonlySet<SaxKey> = new Set();
+      for (const n of notes) {
+        const want = primaryFingering(n.midi);
+        const at = n.start + early + random() * 0.04;
+        for (const key of want) if (!held.has(key)) moves.push({ t: at + random() * 0.04, key, down: true });
+        for (const key of held) if (!want.has(key)) moves.push({ t: at + random() * 0.04, key, down: false });
+        held = want;
+      }
+      moves.sort((a, b) => a.t - b.t);
+      const keys = new Set<SaxKey>();
+      let m = 0;
+      const heard = play(notes, (t) => {
+        for (; m < moves.length && moves[m]!.t <= t; m++) moves[m]!.down ? keys.add(moves[m]!.key) : keys.delete(moves[m]!.key);
+        return soundingPitch(keys);
+      }, notes.at(-1)!.end + 0.2);
+      expect(heard.filter((s) => s.wrong), song.title).toEqual([]);
+      // Un son par note, jamais plus.
+      expect(heard.filter((s) => s.breath).length, song.title).toBeLessThanOrEqual(notes.length);
+      expect(heard.filter((s) => s.breath).length, song.title).toBeGreaterThan(notes.length * 0.97);
+    }
+  });
+});
