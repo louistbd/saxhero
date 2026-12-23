@@ -55,8 +55,7 @@ export function homeScreen(app: App): Screen {
 
   async function start(mode: Mode): Promise<void> {
     await app.audio.unlock();
-    if (app.loaded < 1) hint.textContent = "Les sons arrivent…";
-    await app.loading;
+    if (!(await (app.soundFailed ? app.loadSounds() : app.loading))) return;
     app.show((a) => gameScreen(a, SONGS[chosen]!, mode));
   }
 
@@ -87,7 +86,8 @@ export function homeScreen(app: App): Screen {
     name.textContent = frenchNameOfMidi(state.pitch);
     register.textContent = registerName(state.pitch);
     el.classList.toggle("souffle", blows);
-    hint.textContent = app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : explain();
+    hint.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis choisis un mode pour réessayer."
+      : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : explain();
     sax.draw(view.begin(), { x: 0, y: 0, width: view.width, height: view.height },
       { pressed: keys, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
   });

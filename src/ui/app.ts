@@ -24,7 +24,9 @@ export class App {
   labels: ReadonlyMap<SaxKey, string>;
   /** Avancement du chargement des sons, de 0 à 1. */
   loaded = 0;
-  loading: Promise<void>;
+  /** Vrai quand tous les sons sont prêts, faux si le chargement a échoué. */
+  loading: Promise<boolean>;
+  soundFailed = false;
   readonly held = new Set<string>();
 
   readonly #root: HTMLElement;
@@ -39,12 +41,21 @@ export class App {
     this.audio.setVolumes(this.settings.volumes);
     this.fingers = new Fingers(this.settings.bindings);
     this.labels = saxLabels(this.settings.bindings);
-    this.loading = this.audio.load((r) => { this.loaded = r; }).then(() => { this.loaded = 1; });
+    this.loading = this.loadSounds();
     addEventListener("keydown", (e) => this.#onKey(e, true));
     addEventListener("keyup", (e) => this.#onKey(e, false));
     addEventListener("blur", () => this.#releaseAll());
     addEventListener("pointerdown", () => void this.audio.unlock());
     document.addEventListener("visibilitychange", () => { if (document.hidden) this.#releaseAll(); });
+  }
+
+  /** Charge les sons ; à rappeler pour réessayer après un échec. */
+  loadSounds(): Promise<boolean> {
+    this.soundFailed = false;
+    this.loading = this.audio.load((r) => { this.loaded = r; }).then(
+      () => { this.loaded = 1; return true; },
+      (error: unknown) => { console.error(error); this.soundFailed = true; return false; });
+    return this.loading;
   }
 
   get hands(): Hands {
