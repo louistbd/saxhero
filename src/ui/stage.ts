@@ -9,6 +9,7 @@ import { createStaffRenderer } from "../render/staff";
 import type { App } from "./app";
 import { h, surface } from "./dom";
 import { createKeyboard } from "./keyboard";
+import { saxBox } from "./parts";
 import type { Run } from "./run";
 import { roadColors, themeOf } from "./themes";
 
@@ -88,7 +89,7 @@ export function createStage(app: App, song: SongSource): Stage {
       }
       const expected = target && !options.hideExpected ? primaryFingering(target.midi) : undefined;
       keyboard?.draw({ pressed: hands.keys, expected, blowing: hands.state.breath > 0, right });
-      sax.draw(saxView.begin(), { x: 0, y: 0, width: saxView.width, height: saxView.height }, {
+      sax.draw(saxView.begin(), saxBox(saxView), {
         pressed: hands.keys, expected, labels: NO_LABELS, blowing: run.blowing, clock: app.audio.clock(), calm: app.calm,
       });
     },

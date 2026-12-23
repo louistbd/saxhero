@@ -6,7 +6,7 @@ import { freePlay, type App, type Screen } from "./app";
 import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
 import { createKeyboard } from "./keyboard";
-import { toggle } from "./parts";
+import { saxBox, toggle } from "./parts";
 import { themeNamed, wear } from "./themes";
 
 export function freePlayScreen(app: App): Screen {
@@ -54,7 +54,7 @@ export function freePlayScreen(app: App): Screen {
     hint.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis recharge la page."
       : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : explain();
     keyboard.draw({ pressed: keys, blowing: state.breath > 0 });
-    sax.draw(view.begin(), { x: 0, y: 0, width: view.width, height: view.height },
+    sax.draw(view.begin(), saxBox(view),
       { pressed: keys, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
   });
   return { el, destroy: () => { stop(); view.destroy(); } };

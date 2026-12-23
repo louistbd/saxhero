@@ -7,7 +7,7 @@ import { freePlay, type App, type Screen } from "./app";
 import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
 import { createKeyboard } from "./keyboard";
-import { fingeringText } from "./parts";
+import { fingeringText, saxBox } from "./parts";
 import { themeNamed, wear } from "./themes";
 import { reviewScreen } from "./review";
 
@@ -70,7 +70,7 @@ export function chartScreen(app: App): Screen {
     heard.textContent = !blows ? "Essaie ce doigté sur le clavier." : right ? `${frenchNameOfMidi(state.pitch)} : c'est la bonne note.` : `Tu joues ${frenchNameOfMidi(state.pitch)} ${registerName(state.pitch)}.`;
     heard.classList.toggle("bonne", blows && right);
     keyboard.draw({ pressed: keys, expected, blowing: state.breath > 0, right });
-    sax.draw(view.begin(), { x: 0, y: 0, width: view.width, height: view.height },
+    sax.draw(view.begin(), saxBox(view),
       { pressed: keys, expected, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
   });
   wear(el, themeNamed("ocre"));
