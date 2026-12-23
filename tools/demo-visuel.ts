@@ -71,7 +71,7 @@ function drawChart(): void {
   ctx.textAlign = "center";
   const small = num("taille", 76) <= 120;
   const height = num("taille", 76);
-  const width = small ? (height * 20) / 76 : (height * 116) / 242;
+  const width = small ? (height * 20) / 76 : (height * 98) / 242;
   let x = 12;
   let y = 24;
   for (const [midi, list] of [...FINGERING_CHART].sort((a, b) => a[0] - b[0]))
