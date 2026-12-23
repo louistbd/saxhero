@@ -71,6 +71,7 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 ## Le jugement
 
 - Le début d'une note est le plus tardif de deux instants : le souffle et l'arrivée du bon doigté.
+- Un bon doigté seulement traversé (moins de 30 ms) en allant vers un autre ne compte pas.
 - On peut lier deux notes différentes sans recouper le souffle. Répéter la même note demande un nouveau souffle.
 - Parfait à 55 ms, bien à 110 ms, juste à 170 ms, resserré pour les notes courtes.
 - Tenir la note compte pour la moitié des points.

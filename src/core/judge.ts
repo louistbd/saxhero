@@ -3,6 +3,7 @@
  *
  * Le début d'une note est l'instant où le souffle ET le bon doigté sont là. On le voit de deux façons :
  * un nouveau souffle sur le bon doigté, ou l'arrivée du bon doigté pendant qu'on souffle (note liée).
+ * Les doigts n'arrivent jamais tous ensemble : un bon doigté seulement traversé ne compte pas.
  */
 import type { TimedNote } from "./notation";
 
@@ -20,6 +21,8 @@ const SMALLEST = 0.08;
 /** Part de la note à tenir pour avoir tous les points : on peut respirer avant la suivante. */
 const HOLD_SHARE = 0.85;
 const HOLD_GRACE = 0.06;
+/** Les doigts doivent rester ce temps sur la note. L'heure jugée reste celle de leur arrivée. */
+const SETTLE = 0.03;
 
 /** Fenêtres d'une note, resserrées si ses voisines sont proches. */
 export function windowsFor(notes: readonly TimedNote[], i: number): Windows {
@@ -61,6 +64,10 @@ export class Judge {
   #autoTried = -1;
   #time = -Infinity;
   #state: PlayerState = { breath: 0, pitch: 0 };
+  /** Instant où les doigts ont donné la note du moment. */
+  #pitchSince = -Infinity;
+  /** Bonne note à peine atteinte : elle comptera si les doigts y restent. */
+  #reached: { readonly index: number; readonly at: number } | undefined;
   /** Une mauvaise note a sonné dans la fenêtre de la note attendue. */
   #heardWrong = false;
   #active: { index: number; note: TimedNote; from: number; breath: number; held: number } | undefined;
@@ -74,7 +81,7 @@ export class Judge {
   }
 
   get done(): boolean {
-    return this.#next >= this.#notes.length && !this.#active;
+    return this.#next >= this.#notes.length && !this.#active && !this.#reached;
   }
 
   /** Avance le temps sans nouveau geste : fins de tenue, notes manquées, souffle automatique. */
@@ -83,17 +90,20 @@ export class Judge {
     if (t <= this.#time) return out;
     // On traite dans l'ordre les échéances tombées depuis la dernière fois.
     for (;;) {
-      const note = this.#notes[this.#next];
+      const settleAt = this.#reached ? this.#pitchSince + SETTLE : Infinity;
+      // Tant qu'une note est à peine atteinte, celle qu'on attend n'est pas encore manquée.
+      const note = this.#reached ? undefined : this.#notes[this.#next];
       const autoAt = this.#auto && note && this.#autoTried < this.#next ? note.start : Infinity;
       const expiry = note ? note.start + this.#windows[this.#next]!.juste : Infinity;
       const holdEnd = this.#active?.note.end ?? Infinity;
-      const at = Math.min(autoAt, expiry, holdEnd);
+      const at = Math.min(settleAt, autoAt, expiry, holdEnd);
       if (at > t || at === Infinity) break;
       this.#hold(at);
       if (at === holdEnd) this.#release(out, at);
+      else if (at === settleAt) this.#settle(out);
       else if (at === autoAt) {
         this.#autoTried = this.#next;
-        if (this.#state.pitch === note!.midi) this.#hit(out, this.#next, at);
+        if (this.#state.pitch === note!.midi) this.#reach(out, this.#next, at);
       } else {
         this.#listen();
         this.#miss(out, at);
@@ -108,6 +118,12 @@ export class Judge {
     const out = this.advance(t);
     const now = Math.max(t, this.#time);
     const before = this.#state;
+    // Couper le souffle garde la note, même très courte ; bouger les doigts l'annule.
+    if (state.pitch === before.pitch) this.#settle(out);
+    else {
+      this.#reached = undefined;
+      this.#pitchSince = now;
+    }
     this.#listen();
     this.#state = state;
     const blowing = this.#auto || state.breath !== 0;
@@ -116,8 +132,7 @@ export class Judge {
 
     const target = this.#candidate(now, state);
     if (target !== undefined) {
-      while (this.#next < target) this.#miss(out, now);
-      this.#hit(out, target, now);
+      this.#reach(out, target, now);
     } else if (attack && !this.#excused(now, state.pitch)) {
       out.push({ type: "couac", time: now, pitch: state.pitch });
     }
@@ -168,6 +183,22 @@ export class Judge {
       a.held += Math.max(0, Math.min(t, a.note.end) - from);
     }
     this.#time = Math.max(this.#time, t);
+  }
+
+  /** Le bon doigté est là : compté tout de suite s'il était déjà posé, sinon une fois les doigts arrêtés. */
+  #reach(out: JudgeEvent[], index: number, at: number): void {
+    this.#reached = { index, at };
+    if (at - this.#pitchSince >= SETTLE) this.#settle(out);
+  }
+
+  #settle(out: JudgeEvent[]): void {
+    const r = this.#reached;
+    if (!r) return;
+    this.#reached = undefined;
+    while (this.#next < r.index) this.#miss(out, r.at);
+    this.#hit(out, r.index, r.at);
+    const a = this.#active!;
+    a.held = Math.max(0, Math.min(this.#time, a.note.end) - a.from);
   }
 
   #hit(out: JudgeEvent[], index: number, t: number): void {

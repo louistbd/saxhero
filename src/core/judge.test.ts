@@ -73,6 +73,31 @@ describe("liaisons et répétitions", () => {
   });
 });
 
+describe("doigté de passage", () => {
+  const two = N([C, 1, 1.5], [D, 1.5, 2]);
+  it("traverser la bonne note en allant vers une mauvaise ne compte pas", () => {
+    // Attendu do puis ré : au moment du ré, les doigts passent par lui et s'arrêtent sur mi.
+    expect(kinds(play(two, [[1, 1, C], [1.5, 1, D], [1.51, 1, E], [2, 0, E]])).filter((k) => k !== "held")).toEqual(["parfait", "raté:fausse"]);
+    expect(kinds(play(two, [[0, 0, C], [1.5, 0, D], [1.51, 0, E]], { autoBreath: true })).filter((k) => k !== "held")).toEqual(["parfait", "raté:fausse"]);
+  });
+  it("traverser la note suivante n'abandonne pas celle du moment", () => {
+    const e = play(N([C, 1, 1.1], [D, 1.1, 1.6]), [[1.03, 1, D], [1.04, 1, C], [1.12, 1, D], [1.6, 0, D]]);
+    expect(e.filter((x) => x.type === "hit").map((x) => x.time)).toEqual([1.04, 1.12]);
+  });
+  it("s'y poser compte, à l'heure où les doigts sont arrivés, et la tenue part de là", () => {
+    const e = play(two, [[1, 1, C], [1.5, 1, D], [2, 0, D]]);
+    expect(e.find((x) => x.type === "hit" && x.note === 1)).toMatchObject({ grade: "parfait", time: 1.5 });
+    expect(e.filter((x) => x.type === "held").map((x) => (x.type === "held" ? x.ratio : 0))).toEqual([1, 1]);
+  });
+  it("une note piquée, souffle coupé aussitôt, compte", () => {
+    expect(kinds(play(two, [[1, 1, C], [1.02, 0, C]]))[0]).toBe("parfait");
+  });
+  it("les doigts posés juste avant l'heure comptent à l'heure", () => {
+    const e = play(two, [[0.99, 0, C], [1.5, 0, D]], { autoBreath: true });
+    expect(e[0]).toMatchObject({ type: "hit", note: 0, time: 1, grade: "parfait" });
+  });
+});
+
 describe("tenue", () => {
   const held = (gestures: [number, number, number][], notes = N([C, 1, 3])): number => {
     const e = play(notes, gestures).find((x) => x.type === "held");
