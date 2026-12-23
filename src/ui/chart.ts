@@ -7,6 +7,7 @@ import { freePlay, type App, type Screen } from "./app";
 import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
 import { fingeringText } from "./parts";
+import { reviewScreen } from "./review";
 
 /** Tablature : toutes les notes de l'alto, leurs doigtés, et le sax pour essayer. */
 export function chartScreen(app: App): Screen {
@@ -48,7 +49,7 @@ export function chartScreen(app: App): Screen {
   ];
   const el = h("main", { class: "ecran tablature" },
     h("header", { class: "entete" }, h("h1", {}, "Tablature"),
-      h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+      h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(reviewScreen) }, "Fiche à relire"), h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
     h("section", { class: "notes" },
       h("div", { class: "registres" }, ...registers.map((r) =>
         h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => m >= r.from && m <= r.to).map((m) => buttons.get(m)!)))),

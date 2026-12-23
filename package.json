@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "fichier": "node tools/fichier-unique.mjs",
+    "fiche": "node tools/fiche-relecture.mjs",
     "types": "tsc --noEmit",
     "test": "vitest run --testTimeout=5000",
     "verifier": "npm run types && npm run test && npm run build",

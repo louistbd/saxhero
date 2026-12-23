@@ -56,6 +56,8 @@ npm run verifier
 
 vérifie les types, lance les tests et construit le site.
 
+Pour faire relire les doigtés par un saxophoniste : écran « Tablature », puis « Fiche à relire », et imprimer.
+
 - [Conception](docs/conception.md)
 - [Règles du dépôt](AGENTS.md)
 - [Sources des doigtés et des mélodies](docs/sources.md)
