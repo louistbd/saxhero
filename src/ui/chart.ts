@@ -71,7 +71,7 @@ export function chartScreen(app: App): Screen {
     heard.classList.toggle("bonne", blows && right);
     keyboard.draw({ pressed: keys, expected, blowing: state.breath > 0, right });
     sax.draw(view.begin(), saxBox(view),
-      { pressed: keys, expected, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
+      { pressed: keys, expected, labels: app.labels, ink: INK, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
   });
   wear(el, themeNamed("ocre"));
   return { el, destroy: () => { stop(); view.destroy(); } };
