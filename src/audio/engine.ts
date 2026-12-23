@@ -2,6 +2,7 @@
 import { publicFile } from "../files";
 import { TICKS } from "../core/notation";
 import { arrange } from "./band";
+import { heardTime } from "./clock";
 import { modelNotes, Studio } from "./studio";
 import type { AudioEngine, BandHandle, BandRequest } from "./types";
 
@@ -55,12 +56,7 @@ export function createAudioEngine(): AudioEngine {
   const heardAt = (ms: number): number => {
     // À l'arrêt, l'heure du contexte ne bouge plus : la sienne non plus.
     if (ctx.state !== "running") return ctx.currentTime - latency();
-    const estimate = ctx.currentTime - latency() + (ms - performance.now()) / 1000;
-    const stamp = ctx.getOutputTimestamp?.();
-    if (!stamp?.contextTime || !stamp.performanceTime) return estimate;
-    const measured = stamp.contextTime + (ms - stamp.performanceTime) / 1000;
-    // Certains navigateurs renvoient un repère périmé juste après une reprise.
-    return Math.abs(measured - estimate) < 0.5 ? measured : estimate;
+    return heardTime({ currentTime: ctx.currentTime, latency: latency(), now: performance.now(), stamp: ctx.getOutputTimestamp?.() }, ms);
   };
 
   return {
