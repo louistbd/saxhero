@@ -18,7 +18,18 @@
 - **Modifié** par `tools/fabriquer-sons.mjs` : début coupé, hauteur corrigée, volumes égalisés, une note tous les quatre
   demi-tons raccourcie avec un fondu de fin, mono, mp3 à 64 kbit/s.
 
-Basse, banjo, batterie, clics et réverbération sont calculés par le jeu (`src/audio/synth.ts`).
+## Orchestre (sons modifiés)
+
+- **Contrebasse** : [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), Karoryfer Samples, CC0 1.0.
+- **Batterie et percussions** : [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums), Versilian Studios
+  et Virtuosity Musical Instruments, jouée par Austin McMahon, CC0 1.0.
+- **Piano électrique** : [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d), Rhodes Mark I de 1977
+  enregistré par Jeff Learman, [CC BY](https://creativecommons.org/licenses/by/4.0/) pour les sons. **Sons modifiés.**
+- **Basse électrique, guitare, banjo, cordes** : MuseScore_General (paquet Debian `musescore-general-soundfont-lossless`
+  0.2.1), issu de Fluid (R3), licence MIT, texte joint : [public/sons/LICENCE-orchestre.txt](public/sons/LICENCE-orchestre.txt).
+
+Modifications (`tools/fabriquer-orchestre.mjs`) : début coupé, fin en fondu, hauteur corrigée, aigus adoucis, volumes
+égalisés, mono, mp3 à 96 kbit/s. Clics, salles et air de l'attaque du sax sont calculés par le jeu.
 
 ## Partition
 

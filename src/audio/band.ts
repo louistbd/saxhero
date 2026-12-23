@@ -14,9 +14,9 @@
  */
 import { parseChords, TICKS, type Chord, type Score } from "../core/notation";
 import { parsePitch, pitchToMidi } from "../core/pitch";
-import type { Drum } from "./synth";
+import type { Drum } from "./orchestra";
 
-export type Part = "bass" | "piano" | "banjo" | "horn";
+export type Part = "bass" | "ebass" | "piano" | "keys" | "guitar" | "banjo" | "strings" | "horn";
 
 interface EventBase {
   readonly tick: number;
