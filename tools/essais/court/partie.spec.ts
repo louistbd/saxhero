@@ -11,9 +11,11 @@ test("jouée juste avec le vrai souffle : tout est bon, et le record est gardé"
   expect(b.tenue).toBeGreaterThan(90);
   expect(Math.abs(b.ecart)).toBeLessThan(35);
   await page.getByRole("button", { name: "Quitter" }).last().click();
-  await expect(page.locator(".record")).toContainText("Ton record");
+  await expect(page.locator(".record")).toContainText("Record :");
   // Le souffle automatique a son propre record.
+  await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByText("Souffle automatique").click();
+  await page.getByRole("button", { name: "Retour" }).click();
   await expect(page.locator(".record")).toContainText("Pas encore de record");
 });
 

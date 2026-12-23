@@ -53,9 +53,10 @@ export class App {
   /** Charge les sons ; à rappeler pour réessayer après un échec. */
   loadSounds(): Promise<boolean> {
     this.soundFailed = false;
+    document.documentElement.dataset["sons"] = "arrivent";
     this.loading = this.audio.load((r) => { this.loaded = r; }).then(
-      () => { this.loaded = 1; return true; },
-      (error: unknown) => { console.error(error); this.soundFailed = true; return false; });
+      () => { this.loaded = 1; document.documentElement.dataset["sons"] = "prets"; return true; },
+      (error: unknown) => { console.error(error); this.soundFailed = true; document.documentElement.dataset["sons"] = "absents"; return false; });
     return this.loading;
   }
 

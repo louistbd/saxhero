@@ -19,14 +19,11 @@
     "node": ">=22"
   },
   "devDependencies": {
+    "@fontsource-variable/mona-sans": "5.3.1",
     "@playwright/test": "1.63.0",
     "@types/node": "^22.20.8",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
-  },
-  "dependencies": {
-    "@fontsource/alegreya-sans": "^5.3.1",
-    "@fontsource/sansita-swashed": "^5.3.1"
   }
 }

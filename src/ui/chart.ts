@@ -8,7 +8,10 @@ import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
 import { createKeyboard } from "./keyboard";
 import { fingeringText } from "./parts";
+import { themeNamed, wear } from "./themes";
 import { reviewScreen } from "./review";
+
+const [PAPER, INK] = themeNamed("ocre").sheets[0];
 
 /** Tablature : toutes les notes de l'alto, leurs doigtés, et le sax pour essayer. */
 export function chartScreen(app: App): Screen {
@@ -36,7 +39,7 @@ export function chartScreen(app: App): Screen {
         const canvas = h("canvas", { width: 180, height: 420, class: "schema" });
         const ctx = canvas.getContext("2d")!;
         ctx.scale(2, 2);
-        drawFingering(ctx, { x: 5, y: 5, width: 80, height: 200 }, f.keys);
+        drawFingering(ctx, { x: 5, y: 5, width: 80, height: 200 }, f.keys, INK, PAPER);
         const pick = h("button", { type: "button", class: "doigte-choix", aria: { pressed: String(f.keys === expected) }, onclick: () => { expected = f.keys; show(); } },
           canvas, h("span", {}, f.name));
         return pick;
@@ -69,5 +72,6 @@ export function chartScreen(app: App): Screen {
     sax.draw(view.begin(), { x: 0, y: 0, width: view.width, height: view.height },
       { pressed: keys, expected, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
   });
+  wear(el, themeNamed("ocre"));
   return { el, destroy: () => { stop(); view.destroy(); } };
 }

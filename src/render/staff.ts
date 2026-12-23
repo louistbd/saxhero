@@ -1,18 +1,17 @@
-/** La portée défilante, gravée en nacre sur la doublure du couvercle. */
+/** La portée défilante, à plat, aux couleurs du morceau. */
 import { primaryFingering } from "../core/fingerings";
 import { frenchName, midiToPitch, staffDegree, type Pitch } from "../core/pitch";
 import { keyAlter, type Accidental, type Timeline } from "../core/notation";
-import { brassColor, drawBall } from "./brass";
 import { drawFingering } from "./diagram";
 import { SMALL } from "./diagram-layout";
 import { drawLettering, letteringWidth } from "./lettering";
-import { FONTS, PALETTE, withAlpha } from "./palette";
+import { FONTS, mix, withAlpha } from "./palette";
 import {
   degreeY, HEAD, layoutStaff, ledgerDegrees, staffMetrics,
   type Barline, type BeamGroup, type Glyph, type StaffLayout, type StaffMetrics, type Tie, type Triplet,
 } from "./staff-layout";
 import type { Box, StaffRenderer, StaffView } from "./types";
-import { drawNap, layer, seeded } from "./velvet";
+import { seeded } from "./layers";
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -35,9 +34,15 @@ const SHARP_DEGREES = [38, 35, 39, 36, 33, 37, 34];
 const FLAT_DEGREES = [34, 37, 33, 36, 32, 35, 31];
 
 type NoteState = "à venir" | "réussie" | "ratée";
-const STATE_COLOR: Record<NoteState, string> = {
-  "à venir": PALETTE.nacre, "réussie": PALETTE.vertDeGris, "ratée": PALETTE.feutre,
-};
+/** Les encres de la partition. */
+interface Ink {
+  /** Notes, portée et textes. */
+  readonly trait: string;
+  readonly fond: string;
+  /** Ce qui vient d'être joué, et la barre de jeu. */
+  readonly vif: string;
+  readonly etat: Record<NoteState, string>;
+}
 const SPARKS = { parfait: 12, bien: 7, juste: 3 } as const;
 const HALO_SECONDS = 0.45;
 const COUAC_SECONDS = 0.35;
@@ -46,6 +51,7 @@ interface Frame {
   readonly ctx: Ctx;
   readonly box: Box;
   readonly view: StaffView;
+  readonly ink: Ink;
   readonly m: StaffMetrics;
   readonly layout: StaffLayout;
   readonly playX: number;
@@ -56,7 +62,6 @@ interface Frame {
 
 export function createStaffRenderer(): StaffRenderer {
   let engraved: { timeline: Timeline; pps: number; gap: number; layout: StaffLayout; spelling: Map<number, Pitch> } | undefined;
-  let lining: { id: string; canvas: HTMLCanvasElement; fixed: HTMLCanvasElement } | undefined;
   let markerY: number | undefined;
 
   return {
@@ -74,20 +79,18 @@ export function createStaffRenderer(): StaffRenderer {
       const fixedWidth = m.gap * (1 + 3.1 + Math.abs(song.fifths) + (song.fifths ? 0.6 : 0) + 2.4);
       const playX = Math.round(Math.max(box.x + box.width * 0.24, box.x + fixedWidth + m.gap * 5));
 
-      const t = ctx.getTransform();
-      const ratio = Math.min(3, Math.hypot(t.a, t.b) || 1);
-      const id = `${box.width}×${box.height}×${ratio}×${fixedWidth}`;
-      if (lining?.id !== id) lining = { id, ...renderLining(box, ratio, fixedWidth, m.gap) };
-
+      const { bloc, piste, aigu } = view.colors;
+      const ink: Ink = { trait: bloc, fond: piste, vif: aigu, etat: { "à venir": bloc, "réussie": aigu, "ratée": mix(bloc, piste, 0.45) } };
       const frame: Frame = {
-        ctx, box, view, m, layout: engraved.layout, playX, right: box.x + box.width,
+        ctx, box, view, ink, m, layout: engraved.layout, playX, right: box.x + box.width,
         toX: (x) => playX + x - view.time * view.pixelsPerSecond,
       };
       ctx.save();
       ctx.beginPath();
       ctx.rect(box.x, box.y, box.width, box.height);
       ctx.clip();
-      ctx.drawImage(lining.canvas, box.x, box.y, box.width, box.height);
+      ctx.fillStyle = ink.fond;
+      ctx.fillRect(box.x, box.y, box.width, box.height);
       drawStaffLines(frame, box.x, frame.right);
       drawPlayBar(frame);
       drawRibbons(frame);
@@ -98,8 +101,12 @@ export function createStaffRenderer(): StaffRenderer {
         drawLoop(frame, view.loop);
         drawPlayBar(frame); // reste visible quand elle est hors du passage
       }
-      // Clé et armure fixes : la doublure repasse par-dessus ce qui a défilé.
-      ctx.drawImage(lining.fixed, box.x, box.y, box.width, box.height);
+      // Clé et armure fixes : le fond repasse par-dessus ce qui a défilé.
+      const fade = ctx.createLinearGradient(box.x + fixedWidth, 0, box.x + fixedWidth + m.gap * 2.5, 0);
+      fade.addColorStop(0, ink.fond);
+      fade.addColorStop(1, withAlpha(ink.fond, 0));
+      ctx.fillStyle = fade;
+      ctx.fillRect(box.x, box.y, fixedWidth + m.gap * 2.5, box.height);
       drawStaffLines(frame, box.x, box.x + fixedWidth + m.gap);
       drawSignature(frame);
       if (!view.calm) drawCelebrations(frame);
@@ -107,30 +114,6 @@ export function createStaffRenderer(): StaffRenderer {
       ctx.restore();
     },
   };
-}
-
-function renderLining(box: Box, ratio: number, fixedWidth: number, gap: number): { canvas: HTMLCanvasElement; fixed: HTMLCanvasElement } {
-  const [canvas, ctx] = layer(box.width * ratio, box.height * ratio);
-  const { width: w, height: h } = canvas;
-  const base = ctx.createLinearGradient(0, 0, 0, h);
-  base.addColorStop(0, "#0A1138");
-  base.addColorStop(0.45, "#101A54");
-  base.addColorStop(1, PALETTE.nuit);
-  ctx.fillStyle = base;
-  ctx.fillRect(0, 0, w, h);
-  ctx.globalAlpha = 0.3;
-  drawNap(ctx, w, h, ratio);
-  ctx.globalAlpha = 1;
-
-  const [fixed, f] = layer(w, h);
-  f.drawImage(canvas, 0, 0);
-  f.globalCompositeOperation = "destination-in";
-  const fade = f.createLinearGradient(fixedWidth * ratio, 0, (fixedWidth + gap * 2.5) * ratio, 0);
-  fade.addColorStop(0, "#000");
-  fade.addColorStop(1, "rgba(0,0,0,0)");
-  f.fillStyle = fade;
-  f.fillRect(0, 0, w, h);
-  return { canvas, fixed };
 }
 
 const music = (gap: number): string => `${gap * 4}px ${FONTS.musique}`;
@@ -142,16 +125,16 @@ function glyphAt({ ctx, m }: Frame, glyph: string, x: number, y: number, scale =
   ctx.fillText(glyph, x, y);
 }
 
-function drawStaffLines({ ctx, m }: Frame, from: number, to: number): void {
-  ctx.fillStyle = withAlpha(PALETTE.laiton, 0.8);
+function drawStaffLines({ ctx, ink, m }: Frame, from: number, to: number): void {
+  ctx.fillStyle = withAlpha(ink.trait, 0.45);
   const thick = Math.max(1, m.gap * 0.085);
   for (let i = 0; i < 5; i++) ctx.fillRect(from, m.bottom - i * m.gap - thick / 2, to - from, thick);
 }
 
 function drawSignature(f: Frame): void {
-  const { ctx, box, m, view } = f;
+  const { ctx, ink, box, m, view } = f;
   const { fifths, beats, beatUnit } = view.timeline.score.song;
-  ctx.fillStyle = PALETTE.reflet;
+  ctx.fillStyle = ink.trait;
   let x = box.x + m.gap;
   glyphAt(f, G_CLEF, x, m.bottom - m.gap);
   x += m.gap * 3.1;
@@ -168,22 +151,10 @@ function drawSignature(f: Frame): void {
   }
 }
 
-/** La barre de jeu : une tringle de laiton. */
-function drawPlayBar({ ctx, box, m, playX }: Frame): void {
-  const top = box.y + 9;
-  const end = m.bottom + m.gap * 2.3;
-  const glow = ctx.createLinearGradient(playX - 34, 0, playX + 34, 0);
-  glow.addColorStop(0, withAlpha(PALETTE.laiton, 0));
-  glow.addColorStop(0.5, withAlpha(PALETTE.laiton, 0.2));
-  glow.addColorStop(1, withAlpha(PALETTE.laiton, 0));
-  ctx.fillStyle = glow;
-  ctx.fillRect(playX - 34, box.y, 68, box.height);
-  const rod = ctx.createLinearGradient(playX - 2.2, 0, playX + 2.2, 0);
-  for (const [at, up] of [[0, 0.1], [0.35, 0.56], [0.7, 0.05], [1, -0.4]] as const) rod.addColorStop(at, brassColor(up));
-  ctx.fillStyle = rod;
-  ctx.fillRect(playX - 2.2, top, 4.4, end - top);
-  drawBall(ctx, playX, top, 4.6);
-  drawBall(ctx, playX, end, 4.6);
+/** La barre de jeu : un trait franc. */
+function drawPlayBar({ ctx, ink, box, m, playX }: Frame): void {
+  ctx.fillStyle = ink.vif;
+  ctx.fillRect(playX - 2, box.y, 4, m.bottom + m.gap * 2.3 - box.y);
 }
 
 const stateOf = (view: StaffView, note: number | undefined): NoteState => {
@@ -192,7 +163,7 @@ const stateOf = (view: StaffView, note: number | undefined): NoteState => {
 };
 
 /** Durée à tenir : pleine quand la note est réussie, vide et pointillée quand elle est ratée. */
-function drawRibbons({ ctx, box, view, m, playX, toX, right }: Frame): void {
+function drawRibbons({ ctx, ink, box, view, m, playX, toX, right }: Frame): void {
   const h = m.gap * 0.62;
   for (const n of view.timeline.notes) {
     const x = toX(n.start * view.pixelsPerSecond);
@@ -200,7 +171,7 @@ function drawRibbons({ ctx, box, view, m, playX, toX, right }: Frame): void {
     if (end < box.x || x > right || end <= x) continue;
     const y = m.bottom + degreeY(staffDegree(view.timeline.score.notes[n.index]!.pitch), m.gap);
     const state = stateOf(view, n.index);
-    const color = STATE_COLOR[state];
+    const color = ink.etat[state];
     ctx.beginPath();
     ctx.roundRect(x, y - h / 2, end - x, h, h / 2);
     if (state === "ratée") {
@@ -224,13 +195,13 @@ function drawRibbons({ ctx, box, view, m, playX, toX, right }: Frame): void {
 }
 
 function drawBarlines(f: Frame): void {
-  const { ctx, box, view, m, layout, right } = f;
+  const { ctx, ink, box, view, m, layout, right } = f;
   const top = m.bottom - 4 * m.gap;
   for (const b of layout.barlines) {
     const x = f.toX(b.x);
     if (x < box.x - 20 || x > right + 20) continue;
     if (view.loop && isLoopEdge(b, view)) continue; // remplacée par une barre de reprise
-    ctx.fillStyle = withAlpha(PALETTE.laiton, 0.85);
+    ctx.fillStyle = withAlpha(ink.trait, 0.85);
     if (b.final) {
       ctx.fillRect(x - m.gap * 0.45, top, m.gap * 0.14, 4 * m.gap);
       ctx.fillRect(x, top, m.gap * 0.5, 4 * m.gap);
@@ -256,23 +227,23 @@ function drawNotes(f: Frame): void {
 }
 
 function drawGlyph(f: Frame, g: Glyph): void {
-  const { ctx, m, view } = f;
+  const { ctx, ink, m, view } = f;
   const { gap } = m;
   const x = f.toX(g.x);
   const y = m.bottom + g.y;
   const { symbol } = g;
   if (symbol.kind === "rest") {
-    ctx.fillStyle = withAlpha(PALETTE.nacre, 0.75);
+    ctx.fillStyle = withAlpha(ink.trait, 0.75);
     const width = symbol.value <= 2 ? 1.13 : 1;
     glyphAt(f, RESTS[symbol.value]!, x - (width * gap) / 2, symbol.value === 1 ? y - gap : y);
     if (symbol.dotted) glyphAt(f, DOT, x + gap * 0.8, y - gap / 2);
     return;
   }
   const state = stateOf(view, symbol.note);
-  const color = STATE_COLOR[state];
+  const color = ink.etat[state];
   const half = symbol.value === 1 ? 0.844 : HEAD;
 
-  ctx.fillStyle = withAlpha(PALETTE.laiton, 0.9);
+  ctx.fillStyle = withAlpha(ink.trait, 0.9);
   for (const d of ledgerDegrees(g.degree))
     ctx.fillRect(x - gap * (half + 0.4), m.bottom + degreeY(d, gap) - gap * 0.07, gap * (half + 0.4) * 2, gap * 0.14);
 
@@ -300,7 +271,7 @@ function drawGlyph(f: Frame, g: Glyph): void {
   } else if (state === "ratée") {
     ctx.lineCap = "round";
     const s = gap * 0.82;
-    for (const [width, stroke] of [[gap * 0.5, PALETTE.nuit], [gap * 0.22, color]] as const) {
+    for (const [width, stroke] of [[gap * 0.5, ink.fond], [gap * 0.22, color]] as const) {
       ctx.strokeStyle = stroke;
       ctx.lineWidth = width;
       ctx.beginPath();
@@ -314,9 +285,9 @@ function drawGlyph(f: Frame, g: Glyph): void {
   }
 }
 
-function drawBeams({ ctx, m, view, toX }: Frame, group: BeamGroup): void {
+function drawBeams({ ctx, ink, m, view, toX }: Frame, group: BeamGroup): void {
   const states = new Set(group.glyphs.map((g) => stateOf(view, g.symbol.note)));
-  ctx.fillStyle = states.size === 1 ? STATE_COLOR[[...states][0]!] : PALETTE.nacre;
+  ctx.fillStyle = states.size === 1 ? ink.etat[[...states][0]!] : ink.trait;
   const thick = m.gap * 0.5 * (group.up ? 1 : -1);
   const overlap = m.gap * 0.06;
   for (const b of group.beams) {
@@ -330,7 +301,7 @@ function drawBeams({ ctx, m, view, toX }: Frame, group: BeamGroup): void {
 }
 
 function drawTie(f: Frame, { from, to, above }: Tie): void {
-  const { ctx, m, view } = f;
+  const { ctx, ink, m, view } = f;
   const { gap } = m;
   const sign = above ? -1 : 1;
   const x1 = f.toX(from.x) + gap * 0.35;
@@ -339,7 +310,7 @@ function drawTie(f: Frame, { from, to, above }: Tie): void {
   const bend = sign * Math.min(gap * 1.5, gap * 0.5 + (x2 - x1) * 0.06);
   const c1 = x1 + (x2 - x1) * 0.25;
   const c2 = x2 - (x2 - x1) * 0.25;
-  ctx.fillStyle = STATE_COLOR[stateOf(view, from.symbol.note)];
+  ctx.fillStyle = ink.etat[stateOf(view, from.symbol.note)];
   ctx.beginPath();
   ctx.moveTo(x1, y);
   ctx.bezierCurveTo(c1, y + bend, c2, y + bend, x2, y);
@@ -348,17 +319,17 @@ function drawTie(f: Frame, { from, to, above }: Tie): void {
 }
 
 function drawTriplet(f: Frame, t: Triplet): void {
-  const { ctx, m } = f;
+  const { ctx, ink, m } = f;
   const { gap } = m;
   const x1 = f.toX(t.x1);
   const x2 = f.toX(t.x2);
   const y = m.bottom + t.y;
   const mid = (x1 + x2) / 2;
-  ctx.fillStyle = PALETTE.nacre;
+  ctx.fillStyle = ink.trait;
   glyphAt(f, THREE, mid - gap * 0.55, y + gap * 0.6);
   if (!t.bracket) return;
   const hook = (t.above ? 1 : -1) * gap * 0.6;
-  ctx.strokeStyle = PALETTE.nacre;
+  ctx.strokeStyle = ink.trait;
   ctx.lineWidth = Math.max(1, gap * 0.12);
   ctx.beginPath();
   ctx.moveTo(x1, y + hook);
@@ -371,7 +342,7 @@ function drawTriplet(f: Frame, t: Triplet): void {
 }
 
 /** Nom et schéma de doigté, alignés sous chaque note. */
-function drawLabels({ ctx, box, view, m, layout, toX, right }: Frame): void {
+function drawLabels({ ctx, ink, box, view, m, layout, toX, right }: Frame): void {
   if (!view.showNames && !view.showFingerings) return;
   for (const n of view.timeline.notes) {
     const x = toX(n.start * view.pixelsPerSecond);
@@ -380,7 +351,7 @@ function drawLabels({ ctx, box, view, m, layout, toX, right }: Frame): void {
     const state = stateOf(view, n.index);
     const isNext = n.index === view.next && state === "à venir";
     ctx.globalAlpha = isNext || state !== "à venir" ? 1 : 0.8;
-    const color = isNext ? PALETTE.reflet : STATE_COLOR[state];
+    const color = isNext ? ink.vif : ink.etat[state];
     if (view.showNames) {
       const name = frenchName(view.timeline.score.notes[n.index]!.pitch);
       const size = Math.min(m.nameSize, (slot - 5) / letteringWidth(ctx, name, 1));
@@ -399,7 +370,7 @@ function drawLabels({ ctx, box, view, m, layout, toX, right }: Frame): void {
 }
 
 /** Passage en boucle : barres de reprise, et le reste du morceau dans l'ombre. */
-function drawLoop({ ctx, box, view, m, layout, toX, right }: Frame, loop: { from: number; to: number }): void {
+function drawLoop({ ctx, ink, box, view, m, layout, toX, right }: Frame, loop: { from: number; to: number }): void {
   const { gap } = m;
   const edge = (at: number): number => {
     const near = layout.barlines.find((b) => {
@@ -410,10 +381,10 @@ function drawLoop({ ctx, box, view, m, layout, toX, right }: Frame, loop: { from
   };
   const from = edge(loop.from) - gap * 0.9; // place des deux points avant la première note
   const to = edge(loop.to);
-  ctx.fillStyle = withAlpha(PALETTE.nuit, 0.68);
+  ctx.fillStyle = withAlpha(ink.fond, 0.68);
   if (from > box.x) ctx.fillRect(box.x, box.y, Math.min(from, right) - box.x, box.height);
   if (to < right) ctx.fillRect(Math.max(to, box.x), box.y, right - Math.max(to, box.x), box.height);
-  ctx.fillStyle = PALETTE.reflet;
+  ctx.fillStyle = ink.vif;
   const top = m.bottom - 4 * gap;
   for (const [x, dir] of [[from, 1], [to, -1]] as const) {
     if (x < box.x - 20 || x > right + 20) continue;
@@ -428,7 +399,7 @@ function drawLoop({ ctx, box, view, m, layout, toX, right }: Frame, loop: { from
 }
 
 /** Halo et étincelles de laiton quand une note est réussie. */
-function drawCelebrations({ ctx, view, m, playX }: Frame): void {
+function drawCelebrations({ ctx, ink, view, m, playX }: Frame): void {
   for (const [index, r] of view.results) {
     const age = view.time - r.at;
     if (r.outcome === "raté" || age < 0 || age > HALO_SECONDS) continue;
@@ -437,7 +408,7 @@ function drawCelebrations({ ctx, view, m, playX }: Frame): void {
     const y = m.bottom + degreeY(staffDegree(note.pitch), m.gap);
     const t = age / HALO_SECONDS;
     const ease = 1 - (1 - t) ** 3;
-    ctx.strokeStyle = withAlpha(PALETTE.vertDeGris, 0.8 * (1 - t));
+    ctx.strokeStyle = withAlpha(ink.vif, 0.8 * (1 - t));
     ctx.lineWidth = 3 * (1 - t) + 0.5;
     ctx.beginPath();
     ctx.arc(playX, y, m.gap * (1 + 1.7 * ease), 0, TAU);
@@ -451,7 +422,7 @@ function drawCelebrations({ ctx, view, m, playX }: Frame): void {
       const tail = m.gap * 0.7 * (1 - t);
       const sx = playX + Math.cos(angle) * d;
       const sy = y + Math.sin(angle) * d + 26 * t * t;
-      ctx.strokeStyle = withAlpha(i % 3 ? PALETTE.reflet : "#FFFFFF", 1 - t * t);
+      ctx.strokeStyle = withAlpha(i % 3 ? ink.vif : "#FFFFFF", 1 - t * t);
       ctx.lineWidth = 2 * (1 - t) + 0.4;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
@@ -476,7 +447,7 @@ function spell(midi: number, spelling: ReadonlyMap<number, Pitch>, fifths: numbe
 
 /** Anneau « la note que je joue », avec son nom. Renvoie sa hauteur pour glisser à l'image suivante. */
 function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: number | undefined): number {
-  const { ctx, view, m, playX } = f;
+  const { ctx, ink, view, m, playX } = f;
   const { gap } = m;
   const { midi, blowing } = view.player;
   const pitch = spell(midi, spelling, view.timeline.score.song.fifths);
@@ -493,37 +464,25 @@ function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: nu
   const fading = upset ? 1 - couac / COUAC_SECONDS : 0;
   const x = playX + (upset && !view.calm ? Math.sin(couac * 75) * 4 * fading : 0);
   const y = m.bottom + rel;
-  const color = upset ? PALETTE.feutre : PALETTE.reflet;
+  const color = upset ? ink.trait : ink.vif;
   const r = gap * 1.02;
 
-  ctx.fillStyle = withAlpha(PALETTE.reflet, 0.8);
+  ctx.fillStyle = withAlpha(ink.vif, 0.8);
   if (rel === target)
     for (const d of ledgerDegrees(degree)) ctx.fillRect(x - gap * 1.5, m.bottom + degreeY(d, gap) - 0.8, gap * 3, 1.6);
 
   if (blowing) {
-    const glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2.1);
-    glow.addColorStop(0, withAlpha(color, 0.55));
-    glow.addColorStop(1, withAlpha(color, 0));
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(x, y, r * 2.1, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = withAlpha(color, 0.82);
+    ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, TAU);
     ctx.fill();
   }
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
-  ctx.strokeStyle = PALETTE.nuit;
+  ctx.strokeStyle = ink.fond;
   ctx.lineWidth = gap * 0.42;
   ctx.stroke();
-  if (upset) ctx.strokeStyle = color;
-  else {
-    const ring = ctx.createLinearGradient(x, y - r, x, y + r);
-    for (const [at, up] of [[0, 0.56], [0.35, 0.35], [0.7, 0.1], [1, 0.46]] as const) ring.addColorStop(at, brassColor(up));
-    ctx.strokeStyle = ring;
-  }
+  ctx.strokeStyle = color;
   ctx.lineWidth = gap * 0.26;
   ctx.stroke();
 
@@ -550,12 +509,12 @@ function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: nu
   const left = x - r - gap * 0.6 - width;
   ctx.beginPath();
   ctx.roundRect(left, y - height / 2, width, height, height * 0.3);
-  ctx.fillStyle = blowing ? color : PALETTE.nuit;
+  ctx.fillStyle = blowing ? color : ink.fond;
   ctx.fill();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.4;
   ctx.stroke();
-  ctx.fillStyle = blowing ? PALETTE.nuit : color;
+  ctx.fillStyle = blowing ? ink.fond : color;
   drawLettering(ctx, name, left + width / 2, y + size * 0.31, size, "center", 800);
   return rel;
 }
