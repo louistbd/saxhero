@@ -1,0 +1,123 @@
+import type { Page } from "@playwright/test";
+import type { SaxKey } from "../../../src/core/keys";
+import { expect, lancer, ouvrir, test } from "../aides";
+
+const PROGRES = "saxhero.apprentissage";
+
+/** Un élève au clavier : pose des clés, ou joue juste, étape après étape, en attendant l'heure quand l'orchestre joue. */
+async function eleve(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const doigtes = "/src/core/fingerings.ts";
+    const { primaryFingering } = (await import(doigtes)) as typeof import("../../../src/core/fingerings");
+    const { app, run } = window.saxhero;
+    const touches = app.settings.bindings;
+    const envoyer = (type: string, code: string): void => void dispatchEvent(new KeyboardEvent(type, { code, cancelable: true }));
+    let poses = new Set<string>();
+    const poser = (cles: readonly SaxKey[]): void => {
+      const voulues = new Set(cles.map((k) => touches[k][0]!));
+      for (const c of poses) if (!voulues.has(c)) envoyer("keyup", c);
+      for (const c of voulues) if (!poses.has(c)) envoyer("keydown", c);
+      poses = voulues;
+    };
+    const voulu = (): SaxKey[] => [...primaryFingering(run().timeline.notes[run().next]!.midi)];
+    let minuterie = 0;
+    window.eleve = {
+      poser, voulu,
+      arreter: () => clearInterval(minuterie),
+      jouer() {
+        let partie: unknown;
+        let vue = -1;
+        clearInterval(minuterie);
+        minuterie = window.setInterval(() => {
+          const r = run();
+          if (r !== partie) { partie = r; vue = -1; }
+          const note = r.timeline.notes[r.next];
+          if (r.phase !== "joue" || !note || r.next === vue) return;
+          if (r.options.mode !== "apprendre" && r.time < note.start - 0.01) return;
+          vue = r.next;
+          poser(voulu());
+          if (!app.settings.autoBreath) { envoyer("keyup", "Space"); envoyer("keydown", "Space"); }
+        }, 10);
+      },
+    };
+  });
+}
+declare global {
+  interface Window {
+    eleve: { poser(cles: readonly SaxKey[]): void; voulu(): SaxKey[]; jouer(): void; arreter(): void };
+  }
+}
+
+for (const autoBreath of [true, false])
+  test(`Apprendre : des premières notes au passage enchaîné (${autoBreath ? "souffle automatique" : "vrai souffle"})`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await ouvrir(page, { reglages: { autoBreath } });
+    await lancer(page, "apprendre");
+    await expect(page.locator(".etape-nom")).toHaveText("Notes nouvelles : fa, la");
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => window.saxhero.run().next)).toBe(0);
+    await eleve(page);
+    await page.evaluate(() => window.eleve.jouer());
+    await expect(page.locator(".etape-nom")).toHaveText(/^Phrase 1/, { timeout: 25_000 });
+    await expect(page.locator(".etape-nom")).toHaveText(/^Tout enchaîner/, { timeout: 40_000 });
+    await expect(page.getByRole("heading", { name: "Ça s'enchaîne" })).toBeVisible({ timeout: 25_000 });
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByRole("heading", { name: "Tu connais le morceau" })).toBeVisible();
+  });
+
+test("Apprendre dit quel doigt manque et lequel est en trop, puis demande le souffle", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await lancer(page, "apprendre");
+  await eleve(page);
+  const conseil = page.locator(".conseil");
+  await page.evaluate(() => window.eleve.poser(["g1", "g2", "g3"]));
+  await expect(conseil).toHaveText("Il manque l'index droit J. ");
+  await page.evaluate(() => window.eleve.poser(["g1", "g2", "g3", "d1", "d2"]));
+  await expect(conseil).toHaveText("En trop : le majeur droit K.");
+  await page.evaluate(() => window.eleve.poser(["g1", "g2", "g3", "d1"]));
+  await expect(conseil).toHaveText("Bons doigts. Souffle avec Espace.");
+});
+
+test("Apprendre : de mémoire, les doigts reviennent si on hésite, et une étape hésitante est à refaire", async ({ page }) => {
+  await ouvrir(page);
+  await lancer(page, "apprendre");
+  await eleve(page);
+  // Trois hésitations sur la première étape.
+  for (let i = 0; i < 3; i++) {
+    const avant = await page.evaluate(() => window.saxhero.run().next);
+    await page.evaluate(() => window.eleve.poser(["cleMib"]));
+    await expect(page.locator(".conseil")).not.toBeEmpty();
+    await page.evaluate(() => window.eleve.poser(window.eleve.voulu()));
+    await expect.poll(() => page.evaluate(() => window.saxhero.run().next)).toBeGreaterThan(avant);
+  }
+  await page.evaluate(() => window.eleve.jouer());
+  await expect(page.locator(".doigte")).toContainText("De mémoire");
+  await page.evaluate(() => window.eleve.arreter());
+  await expect(page.locator(".doigte")).toContainText("Main gauche", { timeout: 6000 });
+  await page.evaluate(() => window.eleve.jouer());
+  await expect(page.getByRole("heading", { name: "Encore une fois ?" })).toBeVisible();
+  await page.getByRole("button", { name: "Refaire" }).click();
+  await expect(page.locator(".etape-nom")).toHaveText("Notes nouvelles : si♭, sol", { timeout: 15_000 });
+});
+
+test("Apprendre reprend à la première étape non réussie", async ({ page }) => {
+  await ouvrir(page);
+  await lancer(page, "apprendre");
+  await eleve(page);
+  await page.evaluate(() => window.eleve.jouer());
+  await expect(page.locator(".etape-nom")).toHaveText("Notes nouvelles : si♭, sol", { timeout: 15_000 });
+  expect(await page.evaluate((cle) => localStorage.getItem(cle), PROGRES)).toContain("notes:65-69");
+  await page.reload();
+  await lancer(page, "apprendre");
+  await expect(page.locator(".etape-nom")).toHaveText("Notes nouvelles : si♭, sol");
+});
+
+test("La fiche à relire montre les 33 notes, et rend sa couleur au jeu en partant", async ({ page }) => {
+  await ouvrir(page);
+  await page.getByRole("button", { name: "Tablature" }).click();
+  await page.getByRole("button", { name: "Fiche à relire" }).click();
+  await expect(page.locator(".relecture-note")).toHaveCount(33);
+  await page.getByRole("button", { name: "Retour" }).click();
+  await expect(page.locator(".tablature")).toBeVisible();
+  await expect(page.locator("body")).not.toHaveClass(/papier/);
+});
