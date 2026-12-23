@@ -21,7 +21,8 @@ export default defineConfig({
   reporter: ci ? [["list"], ["github"]] : "list",
   use: {
     ...devices[{ chromium: "Desktop Chrome", firefox: "Desktop Firefox", webkit: "Desktop Safari" }[browser]],
-    viewport: { width: 1366, height: 768 },
+    // WebKit sous Linux dessine sans carte graphique : une fenêtre plus petite lui laisse le temps de jouer.
+    viewport: browser === "webkit" && process.platform === "linux" ? { width: 1024, height: 640 } : { width: 1366, height: 768 },
     deviceScaleFactor: 1,
     baseURL: "http://localhost:5199/",
     screenshot: "only-on-failure",

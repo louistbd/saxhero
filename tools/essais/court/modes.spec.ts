@@ -20,12 +20,22 @@ test("S'entraîner tourne en boucle, et le robot joue juste à chaque tour", asy
   const [de, a] = [page.locator("select").nth(0), page.locator("select").nth(1)];
   await expect(de).toHaveValue("2");
   await a.selectOption("2");
+  // Chaque tour efface les résultats du précédent : on les relève à chaque image.
+  await page.evaluate(() => {
+    const parTour: string[][] = [];
+    Object.assign(window, { parTour });
+    requestAnimationFrame(function relever() {
+      const r = window.saxhero.run();
+      parTour[r.laps] = [...r.results.values()].map((x) => x.outcome);
+      requestAnimationFrame(relever);
+    });
+  });
   await robot(page);
-  for (const tour of [0, 1]) {
-    await expect.poll(() => page.evaluate(() => window.saxhero.run().results.size), { timeout: 15_000 }).toBe(4);
-    const issues = await page.evaluate(() => [...window.saxhero.run().results.values()].map((r) => r.outcome));
-    expect(issues).not.toContain("raté");
-    await expect.poll(() => tours(page), { timeout: 15_000 }).toBe(tour + 1);
+  await expect.poll(() => tours(page), { timeout: 25_000 }).toBeGreaterThanOrEqual(2);
+  const [premier, second] = await page.evaluate(() => (window as unknown as { parTour: string[][] }).parTour);
+  for (const tour of [premier, second]) {
+    expect(tour).toHaveLength(4);
+    expect(tour).not.toContain("raté");
   }
   expect(await phase(page)).toBe("joue");
 });
