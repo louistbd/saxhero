@@ -11,7 +11,7 @@ import { banjoNote, bassNote, drum, DRUMS, roomImpulse, type Drum } from "./synt
 import type { Volumes } from "./types";
 
 /** Niveaux de mixage, réglés sur des mesures : le sax passe devant l'orchestre. */
-const MIX = { sax: 1.25, model: 1.05, bass: 0.38, piano: 0.75, banjo: 0.27, horn: 0.42, drums: 0.42, click: 0.3 } as const;
+const MIX = { sax: 1.25, model: 1.05, bass: 0.34, piano: 0.68, banjo: 0.56, horn: 0.75, drums: 0.54, click: 0.3 } as const;
 const REVERB = { sax: 0.11, band: 0.09 } as const;
 
 const ATTACK = 0.003;

@@ -1,0 +1,61 @@
+# Droits des morceaux
+
+Pour chaque morceau : pourquoi il est libre en France et aux États-Unis. Tous les arrangements du jeu sont
+les nôtres. Aucun enregistrement existant n'est utilisé, et le jeu n'affiche ni ne chante de paroles.
+
+*Ce document explique notre raisonnement ; ce n'est pas un avis juridique. Les pages citées ont été lues à
+travers un moteur de recherche (extraits), car le réseau de la session bloquait les sites eux-mêmes.*
+
+## Les règles
+
+- **France** : protection pendant la vie de l'auteur, l'année de sa mort et les 70 années suivantes
+  ([article L123-1](https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006069414/)). Pour une œuvre dont
+  le pays d'origine est hors de l'Union européenne, la durée est celle de ce pays, sans dépasser 70 ans
+  ([article L123-12](https://www.legifrance.gouv.fr/codes/id/LEGIARTI000006278947/2007-01-01)).
+- **États-Unis** : ce qui a été publié en 1930 ou avant est libre depuis le 1ᵉʳ janvier 2026
+  ([Bibliothèque du Congrès](https://blogs.loc.gov/copyright/2025/12/lifecycle-of-copyright-1930-works-in-the-public-domain/),
+  [Cornell](https://guides.library.cornell.edu/copyright/publicdomain)).
+
+## When the Saints Go Marching In (facile)
+
+Spiritual traditionnel afro-américain, **auteur inconnu**
+([Canterbury Dictionary of Hymnology](https://hymnology.hymnsam.co.uk/w/when-the-saints-go-marching-in)).
+
+**Ne pas confondre.** « When the Saints *Are* Marching In » (1896, paroles de Katharine Purvis, musique de
+James Milton Black) est une **autre chanson**, au titre voisin
+([Barry Popik](https://barrypopik.com/blog/when_the_saints_go_marching)). Nous n'en utilisons rien. Elle est
+libre de toute façon : publiée en 1896, auteurs morts dans les années 1900 et 1930.
+
+**Repères de date.**
+
+- Enregistré dès novembre 1923 par les Paramount Jubilee Singers, puis en 1924 par les Elkins-Payne Jubilee
+  Singers ([discographie UCSB](https://adp.library.ucsb.edu/index.php/matrix/refer/2000205149),
+  [Popik](https://barrypopik.com/blog/when_the_saints_go_marching)).
+- Première partition connue, « peut-être » selon la source : *Spirituals Triumphant, Old and New*, 1927,
+  recueil d'Edward Boatner et Willa A. Townsend
+  ([United Methodist Church](https://umcdiscipleship.org/articles/history-of-hymns-when-the-saints-go-marching-in)).
+
+**États-Unis** : libre. L'air est traditionnel, et même l'édition de 1927 est dans le domaine public.
+
+**France** : l'air n'a pas d'auteur connu et circulait avant 1927 ; il est libre. **Point de vigilance :**
+Edward Boatner est mort en 1981. Son *arrangement* propre ne remplit donc pas la règle des 70 ans après la
+mort ; il serait libre en France seulement par l'article L123-12, puisqu'il l'est aux États-Unis. Nous n'en
+dépendons pas : nous n'avons ni vu ni copié ce recueil. Nous prenons l'air traditionnel ; accords,
+introduction, variation, contre-chant et orchestre sont écrits pour le jeu.
+
+## Le Blues du velours bleu (moyen)
+
+Composition originale écrite pour Sax Hero en 2026. La grille est un blues de 12 mesures, forme commune qui
+n'appartient à personne. Aucune mélodie existante n'a été reprise volontairement ; la ressemblance avec un
+thème connu n'a pas pu être contrôlée à l'oreille. À faire écouter à un musicien.
+
+## The Entertainer (difficile)
+
+Scott Joplin, publié par John Stark & Son, Saint-Louis, 1902
+([IMSLP](https://imslp.org/wiki/The_Entertainer_(Joplin%2C_Scott)),
+[article](https://www.wikipedia.org/wiki/The_Entertainer_(rag))). Pièce pour piano, sans parolier.
+
+- **France** : Joplin est mort le 1ᵉʳ avril 1917, il y a plus de 70 ans. Libre.
+- **États-Unis** : publié en 1902. Libre.
+- **La gravure lue** (Mutopia n° 2016/11/25-263) est placée par ses auteurs sous licence CC0.
+- L'arrangement de Marvin Hamlisch pour le film *L'Arnaque* (1973) est protégé : nous ne l'utilisons pas.

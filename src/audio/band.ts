@@ -117,13 +117,18 @@ export function colours(chord: Chord, next: Chord | undefined, jazz: boolean): n
   return third === 3 ? [3, 7, 9, 14] : [4, 7, 9, 14];
 }
 
-/** Place un accord dans [low, high] au plus près du précédent : les doigts bougent peu. */
-export function voice(chord: Chord, notes: readonly number[], low: number, high: number, previous: readonly number[]): number[] {
+/**
+ * Place un accord dans [low, high] au plus près du précédent : les doigts bougent peu.
+ * `rootless` : la note du bas est la tierce, la septième ou la sixte, comme le font les pianistes de jazz.
+ */
+export function voice(chord: Chord, notes: readonly number[], low: number, high: number, previous: readonly number[], rootless = false): number[] {
   const classes = [...new Set(notes.map((n) => (chord.root + n) % 12))];
+  const guides = notes.includes(10) ? [3, 4, 10] : [3, 4, 9];
+  const bottoms = rootless ? guides.map((g) => (chord.root + g) % 12) : classes;
   let best: number[] = [];
   let cost = Infinity;
   for (let start = low; start < low + 12; start++) {
-    if (!classes.includes(start % 12)) continue;
+    if (!classes.includes(start % 12) || !bottoms.includes(start % 12)) continue;
     const v = classes.map((c) => start + ((c - start) % 12 + 12) % 12).sort((a, b) => a - b);
     if (v.at(-1)! > high) continue;
     const centre = v.reduce((s, x) => s + x, 0) / v.length;
@@ -188,6 +193,8 @@ const COMPING: readonly (readonly Hit[])[] = [
   [[0, 16], [120, 16], [168, 30]],
   [[24, 60]],
 ];
+/** Mesures à deux accords : chacun doit s'entendre. */
+const SPLIT_COMPING: readonly (readonly Hit[])[] = [[[0, 40], [120, 40]], [[24, 14], [120, 44]], [[48, 14], [144, 14]], [[0, 16], [72, 14], [120, 40]]];
 const LIGHT_COMPING: readonly (readonly Hit[])[] = [[[72, 90]], [[0, 80], [120, 40]], [[48, 90]], [[24, 14], [72, 70]]];
 
 export function arrange(score: Score): BandEvent[] {
@@ -217,7 +224,7 @@ export function arrange(score: Score): BandEvent[] {
   let pianoHand: number[] = [];
   const pianoAt = (tick: number, low = jazz ? 52 : 58, high = jazz ? 71 : 77): number[] => {
     const { chord, next } = chordAt(tick);
-    return (pianoHand = voice(chord, colours(chord, next, jazz), low, high, pianoHand));
+    return (pianoHand = voice(chord, colours(chord, next, jazz), low, high, pianoHand, jazz));
   };
   let banjoHand: number[] = [];
   const banjoAt = (tick: number): number[] => {
@@ -236,10 +243,10 @@ export function arrange(score: Score): BandEvent[] {
       const before = flat[flat.findIndex((x) => x.tick === c.tick) - 1]?.chord;
       const beats = Math.round(c.ticks / beat);
       const same = before !== undefined && before.root === c.chord.root && before.bass === c.chord.bass && c.chord.bass === c.chord.root;
-      walk(c.chord, beats, next, bassFrom, c.tick, same && beats > 2)
-        .forEach((m, i) => bass(c.tick + i * beat, beat * 0.95, m, gain * (i % 2 ? 1 : 0.94)));
+      const line = walk(c.chord, beats, next, bassFrom, c.tick, same && beats > 2 && previous === bar.mode);
+      line.forEach((m, i) => bass(c.tick + i * beat, beat * 0.95, m, gain * (i % 2 ? 1 : 0.94)));
       // De temps en temps, un rebond avant le temps : la basse danse.
-      if (beats > 2 && pick(c.tick, 99) > 0.7) note("bass", c.tick + beat * 1.5, beat * 0.3, bassFrom, gain * 0.4);
+      if (beats > 2 && pick(c.tick, 99) > 0.7) note("bass", c.tick + beat * 1.5, beat * 0.3, line[1]!, gain * 0.4);
     }
   };
   const twoFeel = (bar: Bar, gain: number): void => {
@@ -248,6 +255,13 @@ export function arrange(score: Score): BandEvent[] {
       const { next } = chordAt(c.tick);
       bass(c.tick, beat * 1.6, root, gain);
       if (c.ticks < beat * 4) continue;
+      if (next.root === c.chord.root && bar.index % 4 === 2) {
+        // Même accord longtemps : la basse remonte vers la fondamentale par la sixte et la sensible.
+        const top = root - 12 >= BASS_LOW ? root : root + 12;
+        bass(c.tick + beat * 2, beat * 0.95, top - 3, gain * 0.9);
+        bass(c.tick + beat * 3, beat * 0.95, top - 1, gain * 0.85);
+        continue;
+      }
       const fifth = c.chord.root + c.chord.intervals[2]!;
       bass(c.tick + beat * 2, beat * (next.bass === c.chord.bass ? 1.6 : 0.95), nearest(fifth % 12, root - 3), gain * 0.92);
       if (next.bass !== c.chord.bass) {
@@ -262,7 +276,7 @@ export function arrange(score: Score): BandEvent[] {
     const light = bar.mode === "light";
     if (light) twoFeel(bar, 0.85);
     else walking(bar, 0.9);
-    const list = light ? LIGHT_COMPING : COMPING;
+    const list = bar.chords.length > 1 ? SPLIT_COMPING : light ? LIGHT_COMPING : COMPING;
     // Jamais deux fois de suite le même rythme.
     let k = Math.floor(pick(bar.index, 1) * list.length);
     const before = Math.floor(pick(bar.index - 1, 1) * list.length);
@@ -293,7 +307,12 @@ export function arrange(score: Score): BandEvent[] {
     const light = bar.mode === "light";
     if (shout) walking(bar, 0.92);
     else twoFeel(bar, 0.95);
-    for (const b of [1, 3]) strum("piano", t + b * beat, 26, pianoAt(t + b * beat), light ? 0.36 : 0.44, 0.003);
+    for (const b of [1, 3]) {
+      // Une mesure sur deux, le dernier accord répond un renversement plus haut.
+      const { chord } = chordAt(t + b * beat);
+      const hand = b === 3 && bar.index % 2 ? voice(chord, colours(chord, undefined, false), 64, 82, []) : pianoAt(t + b * beat);
+      strum("piano", t + b * beat, 26, hand, light ? 0.36 : 0.44, 0.003);
+    }
     if (!light) for (const b of [0, 1, 2, 3]) strum("banjo", t + b * beat, 30, banjoAt(t + b * beat), b % 2 ? 0.46 : 0.32, 0.007);
     if (shout && bar.index % 2) strum("banjo", t + 168, 14, banjoAt(t + 168), 0.24, 0.006);
     streetBeat(bar, shout ? 1 : light ? 0.5 : 0.75);

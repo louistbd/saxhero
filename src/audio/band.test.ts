@@ -52,10 +52,12 @@ describe("accompagnement", () => {
 
   it("joue au piano la tierce et la septième, et bouge peu d'un accord à l'autre", () => {
     const [bb, eb] = [parseChords("Bb7"), parseChords("Eb7")];
-    const first = voice(bb, colours(bb, eb, true), 52, 71, []);
-    const second = voice(eb, colours(eb, bb, true), 52, 71, first);
+    const first = voice(bb, colours(bb, eb, true), 52, 71, [], true);
+    const second = voice(eb, colours(eb, bb, true), 52, 71, first, true);
     expect(first.map((n) => n % 12)).toEqual(expect.arrayContaining([2, 8]));
     expect(second.map((n) => n % 12)).toEqual(expect.arrayContaining([7, 1]));
+    expect([2, 8]).toContain(first[0]! % 12);
+    expect([7, 1]).toContain(second[0]! % 12);
     expect(Math.abs(first[0]! - second[0]!)).toBeLessThanOrEqual(4);
   });
 

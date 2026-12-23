@@ -113,16 +113,18 @@ console.log("== Gestes : attaque, liaison, nouvelle attaque, relâchement");
 console.log("== Morceaux : crête, niveau, écart sax/orchestre");
 const songs = await page.evaluate(() => window.api.SONGS.map((s) => s.id));
 for (const id of songs) {
-  const stem = async (volumes, melody) => (await page.evaluate(([id, volumes, melody]) => {
+  const stem = async (volumes, melody, part) => (await page.evaluate(([id, volumes, melody, part]) => {
     const { SONGS, compileScore, makeTimeline, planBand } = window.api;
     const score = compileScore(SONGS.find((s) => s.id === id));
     const timeline = makeTimeline(score, 1);
-    return window.render(timeline.duration + 1.5, (s) => {
+    // Un instrument seul : la dernière partie du morceau suffit, tout le monde y joue.
+    const fromTick = part ? score.measures[Math.floor(score.measures.length * 0.6)].tick : 0;
+    return window.render(timeline.duration - timeline.seconds(fromTick) + 1.5, (s) => {
       s.setVolumes(volumes);
-      const plan = planBand(s, { timeline, fromTick: 0, toTick: score.ticks, startAt: 0.1, countInBeats: 0, melody, metronome: false }, s.openBand());
+      const plan = planBand(s, { timeline, fromTick, toTick: score.ticks, startAt: 0.1, countInBeats: 0, melody, metronome: false, part }, s.openBand());
       for (const p of plan) p.play(p.at);
     });
-  }, [id, volumes, melody])).map(unpack);
+  }, [id, volumes, melody, part])).map(unpack);
   // Volumes par défaut du jeu, puis tout au maximum pour la saturation.
   const [band, sax, both, max] = await Promise.all([
     stem({ sax: 0, band: 0.7, clicks: 0 }, false), stem({ sax: 0.9, band: 0, clicks: 0 }, true),
@@ -136,6 +138,11 @@ for (const id of songs) {
   console.log(`${id} : ${(both[0].length / SR - 1.5).toFixed(1)} s, crête à fond ${p.toFixed(2)}, orchestre ${active(band[0]).toFixed(1)} dB (crête ${peak(band[0]).toFixed(2)}), sax ${active(sax[0]).toFixed(1)} dB, écart ${gap.toFixed(1)} dB, ${over} échantillons arrondis`);
   check(over < 50, `${id} : sature`);
   check(gap > 2.5 && gap < 7.5, `${id} : équilibre sax/orchestre de ${gap.toFixed(1)} dB`);
+  if (process.env.DETAIL) {
+    const parts = ["bass", "piano", "banjo", "horn", "drums"];
+    const alone = await Promise.all(parts.map((x) => stem({ sax: 0, band: 0.7, clicks: 0 }, false, x)));
+    console.log("  " + parts.map((x, i) => `${x} ${peak(alone[i][0]) ? active(alone[i][0]).toFixed(1) : "—"}`).join("  ") + " dB");
+  }
   if (process.argv[2]) {
     const inter = new Float32Array(both[0].length * 2);
     both[0].forEach((v, i) => { inter[2 * i] = v; inter[2 * i + 1] = both[1][i]; });

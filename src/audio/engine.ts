@@ -13,8 +13,8 @@ interface Planned {
   play(at: number): AudioBufferSourceNode | undefined;
 }
 
-/** Tout ce qu'une reprise doit jouer, daté en secondes du contexte et trié. */
-export function planBand(studio: Studio, r: BandRequest, out: ReturnType<Studio["openBand"]>): Planned[] {
+/** Tout ce qu'une reprise doit jouer, daté en secondes du contexte et trié. `part` isole un instrument (mesures). */
+export function planBand(studio: Studio, r: BandRequest & { readonly part?: string }, out: ReturnType<Studio["openBand"]>): Planned[] {
   const { timeline, fromTick, toTick } = r;
   const { score } = timeline;
   const zero = r.startAt - timeline.seconds(fromTick);
@@ -31,7 +31,7 @@ export function planBand(studio: Studio, r: BandRequest, out: ReturnType<Studio[
     for (let tick = Math.ceil(fromTick / beat) * beat; tick < toTick; tick += beat)
       plan.push({ at: when(tick), play: (at) => studio.click(at, tick % score.measures[0]!.ticks === 0, out.clicks) });
   for (const e of arrange(score)) {
-    if (!inside(e.tick)) continue;
+    if (!inside(e.tick) || (r.part && e.part !== r.part)) continue;
     const start = when(e.tick) + e.delay;
     const seconds = e.part === "drums" ? 0 : Math.max(0.05, Math.min(until, when(e.tick + e.ticks)) - start);
     plan.push({ at: start, play: (at) => studio.playBand(e, at, seconds, out.band) });
