@@ -1,0 +1,34 @@
+name: Safari sur Mac
+
+# À part : les Mac de GitHub se font parfois attendre, et cela ne doit pas bloquer les envois.
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      NAVIGATEUR: webkit
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install webkit
+      - run: npm run essais
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: captures-safari
+          path: captures/essais
+          retention-days: 7

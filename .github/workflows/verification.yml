@@ -25,19 +25,15 @@ jobs:
       - run: npm run verifier
 
   navigateurs:
-    name: Essais courts (${{ matrix.navigateur }}, ${{ matrix.machine }}, ${{ matrix.partie }}/2)
+    name: Essais courts (${{ matrix.navigateur }}, ${{ matrix.partie }}/2)
     needs: verifier
-    runs-on: ${{ matrix.machine }}
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         navigateur: [chromium, firefox, webkit]
-        machine: [ubuntu-latest]
         partie: [1, 2]
-        include:
-          - { navigateur: webkit, machine: macos-latest, partie: 1 }
-          - { navigateur: webkit, machine: macos-latest, partie: 2 }
     env:
       NAVIGATEUR: ${{ matrix.navigateur }}
     steps:
@@ -52,7 +48,6 @@ jobs:
       - run: npx playwright install --with-deps ${{ matrix.navigateur }}
       # Ces machines n'ont pas de carte son : on leur en donne une fausse, sinon l'horloge audio peut rester à l'arrêt.
       - name: Sortie son factice
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y pulseaudio
           pulseaudio --start --exit-idle-time=-1
@@ -61,6 +56,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: captures-${{ matrix.navigateur }}-${{ matrix.machine }}-${{ matrix.partie }}
+          name: captures-${{ matrix.navigateur }}-${{ matrix.partie }}
           path: captures/essais
           retention-days: 7
