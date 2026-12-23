@@ -8,6 +8,8 @@ export interface Sound {
 export interface SaxSound extends Sound {
   readonly loopStart: number;
   readonly loopEnd: number;
+  /** Vibrato déjà dans le son : le jeu n'en ajoute pas. */
+  readonly alive?: boolean;
 }
 
 export const SAX_SOUNDS: readonly SaxSound[] = [

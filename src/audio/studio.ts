@@ -6,19 +6,18 @@ import type { PlayerState } from "../core/judge";
 import type { Timeline } from "../core/notation";
 import { writtenToConcert } from "../core/pitch";
 import type { BandEvent } from "./band";
-import { PIANO_SOUNDS, SAX_SOUNDS, type SaxSound, type Sound } from "./sounds";
+import { PIANO_SOUNDS, type SaxSound, type Sound } from "./sounds";
 import { banjoNote, bassNote, drum, DRUMS, roomImpulse, type Drum } from "./synth";
+import { GAME_SAX, type SaxVoice } from "./timbre";
 import type { Volumes } from "./types";
 
 /** Niveaux de mixage, réglés sur des mesures : le sax passe devant l'orchestre. */
 const MIX = { sax: 1.25, model: 1.05, bass: 0.34, piano: 0.68, banjo: 0.56, horn: 0.75, drums: 0.54, click: 0.3 } as const;
-const REVERB = { sax: 0.11, band: 0.09 } as const;
+const BAND_REVERB = 0.09;
 
 const ATTACK = 0.003;
-const TONGUE = 0.006;
-const SLUR = 0.014;
-const RELEASE = 0.045;
-const VIBRATO = { after: 0.4, enter: 0.35, hertz: 5.1, depth: 0.0062 } as const;
+/** Petites différences d'une attaque à la suivante : début du son (s), niveau, hauteur (cents). */
+const TAKES = [[0, 1, 0], [0.004, 0.93, 2], [0.001, 1.05, -2], [0.005, 0.97, -3], [0.002, 0.9, 1]] as const;
 
 /** Repère d'attaque d'un son décodé, à comparer à `Sound.onset` pour trouver le décalage du décodeur. */
 export function findOnset(a: Float32Array, rate: number): number {
@@ -56,8 +55,13 @@ export class Studio {
   readonly #band: GainNode;
   readonly #clicks: GainNode;
   readonly #room: ConvolverNode;
-  readonly #vibrato: OscillatorNode;
-  readonly #saxSounds = new Map<number, Loaded<SaxSound>>();
+  /** Envoi du sax vers la salle, et le balancement partagé par ses voix : dépendent du timbre. */
+  #saxSend: AudioNode[] = [];
+  #sway: AudioScheduledSourceNode | undefined;
+  #timbre: SaxVoice = GAME_SAX;
+  /** Un paquet de sons par timbre déjà chargé. */
+  readonly #saxSounds = new Map<string, Map<number, Loaded<SaxSound>>>();
+  #taken = 0;
   readonly #pianoSounds = new Map<number, Loaded<Sound>>();
   readonly #made = new Map<string, AudioBuffer>();
   #state: PlayerState = { breath: 0, pitch: 0 };
@@ -77,24 +81,75 @@ export class Studio {
     this.#sax = ctx.createGain();
     this.#band = ctx.createGain();
     this.#clicks = ctx.createGain();
-    this.#room = ctx.createConvolver();
-    this.#room.normalize = false;
-    const ir = ctx.createBuffer(2, roomImpulse(ctx.sampleRate, 0).length, ctx.sampleRate);
-    ir.copyToChannel(roomImpulse(ctx.sampleRate, 0), 0);
-    ir.copyToChannel(roomImpulse(ctx.sampleRate, 1), 1);
-    this.#room.buffer = ir;
-    this.#room.connect(this.#master);
-    for (const [bus, send] of [[this.#sax, REVERB.sax], [this.#band, REVERB.band]] as const) {
-      const g = ctx.createGain();
-      g.gain.value = send;
-      bus.connect(this.#master);
-      bus.connect(g).connect(this.#room);
-    }
+    this.#room = this.#makeRoom();
+    const send = ctx.createGain();
+    send.gain.value = BAND_REVERB;
+    this.#band.connect(this.#master);
+    this.#band.connect(send).connect(this.#room);
+    this.#sax.connect(this.#master);
     this.#clicks.connect(this.#master);
+    this.#setTimbre(GAME_SAX);
+  }
 
-    this.#vibrato = ctx.createOscillator();
-    this.#vibrato.frequency.value = VIBRATO.hertz;
-    this.#vibrato.start();
+  #makeRoom(shape?: SaxVoice["room"]): ConvolverNode {
+    const { ctx } = this;
+    const room = ctx.createConvolver();
+    room.normalize = false;
+    const sides = [roomImpulse(ctx.sampleRate, 0, shape), roomImpulse(ctx.sampleRate, 1, shape)] as const;
+    const ir = ctx.createBuffer(2, sides[0].length, ctx.sampleRate);
+    ir.copyToChannel(sides[0], 0);
+    ir.copyToChannel(sides[1], 1);
+    room.buffer = ir;
+    room.connect(this.#master);
+    return room;
+  }
+
+  #setTimbre(timbre: SaxVoice): void {
+    const { ctx } = this;
+    this.#timbre = timbre;
+    this.#taken = 0;
+    const [old] = this.#saxSend;
+    if (old) this.#sax.disconnect(old);
+    const send = ctx.createGain();
+    send.gain.value = timbre.reverb;
+    const room = timbre.room ? this.#makeRoom(timbre.room) : this.#room;
+    this.#sax.connect(send).connect(room);
+    this.#saxSend = [send, room];
+
+    this.#sway?.stop();
+    if (timbre.vibrato.free) {
+      const sway = ctx.createBufferSource();
+      sway.buffer = this.#make(`sway${timbre.vibrato.hertz}`, () => freeSway(ctx.sampleRate, timbre.vibrato.hertz));
+      sway.loop = true;
+      this.#sway = sway;
+    } else {
+      const sway = ctx.createOscillator();
+      sway.frequency.value = timbre.vibrato.hertz;
+      this.#sway = sway;
+    }
+    this.#sway.start();
+  }
+
+  /** Change le saxophone. Ses sons doivent avoir été chargés (`loadSax`). */
+  useSax(timbre: SaxVoice): void {
+    if (timbre === this.#timbre) return;
+    this.play({ breath: 0, pitch: this.#state.pitch });
+    this.#setTimbre(timbre);
+  }
+
+  async loadSax(timbre: SaxVoice, read: (file: string) => Promise<ArrayBuffer>, step?: () => void): Promise<void> {
+    const into = this.#saxSounds.get(timbre.id) ?? new Map<number, Loaded<SaxSound>>();
+    this.#saxSounds.set(timbre.id, into);
+    await Promise.all(timbre.sounds.map(async (s) => {
+      await this.#fetch(s, timbre.file(s.midi), read, into);
+      step?.();
+    }));
+  }
+
+  async #fetch<T extends Sound>(sound: T, file: string, read: (file: string) => Promise<ArrayBuffer>, into: Map<number, Loaded<T>>): Promise<void> {
+    if (into.has(sound.midi)) return;
+    const buffer = await this.ctx.decodeAudioData(await read(file));
+    into.set(sound.midi, { sound, buffer, shift: findOnset(buffer.getChannelData(0), buffer.sampleRate) - sound.onset });
   }
 
   setVolumes(v: Volumes): void {
@@ -106,19 +161,12 @@ export class Studio {
 
   /** `read` rend le contenu d'un fichier de public/sons. */
   async load(read: (file: string) => Promise<ArrayBuffer>, onProgress?: (ratio: number) => void): Promise<void> {
-    const total = SAX_SOUNDS.length + PIANO_SOUNDS.length + 1;
+    const total = this.#timbre.sounds.length + PIANO_SOUNDS.length + 1;
     let done = 0;
     const step = (): void => onProgress?.(++done / total);
-    const get = async <T extends Sound>(name: string, sound: T, into: Map<number, Loaded<T>>): Promise<void> => {
-      if (!into.has(sound.midi)) {
-        const buffer = await this.ctx.decodeAudioData(await read(`${name}-${sound.midi}.mp3`));
-        into.set(sound.midi, { sound, buffer, shift: findOnset(buffer.getChannelData(0), buffer.sampleRate) - sound.onset });
-      }
-      step();
-    };
     await Promise.all([
-      ...SAX_SOUNDS.map((s) => get("sax", s, this.#saxSounds)),
-      ...PIANO_SOUNDS.map((s) => get("piano", s, this.#pianoSounds)),
+      this.loadSax(this.#timbre, read, step),
+      ...PIANO_SOUNDS.map((s) => this.#fetch(s, `piano-${s.midi}.mp3`, read, this.#pianoSounds).then(step)),
     ]);
     // La synthèse se fait par petits paquets pour ne pas figer l'écran.
     for (const d of DRUMS) this.#drum(d);
@@ -130,7 +178,7 @@ export class Studio {
   }
 
   get ready(): boolean {
-    return this.#saxSounds.size === SAX_SOUNDS.length;
+    return this.#saxSounds.get(this.#timbre.id)?.size === this.#timbre.sounds.length;
   }
 
   #make(key: string, samples: () => Float32Array<ArrayBuffer>): AudioBuffer {
@@ -151,43 +199,64 @@ export class Studio {
   }
 
   /** Une voix de sax tenue par boucle, au niveau 0 : à ouvrir par l'appelant. */
-  #saxVoice(concert: number, at: number, attack: boolean, out: AudioNode): Voice | undefined {
-    const loaded = this.#saxSounds.get(nearestSound(SAX_SOUNDS, concert).midi);
+  #saxVoice(concert: number, at: number, attack: boolean, out: AudioNode, from?: number): Voice | undefined {
+    const timbre = this.#timbre;
+    const loaded = this.#saxSounds.get(timbre.id)?.get(nearestSound(timbre.sounds, concert).midi);
     if (!loaded) return undefined;
     const { ctx } = this;
     const { sound, buffer, shift } = loaded;
-    const rate = 2 ** ((concert - sound.midi) / 12);
+    const [skip, loud, off] = timbre.varied && attack ? TAKES[this.#taken++ % TAKES.length]! : TAKES[0];
+    const rate = 2 ** ((concert - sound.midi + off / 100) / 12);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = rate;
+    if (from !== undefined && timbre.glide > 0) {
+      // Une liaison ne saute pas : la hauteur finit d'arriver pendant le passage.
+      const start = Math.max(-0.6, Math.min(0.6, (from - concert) * 0.3));
+      source.playbackRate.setValueAtTime(rate * 2 ** (start / 12), at);
+      source.playbackRate.exponentialRampToValueAtTime(rate, at + timbre.glide);
+    }
     source.loop = true;
     source.loopStart = sound.loopStart + shift;
     source.loopEnd = sound.loopEnd + shift;
-    const depth = ctx.createGain();
-    depth.gain.setValueAtTime(0, at);
-    depth.gain.setValueAtTime(0, at + VIBRATO.after);
-    depth.gain.linearRampToValueAtTime(VIBRATO.depth * rate, at + VIBRATO.after + VIBRATO.enter);
-    this.#vibrato.connect(depth).connect(source.playbackRate);
+    const { vibrato } = timbre;
+    const sway = this.#sway!;
+    const swayed: GainNode[] = [];
+    const swing = (amount: number, param: AudioParam): void => {
+      const depth = ctx.createGain();
+      depth.gain.setValueAtTime(0, at);
+      depth.gain.setValueAtTime(0, at + vibrato.after);
+      depth.gain.linearRampToValueAtTime(amount, at + vibrato.after + vibrato.enter);
+      sway.connect(depth).connect(param);
+      swayed.push(depth);
+    };
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    source.connect(gain).connect(out);
-    source.start(at, attack ? Math.max(0, LEAD + shift) : sound.loopStart + shift);
+    // Un son au vibrato joué n'en reçoit pas un second.
+    if (!sound.alive) swing(vibrato.depth * rate, source.playbackRate);
+    if (timbre.varied) {
+      const life = ctx.createGain();
+      life.gain.value = loud;
+      if (!sound.alive) swing(vibrato.level * loud, life.gain);
+      source.connect(life).connect(gain).connect(out);
+    } else source.connect(gain).connect(out);
+    source.start(at, attack ? Math.max(0, LEAD + skip + shift) : (timbre.slurFrom ?? sound.loopStart) + shift);
     source.onended = () => {
-      this.#vibrato.disconnect(depth);
+      for (const depth of swayed) sway.disconnect(depth);
       gain.disconnect();
     };
     return { gain, source, opened: { at, level: 0, ramp: ATTACK } };
   }
 
   #open(voice: Voice, at: number, level: number, attack: boolean): void {
-    const ramp = attack ? ATTACK : SLUR;
+    const ramp = attack ? ATTACK : this.#timbre.slur;
     voice.opened = { at, level, ramp };
     voice.gain.gain.setValueAtTime(0, at);
     voice.gain.gain.linearRampToValueAtTime(level, at + ramp);
   }
 
-  /** Ferme une voix ; `time` est la constante de temps de la chute. */
-  #close(voice: Voice, at: number, time: number): void {
+  /** Ferme une voix ; `time` est la constante de temps de la chute, `hold` ce que la note tient encore avant. */
+  #close(voice: Voice, at: number, time: number, hold = 0): void {
     const g = voice.gain.gain;
     if (at <= this.ctx.currentTime + 0.001) {
       const { at: from, level, ramp } = voice.opened;
@@ -195,8 +264,8 @@ export class Studio {
       g.cancelScheduledValues(at);
       g.setValueAtTime(now, at);
     }
-    g.setTargetAtTime(0, at, time);
-    voice.source.stop(at + time * 8);
+    g.setTargetAtTime(0, at + hold, time);
+    voice.source.stop(at + hold + time * 8);
   }
 
   play(next: PlayerState): void {
@@ -209,13 +278,14 @@ export class Studio {
     const t = this.ctx.currentTime;
     const old = this.#voice;
     if (next.breath === 0) {
-      if (old) this.#close(old, t, RELEASE);
+      if (old) this.#close(old, t, this.#timbre.release);
       this.#voice = undefined;
       return;
     }
     const attack = next.breath !== before.breath || !old;
-    const voice = this.#saxVoice(writtenToConcert(next.pitch), t, attack, this.#sax);
-    if (old) this.#close(old, t, attack ? TONGUE : SLUR * 0.6);
+    const voice = this.#saxVoice(writtenToConcert(next.pitch), t, attack, this.#sax, attack ? undefined : writtenToConcert(before.pitch));
+    const { tongue, slur, slurHold } = this.#timbre;
+    if (old) this.#close(old, t, attack ? tongue : slur * 0.6, attack ? 0 : slurHold);
     if (voice) this.#open(voice, t, MIX.sax, attack);
     this.#voice = voice;
   }
@@ -296,6 +366,19 @@ export class Studio {
   click(at: number, accent: boolean, out: AudioNode = this.#clicks): AudioBufferSourceNode {
     return this.#shot(this.#make(accent ? "tic" : "toc", () => clickSound(this.ctx.sampleRate, accent)), at, MIX.click, out);
   }
+}
+
+/** Balancement d'un souffle : autour de `hertz`, jamais tout à fait régulier. Boucle de 8 s sans couture. */
+function freeSway(rate: number, hertz: number): Float32Array<ArrayBuffer> {
+  const seconds = 8;
+  const turns = Math.round(hertz * seconds);
+  const a = new Float32Array(rate * seconds);
+  for (let i = 0; i < a.length; i++) {
+    const x = (2 * Math.PI * i) / a.length;
+    const phase = turns * x + 0.9 * Math.sin(3 * x + 1) + 0.6 * Math.sin(7 * x);
+    a[i] = Math.sin(phase) * (0.82 + 0.18 * Math.sin(5 * x + 2));
+  }
+  return a;
 }
 
 /** Clic de métronome : bref, avec un début franc pour être précis. */

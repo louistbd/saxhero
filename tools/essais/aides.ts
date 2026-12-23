@@ -35,8 +35,8 @@ export interface Ouverture {
   readonly vraisMorceaux?: boolean;
 }
 
-/** Firefox signale ainsi le contexte audio d'une page qu'on recharge : rien à corriger dans le jeu. */
-const DEPART = /InvalidStateError: Navigated away from page/;
+/** Firefox signale ainsi le son et les polices (2152398850 : annulé) d'une page qu'on quitte : rien à corriger dans le jeu. */
+const DEPART = /InvalidStateError: Navigated away from page|downloadable font: download failed.*status=2152398850/;
 
 /** Une mesure à garder : affichée ici, et en tête du résultat sur GitHub. */
 export function noter(texte: string): void {
