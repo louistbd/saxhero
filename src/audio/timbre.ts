@@ -78,7 +78,7 @@ const SOPRANO: SaxVoice = {
 const CANARD: SaxVoice = {
   ...TENOR,
   id: "canard", name: "Canard", what: "pour rire", sounds: CANARD_SOUNDS, file: "canard",
-  level: 0.75,
+  level: 1.25,
   attack: 0.02,
   tongue: 0.003,
   reverb: 0.06,
