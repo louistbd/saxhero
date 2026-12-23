@@ -22,36 +22,34 @@ apprendre les notes, s'entraîner, ou juste s'amuser.
 
 ## Le clavier
 
-Position physique des touches (`event.code`), donc indépendante de la disposition. Lettres AZERTY :
+Position physique des touches (`event.code`), donc indépendante de la disposition. Les lettres affichées
+suivent le clavier reconnu, sinon QWERTY ; le joueur peut choisir QWERTY ou AZERTY.
+Disposition choisie après le premier essai du jeu : S D F puis J K L suivent le tube, de gauche à droite.
 
-| Doigt | Clé du sax | Touche | `event.code` |
+| Clé du sax | QWERTY | AZERTY | `event.code` |
 | --- | --- | --- | --- |
-| Index gauche | G1 (si) | F | KeyF |
-| Index gauche | G1 + bis (si♭) | G | KeyG |
-| Majeur gauche | G2 | D | KeyD |
-| Annulaire gauche | G3 | S | KeyS |
-| Auriculaire gauche | sol♯ | Q | KeyA |
-| Auriculaire gauche | do♯ grave | A | KeyQ |
-| Auriculaire gauche | si grave | W | KeyZ |
-| Auriculaire gauche | si♭ grave | < | IntlBackslash (Backquote sur certains Mac) |
-| Pouce gauche | octave | C ou V | KeyC, KeyV |
-| Paume gauche | ré aigu | R | KeyR |
-| Paume gauche | mi♭ aigu | E | KeyE |
-| Paume gauche | fa aigu | Z | KeyW |
-| Index gauche | fa « fourche » | T | KeyT |
-| Index droit | D1 | J | KeyJ |
-| Majeur droit | D2 | K | KeyK |
-| Annulaire droit | D3 | L | KeyL |
-| Auriculaire droit | mi♭ | M | Semicolon |
-| Auriculaire droit | do grave | ù | Quote |
-| Côté droit | si♭ | U | KeyU |
-| Côté droit | do | Y | KeyY |
-| Côté droit | mi aigu | I | KeyI |
-| Annulaire droit | fa♯ aigu | O | KeyO |
-| Annulaire droit | fa♯ de trille | : | Period |
-| Pouce droit | **souffle** | Espace | Space |
+| G1 (si) | S | S | KeyS |
+| G1 + bis (si♭) | X | X | KeyX |
+| G2 (do) | D | D | KeyD |
+| G3 | F | F | KeyF |
+| octave, au pouce | Espace | Espace | Space |
+| D1, D2, D3 | J, K, L | J, K, L | KeyJ, KeyK, KeyL |
+| sol♯ | A | Q | KeyA |
+| do♯ grave | Q | A | KeyQ |
+| si grave | Z | W | KeyZ |
+| si♭ grave | C | C | KeyC |
+| paume : ré, mi♭, fa aigus | R, E, W | R, E, Z | KeyR, KeyE, KeyW |
+| fa « fourche » | T | T | KeyT |
+| mi♭ | ; | M | Semicolon |
+| do grave | ' | ù | Quote |
+| côté : si♭, do, mi aigu | U, Y, I | U, Y, I | KeyU, KeyY, KeyI |
+| fa♯ aigu | O | O | KeyO |
+| fa♯ de trille | . | : | Period |
+| **souffle** | N ou B | N ou B | KeyN, KeyB |
 
-Sur un vrai sax, l'index couvre G1 et bis ensemble : la touche G appuie donc sur les deux.
+Seul D : do. Rien : do♯. Seul S : si. X : si♭. S et D : la. S, D et F : sol.
+Sur un vrai sax, l'index couvre G1 et bis ensemble : la touche X appuie donc sur les deux.
+Le souffle automatique est réglé d'origine : la touche de souffle ne sert qu'à ceux qui le coupent.
 Toutes les touches sont modifiables. Un test du clavier au démarrage vérifie que l'ordinateur accepte
 assez de touches à la fois (jusqu'à 9) et propose une solution sinon.
 
@@ -60,7 +58,7 @@ assez de touches à la fois (jusqu'à 9) et propose une solution sinon.
 G = main gauche, D = main droite, 1 = index, 2 = majeur, 3 = annulaire.
 
 - Do♯ : rien. Do : G2. Si : G1. La : G1+2. Sol : G1+2+3. Sol♯ : sol + clé de sol♯.
-- Si♭ : G1+2 + clé de côté, ou G1 + bis, ou G1 + D1 (ou D2).
+- Si♭ : G1 + bis (enseigné d'abord : une seule touche), ou G1+2 + clé de côté, ou G1 + D1 (ou D2).
 - Fa : sol + D1. Fa♯ : sol + D2. Mi : sol + D1+2. Ré : sol + D1+2+3. Mi♭ : ré + clé de mi♭.
 - Do grave : ré + clé de do. Do♯, si et si♭ graves : do grave + leur clé (la clé de do est facultative,
   le mécanisme la ferme sur la plupart des instruments).
@@ -101,6 +99,6 @@ L'intérieur d'un étui de saxophone : velours bleu roi, laiton, touches en nacr
   vert-de-gris `#58C2A4` (réussi), feutre rouge `#E4574B` (raté).
 - Lettres : Sansita Swashed pour les titres, comme une gravure sur un pavillon ; Alegreya Sans pour le reste.
 - La difficulté se lit comme une force d'anche : 2, 2½, 3.
-- Le sax est couché dans son étui : main gauche à gauche, main droite à droite, comme sur le clavier.
+- Le sax est debout, comme on le tient. À côté, un clavier dessiné montre les touches à enfoncer.
 - La partition défile sur une vraie portée. Chaque note porte son nom et son schéma de doigté.
 - Un repère montre la note que je joue. Sur l'accueil, on joue librement tout de suite.

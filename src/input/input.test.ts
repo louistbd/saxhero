@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTIONS, codeLabel, DEFAULT_BINDINGS, readBindings, rebind, unboundActions } from "./bindings";
+import { ACTIONS, chooseLayout, codeLabel, currentLayout, DEFAULT_BINDINGS, KEYBOARD_ROWS, readBindings, rebind, unboundActions } from "./bindings";
 import { Fingers } from "./fingers";
 import { advice, missingActions, TRIALS } from "./keyboardTest";
 import { primaryFingering } from "../core/fingerings";
@@ -12,12 +12,21 @@ describe("touches", () => {
     const codes = ACTIONS.flatMap((a) => DEFAULT_BINDINGS[a]);
     expect(new Set(codes).size).toBe(codes.length);
   });
-  it("affiche les lettres AZERTY", () => {
-    expect(["KeyA", "KeyQ", "Semicolon", "KeyF", "Space"].map(codeLabel)).toEqual(["Q", "A", "M", "F", "Espace"]);
+  it("affiche les lettres QWERTY, ou AZERTY si le joueur le choisit", () => {
+    const codes = ["KeyA", "KeyQ", "Semicolon", "KeyF", "Quote", "Digit1", "Space"];
+    expect(currentLayout()).toBe("qwerty");
+    expect(codes.map(codeLabel)).toEqual(["A", "Q", ";", "F", "'", "1", "Espace"]);
+    chooseLayout("azerty");
+    expect(codes.map(codeLabel)).toEqual(["Q", "A", "M", "F", "ù", "&", "Espace"]);
+    chooseLayout("auto");
+  });
+  it("n'utilise que des touches présentes sur tous les claviers", () => {
+    const drawn = new Set(KEYBOARD_ROWS.flat());
+    expect(ACTIONS.flatMap((a) => DEFAULT_BINDINGS[a]).filter((c) => !drawn.has(c))).toEqual([]);
   });
   it("change une touche et libère celle qui l'avait", () => {
-    const b = rebind(DEFAULT_BINDINGS, "souffle", "KeyF");
-    expect(b.souffle).toEqual(["KeyF"]);
+    const b = rebind(DEFAULT_BINDINGS, "souffle", "KeyS");
+    expect(b.souffle).toEqual(["KeyS"]);
     expect(unboundActions(b)).toEqual(["g1"]);
   });
   it("ignore une sauvegarde abîmée", () => {
@@ -33,25 +42,28 @@ describe("doigts", () => {
       expect(f.pitch).toBe(m);
     }
   });
-  it("G appuie sur la nacre de l'index et le bis : si♭", () => {
-    expect(chord(new Fingers(DEFAULT_BINDINGS), "KeyG").pitch).toBe(70);
+  it("suit les touches demandées : D do, rien do♯, S si, X si♭, S et D la, S D et F sol", () => {
+    const pitch = (...codes: string[]): number => chord(new Fingers(DEFAULT_BINDINGS), ...codes).pitch;
+    expect([pitch("KeyD"), pitch(), pitch("KeyS"), pitch("KeyX"), pitch("KeyS", "KeyD"), pitch("KeyS", "KeyD", "KeyF")]).toEqual([72, 73, 71, 70, 69, 67]);
+    expect(pitch("Space", "KeyS")).toBe(83);
+    expect(pitch("KeyS", "KeyX")).toBe(70);
   });
   it("numérote chaque attaque et ignore la répétition automatique du clavier", () => {
     const f = new Fingers(DEFAULT_BINDINGS);
-    expect(f.press("Space")).toBe(true);
-    expect(f.press("Space")).toBe(false);
+    expect(f.press("KeyN")).toBe(true);
+    expect(f.press("KeyN")).toBe(false);
     expect(f.breath).toBe(1);
-    f.release("Space");
+    f.release("KeyN");
     expect(f.breath).toBe(0);
-    f.press("Space");
+    f.press("KeyN");
     expect(f.breath).toBe(2);
   });
-  it("tient l'octave tant qu'une des deux touches du pouce est enfoncée", () => {
-    const f = chord(new Fingers(DEFAULT_BINDINGS), "KeyC", "KeyV", "KeyF");
-    f.release("KeyC");
-    expect(f.pitch).toBe(83);
-    f.release("KeyV");
-    expect(f.pitch).toBe(71);
+  it("souffle tant qu'une des deux touches de souffle est enfoncée", () => {
+    const f = chord(new Fingers(DEFAULT_BINDINGS), "KeyN", "KeyB");
+    f.release("KeyB");
+    expect(f.breath).toBeGreaterThan(0);
+    f.release("KeyN");
+    expect(f.breath).toBe(0);
   });
 });
 
@@ -60,9 +72,9 @@ describe("test du clavier", () => {
     const trial = TRIALS[1]!;
     const held = new Set(trial.actions.map((a) => DEFAULT_BINDINGS[a][0]!));
     expect(missingActions(trial, DEFAULT_BINDINGS, held)).toEqual([]);
-    held.delete("KeyC");
+    held.delete("Space");
     expect(missingActions(trial, DEFAULT_BINDINGS, held)).toEqual(["octave"]);
-    held.add("KeyV");
+    held.add("Space");
     expect(missingActions(trial, DEFAULT_BINDINGS, held)).toEqual([]);
     expect(advice([{ trial, missing: ["octave"] }], DEFAULT_BINDINGS)).toContain("souffle automatique");
     expect(advice([{ trial, missing: [] }], DEFAULT_BINDINGS)).toContain("accepte toutes");

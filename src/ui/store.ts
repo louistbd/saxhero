@@ -1,7 +1,7 @@
 /** Réglages et records, gardés dans ce navigateur seulement. */
 import type { Volumes } from "../audio/types";
 import type { Summary } from "../core/score";
-import { DEFAULT_BINDINGS, readBindings, type Bindings } from "../input/bindings";
+import { DEFAULT_BINDINGS, readBindings, type Bindings, type LayoutChoice } from "../input/bindings";
 
 export interface Settings {
   readonly autoBreath: boolean;
@@ -9,6 +9,8 @@ export interface Settings {
   readonly latency: number;
   readonly volumes: Volumes;
   readonly bindings: Bindings;
+  /** Lettres à écrire sur les touches. */
+  readonly layout: LayoutChoice;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
   /** L'accueil de première visite a été vu. */
@@ -20,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   latency: 0,
   volumes: { sax: 0.9, band: 0.7, clicks: 0.5 },
   bindings: DEFAULT_BINDINGS,
+  layout: "auto",
   showNames: true,
   showFingerings: true,
   welcomed: false,
@@ -30,6 +33,8 @@ export interface Best {
   readonly pearls: number;
 }
 
+/** À augmenter quand les touches d'origine changent : les anciennes, enregistrées, ne doivent pas revenir. */
+export const KEYS_VERSION = 2;
 const SETTINGS_KEY = "saxhero.reglages";
 const BEST_KEY = "saxhero.records";
 const LESSONS_KEY = "saxhero.apprentissage";
@@ -65,7 +70,8 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
       band: number(v["band"], d.volumes.band, 0, 1),
       clicks: number(v["clicks"], d.volumes.clicks, 0, 1),
     },
-    bindings: readBindings(raw["bindings"]),
+    bindings: raw["keysVersion"] === KEYS_VERSION ? readBindings(raw["bindings"]) : DEFAULT_BINDINGS,
+    layout: raw["layout"] === "qwerty" || raw["layout"] === "azerty" ? raw["layout"] : d.layout,
     showNames: bool(raw["showNames"], d.showNames),
     showFingerings: bool(raw["showFingerings"], d.showFingerings),
     welcomed: bool(raw["welcomed"], d.welcomed),
@@ -73,7 +79,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
 }
 
 export const loadSettings = (): Settings => parseSettings(read(SETTINGS_KEY));
-export const saveSettings = (s: Settings): void => write(SETTINGS_KEY, s);
+export const saveSettings = (s: Settings): void => write(SETTINGS_KEY, { ...s, keysVersion: KEYS_VERSION });
 
 /** Les records sont séparés selon le souffle : l'automatique est plus facile. */
 const bestKey = (songId: string, autoBreath: boolean): string => `${songId}/${autoBreath ? "auto" : "souffle"}`;

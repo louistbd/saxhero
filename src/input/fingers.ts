@@ -34,6 +34,11 @@ export class Fingers {
     return this.#actionOf.has(code);
   }
 
+  /** La touche elle-même est enfoncée (celle du bis tient la première clé sans sa touche). */
+  holds(action: Action): boolean {
+    return [...this.#held].some((c) => this.#actionOf.get(c) === action);
+  }
+
   /** Renvoie vrai si quelque chose a changé pour le sax. */
   press(code: string): boolean {
     const action = this.#actionOf.get(code);

@@ -18,7 +18,8 @@ describe("quel doigt manque, quel doigt est en trop", () => {
     expect(fingeringAdvice(fingering("g1", "g2", "solDiese"), 69)).toBeUndefined();
   });
   it("garde le doigté montré, sauf si le joueur en a commencé un autre", () => {
-    expect(fingeringAdvice(fingering("g1"), 70)!.missing).toEqual(["g2", "coteSib"]);
+    expect(fingeringAdvice(fingering("g1"), 70)!.missing).toEqual(["bis"]);
+    expect(fingeringAdvice(fingering("g1", "coteSib"), 70)!.missing).toEqual(["g2"]);
     expect(fingeringAdvice(fingering("coteDo"), 72)).toMatchObject({ missing: ["g1"], extra: [] });
   });
   it("suivre l'aide mène toujours à la note", () => {
@@ -30,6 +31,8 @@ describe("quel doigt manque, quel doigt est en trop", () => {
         if (!advice) continue;
         advice.missing.forEach((k) => pressed.add(k));
         advice.extra.forEach((k) => pressed.delete(k));
+        // Au clavier, la touche du bis tient aussi la première clé : la lâcher lève les deux.
+        if (advice.extra.includes("bis") && !advice.target.keys.has("g1")) pressed.delete("g1");
         expect(fingeringAdvice(pressed, to)).toBeUndefined();
       }
   });

@@ -139,7 +139,7 @@ describe("table des doigtés du jeu", () => {
   it("suit la conception pour les doigtés de base", () => {
     expect([...primaryFingering(M("A4"))]).toEqual(["g1", "g2"]);
     expect(primaryFingering(M("C#5")).size).toBe(0);
-    expect(primaryFingering(M("Bb4"))).toEqual(fingering("g1", "g2", "coteSib"));
+    expect(primaryFingering(M("Bb4"))).toEqual(fingering("g1", "bis"));
   });
   it("reconnaît le doigté employé", () => {
     expect(whichFingering(fingering("g1", "d1"))?.name).toContain("fourche");

@@ -5,51 +5,82 @@ export type Action = SaxKey | "souffle";
 export const ACTIONS: readonly Action[] = [...SAX_KEYS, "souffle"];
 export type Bindings = Readonly<Record<Action, readonly string[]>>;
 
+/**
+ * Les touches suivent le tube, de gauche à droite : S D F puis J K L. Seul D : do. Seul S : si. S et D : la.
+ * X fait le si♭ d'un seul doigt, le pouce gauche tient l'octave sur la barre d'espace, comme derrière un vrai sax.
+ */
 export const DEFAULT_BINDINGS: Bindings = {
-  octave: ["KeyC", "KeyV"],
-  g1: ["KeyF"], bis: ["KeyG"], g2: ["KeyD"], g3: ["KeyS"],
-  solDiese: ["KeyA"], doDieseGrave: ["KeyQ"], siGrave: ["KeyZ"],
-  // Certains Mac inversent ces deux codes sur la touche à gauche du W.
-  siBemolGrave: ["IntlBackslash", "Backquote"],
+  octave: ["Space"],
+  g1: ["KeyS"], bis: ["KeyX"], g2: ["KeyD"], g3: ["KeyF"],
+  // Dans l'extrême grave, le pouce gauche est libre : il prend le si♭.
+  solDiese: ["KeyA"], doDieseGrave: ["KeyQ"], siGrave: ["KeyZ"], siBemolGrave: ["KeyC"],
   paumeRe: ["KeyR"], paumeMib: ["KeyE"], paumeFa: ["KeyW"], faFourche: ["KeyT"],
   d1: ["KeyJ"], d2: ["KeyK"], d3: ["KeyL"],
   cleMib: ["Semicolon"], cleDo: ["Quote"],
   coteSib: ["KeyU"], coteDo: ["KeyY"], coteMi: ["KeyI"],
   faDieseAigu: ["KeyO"], faDieseTrille: ["Period"],
-  souffle: ["Space"],
+  souffle: ["KeyN", "KeyB"],
 };
 
-const AZERTY: Record<string, string> = {
-  KeyQ: "A", KeyW: "Z", KeyA: "Q", KeyZ: "W", Semicolon: "M", KeyM: ",", Comma: ";", Period: ":", Slash: "!",
-  Quote: "ù", Backslash: "*", BracketLeft: "^", BracketRight: "$", IntlBackslash: "<", Backquote: "<",
-  Minus: ")", Equal: "=", Space: "Espace", ShiftLeft: "Maj g.", ShiftRight: "Maj d.", Enter: "Entrée",
+/** Les rangées du clavier, pour le dessiner. */
+export const KEYBOARD_ROWS: readonly (readonly string[])[] = [
+  ["KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP"],
+  ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "Semicolon", "Quote"],
+  ["KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyN", "KeyM", "Comma", "Period"],
+  ["Space"],
+];
+
+export type Layout = "qwerty" | "azerty";
+export type LayoutChoice = Layout | "auto";
+
+const COMMON: Record<string, string> = {
+  Space: "Espace", ShiftLeft: "Maj g.", ShiftRight: "Maj d.", Enter: "Entrée",
   ControlLeft: "Ctrl g.", ControlRight: "Ctrl d.", AltLeft: "Alt", AltRight: "Alt Gr", Tab: "Tab",
   Backspace: "Retour", CapsLock: "Verr. maj", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→",
 };
-const DIGITS = ["à", "&", "é", '"', "'", "(", "-", "è", "_", "ç"];
+const NAMES: Record<Layout, Record<string, string>> = {
+  qwerty: {
+    Semicolon: ";", Comma: ",", Period: ".", Slash: "/", Quote: "'", Backslash: "\\", BracketLeft: "[", BracketRight: "]",
+    IntlBackslash: "<", Backquote: "`", Minus: "-", Equal: "=",
+  },
+  azerty: {
+    KeyQ: "A", KeyW: "Z", KeyA: "Q", KeyZ: "W", Semicolon: "M", KeyM: ",", Comma: ";", Period: ":", Slash: "!",
+    Quote: "ù", Backslash: "*", BracketLeft: "^", BracketRight: "$", IntlBackslash: "<", Backquote: "<", Minus: ")", Equal: "=",
+  },
+};
+const AZERTY_DIGITS = ["à", "&", "é", '"', "'", "(", "-", "è", "_", "ç"];
 
-let layout: ReadonlyMap<string, string> | undefined;
+let detected: ReadonlyMap<string, string> | undefined;
+let choice: LayoutChoice = "auto";
 
-/** Lit la vraie disposition du clavier quand le navigateur la donne (Chrome, Edge). Sinon : AZERTY. */
+/** Lit la vraie disposition du clavier quand le navigateur la donne (Chrome, Edge). Sinon : QWERTY. */
 export async function detectLayout(): Promise<void> {
   const keyboard = (navigator as { keyboard?: { getLayoutMap?: () => Promise<ReadonlyMap<string, string>> } }).keyboard;
   try {
     const map = await keyboard?.getLayoutMap?.();
-    if (map && map.size > 0) layout = map;
+    if (map && map.size > 0) detected = map;
   } catch {
-    // Refusé par le navigateur : on garde l'AZERTY.
+    // Refusé par le navigateur : on garde le QWERTY, et le joueur peut choisir.
   }
 }
 
+/** « auto » suit le clavier reconnu ; sinon, c'est le joueur qui décide. */
+export function chooseLayout(layout: LayoutChoice): void {
+  choice = layout;
+}
+export const currentLayout = (): Layout => (choice !== "auto" ? choice : detected?.get("KeyQ") === "a" ? "azerty" : "qwerty");
+
 /** Ce qui est écrit sur la touche. */
 export function codeLabel(code: string): string {
-  const real = layout?.get(code);
+  const real = choice === "auto" ? detected?.get(code) : undefined;
   if (real) return real.length === 1 && real !== "ß" ? real.toLocaleUpperCase("fr").replace("Ù", "ù") : real;
-  if (AZERTY[code]) return AZERTY[code];
+  const layout = currentLayout();
+  const name = COMMON[code] ?? NAMES[layout][code];
+  if (name) return name;
   const letter = /^Key([A-Z])$/.exec(code);
   if (letter) return letter[1]!;
   const digit = /^Digit(\d)$/.exec(code);
-  if (digit) return DIGITS[Number(digit[1])]!;
+  if (digit) return layout === "azerty" ? AZERTY_DIGITS[Number(digit[1])]! : digit[1]!;
   return code.replace("Numpad", "Pavé ");
 }
 

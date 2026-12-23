@@ -1,5 +1,5 @@
 import { KEY_INFO } from "../core/keys";
-import { actionLabel, DEFAULT_BINDINGS, rebind, unboundActions, type Action } from "../input/bindings";
+import { actionLabel, currentLayout, DEFAULT_BINDINGS, rebind, unboundActions, type Action, type Layout } from "../input/bindings";
 import type { App, Screen } from "./app";
 import { h } from "./dom";
 import { homeScreen } from "./home";
@@ -8,13 +8,18 @@ import { latencyScreen } from "./latency";
 import { keycap, slider, toggle } from "./parts";
 
 const GROUPS: readonly { title: string; actions: readonly Action[] }[] = [
-  { title: "Pouces", actions: ["souffle", "octave"] },
-  { title: "Main gauche", actions: ["g1", "g2", "g3", "bis", "faFourche"] },
+  { title: "Main gauche", actions: ["g1", "bis", "g2", "g3", "faFourche"] },
   { title: "Main droite", actions: ["d1", "d2", "d3", "faDieseAigu", "faDieseTrille"] },
-  { title: "Auriculaires", actions: ["solDiese", "doDieseGrave", "siGrave", "siBemolGrave", "cleMib", "cleDo"] },
+  { title: "Pouces", actions: ["octave", "souffle"] },
+  { title: "Petits doigts", actions: ["solDiese", "doDieseGrave", "siGrave", "siBemolGrave", "cleMib", "cleDo"] },
   { title: "Paume et côté", actions: ["paumeRe", "paumeMib", "paumeFa", "coteSib", "coteDo", "coteMi"] },
 ];
-const nameOf = (a: Action): string => (a === "souffle" ? "souffle" : KEY_INFO[a].label);
+/** Les six clés principales par leur rang : au clavier, ce ne sont pas toujours les mêmes doigts qu'au sax. */
+const nameOf = (a: Action): string => {
+  if (a === "souffle") return "souffle";
+  const main = /^[gd]([123])$/.exec(a);
+  return main ? `clé ${main[1]}` : KEY_INFO[a].label;
+};
 
 export function settingsScreen(app: App): Screen {
   let waiting: Action | undefined;
@@ -52,6 +57,15 @@ export function settingsScreen(app: App): Screen {
         toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on }), "Pour débuter : tu ne t'occupes que des doigts."),
         toggle("Nom des notes sous la portée", app.settings.showNames, (on) => app.update({ showNames: on })),
         toggle("Schéma des doigtés sous la portée", app.settings.showFingerings, (on) => app.update({ showFingerings: on })),
+        h("div", { class: "disposition", role: "group", aria: { label: "Lettres du clavier" } }, h("span", {}, "Lettres du clavier"),
+          ...(["qwerty", "azerty"] as const).map((l: Layout) => {
+            const b = h("button", { type: "button", class: "mode", aria: { pressed: String(currentLayout() === l) }, onclick: () => {
+              app.update({ layout: l });
+              b.parentElement!.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+              showKeys();
+            } }, h("b", {}, l.toUpperCase()));
+            return b;
+          })),
         h("h2", {}, "Volumes"),
         slider("Saxophone", v().sax, range, percent, (x) => app.update({ volumes: { ...v(), sax: x } })),
         slider("Orchestre", v().band, range, percent, (x) => app.update({ volumes: { ...v(), band: x } })),

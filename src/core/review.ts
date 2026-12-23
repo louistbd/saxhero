@@ -10,7 +10,7 @@ export interface Doubt {
 export const DOUBTS: readonly Doubt[] = [
   { notes: [58, 59, 61], question: "La clé de do grave est-elle à tenir, ou le mécanisme la ferme-t-il tout seul ? Sans elle, la note sort-elle ?" },
   { notes: [58], question: "Une source met la clé de mi♭ au lieu de la clé de do. Le fais-tu, ou est-ce une erreur ?" },
-  { notes: [70, 82], question: "Le jeu enseigne d'abord la clé de côté. Pour un débutant, vaut-il mieux commencer par le bis ?" },
+  { notes: [70, 82], question: "Le jeu enseigne d'abord le bis, sur une seule touche. Pour un débutant, vaut-il mieux commencer par la clé de côté ?" },
   { notes: [73], question: "Octave et annulaire gauche : ce do♯ médium marche-t-il sur ton instrument ? Impossible, dit-on, avec un évent de do♯." },
   { notes: [74], question: "Clé de paume ré sans octave : utile à l'alto, ou surtout au ténor ?" },
   { notes: [88, 89], question: "La fourche demande aussi la clé d'octave : c'est bien ce que tu fais ?" },

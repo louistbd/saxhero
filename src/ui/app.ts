@@ -2,7 +2,7 @@
 import { createAudioEngine } from "../audio/engine";
 import type { AudioEngine } from "../audio/types";
 import type { SaxKey } from "../core/keys";
-import { saxLabels } from "../input/bindings";
+import { chooseLayout, saxLabels } from "../input/bindings";
 import { Fingers } from "../input/fingers";
 import type { Hands } from "./run";
 import { loadSettings, saveSettings, type Settings } from "./store";
@@ -37,6 +37,7 @@ export class App {
   constructor(root: HTMLElement) {
     this.#root = root;
     this.settings = loadSettings();
+    chooseLayout(this.settings.layout);
     this.audio = createAudioEngine();
     this.audio.setVolumes(this.settings.volumes);
     this.fingers = new Fingers(this.settings.bindings);
@@ -76,10 +77,9 @@ export class App {
     this.settings = { ...this.settings, ...patch };
     saveSettings(this.settings);
     if (patch.volumes) this.audio.setVolumes(patch.volumes);
-    if (patch.bindings) {
-      this.fingers.setBindings(patch.bindings);
-      this.labels = saxLabels(patch.bindings);
-    }
+    if (patch.bindings) this.fingers.setBindings(patch.bindings);
+    if (patch.layout) chooseLayout(patch.layout);
+    if (patch.bindings || patch.layout) this.refreshLabels();
   }
 
   refreshLabels(): void {

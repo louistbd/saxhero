@@ -7,7 +7,7 @@ export interface KeyboardTrial {
   readonly actions: readonly Action[];
 }
 
-const RE: readonly Action[] = ["g3", "g2", "g1", "d1", "d2", "d3"];
+const RE: readonly Action[] = ["g1", "g2", "g3", "d1", "d2", "d3"];
 
 export const TRIALS: readonly KeyboardTrial[] = [
   { name: "Ré grave", why: "les six doigts et le souffle", actions: [...RE, "souffle"] },

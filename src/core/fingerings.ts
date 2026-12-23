@@ -92,8 +92,8 @@ function buildChart(): ReadonlyMap<number, readonly NamedFingering[]> {
     [N.Gs4, [f("normal", ...SOL, "solDiese")]],
     [N.A4, [f("normal", "g1", "g2")]],
     [N.Bb4, [
-      f("clé de côté", "g1", "g2", "coteSib"),
       f("bis", "g1", "bis"),
+      f("clé de côté", "g1", "g2", "coteSib"),
       f("fourche avec l'index droit", "g1", "d1"),
       f("fourche avec le majeur droit", "g1", "d2"),
     ]],
