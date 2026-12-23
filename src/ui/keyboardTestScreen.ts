@@ -1,0 +1,73 @@
+import { advice, missingActions, TRIALS, type TrialOutcome } from "../input/keyboardTest";
+import { actionLabel } from "../input/bindings";
+import type { App, Screen } from "./app";
+import { everyFrame, h } from "./dom";
+import { homeScreen } from "./home";
+import { keycap } from "./parts";
+
+/** Sans changement pendant ce temps, on considère que les touches manquantes sont bloquées. */
+const STEADY_MS = 1800;
+
+/** Premier lancement et réglages : vérifie que le clavier laisse passer les grands doigtés. */
+export function keyboardTestScreen(app: App): Screen {
+  let index = 0;
+  let outcomes: TrialOutcome[] = [];
+  let changedAt = performance.now();
+  let waitRelease = false;
+  const title = h("h2", {});
+  const caps = h("div", { class: "essai" });
+  const message = h("p", { class: "consigne", aria: { live: "polite" } });
+  const steps = h("p", { class: "credit" });
+  const actions = h("div", { class: "modes" });
+  const done = (): void => { app.update({ welcomed: true }); app.show(homeScreen); };
+  const action = (text: string, what: string, onclick: () => void, main = false): HTMLElement =>
+    h("button", { type: "button", class: main ? "mode jouer" : "mode", onclick }, h("b", {}, text), h("span", {}, what));
+
+  function record(missing: TrialOutcome["missing"]): void {
+    outcomes.push({ trial: TRIALS[index]!, missing });
+    index++;
+    waitRelease = true;
+    if (index >= TRIALS.length) finish();
+  }
+  function finish(): void {
+    const blocked = outcomes.some((o) => o.missing.length > 0);
+    title.textContent = blocked ? "Ton clavier a une limite" : "Ton clavier est prêt";
+    steps.textContent = "";
+    caps.replaceChildren();
+    message.textContent = advice(outcomes, app.settings.bindings);
+    actions.replaceChildren(
+      action("Souffle automatique", "Tu ne t'occupes que des doigts. Idéal pour débuter.", () => { app.update({ autoBreath: true }); done(); }, true),
+      action("Vrai souffle", `${actionLabel(app.settings.bindings, "souffle")} lance chaque note.`, () => { app.update({ autoBreath: false }); done(); }),
+      action("Refaire le test", "Avec les mêmes touches ou un autre clavier.", () => { index = 0; outcomes = []; waitRelease = true; actions.replaceChildren(); }));
+  }
+  app.onKey((e, down) => {
+    if (index >= TRIALS.length || !app.fingers.isBound(e.code)) return false;
+    if (!(down && e.repeat)) changedAt = performance.now();
+    return true;
+  });
+  const stop = everyFrame(() => {
+    const trial = TRIALS[index];
+    if (!trial) return;
+    const b = app.settings.bindings;
+    title.textContent = trial.name;
+    steps.textContent = `Essai ${index + 1} sur ${TRIALS.length} : ${trial.why}.`;
+    const missing = missingActions(trial, b, app.held);
+    caps.replaceChildren(...trial.actions.map((a) => keycap(actionLabel(b, a), !missing.includes(a))));
+    if (waitRelease) {
+      message.textContent = "C'est noté. Lâche toutes les touches.";
+      if (app.held.size === 0) { waitRelease = false; changedAt = performance.now(); }
+      return;
+    }
+    message.textContent = "Appuie sur toutes ces touches en même temps, et garde-les.";
+    if (missing.length === 0) record([]);
+    // Assez de doigts posés et plus rien ne bouge : ce qui manque est bloqué par le clavier.
+    else if (trial.actions.length - missing.length >= 3 && performance.now() - changedAt > STEADY_MS) record(missing);
+  });
+  const el = h("main", { class: "ecran page" },
+    h("header", { class: "entete" }, h("h1", {}, app.settings.welcomed ? "Test du clavier" : "Bienvenue"),
+      h("nav", {}, h("button", { type: "button", class: "lien", onclick: done }, "Passer le test"))),
+    h("section", { class: "fiche" },
+      h("p", {}, "Au sax, on appuie souvent sur sept clés à la fois. Certains claviers n'en laissent passer que quelques-unes. Vérifions le tien, ça prend vingt secondes."),
+      steps, title, caps, message, actions));
+  return { el, destroy: stop };
+}

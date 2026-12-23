@@ -1,0 +1,136 @@
+/** Ce que tous les écrans partagent : son, doigts, réglages, navigation. */
+import { createAudioEngine } from "../audio/engine";
+import type { AudioEngine } from "../audio/types";
+import type { SaxKey } from "../core/keys";
+import { saxLabels } from "../input/bindings";
+import { Fingers } from "../input/fingers";
+import type { Hands } from "./run";
+import { loadSettings, saveSettings, type Settings } from "./store";
+
+export interface Screen {
+  readonly el: HTMLElement;
+  /** Appelé quand on quitte l'écran. */
+  destroy(): void;
+}
+export type HandsListener = (performanceMs: number, hands: Hands) => void;
+/** Renvoie vrai pour garder la touche pour soi. */
+export type KeyListener = (e: KeyboardEvent, down: boolean) => boolean;
+
+export class App {
+  readonly audio: AudioEngine;
+  readonly fingers: Fingers;
+  readonly calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  settings: Settings;
+  labels: ReadonlyMap<SaxKey, string>;
+  /** Avancement du chargement des sons, de 0 à 1. */
+  loaded = 0;
+  loading: Promise<void>;
+  readonly held = new Set<string>();
+
+  readonly #root: HTMLElement;
+  #screen: Screen | undefined;
+  readonly #hands = new Set<HandsListener>();
+  readonly #keys: KeyListener[] = [];
+
+  constructor(root: HTMLElement) {
+    this.#root = root;
+    this.settings = loadSettings();
+    this.audio = createAudioEngine();
+    this.audio.setVolumes(this.settings.volumes);
+    this.fingers = new Fingers(this.settings.bindings);
+    this.labels = saxLabels(this.settings.bindings);
+    this.loading = this.audio.load((r) => { this.loaded = r; }).then(() => { this.loaded = 1; });
+    addEventListener("keydown", (e) => this.#onKey(e, true));
+    addEventListener("keyup", (e) => this.#onKey(e, false));
+    addEventListener("blur", () => this.#releaseAll());
+    addEventListener("pointerdown", () => void this.audio.unlock());
+    document.addEventListener("visibilitychange", () => { if (document.hidden) this.#releaseAll(); });
+  }
+
+  get hands(): Hands {
+    return { state: this.fingers.state, keys: this.fingers.keys };
+  }
+
+  show(screen: (app: App) => Screen): void {
+    this.#screen?.destroy();
+    this.#hands.clear();
+    this.#keys.length = 0;
+    this.audio.play({ breath: 0, pitch: this.fingers.pitch });
+    this.#screen = screen(this);
+    this.#root.replaceChildren(this.#screen.el);
+    scrollTo(0, 0);
+  }
+
+  update(patch: Partial<Settings>): void {
+    this.settings = { ...this.settings, ...patch };
+    saveSettings(this.settings);
+    if (patch.volumes) this.audio.setVolumes(patch.volumes);
+    if (patch.bindings) {
+      this.fingers.setBindings(patch.bindings);
+      this.labels = saxLabels(patch.bindings);
+    }
+  }
+
+  refreshLabels(): void {
+    this.labels = saxLabels(this.settings.bindings);
+  }
+
+  /** Écoute les mains jusqu'au changement d'écran, ou jusqu'à l'appel de la fonction renvoyée. */
+  onHands(listener: HandsListener): () => void {
+    this.#hands.add(listener);
+    return () => this.#hands.delete(listener);
+  }
+
+  /** Écoute les touches brutes, avant le sax. La dernière inscrite passe en premier. */
+  onKey(listener: KeyListener): () => void {
+    this.#keys.push(listener);
+    return () => {
+      const i = this.#keys.indexOf(listener);
+      if (i >= 0) this.#keys.splice(i, 1);
+    };
+  }
+
+  #onKey(e: KeyboardEvent, down: boolean): void {
+    if (down) {
+      if (!e.repeat) this.held.add(e.code);
+      void this.audio.unlock();
+    } else this.held.delete(e.code);
+    for (const listener of [...this.#keys].reverse()) {
+      if (listener(e, down)) {
+        e.preventDefault();
+        return;
+      }
+    }
+    // Les raccourcis du navigateur et les champs de saisie restent libres.
+    if (down && (e.ctrlKey || e.metaKey || e.altKey)) return;
+    if (!this.fingers.isBound(e.code) || (down && e.target instanceof HTMLSelectElement)) return;
+    e.preventDefault();
+    if (down ? this.fingers.press(e.code) : this.fingers.release(e.code)) this.#emit(e.timeStamp);
+  }
+
+  #releaseAll(): void {
+    this.held.clear();
+    this.fingers.releaseAll();
+    this.#emit(performance.now());
+  }
+
+  #emit(at: number): void {
+    for (const listener of this.#hands) listener(at, this.hands);
+  }
+}
+
+/** Jeu libre : on entend ce qu'on joue, sans morceau. Renvoie l'état à dessiner. */
+export function freePlay(app: App): () => boolean {
+  let breath = 0;
+  let count = 1_000_000;
+  const update = (): void => {
+    const { state, keys } = app.hands;
+    if (app.settings.autoBreath && state.breath === 0) {
+      if (keys.size === 0) breath = 0;
+      else if (breath === 0) breath = ++count;
+    } else breath = state.breath;
+    app.audio.play({ breath, pitch: state.pitch });
+  };
+  app.onHands(update);
+  return () => breath > 0;
+}

@@ -1,0 +1,68 @@
+import { fingeringsFor, primaryFingering, soundingPitch } from "../core/fingerings";
+import { frenchNameOfMidi, HIGHEST_WRITTEN, LOWEST_WRITTEN, registerName, writtenToConcert } from "../core/pitch";
+import type { Fingering } from "../core/keys";
+import { drawFingering } from "../render/diagram";
+import { createSaxRenderer } from "../render/sax";
+import { freePlay, type App, type Screen } from "./app";
+import { everyFrame, h, surface } from "./dom";
+import { homeScreen } from "./home";
+import { fingeringText } from "./parts";
+
+/** Tablature : toutes les notes de l'alto, leurs doigtés, et le sax pour essayer. */
+export function chartScreen(app: App): Screen {
+  let midi = 67;
+  let expected: Fingering = primaryFingering(midi);
+  const sax = createSaxRenderer();
+  const view = surface("sax-canvas", "Saxophone : les clés de la note choisie sont entourées");
+  const blowing = freePlay(app);
+  const sheet = h("div", { class: "fiche" });
+  const heard = h("p", { class: "note-jouee", aria: { live: "off" } });
+  const all = Array.from({ length: HIGHEST_WRITTEN - LOWEST_WRITTEN + 1 }, (_, i) => LOWEST_WRITTEN + i);
+  const buttons = new Map(all.map((m) => [m, h("button", {
+    type: "button", class: frenchNameOfMidi(m).length > 3 || /[♯♭]/.test(frenchNameOfMidi(m)) ? "note alteree" : "note",
+    aria: { label: `${frenchNameOfMidi(m)} ${registerName(m)}`, pressed: "false" },
+    onclick: () => { midi = m; expected = primaryFingering(m); buttons.get(m)!.blur(); show(); },
+  }, frenchNameOfMidi(m))]));
+
+  function show(): void {
+    buttons.forEach((b, m) => b.setAttribute("aria-pressed", String(m === midi)));
+    sheet.replaceChildren(
+      h("h2", {}, `${frenchNameOfMidi(midi)} ${registerName(midi)}`),
+      h("p", { class: "credit" }, `Son réel : ${frenchNameOfMidi(writtenToConcert(midi))}.`),
+      h("div", { class: "doigtes" }, ...fingeringsFor(midi).map((f) => {
+        const canvas = h("canvas", { width: 180, height: 420, class: "schema" });
+        const ctx = canvas.getContext("2d")!;
+        ctx.scale(2, 2);
+        drawFingering(ctx, { x: 5, y: 5, width: 80, height: 200 }, f.keys);
+        const pick = h("button", { type: "button", class: "doigte-choix", aria: { pressed: String(f.keys === expected) }, onclick: () => { expected = f.keys; show(); } },
+          canvas, h("span", {}, f.name));
+        return pick;
+      })),
+      fingeringText(expected, app.labels),
+    );
+  }
+  show();
+
+  const registers: { name: "grave" | "médium" | "aigu"; title: string }[] = [
+    { name: "grave", title: "Grave, sans octave" }, { name: "médium", title: "Médium, avec l'octave" }, { name: "aigu", title: "Aigu, clés de paume" },
+  ];
+  const el = h("main", { class: "ecran tablature" },
+    h("header", { class: "entete" }, h("h1", {}, "Tablature"),
+      h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+    h("section", { class: "notes" },
+      h("div", { class: "registres" }, ...registers.map((r) =>
+        h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => registerName(m) === r.name).map((m) => buttons.get(m)!)))),
+      sheet),
+    h("section", { class: "libre" }, h("div", { class: "libre-note" }, heard), view.canvas));
+
+  const stop = everyFrame(() => {
+    const { keys, state } = app.hands;
+    const blows = blowing();
+    const right = soundingPitch(keys) === midi;
+    heard.textContent = !blows ? "Essaie ce doigté sur le clavier." : right ? `${frenchNameOfMidi(state.pitch)} : c'est la bonne note.` : `Tu joues ${frenchNameOfMidi(state.pitch)} ${registerName(state.pitch)}.`;
+    heard.classList.toggle("bonne", blows && right);
+    sax.draw(view.begin(), { x: 0, y: 0, width: view.width, height: view.height },
+      { pressed: keys, expected, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
+  });
+  return { el, destroy: () => { stop(); view.destroy(); } };
+}
