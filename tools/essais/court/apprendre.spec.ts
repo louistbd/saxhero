@@ -78,6 +78,26 @@ test("Apprendre dit quel doigt manque et lequel est en trop, puis demande le sou
   await expect(conseil).toHaveText("Bons doigts. Souffle avec Espace.");
 });
 
+test("Apprendre conseille même si un doigt bouge juste après une note réussie", async ({ page }) => {
+  await ouvrir(page);
+  await lancer(page, "apprendre");
+  await eleve(page);
+  // Les deux gestes tombent entre deux images : le second compte pour la note suivante.
+  await page.evaluate(() => { window.eleve.poser(window.eleve.voulu()); window.eleve.poser(["cleMib"]); });
+  await expect(page.locator(".conseil")).not.toBeEmpty();
+});
+
+test("Apprendre conseille même si les doigts se posent avant la première image", async ({ page }) => {
+  await ouvrir(page);
+  await lancer(page, "apprendre");
+  await eleve(page);
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>(".parcours .perle")!.click(); // recommence l'étape
+    window.eleve.poser(["cleMib"]);
+  });
+  await expect(page.locator(".conseil")).not.toBeEmpty();
+});
+
 test("Apprendre : de mémoire, les doigts reviennent si on hésite, et une étape hésitante est à refaire", async ({ page }) => {
   await ouvrir(page);
   await lancer(page, "apprendre");

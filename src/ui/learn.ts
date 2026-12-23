@@ -207,6 +207,18 @@ export function learnScreen(app: App, song: SongSource): Screen {
       fromMemory(note.index) ? h("p", { class: "doigte" }, "De mémoire. Les doigts s'affichent si tu hésites.") : fingeringText(primaryFingering(note.midi), app.labels, run.hands.keys));
   }
 
+  /** Une nouvelle note est attendue : ce qu'on savait des doigts ne vaut plus. */
+  function arrive(): void {
+    const index = run.target;
+    if (index === shown) return;
+    shown = index;
+    shownSince = app.audio.clock();
+    tried = helped = false;
+    advice.replaceChildren();
+    const note = run.timeline.score.notes[index];
+    if (note) showLesson(note);
+  }
+
   /** Dit quel doigt corriger, une fois les doigts posés. */
   function showAdvice(note: ScoreNote): void {
     const now = app.audio.clock();
@@ -254,9 +266,11 @@ export function learnScreen(app: App, song: SongSource): Screen {
   const onBlur = (): void => { if (run.phase === "joue" && !demo && step().kind === "enchainement") togglePause(); };
   addEventListener("blur", onBlur);
   app.onHands((time, hands) => {
+    arrive(); // la note attendue avant ce geste
     movedAt = app.audio.clock();
     tried = true;
     run.input(time, hands);
+    arrive(); // et après : un doigt peut bouger encore avant la prochaine image
   });
   app.onKey((e, down) => {
     if (e.code !== "Escape") return false;
@@ -272,16 +286,10 @@ export function learnScreen(app: App, song: SongSource): Screen {
     const { countdown } = run;
     if (countdown > 0) { verdict.getAnimations().forEach((a) => a.cancel()); verdict.className = "verdict decompte"; verdict.textContent = String(countdown); }
     else if (verdict.classList.contains("decompte")) verdict.textContent = "";
+    arrive();
     const index = run.target;
     const note = run.timeline.score.notes[index];
-    const fresh = index !== shown;
-    if (fresh) {
-      shown = index;
-      shownSince = app.audio.clock();
-      tried = helped = false;
-      advice.replaceChildren();
-    }
-    if (note && (fresh || shownKeys !== run.hands.keys)) showLesson(note);
+    if (note && shownKeys !== run.hands.keys) showLesson(note);
     shownKeys = run.hands.keys;
     if (note && run.phase === "joue" && !demo && step().kind !== "enchainement") showAdvice(note);
     const s = step();
