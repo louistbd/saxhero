@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const TYPES = { ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
+const TYPES = { ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".webp": "image/webp" };
 const dataUrl = (path) => `data:${TYPES[extname(path)]};base64,${readFileSync(path).toString("base64")}`;
 // Dans une page, la fin de balise couperait le script en deux.
 const script = (code, attributes = "") => `<script${attributes}>${code.replaceAll("</script", "<\\/script")}</script>`;
