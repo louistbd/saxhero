@@ -82,3 +82,18 @@ Composition originale : pas de source.
 
 `node tools/mesurer-son.mjs` rend le jeu hors ligne dans Chromium et contrôle attaques, justesse, tenue de
 9 secondes, liaisons, saturation, équilibre et horloge. Il ne dit pas si c'est beau : ça se juge à l'oreille.
+
+## Dessin du saxophone
+
+Le sax est un modèle 3D original. Photos regardées pour les proportions et la place des clés, sans rien en copier :
+
+- deux altos anciens du Metropolitan Museum, images en libre accès :
+  [Adolphe Sax](https://www.metmuseum.org/art/collection/search/503909) et
+  [Lecomte](https://www.metmuseum.org/art/collection/search/504626) ;
+- des photos d'altos modernes sous licence Creative Commons du jeu de données Open Images, pour le clétage d'aujourd'hui.
+
+Écarts voulus : les nacres regardent un peu plus vers le joueur que sur un vrai sax, et les clés descendent
+un peu plus, pour rester lisibles en petit.
+
+**À confirmer par un saxophoniste** : l'ordre des trois clés de paume (fa, ré, mi♭ de haut en bas) et celui de do♯ et
+si graves, côte à côte sous l'auriculaire gauche.

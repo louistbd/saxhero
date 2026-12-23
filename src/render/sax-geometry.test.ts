@@ -1,60 +1,90 @@
 import { describe, expect, it } from "vitest";
-import { KEY_INFO, SAX_KEYS } from "../core/keys";
-import { distanceToKey, keyAtPoint, saxGeometry, type KeyShape } from "./sax-geometry";
+import { fingering, SAX_KEYS } from "../core/keys";
+import { keyStates } from "./sax";
+import { KEY_PIECES, SAX_IMAGE } from "./sax-data";
+import { FILL, grown, keyAtPoint, PEARLS, saxGeometry, SAX_RATIO, signedDistance } from "./sax-geometry";
 import type { Box } from "./types";
 
 const BOXES: Box[] = [
-  [900, 220], [900, 420], [1200, 300], [1440, 260], [2000, 220], [2000, 420],
+  [250, 540], [230, 560], [340, 690], [520, 1080], [900, 300], [200, 1200],
 ].map(([width, height]) => ({ x: 13, y: 27, width: width!, height: height! }));
 
-/** Points du contour, pour mesurer les écarts entre clés. */
-function outline(k: KeyShape): { x: number; y: number }[] {
-  return Array.from({ length: 96 }, (_, i) => {
-    const a = (i / 96) * Math.PI * 2;
-    let r = 0;
-    while (distanceToKey(k, k.x + Math.cos(a) * r, k.y + Math.sin(a) * r) < 0) r += 0.25;
-    return { x: k.x + Math.cos(a) * r, y: k.y + Math.sin(a) * r };
-  });
-}
-
-describe.each(BOXES)("grand sax dans $width × $height", (box) => {
+describe.each(BOXES)("sax debout dans $width × $height", (box) => {
   const g = saxGeometry(box);
-  const screen = (p: { x: number; y: number }) => ({ x: g.originX + p.x * g.scale, y: g.originY + p.y * g.scale });
 
-  it("retrouve chaque clé en son centre et juste à l'intérieur de son bord", () => {
-    for (const key of SAX_KEYS) {
-      const k = g.keys[key];
-      for (const p of [k, ...outline(k).map((q) => ({ x: k.x + (q.x - k.x) * 0.95, y: k.y + (q.y - k.y) * 0.95 }))]) {
-        const { x, y } = screen(p);
-        expect(keyAtPoint(g, x, y)).toBe(key);
-      }
+  it("n'est jamais étiré, tient dans la boîte et reste centré", () => {
+    const { x, y, width, height } = g.place;
+    expect(width / height).toBeCloseTo(SAX_RATIO, 6);
+    expect(Math.max(width / box.width, height / box.height)).toBeCloseTo(FILL, 6);
+    expect(x + width / 2).toBeCloseTo(box.x + box.width / 2, 6);
+    expect(y + height / 2).toBeCloseTo(box.y + box.height / 2, 6);
+  });
+
+  it("retrouve chaque clé en son centre", () => {
+    for (const key of SAX_KEYS) expect(keyAtPoint(g, g.keys[key].centre.x, g.keys[key].centre.y)).toBe(key);
+  });
+
+  it("garde toutes les clés et leur anneau dans la boîte", () => {
+    for (const key of SAX_KEYS)
+      for (const outline of [g.keys[key].outline, g.keys[key].pressed])
+        for (const p of grown(outline, 5)) {
+          expect(p.x).toBeGreaterThan(box.x);
+          expect(p.x).toBeLessThan(box.x + box.width);
+          expect(p.y).toBeGreaterThan(box.y);
+          expect(p.y).toBeLessThan(box.y + box.height);
+        }
+  });
+});
+
+it("aligne les nacres de haut en bas : S X D F, puis J K L", () => {
+  const { keys } = saxGeometry(BOXES[2]!);
+  const heights = PEARLS.map((k) => keys[k].centre.y);
+  expect([...heights].sort((a, b) => a - b)).toEqual(heights);
+});
+
+it("ne fait pas se chevaucher deux nacres", () => {
+  const { keys } = saxGeometry(BOXES[0]!);
+  for (const a of PEARLS)
+    for (const b of PEARLS)
+      if (a !== b) for (const p of keys[a].outline) expect(signedDistance(keys[b].outline, p), `${a} / ${b}`).toBeGreaterThan(1);
+});
+
+it("bouge chaque clé enfoncée, sans l'envoyer ailleurs", () => {
+  const { keys } = saxGeometry(BOXES[2]!);
+  for (const key of SAX_KEYS) {
+    const { outline, pressed } = keys[key];
+    const moved = Math.max(...pressed.map((p) => signedDistance(outline, p)));
+    expect(moved, key).toBeGreaterThan(0.25);
+    expect(moved, key).toBeLessThan(16);
+  }
+});
+
+it("cale les pièces sur les réductions de l'image", () => {
+  for (const key of SAX_KEYS) {
+    expect(KEY_PIECES[key].length, key).toBeGreaterThan(0);
+    for (const piece of KEY_PIECES[key]) {
+      expect(piece.every((v) => v >= 0 && v % 4 === 0), key).toBe(true);
+      expect(piece[4]! + piece[2]!).toBeLessThanOrEqual(SAX_IMAGE.width);
+      expect(piece[5]! + piece[3]!).toBeLessThanOrEqual(SAX_IMAGE.height);
     }
-  });
-
-  it("sépare les clés et les garde dans la boîte", () => {
-    for (const a of SAX_KEYS)
-      for (const p of outline(g.keys[a])) {
-        const { x, y } = screen(p);
-        expect(x).toBeGreaterThan(box.x);
-        expect(x).toBeLessThan(box.x + box.width);
-        expect(y).toBeGreaterThan(box.y);
-        expect(y).toBeLessThan(box.y + box.height);
-        for (const b of SAX_KEYS)
-          if (a !== b) expect(distanceToKey(g.keys[b], p.x, p.y), `${a} / ${b}`).toBeGreaterThan(2);
-      }
-  });
-
-  it("laisse la place d'une lettre lisible", () => {
-    for (const key of SAX_KEYS) expect(Math.min(g.keys[key].hw, g.keys[key].hh) * g.scale).toBeGreaterThan(10);
-  });
-
-  it("range la main gauche à gauche et la main droite à droite", () => {
-    const x = (hand: string) => SAX_KEYS.filter((k) => KEY_INFO[k].hand === hand && /^[gd]\d$/.test(k)).map((k) => g.keys[k].x);
-    expect(Math.max(...x("gauche"))).toBeLessThan(Math.min(...x("droite")));
-  });
+  }
 });
 
 it("ne trouve rien à côté des clés", () => {
   const box = BOXES[2]!;
-  expect(keyAtPoint(saxGeometry(box), box.x + 3, box.y + 3)).toBeUndefined();
+  expect(keyAtPoint(saxGeometry(box), box.x + 3, box.y + 300)).toBeUndefined();
+});
+
+describe("état des clés", () => {
+  const la = fingering("g1", "g2");
+  it("entoure ce qui manque, juge ce qui est enfoncé", () => {
+    expect([...keyStates({ pressed: fingering("g1", "d1"), expected: la })]).toEqual([["g1", "juste"], ["g2", "attendue"], ["d1", "fausse"]]);
+  });
+  it("accepte la bonne note par un autre doigté", () => {
+    const bis = fingering("g1", "bis");
+    expect(new Set(keyStates({ pressed: fingering("g1", "g2", "coteSib"), expected: bis }).values())).toEqual(new Set(["juste"]));
+  });
+  it("ne juge rien quand rien n'est attendu", () => {
+    expect([...keyStates({ pressed: la })]).toEqual([["g1", "enfoncee"], ["g2", "enfoncee"]]);
+  });
 });

@@ -1,11 +1,13 @@
 /**
- * Banc d'essai du dessin, hors du site construit : npx vite, puis /tools/demo-visuel.html?vue=sax&w=1400&h=300
+ * Banc d'essai du dessin, hors du site construit : npx vite, puis /tools/demo-visuel.html?vue=sax&w=340&h=690
  * Paramètres : vue (sax, portee, doigtes), w, h, t (instant), anime=1, calme=1, attendu, appuye (clés séparées
  * par des virgules), souffle=1, morceau, noms=0, pps, midi, couac, boucle=1.
  */
-import { SAX_KEYS, type SaxKey } from "../src/core/keys";
+import type { SaxKey } from "../src/core/keys";
+import { DEFAULT_BINDINGS, saxLabels } from "../src/input/bindings";
 import { loadFonts } from "../src/render/fonts";
 import { createSaxRenderer } from "../src/render/sax";
+import { loadSax } from "../src/render/sax-images";
 import { drawFingering } from "../src/render/diagram";
 import { createStaffRenderer } from "../src/render/staff";
 import { FINGERING_CHART } from "../src/core/fingerings";
@@ -16,11 +18,10 @@ import { saints } from "../src/songs/saints";
 
 const q = new URLSearchParams(location.search);
 const num = (name: string, fallback: number): number => Number(q.get(name) ?? fallback);
-const w = num("w", 1400);
-const h = num("h", 300);
+const upright = (q.get("vue") ?? "sax") === "sax";
+const w = num("w", upright ? 340 : 1400);
+const h = num("h", upright ? 690 : 300);
 const keys = (name: string): Set<SaxKey> => new Set((q.get(name) ?? "").split(",").filter(Boolean) as SaxKey[]);
-const LETTERS = ["C", "F", "G", "D", "S", "Q", "A", "W", "<", "R", "E", "Z", "T", "J", "K", "L", "M", "ù", "U", "Y", "I", "O", ":"];
-const labels = new Map(SAX_KEYS.map((k, i) => [k, LETTERS[i]!]));
 
 const canvas = document.querySelector("canvas")!;
 const ratio = devicePixelRatio;
@@ -88,13 +89,16 @@ function drawChart(): void {
 function draw(time: number): void {
   if (q.get("vue") === "portee") return drawStaff(time);
   if (q.get("vue") === "doigtes") return drawChart();
+  // Le velours de la page est en CSS : ici, un simple fond.
+  ctx.fillStyle = "#1B2F86";
+  ctx.fillRect(0, 0, w, h);
   sax.draw(ctx, box, {
-    pressed: keys("appuye"), expected: q.has("attendu") ? keys("attendu") : undefined, labels,
+    pressed: keys("appuye"), expected: q.has("attendu") ? keys("attendu") : undefined, labels: saxLabels(DEFAULT_BINDINGS),
     blowing: q.has("souffle"), clock: time, calm: q.has("calme"),
   });
 }
 
-await loadFonts();
+await Promise.all([loadFonts(), loadSax()]);
 const t0 = performance.now();
 draw(num("t", 0));
 const first = performance.now() - t0;

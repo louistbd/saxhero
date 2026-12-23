@@ -28,6 +28,11 @@ Basse, banjo, batterie, clics et réverbération sont calculés par le jeu (`src
 - *The Entertainer* : gravure du [Mutopia Project](https://www.mutopiaproject.org/) n° 2016/11/25-263,
   par Chris Sawer et Simon Albrecht, licence CC0, d'après l'édition de 1902.
 
+## Dessin du saxophone
+
+- Modèle 3D original fait pour Sax Hero (`tools/sax-3d.py`), calculé avec [Blender](https://www.blender.org/).
+  Aucune image ni aucun modèle existant n'est repris. Photos regardées pour les proportions : [docs/sources.md](docs/sources.md).
+
 ## Polices
 
 - **Alegreya Sans**, Juan Pablo del Peral, Huerta Tipográfica. Licence SIL OFL 1.1.
