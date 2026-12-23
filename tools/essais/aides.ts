@@ -35,12 +35,21 @@ export interface Ouverture {
   readonly vraisMorceaux?: boolean;
 }
 
+/** Firefox signale ainsi le contexte audio d'une page qu'on recharge : rien à corriger dans le jeu. */
+const DEPART = /InvalidStateError: Navigated away from page/;
+
+/** Une mesure à garder : affichée ici, et en tête du résultat sur GitHub. */
+export function noter(texte: string): void {
+  const nom = test.info().project.name;
+  console.log(process.env["GITHUB_ACTIONS"] ? `\n::notice title=Mesure ${nom}::${texte}` : `[${nom}] ${texte}`);
+}
+
 /** Une page qui fait échouer l'essai à la moindre erreur du navigateur. */
 export const test = base.extend<{ erreurs: string[] }>({
   erreurs: [async ({ page }, use) => {
     const erreurs: string[] = [];
     page.on("pageerror", (e) => erreurs.push(`page : ${e.message}`));
-    page.on("console", (m) => { if (m.type() === "error") erreurs.push(`console : ${m.text()}`); });
+    page.on("console", (m) => { if (m.type() === "error" && !DEPART.test(m.text())) erreurs.push(`console : ${m.text()}`); });
     await use(erreurs);
     expect(erreurs, "erreurs du navigateur").toEqual([]);
   }, { auto: true }],
