@@ -1,23 +1,17 @@
-# Pourquoi le premier son de sax déplaît
+# Le son du sax
 
-Mesures faites sur les fichiers et sur le rendu du vrai moteur. Elles disent ce qui diffère d'un sax joué ;
-**seule l'oreille dit ce qui est beau**, et personne n'a encore jugé les nouveaux sons.
+Le premier son a déplu : « il est horrible ». Il a été remplacé. **Personne n'a encore jugé le nouveau à l'oreille** ;
+voici seulement ce qui se mesure (une note sur deux, rendue par le vrai moteur).
 
-| Piste | Mesure | Conclusion |
+| Mesure | Avant (alto, 64 kbit/s) | Maintenant (ténor doux) |
 | --- | --- | --- |
-| Tenue sans vie | hauteur à 0 ou 1 cent près, niveau à 0,2–0,5 dB près ; un ténor joué avec vibrato bouge de 5–10 cents et 2–4 dB | cause probable, la plus nette |
-| Vibrato | aucun dans la source ; celui du jeu était parfaitement régulier et ne touchait que la hauteur | cause probable |
-| Attaques | un seul son par note, départ toujours identique | cause probable sur les notes répétées |
-| Liaisons | passage en 14 ms, et la note liée entrait à 0,95 s dans le son ; le timbre saute de 2,4 dB par bande entre voisines | cause probable |
-| Salle | la même que l'orchestre, assez claire | possible, non prouvé |
-| Débit de 64 kbit/s | l'aigu baisse pareil dans le fichier d'origine et dans le mp3 (18 à 19 dB de 5 à 11 kHz) | pas la cause principale |
-| Boucle | les deux bouts se ressemblent, justesse tenue à 4,4 cents | pas de défaut mesuré |
-| Correction de hauteur | la source était déjà juste ; le jeu n'a presque rien corrigé | pas la cause |
+| Part de 2,5–6 kHz, là où un son agresse | −10,0 dB, −2,8 dB au pire | −23,8 dB, −12,8 dB au pire |
+| Centre du timbre | 1 909 Hz | 1 072 Hz |
+| Sonie d'une note à l'autre | 2,6 dB d'écart | 4,6 dB, dont 2,4 dB voulus (l'aigu se joue moins fort) |
+| Fausse note pendant un morceau | aussi forte et claire qu'une bonne | plus faible et sourde (−26 à −57 dB dans cette zone) |
 
-Aucun défaut à réparer d'urgence n'a été trouvé : le son du jeu ne change pas avant le choix.
+L'ancien son avait une hauteur et un volume presque immobiles, un vibrato régulier dès 0,4 s, des attaques toutes
+pareilles et des liaisons de 14 ms. Le nouveau a un vibrato irrégulier après 0,5 s, un peu d'air à l'attaque, cinq
+attaques différentes, des liaisons fondues avec un léger glissement et une salle longue et sombre.
 
-## Remplacer le son du jeu après le choix
-
-1. Copier `tools/ecoute/sons/<lettre>/` dans `public/sons/`.
-2. Mettre la voix choisie de `tools/ecoute/candidats.ts` dans `GAME_SAX` (`src/audio/timbre.ts`).
-3. Ne garder que ce son dans `CREDITS.md`, puis `npm run verifier` et `node tools/mesurer-son.mjs`.
+Tous les réglages sont dans `src/audio/timbre.ts`. Mesurer : `node tools/mesurer-son.mjs`.

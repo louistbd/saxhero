@@ -60,10 +60,7 @@ Scott Joplin, publié par John Stark & Son, Saint-Louis, 1902
 - **La gravure lue** (Mutopia n° 2016/11/25-263) est placée par ses auteurs sous licence CC0.
 - L'arrangement de Marvin Hamlisch pour le film *L'Arnaque* (1973) est protégé : nous ne l'utilisons pas.
 
-## Les sons de la page d'écoute
+## Les sons
 
-Licences lues à la source : fichier `LICENSE` du dépôt VCSL (CC0 1.0), `README.md` du dépôt MTG.SoloSax (CC BY 4.0),
-fichier `copyright` du paquet Debian de MuseScore_General (MIT), page du projet tonejs-instruments (CC BY 3.0).
-Toutes permettent de modifier et de redistribuer. CC BY demande de citer l'auteur et de dire que le son a été modifié ;
-MIT demande de joindre la notice. C'est fait dans `CREDITS.md`. Les pages Freesound du MTG n'ont pas pu être ouvertes
-depuis la session : la licence vient du dépôt qui les reprend.
+Le saxophone est en CC0 (fichier `LICENSE` du dépôt VCSL, lu à la source). Le piano est en CC BY 3.0 : auteur et
+modifications cités dans `CREDITS.md`.

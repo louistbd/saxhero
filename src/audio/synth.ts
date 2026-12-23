@@ -236,7 +236,7 @@ export interface RoomShape {
 
 /** Réponse d'une petite salle de club : premières réflexions puis traîne qui s'assombrit. */
 export function roomImpulse(rate: number, side: 0 | 1, shape: RoomShape = { decay: 0.2, clear: 0.12 }): Float32Array<ArrayBuffer> {
-  const seconds = 1.1;
+  const seconds = shape.decay * 5.5;
   const out = new Float32Array(Math.round(seconds * rate));
   const random = randomFrom(101 + side);
   let dark = 0;

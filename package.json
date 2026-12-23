@@ -8,7 +8,6 @@
     "build": "vite build",
     "preview": "vite preview",
     "fichier": "node tools/fichier-unique.mjs",
-    "ecoute": "tsc -p tools/ecoute && node tools/page-ecoute.mjs",
     "fiche": "node tools/fiche-relecture.mjs",
     "types": "tsc --noEmit",
     "test": "vitest run --testTimeout=5000",
