@@ -4,7 +4,7 @@ import type { Screen } from "./app";
 import type { App } from "./app";
 import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
-import { choice as button, overlay, pearls, slider, toggle } from "./parts";
+import { choice as button, medal, overlay, slider, toggle } from "./parts";
 import { Run, type Mode } from "./run";
 import { createStage } from "./stage";
 import { saveBest } from "./store";
@@ -34,14 +34,17 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
   let run = create();
 
   const points = h("strong", {}, "0");
-  const streak = h("span", {}, "0");
-  const multiplier = h("strong", {}, "×1");
+  const streak = h("strong", {}, "0");
+  const combo = h("p", { class: "combo", hidden: true }, streak, h("span", {}, "à la suite"));
+  const multiplier = h("strong", { class: "multiplicateur" }, "×1");
+  const pips = Array.from({ length: 10 }, () => h("i", {}));
   const progress = h("i", {});
   const measure = h("span", { class: "mesure" });
   const verdict = h("p", { class: "verdict", aria: { live: "off" } });
-  const theme = themeOf(song);
-  const panel = overlay(theme);
-  const pauseButton = h("button", { type: "button", class: "lien", onclick: () => { pauseButton.blur(); togglePause(); } }, "Pause");
+  const panel = overlay();
+  /** Le bilan est à l'écran : le canard fête ça, ou pas. */
+  let finale: "fete" | "couac" | undefined;
+  const pauseButton = h("button", { type: "button", class: "rond", aria: { label: "Pause" }, onclick: () => { pauseButton.blur(); togglePause(); } }, h("span", {}, "Ⅱ"));
 
   function create(): Run {
     const training = mode === "entrainer";
@@ -67,8 +70,9 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     stage.reset();
     verdict.textContent = "";
     panel.close();
-    pauseButton.textContent = "Pause";
-    listenButton.textContent = demo ? "Reprendre la main" : "Écouter";
+    listenButton.textContent = demo ? "À moi de jouer" : "Écouter";
+    finale = undefined;
+    el?.classList.remove("bilan-ouvert");
     run.start();
     run.input(performance.now(), app.hands);
   }
@@ -80,35 +84,33 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     verdict.className = `verdict ${kind}`;
     if (!app.calm) {
       verdict.getAnimations().forEach((a) => a.cancel());
-      verdict.animate([{ transform: "translateY(10px) scale(.86)", opacity: 0 }, { transform: "none", opacity: 1, offset: 0.12 }, { transform: "none", opacity: 1, offset: 0.65 }, { transform: "translateY(-8px)", opacity: 0 }], { duration: 850, easing: "ease-out", fill: "forwards" });
+      verdict.animate([{ transform: "scale(.5)", opacity: 0 }, { transform: "scale(1.18)", opacity: 1, offset: 0.1 }, { transform: "none", offset: 0.2 }, { transform: "none", opacity: 1, offset: 0.7 }, { transform: "translateY(-14px)", opacity: 0 }], { duration: 760, easing: "ease-out", fill: "forwards" });
     }
   }
 
   function onEvent(e: JudgeEvent): void {
     if (e.type === "hit") {
-      const side = e.grade === "parfait" ? "" : e.delta < 0 ? ", en avance" : ", en retard";
-      say({ parfait: "Parfait", bien: "Bien", juste: "Juste" }[e.grade] + side, e.grade);
+      const side = e.grade === "parfait" ? "" : e.delta < 0 ? " Trop tôt" : " Trop tard";
+      say({ parfait: "Parfait !", bien: "Bien !", juste: "Juste" }[e.grade] + side, e.grade);
     } else if (e.type === "miss")
       say({ fausse: "Mauvais doigté", liée: "Souffle à nouveau", silence: "Raté" }[e.reason], "rate");
-    else if (e.type === "couac") say("Couac !", "rate");
+    else if (e.type === "couac") say("", "rate");
   }
 
   function togglePause(): void {
     if (run.phase === "joue") {
       run.pause();
-      pauseButton.textContent = "Reprendre";
       showPause();
     } else if (run.phase === "pause") {
       panel.close();
-      pauseButton.textContent = "Pause";
-      run.resume();
+        run.resume();
     }
   }
 
-  const leave = (): void => app.show(homeScreen);
+  const leave = (): void => { app.audio.effect("retour"); app.show(homeScreen); };
 
   function showPause(): void {
-    panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true), button("Recommencer", () => restart(demo)), button("Quitter", leave)));
+    panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true), button("Recommencer", () => restart(demo)), mode === "jouer" && button(demo ? "À moi de jouer" : "Écouter", () => restart(!demo)), button("Quitter", leave)));
   }
 
   function onFinish(): void {
@@ -120,16 +122,25 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     const early = Math.abs(ms) < 12 ? "Tu es bien au centre du temps." : `En moyenne, tu joues ${Math.abs(ms)} ms ${ms < 0 ? "en avance" : "en retard"}.`;
     const c = s.counts;
     const row = (name: string, value: string, className = ""): Node => h("div", { class: className }, h("dt", {}, name), h("dd", {}, value));
-    panel.open(record ? "Nouveau record" : ["À retravailler", "Ça vient", "Pas mal", "Bien joué", "Très beau", "Magnifique"][s.pearls]!,
-      h("p", { class: "total" }, pearls(s.pearls), h("strong", {}, s.points.toLocaleString("fr-FR")), " points"),
-      h("dl", { class: "bilan" },
-        row("Justesse", percent(s.justesse)), row("Rythme", percent(s.rythme)), row("Tenue des notes", percent(s.tenue)),
-        row("Meilleure série", String(s.bestStreak)),
-        row("Couacs", String(c.couac)),
-        row("Notes", `${c.parfait} parfaites, ${c.bien} bien, ${c.juste} justes, ${c.raté} ratées`, "detail")),
-      h("p", {}, early),
+    finale = s.pearls >= 2 ? "fete" : "couac";
+    el.classList.add("bilan-ouvert");
+    app.audio.effect(record && s.points > 0 ? "record" : "foule");
+    const total = h("strong", {}, "0");
+    panel.open(["Aïe, les oreilles !", "Ça vient !", "Pas mal !", "Bien joué !", "Superbe !", "Magnifique !"][s.pearls]!,
+      h("div", { class: "resultat" }, medal(s.pearls), h("p", { class: "total" }, total, h("span", {}, record ? "Nouveau record !" : "points"))),
+      h("dl", { class: "comptes" }, row("Parfait", String(c.parfait), "parfait"), row("Bien", String(c.bien), "bien"), row("Juste", String(c.juste), "juste"), row("Raté", String(c.raté), "rate"), row("Couacs", String(c.couac), "couac")),
+      h("dl", { class: "bilan" }, row("Justesse", percent(s.justesse)), row("Rythme", percent(s.rythme)), row("Tenue des notes", percent(s.tenue)), row("Meilleure série", String(s.bestStreak))),
+      h("p", { class: "conseil" }, early),
       Math.abs(ms) >= 35 && s.justesse > 0.5 && h("p", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(latencyScreen) }, "Régler la latence"), " peut corriger un décalage régulier."),
-      h("div", { class: "modes" }, button("Rejouer", () => restart(), true), button("S'entraîner", () => app.show((a) => gameScreen(a, song, "entrainer"))), button("Quitter", leave)));
+      h("div", { class: "modes" }, button("Rejouer", () => restart(), true), button("S'entraîner", () => app.show((a) => gameScreen(a, song, "entrainer"))), button("Autre morceau", leave)));
+    // Le total monte sous les yeux du joueur.
+    const began = performance.now();
+    const climb = (now: number): void => {
+      const t = app.calm ? 1 : Math.min(1, (now - began) / 1100);
+      total.textContent = Math.round(s.points * (1 - (1 - t) ** 3)).toLocaleString("fr-FR");
+      if (t < 1 && finale) requestAnimationFrame(climb);
+    };
+    climb(began);
   }
 
   function practiceBar(): HTMLElement {
@@ -149,24 +160,21 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     speed.querySelector("input")!.addEventListener("change", () => restart());
     return h("div", { class: "atelier" }, speed,
       h("span", { class: "boucle" }, "Mesures ", h("label", {}, h("span", { class: "cache" }, "de"), from), " à ", h("label", {}, h("span", { class: "cache" }, "à"), to)),
-      passages, toggle("Métronome", practice.metronome, (on) => { practice.metronome = on; restart(); }));
+      passages, toggle("Métronome", practice.metronome, (on) => { practice.metronome = on; restart(); }), listenButton);
   }
 
-  stage.board.append(verdict);
-  const el = h("main", { class: `ecran jeu ${mode}` },
-    h("div", { class: "avancee", aria: { hidden: "true" } }, progress),
-    h("section", { class: "bord" },
+  const el: HTMLElement = h("main", { class: `ecran jeu ${mode}` }, stage.canvas,
+    h("section", { class: "bord" }, pauseButton,
       h("div", { class: "titre-jeu" }, h("h1", {}, song.title), h("p", {}, `${MODE_NAME[mode]}, `, measure)),
-      mode === "jouer" ? h("div", { class: "compteurs" },
-        h("p", { class: "points" }, points, " points"),
-        h("p", { class: "serie" }, multiplier, h("span", {}, streak, " de suite")))
-        : practiceBar(),
-      h("nav", {}, pauseButton, listenButton, h("button", { type: "button", class: "lien", onclick: leave }, "Quitter"))),
-    stage.board,
-    h("aside", { class: "etui" }, stage.sax),
+      mode === "jouer" ? h("div", { class: "compteurs" }, h("p", { class: "points" }, points),
+        h("p", { class: "serie" }, multiplier, h("span", { class: "crans", aria: { hidden: "true" } }, ...pips)))
+        : practiceBar()),
+    h("div", { class: "avancee", aria: { hidden: "true" } }, progress),
+    verdict, mode === "jouer" && combo, stage.keys,
     panel.el);
-  let worn = 1;
-  wear(el, theme);
+  let shownLevel = 1;
+  let shownStreak = 0;
+  wear(el, themeOf(song));
 
   const onHidden = (): void => { if (document.hidden && run.phase === "joue") togglePause(); };
   document.addEventListener("visibilitychange", onHidden);
@@ -191,18 +199,27 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     const at = score.measures.findLastIndex((m) => run.timeline.seconds(m.tick) <= Math.max(0, run.time) + 1e-6) + 1;
     measure.textContent = `mesure ${Math.max(1, at)} sur ${last}`;
     points.textContent = run.score.points.toLocaleString("fr-FR");
-    streak.textContent = String(run.score.streak);
-    multiplier.textContent = `×${run.score.multiplier}`;
-    // La salle s'allume avec la série. Une note ratée l'éteint.
+    // La salle s'enflamme avec la série. Une note ratée la refroidit.
     const level = mode === "jouer" && !demo ? run.score.multiplier : 1;
-    if (level !== worn) {
-      if (!app.calm && level > worn) multiplier.animate([{ transform: "scale(1.7)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.9,.3,1)" });
-      worn = level;
-      wear(el, theme, level);
+    if (level !== shownLevel) {
+      if (level > shownLevel) {
+        app.audio.effect("serie");
+        if (!app.calm) multiplier.animate([{ transform: "scale(2) rotate(-12deg)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.9,.3,1)" });
+      }
+      shownLevel = level;
+      multiplier.textContent = `×${level}`;
+      multiplier.dataset["niveau"] = String(level);
+    }
+    if (run.score.streak !== shownStreak) {
+      shownStreak = run.score.streak;
+      streak.textContent = String(shownStreak);
+      combo.hidden = shownStreak < 5;
+      pips.forEach((p, i) => p.classList.toggle("plein", level === 4 || i < shownStreak % 10));
+      if (!combo.hidden && !app.calm) streak.animate([{ transform: "scale(1.35)" }, { transform: "none" }], { duration: 160, easing: "ease-out" });
     }
     const { from, to } = run.passage ?? { from: 0, to: run.timeline.duration };
     progress.style.transform = `scaleX(${Math.min(1, Math.max(0, (run.time - from) / (to - from)))})`;
-    stage.draw(run, { multiplier: level });
+    stage.draw(run, { multiplier: finale === "fete" ? 4 : level, finale });
   });
 
   return {

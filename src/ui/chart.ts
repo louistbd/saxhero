@@ -2,16 +2,17 @@ import { fingeringsFor, primaryFingering, soundingPitch } from "../core/fingerin
 import { frenchNameOfMidi, HIGHEST_WRITTEN, LOWEST_WRITTEN, registerName, writtenToConcert } from "../core/pitch";
 import type { Fingering } from "../core/keys";
 import { drawFingering } from "../render/diagram";
+import { PALETTE } from "../render/palette";
 import { createSaxRenderer } from "../render/sax";
 import { freePlay, type App, type Screen } from "./app";
 import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
 import { createKeyboard } from "./keyboard";
 import { fingeringText, saxBox } from "./parts";
-import { themeNamed, wear } from "./themes";
+import { backdrop, themeNamed, wear } from "./themes";
 import { reviewScreen } from "./review";
 
-const [PAPER, INK] = themeNamed("ocre").sheets[0];
+const { papier: PAPER, encre: INK } = PALETTE;
 
 /** Tablature : toutes les notes de l'alto, leurs doigtés, et le sax pour essayer. */
 export function chartScreen(app: App): Screen {
@@ -53,7 +54,7 @@ export function chartScreen(app: App): Screen {
   const registers: { from: number; to: number; title: string }[] = [
     { from: LOWEST_WRITTEN, to: 73, title: "Sans octave" }, { from: 74, to: 85, title: "Avec l'octave" }, { from: 86, to: HIGHEST_WRITTEN, title: "Clés de paume" },
   ];
-  const el = h("main", { class: "ecran tablature" },
+  const el = h("main", { class: "ecran tablature" }, backdrop(themeNamed("saints")),
     h("header", { class: "entete" }, h("h1", {}, "Tablature"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(reviewScreen) }, "Fiche à relire"), h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
     h("section", { class: "notes" },
@@ -71,8 +72,8 @@ export function chartScreen(app: App): Screen {
     heard.classList.toggle("bonne", blows && right);
     keyboard.draw({ pressed: keys, expected, blowing: state.breath > 0, right });
     sax.draw(view.begin(), saxBox(view),
-      { pressed: keys, expected, labels: app.labels, ink: INK, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
+      { pressed: keys, expected, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
   });
-  wear(el, themeNamed("ocre"));
+  wear(el, themeNamed("saints"));
   return { el, destroy: () => { stop(); view.destroy(); } };
 }

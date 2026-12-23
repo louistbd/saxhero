@@ -1,4 +1,4 @@
-import { expect, lancer, mains, ouvrir, preparer, REGLAGES, sonsPrets, test } from "../aides";
+import { commencer, expect, lancer, mains, ouvrir, preparer, REGLAGES, sonsPrets, test } from "../aides";
 
 test("les réglages sont gardés après un rechargement", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: true } });
@@ -12,6 +12,7 @@ test("les réglages sont gardés après un rechargement", async ({ page }) => {
   await expect(page.getByRole("button", { name: "souffle V" })).toBeVisible();
 
   await page.reload();
+  await commencer(page);
   await sonsPrets(page);
   await page.getByRole("button", { name: "Jeu libre" }).click();
   await expect(page.locator(".indice")).toContainText("Souffle avec V");
@@ -69,6 +70,7 @@ test("le joueur choisit les lettres QWERTY ou AZERTY, et son choix est gardé", 
   await page.getByRole("button", { name: "Passer en AZERTY" }).click();
   await expect(touches.first()).toHaveText("A");
   await page.reload();
+  await commencer(page);
   await page.getByRole("button", { name: "Jeu libre" }).click();
   await expect(touches.first()).toHaveText("A");
   await page.getByRole("button", { name: "Retour" }).click();
@@ -81,12 +83,14 @@ test("des réglages abîmés n'empêchent pas de jouer", async ({ page }) => {
   await preparer(page);
   await page.addInitScript((cle) => localStorage.setItem(cle, "{pas du json"), REGLAGES);
   await page.goto("/");
+  await commencer(page);
   await expect(page.locator(".premiers-pas")).toBeVisible();
 });
 
 test("première visite : quatre notes sous les doigts, puis le premier morceau", async ({ page }) => {
   await preparer(page, { reglages: { welcomed: false } });
   await page.goto("/");
+  await commencer(page);
   const consigne = page.locator(".pas h2");
   await expect(consigne).toContainText("Appuie sur S");
   await page.keyboard.down("KeyS");
@@ -102,17 +106,18 @@ test("première visite : quatre notes sous les doigts, puis le premier morceau",
   await page.locator(".mode.jouer").click();
   await expect(page.locator(".jeu.jouer")).toBeVisible({ timeout: 30_000 });
   await page.reload();
+  await commencer(page);
   await expect(page.locator(".accueil")).toBeVisible();
 });
 
 test("à l'accueil, les flèches changent de morceau et Entrée le lance", async ({ page }) => {
   await ouvrir(page, { vraisMorceaux: true });
-  const titre = page.locator(".affiche h2");
+  const titre = page.locator(".morceau.choisi b").first();
   const premier = await titre.innerText();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
   await expect(titre).not.toHaveText(premier);
-  await expect(page.locator(".pochette").nth(1)).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".morceau-tete").nth(1)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowUp");
   await expect(titre).toHaveText(premier);
   await page.keyboard.press("Enter");
   await expect(page.locator(".jeu.jouer h1")).toHaveText(premier);

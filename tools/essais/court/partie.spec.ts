@@ -2,21 +2,21 @@ import { bilan, expect, lancer, NOTES, noter, ouvrir, robot, test } from "../aid
 
 test("jouée juste avec le vrai souffle : tout est bon, et le record est gardé", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
-  await expect(page.locator(".record")).toContainText("Pas encore de record");
+  await expect(page.locator(".morceau.choisi .record")).toContainText("Pas encore de record");
   await lancer(page, "jouer");
   await robot(page);
   const b = await bilan(page);
-  expect(b).toMatchObject({ titre: "Nouveau record", justesse: 100, ratees: 0, couacs: 0 });
+  expect(b).toMatchObject({ titre: "Magnifique !", justesse: 100, ratees: 0, couacs: 0 });
   expect(b.parfaites).toBeGreaterThanOrEqual(NOTES - 1);
   expect(b.tenue).toBeGreaterThan(90);
   expect(Math.abs(b.ecart)).toBeLessThan(35);
-  await page.getByRole("button", { name: "Quitter" }).last().click();
-  await expect(page.locator(".record")).toContainText("Record :");
+  await page.getByRole("button", { name: "Autre morceau" }).click();
+  await expect(page.locator(".morceau.choisi .record")).toContainText("Record :");
   // Le souffle automatique a son propre record.
   await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByText("Souffle automatique").click();
   await page.getByRole("button", { name: "Retour" }).click();
-  await expect(page.locator(".record")).toContainText("Pas encore de record");
+  await expect(page.locator(".morceau.choisi .record")).toContainText("Pas encore de record");
 });
 
 test("jouée juste avec le souffle automatique : tout est bon", async ({ page }) => {
@@ -35,7 +35,7 @@ test("jouée 80 ms en retard : le jeu le dit et propose de régler la latence", 
   expect(b.ecart).toBeGreaterThan(65);
   expect(b.ecart).toBeLessThan(115);
   expect(b.parfaites).toBeLessThanOrEqual(1);
-  expect(await page.evaluate(() => window.verdicts)).toContain("Bien, en retard");
+  expect(await page.evaluate(() => window.verdicts)).toContain("Bien ! Trop tard");
   await page.getByRole("button", { name: "Régler la latence" }).click();
   await expect(page.getByRole("heading", { name: "Régler la latence" })).toBeVisible();
 });
@@ -63,9 +63,9 @@ for (const autoBreath of [false, true])
 test("ne rien jouer rate tout, sans couac ni record", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
   await lancer(page, "jouer");
-  expect(await bilan(page)).toMatchObject({ titre: "À retravailler", justesse: 0, ratees: NOTES, couacs: 0 });
-  await page.getByRole("button", { name: "Quitter" }).last().click();
-  await expect(page.locator(".record")).toContainText("Pas encore de record");
+  expect(await bilan(page)).toMatchObject({ titre: "Aïe, les oreilles !", justesse: 0, ratees: NOTES, couacs: 0 });
+  await page.getByRole("button", { name: "Autre morceau" }).click();
+  await expect(page.locator(".morceau.choisi .record")).toContainText("Pas encore de record");
 });
 
 test("rejouer repart de zéro", async ({ page }) => {
@@ -75,12 +75,13 @@ test("rejouer repart de zéro", async ({ page }) => {
   await bilan(page);
   await page.getByRole("button", { name: "Rejouer" }).click();
   await expect(page.locator(".etiquette")).toBeHidden();
-  await expect(page.locator(".compteurs")).toContainText("0 points");
+  await expect(page.locator(".compteurs")).toContainText("0");
   expect(await bilan(page)).toMatchObject({ justesse: 100, ratees: 0, couacs: 0 });
 });
 
 test("ce qu'on entend tombe sur ce qui est jugé", async ({ page }) => {
-  // On relève l'heure de tous les sons programmés : les quatre premiers clics sont le décompte.
+  // On relève l'heure de tous les sons programmés : les quatre premiers clics sont le décompte. L'extrait de l'accueil
+  // et les bruits des boutons n'ont rien à voir avec la partie : on les coupe.
   await page.addInitScript(() => {
     const debuts: number[] = [];
     Object.assign(window, { debuts });
@@ -90,8 +91,8 @@ test("ce qu'on entend tombe sur ce qui est jugé", async ({ page }) => {
       start.call(this, at, ...reste);
     };
   });
-  await ouvrir(page, { reglages: { autoBreath: false } });
-  await page.evaluate(() => { (window as unknown as { debuts: number[] }).debuts.length = 0; });
+  await ouvrir(page, { reglages: { autoBreath: false, previews: false } });
+  await page.evaluate(() => { (window as unknown as { debuts: number[] }).debuts.length = 0; window.saxhero.app.audio.effect = () => {}; });
   await lancer(page, "jouer");
   const { ecart, relecture } = await page.evaluate(async () => {
     const { app, run } = window.saxhero;

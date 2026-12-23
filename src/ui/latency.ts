@@ -2,7 +2,7 @@ import type { App, Screen } from "./app";
 import { h, everyFrame } from "./dom";
 import { settingsScreen } from "./settings";
 import { slider } from "./parts";
-import { themeNamed, wear } from "./themes";
+import { backdrop, themeNamed, wear } from "./themes";
 
 const BEAT = 0.6;
 const WARM_UP = 4;
@@ -71,12 +71,12 @@ export function latencyScreen(app: App): Screen {
     if (now > first + (WARM_UP - 0.5) * BEAT && taps.length < TAPS) message.textContent = "Tape maintenant, avec chaque clic.";
     if (taps.length >= TAPS || now > first + (WARM_UP + TAPS + 1.5) * BEAT) finish();
   });
-  const el = h("main", { class: "ecran page" },
+  const el = h("main", { class: "ecran page" }, backdrop(themeNamed("velours")),
     h("header", { class: "entete" }, h("h1", {}, "Régler la latence"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(settingsScreen) }, "Retour"))),
     h("section", { class: "fiche" },
       h("p", {}, "Entre ton doigt et tes oreilles, il y a toujours un petit retard, surtout avec un casque sans fil. Ce réglage le mesure et le retire du jugement."),
       message, lamps, h("div", { class: "modes" }, startButton), manual));
-  wear(el, themeNamed("nuit"));
+  wear(el, themeNamed("velours"));
   return { el, destroy: stop };
 }

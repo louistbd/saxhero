@@ -3,15 +3,14 @@ import { KEY_INFO, type Fingering, type SaxKey } from "../core/keys";
 import type { Box } from "../render/types";
 import { h, type Surface } from "./dom";
 import { keysToTouch } from "./keyboard";
-import { backdrop, type Theme } from "./themes";
 
 /** La place du sax dans son canevas, qui va jusqu'au bord de la fenêtre : le reste est pour son ombre. */
 export const saxBox = (view: Surface): Box => ({ x: 0, y: 0, width: view.width * 0.93, height: view.height * 0.95 });
 
-export function pearls(count: number, label = `Niveau ${count} sur 5`): HTMLElement {
-  return h("span", { class: "perles", role: "img", aria: { label } },
-    ...Array.from({ length: 5 }, (_, i) => h("i", { class: i < count ? "perle pleine" : "perle" })));
-}
+/** La lettre d'une partie, comme dans les jeux de rythme. */
+export const RANKS = ["E", "D", "C", "B", "A", "S"] as const;
+export const medal = (count: number): HTMLElement =>
+  h("span", { class: `medaille r${RANKS[count]}`, role: "img", aria: { label: `Rang ${RANKS[count]}` } }, RANKS[count]);
 
 export function toggle(label: string, checked: boolean, onChange: (on: boolean) => void, help?: string): HTMLElement {
   const input = h("input", { type: "checkbox", checked, onchange: () => { onChange(input.checked); input.blur(); } });
@@ -59,13 +58,13 @@ export interface Overlay {
   close(): void;
 }
 
-/** Un papier par-dessus le jeu : pause et bilans. Le bouton principal reçoit le clavier. */
-export function overlay(theme: Theme): Overlay {
+/** Un panneau par-dessus le jeu : pause et bilans. Le bouton principal reçoit le clavier. */
+export function overlay(): Overlay {
   const el = h("div", { class: "voile", hidden: true });
   return {
     el,
     open(title, ...content) {
-      el.replaceChildren(backdrop(theme), h("div", { class: "etiquette", role: "dialog", aria: { label: title } }, h("h2", {}, title), ...content.filter((c): c is Node => c !== false)));
+      el.replaceChildren(h("div", { class: "etiquette", role: "dialog", aria: { label: title } }, h("h2", {}, title), ...content.filter((c): c is Node => c !== false)));
       el.hidden = false;
       el.querySelector<HTMLButtonElement>("button.jouer")?.focus();
     },

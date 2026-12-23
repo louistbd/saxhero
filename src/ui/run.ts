@@ -143,6 +143,11 @@ export class Run {
     return Math.ceil((this.#listenStart() - this.time) / this.#beatSeconds() - 1e-3);
   }
 
+  /** Temps musical, pour tout ce qui bouge avec le morceau. Le morceau qui attend bat quand même la mesure. */
+  get beat(): number {
+    return (this.options.mode === "apprendre" ? this.#audio.clock() : this.time) / this.#beatSeconds();
+  }
+
   /** Doigts à dessiner : ceux du joueur, ou ceux du modèle en écoute. */
   get hands(): Hands {
     if (!this.options.demo) return this.#hands;
@@ -154,11 +159,12 @@ export class Run {
 
   /** Souffle qu'on entend vraiment, automatique ou non. */
   get blowing(): boolean {
-    return this.options.demo ? this.hands.state.breath > 0 : this.sounding.breath > 0;
+    return this.sounding.breath > 0;
   }
 
   /** Ce que joue le sax du joueur en ce moment. */
   get sounding(): Sounding {
+    if (this.options.demo) return this.hands.state;
     return this.phase === "joue" ? this.#heard : { breath: 0, pitch: this.#hands.state.pitch };
   }
 
@@ -300,7 +306,8 @@ export class Run {
     const last = this.#notes[index - 1];
     if (last && state.pitch === last.midi) return { breath: index, pitch: state.pitch };
     if (keys.size === 0) return { breath: 0, pitch: state.pitch };
-    return now - this.#moved.at < SETTLE ? this.#heard : { breath: index + 1, pitch: state.pitch, wrong: true };
+    // Pas de canard ici : on apprend, et on veut entendre quelle note font les doigts.
+    return now - this.#moved.at < SETTLE ? this.#heard : { breath: index + 1, pitch: state.pitch };
   }
 
   #sound(): void {

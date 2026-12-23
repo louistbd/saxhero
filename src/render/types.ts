@@ -22,77 +22,39 @@ export interface NoteResult {
 
 export interface StaffView {
   readonly timeline: Timeline;
-  /** Instant du morceau, en secondes, sous la barre de jeu. Négatif pendant le décompte. */
+  /** Instant du morceau, en secondes, sur la ligne de jeu. Négatif pendant le décompte. */
   readonly time: number;
-  readonly pixelsPerSecond: number;
   readonly results: ReadonlyMap<number, NoteResult>;
   /** Prochaine note à jouer. */
   readonly next: number;
-  /** Ce que donnent les doigts : le repère « note que je joue ». */
-  readonly player: { readonly midi: number; readonly blowing: boolean };
-  /** Instants des couacs récents. */
-  readonly couacs: readonly number[];
+  /** Ce qu'on entend du joueur : le repère qui monte et descend. */
+  readonly player: { readonly midi: number; readonly blowing: boolean; readonly right: boolean };
   /** Passage en boucle, en secondes. */
   readonly loop?: { readonly from: number; readonly to: number } | undefined;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
-  readonly colors: RoadColors;
-  /** À partir de cette note, pas de schéma : le joueur doigte de mémoire (mode Apprendre). */
+  /** Lettre du clavier de chaque clé. */
+  readonly labels: ReadonlyMap<SaxKey, string>;
+  /** À partir de cette note, pas de doigts : le joueur doigte de mémoire (mode Apprendre). */
   readonly fingeringsHiddenFrom?: number | undefined;
+  /** Élan du temps, de 1 (sur le temps) à 0. */
+  readonly pulse: number;
+  /** Multiplicateur, de 1 à 4 : la partition s'embrase. */
+  readonly level: number;
   /** Respecter « réduire les animations ». */
   readonly calm: boolean;
+}
+
+/** Où tombent les choses, pour ce qui se dessine autour de la partition. */
+export interface StaffPlaces {
+  readonly playX: number;
+  readonly gap: number;
+  /** Ordonnée d'une note du morceau. */
+  readonly noteY: (index: number) => number;
 }
 
 export interface StaffRenderer {
-  draw(ctx: CanvasRenderingContext2D, box: Box, view: StaffView): void;
-}
-
-/** Couleurs de la piste, choisies pour chaque morceau. */
-export interface RoadColors {
-  /** Textes et traits posés sur le papier. */
-  readonly texte: string;
-  readonly piste: string;
-  /** Notes sans octave, touches et traits de la piste ; puis leurs lettres. */
-  readonly bloc: string;
-  readonly surBloc: string;
-  /** Notes avec la clé d'octave : la couleur de la barre espace. */
-  readonly aigu: string;
-  readonly surAigu: string;
-}
-
-export interface HighwayView {
-  readonly timeline: Timeline;
-  /** Instant du morceau, en secondes, sur la ligne de jeu. Négatif pendant le décompte. */
-  readonly time: number;
-  /** Secondes de musique visibles d'un bout à l'autre de la piste. */
-  readonly seconds: number;
-  readonly results: ReadonlyMap<number, NoteResult>;
-  /** Prochaine note à jouer. */
-  readonly next: number;
-  readonly pressed: Fingering;
-  /** Vrai si les doigts du joueur donnent la note attendue. */
-  readonly right: boolean;
-  readonly blowing: boolean;
-  /** Lettre du clavier de chaque clé. */
-  readonly labels: ReadonlyMap<SaxKey, string>;
-  readonly showNames: boolean;
-  /** À partir de cette note, pas de doigts : le joueur doigte de mémoire (mode Apprendre). */
-  readonly fingeringsHiddenFrom?: number | undefined;
-  /** Passage travaillé, en secondes. */
-  readonly loop?: { readonly from: number; readonly to: number } | undefined;
-  readonly colors: RoadColors;
-  /** Secondes, pour les animations lentes. */
-  readonly clock: number;
-  /** Le morceau attend le joueur (mode Apprendre) : la note s'arrête juste avant les touches, qui restent visibles. */
-  readonly waiting: boolean;
-  /** Respecter « réduire les animations ». */
-  readonly calm: boolean;
-}
-
-export interface HighwayRenderer {
-  draw(ctx: CanvasRenderingContext2D, box: Box, view: HighwayView): void;
-  /** Bord droit de la piste à une profondeur donnée, en pixels : la place du verdict. */
-  rightEdge(depth: number): number;
+  draw(ctx: CanvasRenderingContext2D, box: Box, view: StaffView): StaffPlaces;
 }
 
 export interface SaxView {

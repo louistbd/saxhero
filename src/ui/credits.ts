@@ -3,7 +3,7 @@ import source from "../../CREDITS.md?raw";
 import type { App, Screen } from "./app";
 import { h } from "./dom";
 import { settingsScreen } from "./settings";
-import { themeNamed, wear } from "./themes";
+import { backdrop, themeNamed, wear } from "./themes";
 
 /** Gras, liens et noms de fichiers. Les liens vers le dépôt restent du texte : le jeu s'ouvre aussi sans internet. */
 function inline(text: string): (Node | string)[] {
@@ -18,11 +18,11 @@ function inline(text: string): (Node | string)[] {
 export function creditsScreen(app: App): Screen {
   // Une ligne en retrait continue la précédente.
   const lines = source.replace(/\n[ ]{2,}(?=\S)/g, " ").split("\n").filter((l) => l.trim() && !l.startsWith("# "));
-  const el = h("main", { class: "ecran page" },
+  const el = h("main", { class: "ecran page" }, backdrop(themeNamed("velours")),
     h("header", { class: "entete" }, h("h1", {}, "Crédits"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(settingsScreen) }, "Retour"))),
     h("section", { class: "fiche credits" }, ...lines.map((l) =>
       l.startsWith("## ") ? h("h2", {}, l.slice(3)) : h("p", {}, ...inline(l.replace(/^- /, ""))))));
-  wear(el, themeNamed("nuit"));
+  wear(el, themeNamed("velours"));
   return { el, destroy: () => {} };
 }

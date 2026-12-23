@@ -4,7 +4,7 @@ import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
 import { keycap } from "./parts";
-import { themeNamed, wear } from "./themes";
+import { backdrop, themeNamed, wear } from "./themes";
 
 /** Sans changement pendant ce temps, on considère que les touches manquantes sont bloquées. */
 const STEADY_MS = 1800;
@@ -64,12 +64,12 @@ export function keyboardTestScreen(app: App): Screen {
     // Assez de doigts posés et plus rien ne bouge : ce qui manque est bloqué par le clavier.
     else if (trial.actions.length - missing.length >= 3 && performance.now() - changedAt > STEADY_MS) record(missing);
   });
-  const el = h("main", { class: "ecran page" },
+  const el = h("main", { class: "ecran page" }, backdrop(themeNamed("velours")),
     h("header", { class: "entete" }, h("h1", {}, "Test du clavier"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: done }, "Passer le test"))),
     h("section", { class: "fiche" },
       h("p", {}, "Au sax, on appuie souvent sur sept clés à la fois. Certains claviers n'en laissent passer que quelques-unes. Vérifions le tien, ça prend vingt secondes."),
       steps, title, caps, message, actions));
-  wear(el, themeNamed("nuit"));
+  wear(el, themeNamed("velours"));
   return { el, destroy: stop };
 }

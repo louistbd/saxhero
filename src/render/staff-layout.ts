@@ -5,6 +5,8 @@
  * de la portée, vers le bas (donc négatifs au-dessus). `gap` est l'écart entre deux lignes.
  */
 import type { Accidental, NoteValue, ScoreSymbol, Timeline } from "../core/notation";
+import { primaryFingering } from "../core/fingerings";
+import type { Fingering, SaxKey } from "../core/keys";
 import { staffDegree } from "../core/pitch";
 import type { Box } from "./types";
 
@@ -207,28 +209,58 @@ function layoutTriplets(glyphs: readonly Glyph[], groups: readonly BeamGroup[], 
   return triplets;
 }
 
-/** Répartition verticale de la boîte. */
+/** Répartition verticale de la bande de papier. */
 export interface StaffMetrics {
   readonly gap: number;
   /** Ordonnée de la ligne du bas. */
   readonly bottom: number;
+  /** Ligne de base des noms, et leur taille ; 0 : pas de noms. */
   readonly nameY: number;
   readonly nameSize: number;
-  readonly diagramY: number;
-  readonly diagramHeight: number;
+  /** Haut des colonnes de doigts, et hauteur d'une rangée ; 0 : pas de doigts. */
+  readonly fingersY: number;
+  readonly row: number;
+  readonly rows: number;
 }
 
-/** Interlignes au-dessus de la portée (fa♯ aigu et sa marge) et en dessous (si♭ grave). */
-const ABOVE = 4.5;
-const BELOW = 2.5;
+/** Rangées des six doigts, avec un petit vide entre les mains. */
+export const HANDS_ROWS = 6.35;
+/** Hauteur d'une rangée et des noms, en interlignes. */
+const ROW = 1.12;
+const NAME = 1.6;
 
-export function staffMetrics(box: Box, showNames: boolean, showFingerings: boolean): StaffMetrics {
-  const diagramHeight = showFingerings ? Math.min(108, Math.max(76, box.height * 0.27)) : 0;
-  const nameSize = showNames ? Math.min(21, Math.max(17, box.height * 0.06)) : 0;
-  const under = (showNames ? nameSize + 8 : 0) + (showFingerings ? diagramHeight + 8 : 0);
-  const gap = Math.min(18, Math.max(7, (box.height - under - 6) / (ABOVE + 4 + BELOW)));
-  const top = box.y + Math.max(0, (box.height - under - 6 - gap * (ABOVE + 4 + BELOW)) / 2);
-  const bottom = top + gap * (ABOVE + 4);
-  const nameY = bottom + gap * BELOW + nameSize;
-  return { gap, bottom, nameY, nameSize, diagramY: nameY + (showNames ? 8 : 0), diagramHeight };
+/** Ce que demande un morceau : la place autour de la portée, en interlignes, et les rangées de ses colonnes de doigts. */
+export interface StaffReach {
+  readonly above: number;
+  readonly below: number;
+  /** Rangée de l'octave, rangée des clés en plus : 1 si le morceau s'en sert. */
+  readonly octave: 0 | 1;
+  readonly extra: 0 | 1;
+}
+const SIX: ReadonlySet<SaxKey> = new Set<SaxKey>(["g1", "g2", "g3", "d1", "d2", "d3", "bis", "octave"]);
+export const extraKey = (keys: Fingering): SaxKey | undefined => [...keys].find((k) => !SIX.has(k));
+
+export function staffReach(timeline: Timeline): StaffReach {
+  const degrees = timeline.score.notes.map((n) => staffDegree(n.pitch));
+  return {
+    above: Math.max(1.6, (Math.max(...degrees) - BOTTOM_LINE - 8) / 2 + 1.3),
+    below: Math.max(1.3, (BOTTOM_LINE - Math.min(...degrees)) / 2 + 1.1),
+    octave: timeline.notes.some((n) => primaryFingering(n.midi).has("octave")) ? 1 : 0,
+    extra: timeline.notes.some((n) => extraKey(primaryFingering(n.midi))) ? 1 : 0,
+  };
+}
+
+export function staffMetrics(box: Box, reach: StaffReach, showNames: boolean, showFingerings: boolean): StaffMetrics {
+  const names = showNames ? NAME : 0;
+  const rows = showFingerings ? HANDS_ROWS + reach.octave + reach.extra : 0;
+  const fingers = rows ? rows * ROW + 0.4 : 0;
+  const units = reach.above + 4 + reach.below + names + fingers + 0.3;
+  const gap = Math.min(34, box.height / units);
+  const top = box.y + (box.height - gap * units) / 2;
+  const bottom = top + gap * (reach.above + 4);
+  const nameY = bottom + gap * (reach.below + names * 0.82);
+  return {
+    gap, bottom, nameY, nameSize: gap * names * 0.86,
+    fingersY: bottom + gap * (reach.below + names + 0.3), row: rows ? gap * ROW : 0, rows,
+  };
 }

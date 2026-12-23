@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
-import { SMALL } from "./diagram-layout";
-import { degreeY, labelSlots, layoutStaff, ledgerDegrees, staffMetrics } from "./staff-layout";
+import { SONGS } from "../songs";
+import { degreeY, labelSlots, layoutStaff, ledgerDegrees, staffMetrics, staffReach } from "./staff-layout";
 
 const GAP = 14;
 const song = (melody: string, extra: Partial<SongSource> = {}): SongSource => ({
@@ -107,15 +107,23 @@ describe("noms et schémas", () => {
     for (let i = 1; i < xs.length; i++) expect(xs[i - 1]! + slots[i - 1]! / 2).toBeLessThanOrEqual(xs[i]! - slots[i]! / 2);
   });
 
-  it("garde le schéma entier pour des doubles croches à 46 px", () => {
+  it("écarte des doubles croches comme le temps", () => {
     // À 120 à la noire, une double dure 1/8 s : 368 px/s.
     const { slots } = layout("C5:16 D5:16 E5:16 F5:16 r:4 r:2", 368);
     expect(Math.min(...slots)).toBeCloseTo(46);
-    for (const height of [260, 300, 360, 440]) {
-      const m = staffMetrics({ x: 0, y: 0, width: 1400, height }, true, true);
-      expect((m.diagramHeight * SMALL.width) / SMALL.height).toBeLessThan(46);
-      expect(m.diagramY + m.diagramHeight).toBeLessThanOrEqual(height);
-      expect(m.gap).toBeGreaterThanOrEqual(12);
+    expect(Math.min(...slots)).toBeGreaterThan(0);
+  });
+
+  it("fait tenir portée, noms et doigts dans la bande, quelle que soit la fenêtre", () => {
+    for (const s of SONGS) {
+      const reach = staffReach(makeTimeline(compileScore(s), 1));
+      for (const height of [250, 300, 384, 540]) for (const [names, fingers] of [[true, true], [true, false], [false, false]] as const) {
+        const m = staffMetrics({ x: 0, y: 90, width: 1400, height }, reach, names, fingers);
+        expect(m.bottom - m.gap * (4 + reach.above)).toBeGreaterThanOrEqual(89.9);
+        expect(m.fingersY + m.row * m.rows).toBeLessThanOrEqual(90 + height + 0.1);
+        // Assez gros pour lire en jouant, même sur un petit portable.
+        if (height >= 300) expect(m.gap, s.title).toBeGreaterThanOrEqual(12);
+      }
     }
   });
 });

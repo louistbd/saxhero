@@ -75,6 +75,20 @@ export async function ouvrir(page: Page, o: Ouverture = {}): Promise<void> {
   await preparer(page, o);
   await page.goto("/");
   await sonsPrets(page);
+  await commencer(page);
+}
+
+/** L'écran titre : une touche, et on y est. */
+export async function commencer(page: Page): Promise<void> {
+  await expect(page.locator(".ecran.titre")).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.locator(".ecran.titre")).toHaveCount(0);
+}
+
+/** Quitte une partie par le menu de pause. */
+export async function quitter(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.locator(".etiquette").getByRole("button", { name: "Quitter" }).click();
 }
 
 /** Le jeu le dit sur la page une fois tous les sons chargés. */
@@ -82,7 +96,7 @@ export const sonsPrets = (page: Page): Promise<void> =>
   expect(page.locator("html")).toHaveAttribute("data-sons", "prets", { timeout: 30_000 });
 
 export async function lancer(page: Page, mode: "apprendre" | "entrainer" | "jouer", morceau = 0): Promise<void> {
-  await page.locator(".pochette").nth(morceau).click();
+  await page.locator(".morceau-tete").nth(morceau).click();
   await page.locator(`.mode.${mode}`).click();
   await expect(page.locator(".jeu")).toBeVisible();
 }
@@ -180,12 +194,12 @@ export async function bilan(page: Page, attente = 30_000): Promise<Bilan> {
   const noms = await etiquette.locator("dt").allInnerTexts();
   const valeurs = await etiquette.locator("dd").allInnerTexts();
   noms.forEach((n, i) => lignes.set(n, valeurs[i]!));
-  const lire = (nom: string, motif = /(\d+)/): number => Number(motif.exec(lignes.get(nom) ?? "")?.[1] ?? NaN);
+  const lire = (nom: string): number => Number(/(\d+)/.exec(lignes.get(nom) ?? "")?.[1] ?? NaN);
   const ecart = /tu joues (\d+) ms en (avance|retard)/.exec(await etiquette.innerText());
   return {
     titre: await etiquette.locator("h2").innerText(),
     justesse: lire("Justesse"), rythme: lire("Rythme"), tenue: lire("Tenue des notes"),
-    parfaites: lire("Notes", /(\d+) parfaites/), ratees: lire("Notes", /(\d+) ratées/), couacs: lire("Couacs"),
+    parfaites: lire("Parfait"), ratees: lire("Raté"), couacs: lire("Couacs"),
     ecart: ecart ? Number(ecart[1]) * (ecart[2] === "avance" ? -1 : 1) : 0,
   };
 }
