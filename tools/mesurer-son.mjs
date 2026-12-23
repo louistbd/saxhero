@@ -123,17 +123,19 @@ for (const id of songs) {
       for (const p of plan) p.play(p.at);
     });
   }, [id, volumes, melody])).map(unpack);
-  const [band, sax, both] = await Promise.all([
-    stem({ sax: 0, band: 1, clicks: 0 }, false), stem({ sax: 1, band: 0, clicks: 0 }, true), stem({ sax: 1, band: 1, clicks: 1 }, true)]);
+  // Volumes par défaut du jeu, puis tout au maximum pour la saturation.
+  const [band, sax, both, max] = await Promise.all([
+    stem({ sax: 0, band: 0.7, clicks: 0 }, false), stem({ sax: 0.9, band: 0, clicks: 0 }, true),
+    stem({ sax: 0.9, band: 0.7, clicks: 0.5 }, true), stem({ sax: 1, band: 1, clicks: 1 }, true)]);
   const active = (a) => { // niveau des moments où ça joue
     const s = []; for (let t = 0; t < a.length / SR - 0.4; t += 0.4) s.push(rms(a, t, 0.4));
     const loud = s.filter((x) => x > Math.max(...s) * 0.1); return db(Math.sqrt(loud.reduce((p, x) => p + x * x, 0) / loud.length));
   };
-  const p = Math.max(peak(both[0]), peak(both[1])), gap = active(sax[0]) - active(band[0]);
-  const over = both[0].reduce((n, v) => n + (Math.abs(v) > 0.8 ? 1 : 0), 0);
-  console.log(`${id} : ${(both[0].length / SR - 1.5).toFixed(1)} s, crête ${p.toFixed(2)}, orchestre ${active(band[0]).toFixed(1)} dB (crête ${peak(band[0]).toFixed(2)}), sax ${active(sax[0]).toFixed(1)} dB, écart ${gap.toFixed(1)} dB, ${over} échantillons arrondis`);
+  const p = Math.max(peak(max[0]), peak(max[1])), gap = active(sax[0]) - active(band[0]);
+  const over = max[0].reduce((n, v) => n + (Math.abs(v) > 0.8 ? 1 : 0), 0);
+  console.log(`${id} : ${(both[0].length / SR - 1.5).toFixed(1)} s, crête à fond ${p.toFixed(2)}, orchestre ${active(band[0]).toFixed(1)} dB (crête ${peak(band[0]).toFixed(2)}), sax ${active(sax[0]).toFixed(1)} dB, écart ${gap.toFixed(1)} dB, ${over} échantillons arrondis`);
   check(over < 50, `${id} : sature`);
-  check(gap > 2 && gap < 9, `${id} : équilibre sax/orchestre de ${gap.toFixed(1)} dB`);
+  check(gap > 2.5 && gap < 7.5, `${id} : équilibre sax/orchestre de ${gap.toFixed(1)} dB`);
   if (process.argv[2]) {
     const inter = new Float32Array(both[0].length * 2);
     both[0].forEach((v, i) => { inter[2 * i] = v; inter[2 * i + 1] = both[1][i]; });

@@ -422,10 +422,12 @@ export function arrange(score: Score): BandEvent[] {
 
   if (song.leftHand)
     for (const n of parsePart(song.leftHand, measureTicks)) {
-      const low = n.midis.length < 3;
+      const [first, second] = n.midis;
+      // Basse : note seule, octave, ou accord posé dans le grave.
+      const low = second === undefined || second - first! === 12 || first! < 47;
       // Les basses résonnent un peu, les accords du contretemps restent courts.
-      strum("piano", n.tick, n.ticks * (low ? 0.95 : 0.8), n.midis, low ? 0.5 : 0.36, 0.002);
-      if (low) note("bass", n.tick, n.ticks * 0.9, nearest(n.midis[0]! % 12, 36), 0.5);
+      strum("piano", n.tick, n.ticks * (low ? 0.95 : 0.8), n.midis, low ? 0.66 : 0.5, 0.002);
+      if (low && n.ticks >= 24) note("bass", n.tick, n.ticks * 0.9, nearest(first! % 12, 36), 0.62);
     }
   if (song.horns)
     for (const n of parsePart(song.horns, measureTicks)) strum("horn", n.tick, n.ticks * 0.94, n.midis, 0.5);
