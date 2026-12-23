@@ -25,18 +25,19 @@ jobs:
       - run: npm run verifier
 
   navigateurs:
-    name: Essais courts (${{ matrix.navigateur }}, ${{ matrix.machine }})
+    name: Essais courts (${{ matrix.navigateur }}, ${{ matrix.machine }}, ${{ matrix.partie }}/2)
     needs: verifier
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
+        navigateur: [chromium, firefox, webkit]
+        machine: [ubuntu-latest]
+        partie: [1, 2]
         include:
-          - { navigateur: chromium, machine: ubuntu-latest }
-          - { navigateur: firefox, machine: ubuntu-latest }
-          - { navigateur: webkit, machine: ubuntu-latest }
-          - { navigateur: webkit, machine: macos-latest }
+          - { navigateur: webkit, machine: macos-latest, partie: 1 }
+          - { navigateur: webkit, machine: macos-latest, partie: 2 }
     env:
       NAVIGATEUR: ${{ matrix.navigateur }}
     steps:
@@ -56,10 +57,10 @@ jobs:
           sudo apt-get install -y pulseaudio
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=essais
-      - run: npm run essais
+      - run: npm run essais -- --shard=${{ matrix.partie }}/2
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: captures-${{ matrix.navigateur }}-${{ matrix.machine }}
+          name: captures-${{ matrix.navigateur }}-${{ matrix.machine }}-${{ matrix.partie }}
           path: captures/essais
           retention-days: 7

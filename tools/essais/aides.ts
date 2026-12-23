@@ -105,8 +105,14 @@ export async function robot(page: Page, jeu: Jeu = {}): Promise<void> {
     const { primaryFingering } = (await import(doigtes)) as typeof import("../../src/core/fingerings");
     const { app, run } = window.saxhero;
     const touches = app.settings.bindings;
-    const envoyer = (type: string, code: string): void =>
-      void dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }));
+    // Un vrai clavier date la touche au moment où elle s'enfonce, même si la page est en train de dessiner.
+    // Le robot, lui, attend son tour : il redonne à chaque touche l'heure où il aurait dû la presser.
+    let attente = 0;
+    const envoyer = (type: string, code: string): void => {
+      const e = new KeyboardEvent(type, { code, bubbles: true, cancelable: true });
+      Object.defineProperty(e, "timeStamp", { value: performance.now() - attente });
+      dispatchEvent(e);
+    };
     let poses = new Set<string>();
     const poser = (midi: number): void => {
       const voulus = new Set([...primaryFingering(midi)].map((cle) => touches[cle][0]!));
@@ -138,8 +144,10 @@ export async function robot(page: Page, jeu: Jeu = {}): Promise<void> {
       const note = notes[suivante];
       const avant = notes[suivante - 1];
       if (note && note.start < fin - 1e-6 && t >= note.start + retard / 1000) {
+        attente = Math.max(0, t - note.start - retard / 1000) * 1000;
         poser(fausses.includes(note.index) ? note.midi + 2 : note.midi);
         if (!app.settings.autoBreath) { envoyer("keyup", souffle); envoyer("keydown", souffle); }
+        attente = 0;
         suivante++;
       } else if (avant && t > avant.end - 0.02 + retard / 1000 && (!note || note.start - avant.end > 0.1)) envoyer("keyup", souffle);
     }, 4);

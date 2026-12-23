@@ -20,10 +20,11 @@ test("le site construit démarre, reste léger et lance une partie", async ({ pa
   expect(await page.evaluate(() => "saxhero" in window)).toBe(false);
 });
 
-test("le fichier unique s'ouvre d'un double-clic, sans internet, et garde les réglages", async ({ page, context }) => {
+test("le fichier unique s'ouvre d'un double-clic, sans internet, et garde les réglages", async ({ page }) => {
   const racine = resolve(import.meta.dirname, "../../..");
   execFileSync(process.execPath, ["tools/fichier-unique.mjs"], { cwd: racine });
-  await context.setOffline(true);
+  const reseau: string[] = [];
+  await page.route(/^https?:/, (route) => { reseau.push(route.request().url()); return route.abort(); });
   await page.goto(pathToFileURL(resolve(racine, "dist-fichier/Sax Hero.html")).href);
   await page.getByRole("button", { name: "Passer le test" }).click();
   await expect(page.locator(".indice")).toContainText("Pose les doigts", { timeout: 30_000 });
@@ -31,4 +32,5 @@ test("le fichier unique s'ouvre d'un double-clic, sans internet, et garde les r�
   await expect(page.locator(".verdict.decompte")).toBeVisible();
   await page.reload();
   await expect(page.locator(".accueil")).toBeVisible();
+  expect(reseau).toEqual([]);
 });

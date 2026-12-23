@@ -38,7 +38,9 @@ test("l'heure entendue avance régulièrement pendant une partie", async ({ page
       image: images[90]!, image99: images[178]!,
     };
   });
-  noter(`horloge : gigue ${releve.gigue.toFixed(1)} ms (90 % : ${releve.gigue90.toFixed(1)}), repère du navigateur moins calcul ${releve.desaccord.join(" / ")} ms, latence de sortie ${releve.sortie} ms, de base ${releve.base} ms ; image ${releve.image.toFixed(1)} ms, 99 % ${releve.image99.toFixed(1)} ms`);
+  noter(`horloge : gigue ${releve.gigue.toFixed(1)} ms (90 % : ${releve.gigue90.toFixed(1)}), heure du jeu moins calcul ${releve.desaccord.join(" / ")} ms, latence de sortie ${releve.sortie} ms, de base ${releve.base} ms ; image ${releve.image.toFixed(1)} ms, 99 % ${releve.image99.toFixed(1)} ms`);
   // Au-delà, le jugement « parfait » (55 ms) n'aurait plus de sens.
   expect(releve.gigue90).toBeLessThan(25);
+  // Ce que le jeu croit entendu suit la latence de sortie annoncée.
+  expect(Math.abs(releve.desaccord[1]!)).toBeLessThan(20);
 });
