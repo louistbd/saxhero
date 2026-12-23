@@ -22,6 +22,10 @@ describe("hauteurs", () => {
     expect(staffDegree(parsePitch("F#4"))).toBe(staffDegree(parsePitch("F4")));
   });
   it("nomme les registres", () => {
-    expect([73, 74, 85, 86].map(registerName)).toEqual(["grave", "médium", "médium", "aigu"]);
+    expect([61, 69, 70, 73, 81, 82, 85, 86].map(registerName)).toEqual(["grave", "grave", "médium", "médium", "médium", "aigu", "aigu", "aigu"]);
+  });
+  it("ne donne jamais le même nom à deux notes", () => {
+    const names = Array.from({ length: HIGHEST_WRITTEN - LOWEST_WRITTEN + 1 }, (_, i) => `${frenchNameOfMidi(LOWEST_WRITTEN + i)} ${registerName(LOWEST_WRITTEN + i)}`);
+    expect(new Set(names).size).toBe(names.length);
   });
 });

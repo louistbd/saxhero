@@ -55,9 +55,12 @@ export function midiToPitch(midi: number): Pitch {
 export const frenchName = (p: Pitch): string => FRENCH[p.step] + ALTER_SIGN[p.alter];
 export const frenchNameOfMidi = (midi: number): string => frenchName(midiToPitch(midi));
 
-/** Registre en clair. L'octave commence au ré médium (74), les clés de paume au ré aigu (86). */
+/**
+ * Registre en clair, d'un si♭ au la suivant : deux notes de même nom n'ont jamais le même registre
+ * (do♯ grave, do♯ médium, do♯ aigu), comme dans la conception.
+ */
 export function registerName(midi: number): "grave" | "médium" | "aigu" {
-  if (midi < 74) return "grave";
-  if (midi < 86) return "médium";
+  if (midi < 70) return "grave";
+  if (midi < 82) return "médium";
   return "aigu";
 }

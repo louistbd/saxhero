@@ -43,15 +43,15 @@ export function chartScreen(app: App): Screen {
   }
   show();
 
-  const registers: { name: "grave" | "médium" | "aigu"; title: string }[] = [
-    { name: "grave", title: "Grave, sans octave" }, { name: "médium", title: "Médium, avec l'octave" }, { name: "aigu", title: "Aigu, clés de paume" },
+  const registers: { from: number; to: number; title: string }[] = [
+    { from: LOWEST_WRITTEN, to: 73, title: "Sans octave" }, { from: 74, to: 85, title: "Avec l'octave" }, { from: 86, to: HIGHEST_WRITTEN, title: "Clés de paume" },
   ];
   const el = h("main", { class: "ecran tablature" },
     h("header", { class: "entete" }, h("h1", {}, "Tablature"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
     h("section", { class: "notes" },
       h("div", { class: "registres" }, ...registers.map((r) =>
-        h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => registerName(m) === r.name).map((m) => buttons.get(m)!)))),
+        h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => m >= r.from && m <= r.to).map((m) => buttons.get(m)!)))),
       sheet),
     h("section", { class: "libre" }, h("div", { class: "libre-note" }, heard), view.canvas));
 
