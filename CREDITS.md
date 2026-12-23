@@ -21,6 +21,26 @@
 - piano : une note tous les quatre demi-tons, raccourcie avec un fondu de fin ;
 - passage en mono et réencodage en mp3 à 64 kbit/s.
 
+## Sons proposés à l'écoute (`tools/ecoute/sons`, sons modifiés)
+
+Ces sons servent à la page d'écoute (`npm run ecoute`), pas au jeu. Seul celui qui sera choisi restera.
+
+- **B** : le même saxophone que le jeu, en version non compressée
+  ([`tonejs-instrument-saxophone-wav`](https://www.npmjs.com/package/tonejs-instrument-saxophone-wav) 1.1.0).
+  Enregistrements Karoryfer Samples, projet tonejs-instruments, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- **C** : saxophone alto du Music Technology Group (MTG), université Pompeu Fabra, publié sur Freesound (paquets
+  [20251](https://freesound.org/people/MTG/packs/20251/), [20239](https://freesound.org/people/MTG/packs/20239/),
+  [20247](https://freesound.org/people/MTG/packs/20247/), [20253](https://freesound.org/people/MTG/packs/20253/)),
+  préparé par kinwie : [MTG Solo Saxophones](https://github.com/sfzinstruments/MTG.SoloSax),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **D** : saxophone ténor de la [Versilian Community Sample Library](https://github.com/sgossner/VCSL),
+  Versilian Studios, CC0 1.0.
+- **E** : saxophone ténor de MuseScore_General (paquet Debian `musescore-general-soundfont-lossless` 0.2.1),
+  issu de Fluid (R3). Licence MIT, texte joint : [tools/ecoute/LICENCE-E.txt](tools/ecoute/LICENCE-E.txt).
+
+Modifications (`tools/fabriquer-candidats.mjs`) : début coupé, hauteur corrigée, niveau en partie égalisé, timbre
+rapproché de celui des notes voisines, boucle ajoutée, passage en mono et en mp3 à 128 kbit/s.
+
 Basse, banjo, batterie, clics et réverbération sont calculés par le jeu (`src/audio/synth.ts`).
 
 ## Partition

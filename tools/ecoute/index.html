@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sax Hero : choisis le son du sax</title>
+  </head>
+  <body>
+    <main>
+      <h1>Choisis le son du sax</h1>
+      <p class="aide">Appuie sur une lettre pour l'écouter, puis réponds simplement « le B » ou « le D ». Mets un casque si tu peux, et coupe le mode silencieux du téléphone.</p>
+      <section aria-labelledby="quoi">
+        <h2 id="quoi">Ce qu'on joue</h2>
+        <div id="phrases" class="phrases"></div>
+        <label class="orchestre"><input type="checkbox" id="orchestre" /> Avec l'orchestre</label>
+      </section>
+      <section aria-labelledby="qui">
+        <h2 id="qui">Les saxophones</h2>
+        <div id="lettres" class="lettres"></div>
+        <div class="suite">
+          <button type="button" id="tous">Écouter les cinq à la suite</button>
+          <button type="button" id="stop" disabled>Arrêter</button>
+        </div>
+        <p id="etat" role="status">Rien ne joue.</p>
+      </section>
+    </main>
+    <script type="module" src="./ecoute.ts"></script>
+  </body>
+</html>

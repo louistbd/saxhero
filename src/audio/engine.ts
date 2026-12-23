@@ -4,6 +4,7 @@ import { TICKS } from "../core/notation";
 import { arrange } from "./band";
 import { heardTime } from "./clock";
 import { modelNotes, Studio } from "./studio";
+import type { SaxVoice } from "./timbre";
 import type { AudioEngine, BandHandle, BandRequest } from "./types";
 
 /** On programme d'avance : un ralentissement de l'écran plus court que ça ne s'entend pas. */
@@ -47,7 +48,19 @@ export function planBand(studio: Studio, r: BandRequest & { readonly part?: stri
   return plan.sort((a, b) => a.at - b.at);
 }
 
-export function createAudioEngine(): AudioEngine {
+/** Va chercher un fichier de `public/sons`. */
+async function readSound(file: string): Promise<ArrayBuffer> {
+  const response = await fetch(publicFile(`sons/${file}`));
+  if (!response.ok) throw new Error(`Son introuvable : ${file}`);
+  return response.arrayBuffer();
+}
+
+export interface SwitchableEngine extends AudioEngine {
+  /** Charge un autre saxophone puis le met à la place de l'actuel. */
+  useSax(timbre: SaxVoice): Promise<void>;
+}
+
+export function createAudioEngine(): SwitchableEngine {
   const ctx = new AudioContext({ latencyHint: "interactive" });
   const studio = new Studio(ctx);
   let loading: Promise<void> | undefined;
@@ -62,11 +75,7 @@ export function createAudioEngine(): AudioEngine {
   return {
     load(onProgress) {
       loading ??= studio
-        .load(async (file) => {
-          const response = await fetch(publicFile(`sons/${file}`));
-          if (!response.ok) throw new Error(`Son introuvable : ${file}`);
-          return response.arrayBuffer();
-        }, onProgress)
+        .load(readSound, onProgress)
         .catch((error: unknown) => {
           loading = undefined; // on pourra réessayer
           throw error;
@@ -107,6 +116,10 @@ export function createAudioEngine(): AudioEngine {
           for (const source of live) source.stop(ctx.currentTime + 0.02);
         },
       };
+    },
+    async useSax(timbre) {
+      await studio.loadSax(timbre, readSound);
+      studio.useSax(timbre);
     },
     click: (at, accent) => void studio.click(at, accent),
     setVolumes: (v) => studio.setVolumes(v),
