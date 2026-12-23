@@ -11,3 +11,11 @@
 **Ce que le modèle simplifie.** Le jeu prend le premier trou ouvert. Un vrai sax peut baisser,
 étouffer ou faire canarder certaines combinaisons fautives. Les combinaisons de clés de paume
 incomplètes sont une approximation. À confirmer par un saxophoniste.
+
+## Mélodies
+
+- **The Entertainer** : `docs/partitions/entertainer.ly`, gravure du Mutopia Project (n° 2016/11/25-263,
+  licence CC0) d'après la reproduction de l'édition originale de 1902.
+- **When the Saints Go Marching In** : contrôle en cours. La leçon de Hoffman Academy donne les hauteurs
+  (en do) : do mi fa sol, trois fois, puis la deuxième phrase mi mi ré do do mi sol sol sol fa.
+  Les durées restent à recouper sur une partition publiée.
