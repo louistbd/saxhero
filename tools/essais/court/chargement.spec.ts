@@ -2,16 +2,21 @@ import { expect, preparer, sonsPrets, test } from "../aides";
 
 test("échec du chargement des sons : message clair, puis nouvel essai réussi", async ({ page, erreurs }) => {
   let panne = true;
-  await page.route("**/sons/sax-60.mp3", (route) => (panne ? route.abort() : route.continue()));
+  let refus = 0;
+  await page.route("**/sons/sax-60.mp3", (route) => {
+    if (!panne) return route.continue();
+    refus++;
+    return route.abort();
+  });
   await preparer(page);
   await page.goto("/");
   await expect(page.locator(".indice")).toContainText("n'ont pas pu être chargés", { timeout: 30_000 });
   // La panne dure : on reste sur l'accueil, sans écran cassé.
   await page.locator(".mode.jouer").click();
-  await expect.poll(() => erreurs.filter((e) => e.includes("sax-60") || /fetch|network|load/i.test(e)).length).toBeGreaterThan(1);
+  await expect.poll(() => refus).toBe(2);
+  await expect(page.locator(".indice")).toContainText("n'ont pas pu");
   await expect(page.locator(".accueil")).toBeVisible();
   panne = false;
-  await expect(page.locator(".indice")).toContainText("n'ont pas pu");
   await page.locator(".mode.jouer").click();
   await expect(page.locator(".jeu")).toBeVisible({ timeout: 30_000 });
   erreurs.length = 0; // la panne voulue a rempli la console

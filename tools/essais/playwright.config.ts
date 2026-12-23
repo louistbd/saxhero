@@ -12,7 +12,7 @@ export default defineConfig({
   testDir: ".",
   outputDir: "../../captures/essais",
   // Une vraie horloge audio et un vrai affichage : trop d'essais à la fois se gênent.
-  workers: ci ? 1 : 2,
+  workers: ci ? 1 : 3,
   fullyParallel: true,
   forbidOnly: ci,
   retries: ci ? 1 : 0,
@@ -30,7 +30,7 @@ export default defineConfig({
   },
   projects: [{ name: browser }],
   webServer: [
-    { command: "npx vite --port 5199 --strictPort", cwd: "../..", url: "http://localhost:5199/" },
+    { command: "npx vite --port 5199 --strictPort --bypass-lock", cwd: "../..", url: "http://localhost:5199/" },
     { command: "npx vite build && npx vite preview --port 5198 --strictPort", cwd: "../..", url: "http://localhost:5198/" },
   ],
 });
