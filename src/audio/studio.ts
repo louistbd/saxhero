@@ -5,14 +5,28 @@
 import type { PlayerState } from "../core/judge";
 import type { Timeline } from "../core/notation";
 import { writtenToConcert } from "../core/pitch";
-import type { BandEvent } from "./band";
+import type { BandEvent, Part } from "./band";
 import { PIANO_SOUNDS, type SaxSound, type Sound } from "./sounds";
-import { banjoNote, bassNote, drum, DRUMS, roomImpulse, type Drum, type RoomShape } from "./synth";
+import { INSTRUMENTS, KIT, type Drum } from "./orchestra";
+import { roomImpulse, type RoomShape } from "./synth";
 import { brightness, nuance, SAX } from "./timbre";
 import type { Volumes } from "./types";
 
 /** Niveaux de mixage, réglés sur des mesures : le sax passe devant l'orchestre. */
-const MIX = { sax: 1.25, model: 1.05, bass: 0.34, piano: 0.68, banjo: 0.56, horn: 0.75, drums: 0.54, click: 0.3 } as const;
+const MIX = { sax: 1.25, model: 1.05, horn: 0.75, click: 0.3 } as const;
+/** Chaque instrument : niveau, place de gauche (−1) à droite (1), montée et chute en secondes. */
+const PLAYERS = {
+  bass: { level: 0.72, pan: 0, rise: 0, fall: 0.05 },
+  ebass: { level: 0.7, pan: 0, rise: 0, fall: 0.04 },
+  piano: { level: 0.95, pan: -0.25, rise: 0, fall: 0.07 },
+  keys: { level: 0.6, pan: 0.15, rise: 0, fall: 0.16 },
+  guitar: { level: 0.55, pan: -0.45, rise: 0, fall: 0.03 },
+  banjo: { level: 1, pan: 0.4, rise: 0, fall: 0.05 },
+  strings: { level: 0.5, pan: 0.3, rise: 0.12, fall: 0.3 },
+  horn: { level: 1, pan: -0.3, rise: 0, fall: 0 },
+} as const satisfies Record<Part, { level: number; pan: number; rise: number; fall: number }>;
+const DRUM_LEVEL = 0.92;
+const PANS: Partial<Record<Drum, number>> = { hat: 0.3, open: 0.3, foot: 0.3, ride: -0.35, bell: -0.35, crash: -0.2, shaker: 0.5, sweep: 0.5, wood: 0.35, tom: -0.2, rim: 0.05 };
 const BAND_REVERB = 0.09;
 
 const ATTACK = 0.003;
@@ -63,7 +77,9 @@ export class Studio {
   #quiet = -10;
   /** Dit si une note écrite est attendue à cette heure ; sans orchestre, tout est permis. */
   #expects: ((written: number, at: number) => boolean) | undefined;
-  readonly #pianoSounds = new Map<number, Loaded<Sound>>();
+  readonly #notes = new Map<string, Map<number, Loaded<Sound>>>();
+  readonly #kit = new Map<Drum, Loaded<Sound>[]>();
+  readonly #places = new WeakMap<AudioNode, Map<number, AudioNode>>();
   readonly #made = new Map<string, AudioBuffer>();
   #state: PlayerState = { breath: 0, pitch: 0 };
   #voice: Voice | undefined;
@@ -85,8 +101,22 @@ export class Studio {
     this.#room = this.#makeRoom();
     const send = ctx.createGain();
     send.gain.value = BAND_REVERB;
-    this.#band.connect(this.#master);
-    this.#band.connect(send).connect(this.#room);
+    // L'orchestre passe dans une compression douce et perd un peu d'extrême aigu. Son retard est de quelques millisecondes.
+    const glue = ctx.createDynamicsCompressor();
+    glue.threshold.value = -24;
+    glue.knee.value = 18;
+    glue.ratio.value = 2.2;
+    glue.attack.value = 0.02;
+    glue.release.value = 0.22;
+    const warm = ctx.createBiquadFilter();
+    warm.type = "highshelf";
+    warm.frequency.value = 6000;
+    warm.gain.value = -3;
+    // Le compresseur du navigateur remonte tout seul le niveau : on le redescend sous le sax.
+    const under = ctx.createGain();
+    under.gain.value = 0.5;
+    this.#band.connect(glue).connect(warm).connect(under).connect(this.#master);
+    under.connect(send).connect(this.#room);
     this.#sax.connect(this.#master);
     this.#clicks.connect(this.#master);
     const saxRoom = this.#makeRoom(SAX.room);
@@ -137,20 +167,20 @@ export class Studio {
 
   /** `read` rend le contenu d'un fichier de public/sons. */
   async load(read: (file: string) => Promise<ArrayBuffer>, onProgress?: (ratio: number) => void): Promise<void> {
-    const total = SAX.sounds.length + PIANO_SOUNDS.length + 1;
-    let done = 0;
-    const step = (): void => onProgress?.(++done / total);
-    await Promise.all([
-      ...SAX.sounds.map((s) => this.#fetch(s, SAX.file(s.midi), read, this.#saxSounds).then(step)),
-      ...PIANO_SOUNDS.map((s) => this.#fetch(s, `piano-${s.midi}.mp3`, read, this.#pianoSounds).then(step)),
-    ]);
-    // La synthèse se fait par petits paquets pour ne pas figer l'écran.
-    for (const d of DRUMS) this.#drum(d);
-    for (let midi = 26; midi <= 50; midi++) {
-      this.#bass(midi);
-      if (midi % 6 === 0) await Promise.resolve();
+    const instruments = { piano: PIANO_SOUNDS, ...INSTRUMENTS };
+    const jobs: Promise<void>[] = SAX.sounds.map((s) => this.#fetch(s, SAX.file(s.midi), read, this.#saxSounds));
+    for (const [name, sounds] of Object.entries(instruments)) {
+      const into = this.#notes.get(name) ?? new Map<number, Loaded<Sound>>();
+      this.#notes.set(name, into);
+      for (const s of sounds) jobs.push(this.#fetch(s, `${name}-${s.midi}.mp3`, read, into));
     }
-    step();
+    for (const [name, onsets] of Object.entries(KIT) as [Drum, readonly number[]][]) {
+      const takes = new Map<number, Loaded<Sound>>();
+      jobs.push(Promise.all(onsets.map((onset, i) => this.#fetch({ midi: i + 1, onset }, `kit-${name}-${i + 1}.mp3`, read, takes)))
+        .then(() => void this.#kit.set(name, onsets.map((_, i) => takes.get(i + 1)!))));
+    }
+    let done = 0;
+    await Promise.all(jobs.map((job) => job.then(() => onProgress?.(++done / jobs.length))));
   }
 
   get ready(): boolean {
@@ -167,13 +197,6 @@ export class Studio {
     }
     return buffer;
   }
-  #drum(name: Drum): AudioBuffer {
-    return this.#make(name, () => drum(name, this.ctx.sampleRate));
-  }
-  #bass(midi: number): AudioBuffer {
-    return this.#make(`bass${midi}`, () => bassNote(midi, this.ctx.sampleRate));
-  }
-
   /** Une voix de sax tenue par boucle, au niveau 0 : à ouvrir par l'appelant. `from` : note quittée par une liaison. */
   #saxVoice(concert: number, at: number, attack: boolean, out: AudioNode, o: { from?: number; dull?: boolean } = {}): Voice | undefined {
     const loaded = this.#saxSounds.get(nearestSound(SAX.sounds, concert).midi);
@@ -294,18 +317,41 @@ export class Studio {
 
   /** Joue un événement de l'orchestre. Rend la source pour pouvoir l'arrêter. */
   playBand(e: BandEvent, at: number, seconds: number, out: AudioNode): AudioBufferSourceNode | undefined {
-    if (e.part === "drums") return this.#shot(this.#drum(e.drum), at, e.gain * MIX.drums, out);
-    if (e.part === "bass") return this.#shot(this.#bass(e.midi), at, e.gain * MIX.bass, out, { seconds, release: 0.03 });
-    if (e.part === "banjo")
-      return this.#shot(this.#make(`banjo${e.midi}`, () => banjoNote(e.midi, this.ctx.sampleRate)), at, e.gain * MIX.banjo, out, { seconds, release: 0.03 });
-    if (e.part === "piano") {
-      const p = this.#pianoSounds.get(nearestSound(PIANO_SOUNDS, e.midi).midi);
-      if (!p) return undefined;
-      return this.#shot(p.buffer, at, e.gain * MIX.piano, out, {
-        seconds, release: 0.06, rate: 2 ** ((e.midi - p.sound.midi) / 12), offset: Math.max(0, LEAD + p.shift),
-      });
+    if (e.part === "drums") {
+      const takes = this.#kit.get(e.drum);
+      if (!takes) return undefined;
+      // Les prises tournent selon la place dans la mesure : jamais deux coups voisins identiques.
+      const take = takes[Math.floor(e.tick / 12) * 7 % takes.length]!;
+      return this.#shot(take.buffer, at, e.gain * DRUM_LEVEL, this.#place(out, PANS[e.drum] ?? 0), { offset: Math.max(0, LEAD + take.shift) });
     }
-    return this.#wind(e.midi, at, seconds, true, e.gain * MIX.horn, out, 1500);
+    const { level, pan, rise, fall } = PLAYERS[e.part];
+    const place = this.#place(out, pan);
+    if (e.part !== "horn") {
+      const sounds = this.#notes.get(e.part);
+      const found = sounds?.size ? nearestSound([...sounds.values()].map((x) => x.sound), e.midi) : undefined;
+      if (!found) return undefined;
+      const { buffer, shift } = sounds!.get(found.midi)!;
+      return this.#shot(buffer, at, e.gain * level, place, { seconds, rise, release: fall, rate: 2 ** ((e.midi - found.midi) / 12), offset: Math.max(0, LEAD + shift) });
+    }
+    return this.#wind(e.midi, at, seconds, true, e.gain * MIX.horn, place, 1500);
+  }
+
+  /** Une place fixe entre la gauche et la droite, sous la sortie donnée. */
+  #place(out: AudioNode, pan: number): AudioNode {
+    if (pan === 0) return out;
+    const places = this.#places.get(out) ?? new Map<number, AudioNode>();
+    this.#places.set(out, places);
+    let place = places.get(pan);
+    if (!place) {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = pan;
+      // Au centre, le panoramique enlève 3 dB : on les rend pour garder les niveaux des autres.
+      const back = this.ctx.createGain();
+      back.gain.value = Math.SQRT2;
+      p.connect(back).connect(out);
+      places.set(pan, (place = p));
+    }
+    return place;
   }
 
   /** Mélodie modèle : une note de sax programmée. */
@@ -331,16 +377,20 @@ export class Studio {
     return voice.source;
   }
 
-  #shot(buffer: AudioBuffer, at: number, level: number, out: AudioNode, o: { seconds?: number; release?: number; rate?: number; offset?: number } = {}): AudioBufferSourceNode {
+  #shot(buffer: AudioBuffer, at: number, level: number, out: AudioNode, o: { seconds?: number; rise?: number; release?: number; rate?: number; offset?: number } = {}): AudioBufferSourceNode {
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = o.rate ?? 1;
     const gain = this.ctx.createGain();
     gain.gain.value = level;
+    if (o.rise) {
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(level, at + o.rise);
+    }
     source.connect(gain).connect(out);
     source.start(at, o.offset ?? 0);
     if (o.seconds !== undefined && o.release !== undefined) {
-      gain.gain.setTargetAtTime(0, at + o.seconds, o.release);
+      gain.gain.setTargetAtTime(0, at + Math.max(o.seconds, o.rise ?? 0), o.release);
       source.stop(at + o.seconds + o.release * 7);
     }
     source.onended = () => gain.disconnect();
