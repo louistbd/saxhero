@@ -5,7 +5,7 @@ import { modelNotes, nearestSound } from "./studio";
 import { PIANO_SOUNDS, SAX_SOUNDS } from "./sounds";
 
 const song = (extra: Partial<SongSource>): SongSource => ({
-  id: "essai", title: "Essai", credit: "", level: "Facile", reed: "2", bpm: 120, beats: 4, beatUnit: 4, swing: 2 / 3,
+  id: "essai", title: "Essai", credit: "", level: "Facile", mood: "Essai", preview: { from: 1, to: 1 }, reed: "2", bpm: 120, beats: 4, beatUnit: 4, swing: 2 / 3,
   fifths: 0, style: "swing", melody: "C5:1 | C5:1 | C5:1 | C5:1", chords: "Bb7 | Eb7 | Cm7 F7 | Bb7",
   sections: [{ name: "A", from: 1, to: 4 }], ...extra,
 });

@@ -9,6 +9,8 @@ export const saints: SongSource = {
   title: "When the Saints Go Marching In",
   credit: "Traditionnel",
   level: "Facile",
+  mood: "Fanfare de La Nouvelle-Orléans",
+  preview: { from: 5, to: 12 },
   reed: "2",
   bpm: 132,
   beats: 4,

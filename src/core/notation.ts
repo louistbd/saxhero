@@ -26,6 +26,10 @@ export interface SongSource {
   /** Auteur et date, tels qu'affichés. */
   readonly credit: string;
   readonly level: Level;
+  /** L'ambiance en deux ou trois mots, affichée au choix du morceau. */
+  readonly mood: string;
+  /** Mesures à faire entendre au choix du morceau, bornes comprises. */
+  readonly preview: { readonly from: number; readonly to: number };
   /** Difficulté en force d'anche. */
   readonly reed: "2" | "2½" | "3";
   /** Noires par minute. */

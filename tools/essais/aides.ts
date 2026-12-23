@@ -17,7 +17,7 @@ declare global {
 
 /** Morceau court, indépendant des vrais : 1 mesure d'attente puis 10 notes, dont une répétée et un do♯ sans clé. */
 export const MORCEAU: SongSource = {
-  id: "essai", title: "Morceau d'essai", credit: "Écrit pour les essais", level: "Facile", reed: "2",
+  id: "essai", title: "Morceau d'essai", credit: "Écrit pour les essais", level: "Facile", mood: "Essai", preview: { from: 1, to: 1 }, reed: "2",
   bpm: 150, beats: 4, beatUnit: 4, swing: 0.5, fifths: 0, style: "swing",
   melody: "r:1 | F4:4 A4:4 Bb4:4 G4:4 | C5:4 C#5:4 D5:2 | G4:4 G4:4 F4:2",
   chords: "Ab | Ab | Bb7 | Ab",

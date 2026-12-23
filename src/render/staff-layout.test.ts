@@ -5,7 +5,7 @@ import { degreeY, labelSlots, layoutStaff, ledgerDegrees, staffMetrics } from ".
 
 const GAP = 14;
 const song = (melody: string, extra: Partial<SongSource> = {}): SongSource => ({
-  id: "essai", title: "Essai", credit: "", level: "Facile", reed: "2", bpm: 120, beats: 4, beatUnit: 4,
+  id: "essai", title: "Essai", credit: "", level: "Facile", mood: "Essai", preview: { from: 1, to: 1 }, reed: "2", bpm: 120, beats: 4, beatUnit: 4,
   swing: 0.5, fifths: 0, style: "swing", sections: [], melody,
   chords: melody.split("|").map(() => "C").join(" | "), ...extra,
 });

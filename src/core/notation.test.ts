@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compileScore, keyAlter, makeTimeline, parseChords, TICKS, type SongSource } from "./notation";
 
 const song = (over: Partial<SongSource>): SongSource => ({
-  id: "t", title: "Test", credit: "", level: "Facile", reed: "2",
+  id: "t", title: "Test", credit: "", level: "Facile", mood: "Essai", preview: { from: 1, to: 1 }, reed: "2",
   bpm: 120, beats: 4, beatUnit: 4, swing: 0.5, fifths: 0,
   melody: "C5:4 D5:4 E5:2 | r:4 C5:2.", chords: "C | C", sections: [{ name: "A", from: 1, to: 2 }],
   style: "swing", ...over,

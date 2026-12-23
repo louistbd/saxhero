@@ -11,6 +11,8 @@ export const entertainer: SongSource = {
   title: "The Entertainer",
   credit: "Scott Joplin, 1902",
   level: "Difficile",
+  mood: "Ragtime",
+  preview: { from: 5, to: 12 },
   reed: "3",
   bpm: 80,
   beats: 2,
