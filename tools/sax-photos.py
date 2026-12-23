@@ -42,7 +42,7 @@ PHOTOS = {
                  sun=(80, 34), sheets=[((-4, 2, 0), (20, 0))], blur=0.06),
     "nuit": dict(paper="#262B57", aim=(1.0, 0, 33), eye=(48, 4, 260), frame=101, at=(0.69, 0.535), roll=43,
                  sun=(112, 32), sheets=[((-8, 9, 0), (48, 0))], blur=0.0),
-    "rouge": dict(paper="#D4452F", aim=(-6.5, 0, 60.5), eye=(66, -24, 70), frame=28, at=(0.68, 0.45), roll=-14,
+    "rouge": dict(paper="#C53B27", aim=(-6.5, 0, 60.5), eye=(66, -24, 70), frame=28, at=(0.68, 0.45), roll=-14,
                   sun=(108, 42), sheets=[((-3.4, 7.6, 0), (66, 0))], blur=0.02),
     "petrole": dict(paper="#17495C", aim=(3.0, -3, 15.5), eye=(58, 6, 60), frame=26, at=(0.735, 0.5), roll=5,
                     sun=(24, 51), sheets=[((-3, 5, 0), (56, 0))], blur=0.02),
