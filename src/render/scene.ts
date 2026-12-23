@@ -95,11 +95,6 @@ export function drawHero(ctx: Ctx, x: number, y: number, height: number, view: H
   const bounce = view.calm ? 0 : pulseOf(view.beat);
   const puff = view.blowing && !view.calm ? 0.012 : 0;
   ctx.save();
-  // Ombre au sol.
-  ctx.fillStyle = withAlpha(INK, 0.32);
-  ctx.beginPath();
-  ctx.ellipse(x, y - height * 0.012, height * 0.27, height * 0.035, 0, 0, TAU);
-  ctx.fill();
   ctx.translate(x, y);
   if (view.act === "couac" && view.since !== undefined && !view.calm) ctx.rotate(Math.sin(view.since * 60) * 0.05 * Math.max(0, 1 - view.since * 2.4));
   ctx.scale(1 + bounce * 0.03 + puff, 1 - bounce * 0.035 + puff);

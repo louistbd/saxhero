@@ -13,6 +13,8 @@ export interface Settings {
   readonly layout: LayoutChoice;
   /** Jouer un extrait au choix du morceau. */
   readonly previews: boolean;
+  /** Saxophone choisi : un `id` de SAX_VOICES ; vide, le premier. */
+  readonly voice: string;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
   /** L'accueil de première visite a été vu. */
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bindings: DEFAULT_BINDINGS,
   layout: "auto",
   previews: true,
+  voice: "",
   showNames: true,
   showFingerings: true,
   welcomed: false,
@@ -76,6 +79,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     bindings: raw["keysVersion"] === KEYS_VERSION ? readBindings(raw["bindings"]) : DEFAULT_BINDINGS,
     layout: raw["layout"] === "qwerty" || raw["layout"] === "azerty" ? raw["layout"] : d.layout,
     previews: bool(raw["previews"], d.previews),
+    voice: typeof raw["voice"] === "string" ? raw["voice"] : d.voice,
     showNames: bool(raw["showNames"], d.showNames),
     showFingerings: bool(raw["showFingerings"], d.showFingerings),
     welcomed: bool(raw["welcomed"], d.welcomed),

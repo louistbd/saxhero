@@ -1,4 +1,5 @@
 /** Le choix du morceau, comme dans un jeu de rythme : la liste à droite, le canard qui le joue à gauche. */
+import { SAX_VOICES } from "../audio/timbre";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { loadScene } from "../render/scene";
 import { SONGS } from "../songs";
@@ -53,6 +54,26 @@ export function homeScreen(app: App): Screen {
     return { el, head };
   });
 
+  // Le choix du sax, comme on choisit un personnage : on l'entend aussitôt sur l'extrait.
+  const voiceName = h("b", {});
+  const voiceWhat = h("small", {});
+  function turnVoice(step: number): void {
+    const at = SAX_VOICES.findIndex((v) => v.id === app.voice.id);
+    app.update({ voice: SAX_VOICES[(at + step + SAX_VOICES.length) % SAX_VOICES.length]!.id });
+    showVoice();
+  }
+  function showVoice(): void {
+    voiceName.textContent = app.voice.name;
+    voiceWhat.textContent = app.voice.what;
+  }
+  const arrow = (text: string, label: string, step: number): HTMLButtonElement => {
+    const b = h("button", { type: "button", class: "rond", aria: { label }, onclick: () => { b.blur(); turnVoice(step); } }, text);
+    return b;
+  };
+  showVoice();
+  const voice = h("section", { class: "choix-sax", hidden: SAX_VOICES.length < 2, aria: { label: "Saxophone" } },
+    arrow("‹", "Sax précédent", -1), h("p", { aria: { live: "polite" } }, voiceName, voiceWhat), arrow("›", "Sax suivant", 1));
+
   const go = (to: (a: App) => Screen) => (): void => { app.audio.effect("valider"); app.show(to); };
   const el = h("main", { class: "ecran accueil" }, lobby.canvas,
     h("header", { class: "entete" }, logo(),
@@ -61,6 +82,7 @@ export function homeScreen(app: App): Screen {
         h("button", { type: "button", class: "lien", onclick: go(chartScreen) }, "Tablature"),
         h("button", { type: "button", class: "lien", onclick: go(settingsScreen) }, "Réglages"))),
     h("section", { class: "morceaux", aria: { label: "Morceaux" } }, ...cards.map((c) => c.el)),
+    voice,
     h("p", { class: "aide-touches" }, h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
     status);
 
@@ -105,6 +127,10 @@ export function homeScreen(app: App): Screen {
         if (song) select(chosen + song);
         else pick(mode + side!);
       }
+      return true;
+    }
+    if (e.code === "KeyX" || e.code === "KeyC") {
+      if (down && !e.repeat) turnVoice(e.code === "KeyC" ? 1 : -1);
       return true;
     }
     // Un bouton choisi au clavier garde sa propre touche Entrée.

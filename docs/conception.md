@@ -95,19 +95,18 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 
 ## Visuel
 
-De la photographie d'objet : le sax posé devant un grand papier de couleur unie, au soleil. Interface à plat,
-grande typographie, peu d'éléments. Rien de doré, de brillant ni de décoratif autour. Les couleurs sont dans
-`src/ui/themes.ts`, seule source.
+Un jeu vidéo, en dessin animé : couleurs franches, gros contours, tout bouge avec la musique. Le héros est un canard
+saxophoniste, parce qu'une fausse note de sax s'appelle un canard. Les couleurs sont dans `src/render/palette.ts`
+et `src/ui/themes.ts`, seules sources.
 
-- Chaque morceau a son papier : vert, rose, rouge, ocre, nuit ou pétrole, et la photo qui va avec.
-- Lettres : Mona Sans, étroite et grasse pour les titres, normale pour le reste. Dièses et bémols tirés de Bravura.
-- Accueil : on choisit un morceau comme un disque. Son titre en grand, sa photo, un extrait qui joue, et « Jouer ».
-  Flèches et Entrée suffisent.
+- Une partition géante traverse l'écran : de vraies notes de musique arrivent vers la ligne de jeu, avec leur nom et
+  les touches à poser. Rouge : sans la barre d'octave. Bleu : avec.
+- Un repère monte et descend avec les doigts et laisse une traîne : dorée si c'est juste, violette sinon.
+- Une note réussie éclate et s'envole vers le score ; une fausse note fait « Couac ! ».
+- La salle s'enflamme avec la série : rayons, bordure d'or, puis confettis à ×4.
+- Écran titre, puis choix du morceau : les flèches et Entrée suffisent. Le canard joue l'extrait.
+- Bilan : une lettre de E à S, comme dans les jeux de rythme.
 - Première visite : quatre notes à jouer avec S, D et F, puis le premier morceau. Pas de texte à lire.
-- La piste : les notes arrivent du fond vers les touches. Un couloir par doigt, dans l'ordre du clavier ; une bande
-  couvre les touches à poser, sa longueur est la durée. L'octave a la couleur de la barre espace. Rien à poser
-  (do dièse) : une bande vide.
-- La salle s'allume avec la série : un papier par multiplicateur, et la couleur bascule à ×4.
+- Lettres : Titan One pour les titres et les notes, Baloo 2 pour le reste. Dièses et bémols tirés de Bravura.
 - Juste et raté se distinguent aussi par la forme et par un mot, pas seulement par la couleur.
-- La partition défilante reste disponible dans les réglages.
-- Le sax du jeu enfonce ses clés en même temps que le joueur.
+- Le sax de la tablature enfonce ses clés en même temps que le joueur.
