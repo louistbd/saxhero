@@ -36,6 +36,8 @@ export interface StaffView {
   readonly loop?: { readonly from: number; readonly to: number } | undefined;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
+  /** À partir de cette note, pas de schéma : le joueur doigte de mémoire (mode Apprendre). */
+  readonly fingeringsHiddenFrom?: number | undefined;
   /** Respecter « réduire les animations ». */
   readonly calm: boolean;
 }

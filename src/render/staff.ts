@@ -389,7 +389,7 @@ function drawLabels({ ctx, box, view, m, layout, toX, right }: Frame): void {
         drawLettering(ctx, name, x, m.nameY, size);
       }
     }
-    if (view.showFingerings) {
+    if (view.showFingerings && n.index < (view.fingeringsHiddenFrom ?? Infinity)) {
       const width = Math.min((m.diagramHeight * SMALL.width) / SMALL.height, slot - 6);
       if (width > 4)
         drawFingering(ctx, { x: x - width / 2, y: m.diagramY, width, height: m.diagramHeight }, primaryFingering(n.midi), color);
