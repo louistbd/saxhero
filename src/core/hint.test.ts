@@ -21,6 +21,8 @@ describe("quel doigt manque, quel doigt est en trop", () => {
     expect(fingeringAdvice(fingering("g1"), 70)!.missing).toEqual(["bis"]);
     expect(fingeringAdvice(fingering("g1", "coteSib"), 70)!.missing).toEqual(["g2"]);
     expect(fingeringAdvice(fingering("coteDo"), 72)).toMatchObject({ missing: ["g1"], extra: [] });
+    // Un si resté posé pour un do : on demande le do montré, pas la clé de côté.
+    expect(fingeringAdvice(fingering("g1"), 72)).toMatchObject({ missing: ["g2"], extra: ["g1"] });
   });
   it("suivre l'aide mène toujours à la note", () => {
     for (let from = LOWEST_WRITTEN; from <= HIGHEST_WRITTEN; from++)

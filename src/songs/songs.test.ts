@@ -30,14 +30,42 @@ for (const song of SONGS)
     });
     it("dure autour d'une minute et a un orchestre qui joue jusqu'à la fin", () => {
       expect(makeTimeline(score, 1).duration).toBeGreaterThan(50);
-      expect(makeTimeline(score, 1).duration).toBeLessThan(85);
+      expect(makeTimeline(score, 1).duration).toBeLessThan(101);
       const events = arrange(score);
       expect(events.at(-1)!.tick).toBeGreaterThanOrEqual(score.measures.at(-1)!.tick);
-      for (const part of ["bass", "piano", "drums"]) expect(events.filter((e) => e.part === part).length).toBeGreaterThan(40);
+      for (const parts of [["bass", "ebass"], ["piano", "keys"], ["drums"]]) expect(events.filter((e) => parts.includes(e.part)).length).toBeGreaterThan(40);
     });
   });
 
 it("les Saints n'utilisent que fa sol la si♭ do, sans octave", () => {
   const notes = compileScore(SONGS.find((s) => s.id === "saints")!).notes;
   expect([...new Set(notes.map((n) => n.midi))].sort()).toEqual([65, 67, 69, 70, 72]);
+});
+
+it("Lumière basse n'utilise que sol la si do, rarement plus vite qu'une note par demi-seconde", () => {
+  const timeline = makeTimeline(compileScore(SONGS.find((s) => s.id === "lumiere")!), 1);
+  expect([...new Set(timeline.score.notes.map((n) => n.midi))].sort()).toEqual([67, 69, 71, 72]);
+  const quick = timeline.notes.filter((n, i) => (timeline.notes[i + 1]?.start ?? Infinity) - n.start < 0.5);
+  expect(quick.length / timeline.notes.length).toBeLessThan(0.1);
+});
+
+it("Trottoir mouillé reste sans octave, de ré à do", () => {
+  const notes = compileScore(SONGS.find((s) => s.id === "trottoir")!).notes.map((n) => n.midi);
+  expect([Math.min(...notes), Math.max(...notes)]).toEqual([62, 72]);
+});
+
+it("les trois nouveaux morceaux durent entre 1 min 10 et 1 min 40, et leur mélodie repose sur les accords", () => {
+  for (const id of ["lumiere", "trottoir", "facettes"]) {
+    const score = compileScore(SONGS.find((s) => s.id === id)!);
+    const { duration } = makeTimeline(score, 1);
+    expect(duration, id).toBeGreaterThan(70);
+    expect(duration, id).toBeLessThan(100);
+    // Les notes longues appartiennent à l'accord, ou en sont la neuvième, la sixte ou la quarte sur un accord mineur.
+    for (const n of score.notes.filter((x) => x.ticks >= 72)) {
+      const chord = parseChords(score.chords.findLast((c) => c.tick <= n.tick)!.symbol);
+      const interval = (((n.midi - 9 - chord.root) % 12) + 12) % 12;
+      const allowed = [...chord.intervals.map((i) => i % 12), 2, 9, ...(chord.intervals[1] === 3 ? [5] : [])];
+      expect(allowed, `${id}, mesure ${n.tick / 192 + 1} : ${interval}`).toContain(interval);
+    }
+  }
 });

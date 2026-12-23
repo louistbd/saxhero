@@ -55,11 +55,14 @@ canvas, img { display: block; }
 .accueil > :not(.photo), .premiers-pas > :not(.photo), .voile > :not(.photo) { position: relative; }
 .photo { position: absolute; inset: 0; overflow: hidden; }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
+/* Le bec descend loin à gauche, et le sax debout touche presque le haut : chacun son cadrage. */
+.photo-rouge { left: 6%; right: -6%; }
+.photo-ocre img { object-position: 100% 12%; }
 /* À gauche, sur le papier : la photo occupe la droite. */
 .accueil .entete, .premiers-pas .entete { justify-content: flex-start; gap: 34px; }
 .marque { font-size: 1.5rem !important; font-stretch: 78%; }
 .affiche { padding: 0 var(--marge); align-self: center; max-width: 52vw; display: grid; gap: clamp(12px, 2.2vh, 22px); justify-items: start; }
-.affiche h2 { font-size: clamp(3.2rem, min(8.2vw, 17vh), 9.5rem); line-height: .88; letter-spacing: -.028em; font-weight: 800; font-stretch: 75%; }
+.affiche h2 { font-size: clamp(3rem, min(7.1vw, 17vh), 9.5rem); line-height: .88; letter-spacing: -.028em; font-weight: 800; font-stretch: 75%; }
 .affiche h2.long { font-size: clamp(2.6rem, min(6vw, 12.4vh), 7rem); }
 .affiche .credit { font-size: 1.1rem; max-width: 46ch; }
 .affiche .modes { margin-top: 4px; }
@@ -77,7 +80,7 @@ canvas, img { display: block; }
 .pochette-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 50%; }
 .pochette > * { position: relative; }
 .pochette > .pochette-photo { position: absolute; }
-.pochette b { font-weight: 750; font-stretch: 78%; font-size: 1.22rem; line-height: 1; letter-spacing: -.01em; max-width: 58%; }
+.pochette b { font-weight: 750; font-stretch: 78%; font-size: 1.22rem; line-height: 1; letter-spacing: -.01em; max-width: 52%; }
 .pochette span { font-size: .9rem; font-weight: 600; }
 .pochette:hover { transform: translateY(-5px); }
 .pochette[aria-pressed="true"] { transform: translateY(-10px); box-shadow: 0 0 0 4px var(--texte); }
@@ -112,7 +115,7 @@ canvas, img { display: block; }
 }
 .verdict.juste, .verdict.rate { opacity: .75; }
 .verdict.decompte { left: 0; right: 0; top: 26%; text-align: center; font-size: clamp(8rem, 28vh, 16rem); color: var(--bloc); }
-.partition .verdict { left: 0; right: 0; top: 12px; text-align: center; }
+.partition .verdict { left: 0; right: 0; top: 34px; text-align: center; color: var(--bloc); }
 .etui { min-height: 0; min-width: 0; padding: 16px calc(var(--marge) * .5) 16px 0; }
 .sax-canvas { width: 100%; height: 100%; min-height: 0; }
 

@@ -20,7 +20,7 @@ const PLAYERS = {
   ebass: { level: 0.7, pan: 0, rise: 0, fall: 0.04 },
   piano: { level: 0.95, pan: -0.25, rise: 0, fall: 0.07 },
   keys: { level: 0.6, pan: 0.15, rise: 0, fall: 0.16 },
-  guitar: { level: 0.55, pan: -0.45, rise: 0, fall: 0.03 },
+  guitar: { level: 0.75, pan: -0.45, rise: 0, fall: 0.03 },
   banjo: { level: 1, pan: 0.4, rise: 0, fall: 0.05 },
   strings: { level: 0.5, pan: 0.3, rise: 0.12, fall: 0.3 },
   horn: { level: 1, pan: -0.3, rise: 0, fall: 0 },
