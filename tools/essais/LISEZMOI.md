@@ -15,7 +15,7 @@ Ils jouent un morceau d'essai de 10 notes : changer les vrais morceaux ne les ca
 npm run essais:entiers
 ```
 
-Les trois vrais morceaux en entier et une longue séance (`entiers/`), environ cinq minutes, avec la fluidité mesurée.
+Tous les vrais morceaux en entier et une longue séance (`entiers/`), environ cinq minutes, avec la fluidité mesurée.
 
 Pour un seul essai, ajouter `-- -g "mauvais doigté"`.
 

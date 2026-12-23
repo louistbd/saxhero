@@ -19,12 +19,12 @@ export interface Theme {
 const CREME = "#F6EFE2";
 
 const THEMES = {
-  vert: { sheets: [["#1F4D3D", CREME], ["#23664C", CREME], ["#2F8560", CREME], ["#F2B5A0", "#12332A"]], piste: "#12332A", aigu: "#F2A07B" },
+  vert: { sheets: [["#1F4D3D", CREME], ["#23664C", CREME], ["#297654", CREME], ["#F2B5A0", "#12332A"]], piste: "#12332A", aigu: "#F2A07B" },
   rose: { sheets: [["#E8A79C", "#3D1219"], ["#EF9282", "#3D1219"], ["#F47A62", "#3D1219"], ["#FFCB52", "#3D1219"]], piste: "#47161D", aigu: "#F9C86A" },
-  rouge: { sheets: [["#D4452F", CREME], ["#E2542F", CREME], ["#EE6A2A", "#4A0F08"], ["#FFC53D", "#4A0F08"]], piste: "#5A140B", aigu: "#FFC53D" },
-  ocre: { sheets: [["#E0A32E", "#2E1A07"], ["#EDB02F", "#2E1A07"], ["#F9C440", "#2E1A07"], ["#D4452F", CREME]], piste: "#3A2009", aigu: "#F58A55" },
+  rouge: { sheets: [["#C53B27", CREME], ["#E8622C", "#3D0C06"], ["#F5812F", "#4A0F08"], ["#FFC53D", "#4A0F08"]], piste: "#5A140B", aigu: "#FFC53D" },
+  ocre: { sheets: [["#E0A32E", "#2E1A07"], ["#EDB02F", "#2E1A07"], ["#F9C440", "#2E1A07"], ["#C53B27", CREME]], piste: "#3A2009", aigu: "#F58A55" },
   nuit: { sheets: [["#262B57", CREME], ["#323A80", CREME], ["#4250B5", CREME], ["#F4B8C4", "#161938"]], piste: "#161938", aigu: "#F2A65A" },
-  petrole: { sheets: [["#17495C", CREME], ["#1B6078", CREME], ["#1F7F97", CREME], ["#F3C04B", "#0C2C39"]], piste: "#0C2C39", aigu: "#F3B54B" },
+  petrole: { sheets: [["#17495C", CREME], ["#1B6078", CREME], ["#1C7388", CREME], ["#F3C04B", "#0C2C39"]], piste: "#0C2C39", aigu: "#F3B54B" },
 } as const satisfies Record<string, Omit<Theme, "name">>;
 
 type Name = keyof typeof THEMES;
@@ -47,12 +47,8 @@ export function wear(el: HTMLElement, theme: Theme, multiplier = 1): void {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", papier);
 }
 
-/** Papiers dont la photo est faite. */
-const PHOTOS: readonly string[] = ["vert", "rose", "rouge", "ocre"];
-
-/** La photo du papier ; sans elle, il reste la couleur. */
+/** La photo du papier. */
 export function photo(theme: Theme, className = ""): HTMLElement {
-  if (!PHOTOS.includes(theme.name)) return h("i", { class: className });
   return h("img", { class: className, alt: "", src: publicFile(`photos/${theme.name}.webp`), draggable: false });
 }
 /** La même, en fond d'écran derrière le texte. */

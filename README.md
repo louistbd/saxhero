@@ -1,7 +1,9 @@
 # Sax Hero
 
 Un jeu de rythme pour saxophonistes, dans le navigateur. On joue du sax alto avec le clavier de
-l'ordinateur et les vrais doigtés, sur un accompagnement jazz.
+l'ordinateur et les vrais doigtés, avec un orchestre : soul, funk, disco, fanfare, blues ou ragtime.
+
+![L'accueil : six morceaux, chacun sa couleur et sa photo de saxophone](docs/images/accueil.jpg)
 
 ## Jouer sur son ordinateur
 
