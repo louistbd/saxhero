@@ -1,4 +1,7 @@
 /** Le site construit, tel qu'il sera en ligne : il démarre, joue du son et reste léger. */
+import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { expect, REGLAGES, test } from "../aides";
 
 test("le site construit démarre, reste léger et lance une partie", async ({ page }) => {
@@ -15,4 +18,17 @@ test("le site construit démarre, reste léger et lance une partie", async ({ pa
   await expect(page.locator(".verdict.decompte")).toBeVisible();
   // Rien de ce qui sert aux essais ne part en ligne.
   expect(await page.evaluate(() => "saxhero" in window)).toBe(false);
+});
+
+test("le fichier unique s'ouvre d'un double-clic, sans internet, et garde les réglages", async ({ page, context }) => {
+  const racine = resolve(import.meta.dirname, "../../..");
+  execFileSync(process.execPath, ["tools/fichier-unique.mjs"], { cwd: racine });
+  await context.setOffline(true);
+  await page.goto(pathToFileURL(resolve(racine, "dist-fichier/Sax Hero.html")).href);
+  await page.getByRole("button", { name: "Passer le test" }).click();
+  await expect(page.locator(".indice")).toContainText("Pose les doigts", { timeout: 30_000 });
+  await page.locator(".mode.jouer").click();
+  await expect(page.locator(".verdict.decompte")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".accueil")).toBeVisible();
 });
