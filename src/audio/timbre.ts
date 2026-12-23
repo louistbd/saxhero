@@ -1,5 +1,5 @@
 /** La voix du sax : ses sons et la façon de les jouer. Temps en secondes. Tous les réglages de couleur sont ici. */
-import { SAX_SOUNDS } from "./sax";
+import { ALTO_SOUNDS, CANARD_SOUNDS, SAX_SOUNDS, SOPRANO_SOUNDS } from "./sax";
 import type { SaxSound } from "./sounds";
 import type { RoomShape } from "./synth";
 import type { SaxVoiceInfo } from "./types";
@@ -16,6 +16,8 @@ export interface SaxVoice extends SaxVoiceInfo {
   readonly slurHold: number;
   readonly glide: number;
   readonly slurFrom: number;
+  /** Montée de l'attaque, et chute de la note qu'un coup de langue remplace. */
+  readonly attack: number;
   readonly tongue: number;
   readonly release: number;
   readonly breath: number;
@@ -41,6 +43,7 @@ const TENOR: SaxVoice = {
   glide: 0.055,
   slurFrom: 0.42,
   /** Chute de la note coupée par la langue, puis de celle qu'on relâche. */
+  attack: 0.003,
   tongue: 0.006,
   release: 0.075,
   /** Souffle entendu au début d'une note attaquée. */
@@ -49,7 +52,42 @@ const TENOR: SaxVoice = {
 };
 
 /** Les voix au choix ; la première est celle du départ. */
-export const SAX_VOICES: readonly SaxVoice[] = [TENOR];
+const ALTO: SaxVoice = {
+  ...TENOR,
+  id: "alto", name: "Alto chantant", what: "brillant, avec du vibrato", sounds: ALTO_SOUNDS, file: "alto",
+  reverb: 0.16,
+  vibrato: { after: 0.28, enter: 0.45, hertz: 5.4, depth: 0.0085, level: 0.12 },
+  breath: 0.03,
+  bright: { low: 4500, high: 9000, partials: 14 },
+};
+
+/** Le vibrato est celui du musicien : le jeu n'en ajoute pas. */
+const SOPRANO: SaxVoice = {
+  ...TENOR,
+  id: "soprano", name: "Soprano rêveur", what: "clair et léger, dans une grande salle", sounds: SOPRANO_SOUNDS, file: "soprano",
+  level: 0.9,
+  attack: 0.05,
+  tongue: 0.003,
+  release: 0.06,
+  reverb: 0.28,
+  room: { decay: 0.6, clear: 0.02 },
+  vibrato: { ...TENOR.vibrato, depth: 0, level: 0 },
+  bright: { low: 3200, high: 7000, partials: 8 },
+};
+
+const CANARD: SaxVoice = {
+  ...TENOR,
+  id: "canard", name: "Canard", what: "pour rire", sounds: CANARD_SOUNDS, file: "canard",
+  level: 0.75,
+  attack: 0.02,
+  tongue: 0.003,
+  reverb: 0.06,
+  vibrato: { ...TENOR.vibrato, depth: 0, level: 0 },
+  breath: 0,
+  bright: { low: 6000, high: 6000, partials: 1 },
+};
+
+export const SAX_VOICES: readonly SaxVoice[] = [TENOR, ALTO, SOPRANO, CANARD];
 
 /** Où s'ouvre le filtre d'une note : le grave garde son grain, l'aigu ne perce pas. */
 export function brightness(voice: SaxVoice, concert: number): number {

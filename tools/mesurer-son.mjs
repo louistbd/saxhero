@@ -3,7 +3,7 @@
  *
  *   node tools/mesurer-son.mjs [dossier où écrire des mp3 d'écoute]
  *
- * MORCEAUX=lumiere,saints ne mesure que ceux-là. COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
+ * VOIX=alto mesure ce sax-là (le ténor sinon). MORCEAUX=lumiere,saints ne mesure que ceux-là. COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
  * Il faut Playwright (installé globalement ou non) et ffmpeg pour les mp3.
  */
 import { execFileSync } from "node:child_process";
@@ -13,8 +13,8 @@ import { createServer } from "vite";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const SR = 48000;
-/** Le sax joué doucement s'épanouit après l'attaque : on mesure le temps pour atteindre la moitié de son niveau. */
-const LIMIT = { attack: 0.05, cents: 12, sway: 7 };
+/** Le vibrato du soprano est celui du musicien : son volume bouge davantage. Le sax joué doucement s'épanouit après l'attaque : on mesure le temps pour atteindre la moitié de son niveau. */
+const LIMIT = { attack: 0.05, cents: 12, sway: process.env.VOIX === "soprano" ? 10 : 7 };
 const server = await createServer({ server: { port: 5199 }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
@@ -23,12 +23,12 @@ page.on("pageerror", (e) => console.log("erreur de page :", e.message));
 await page.route("**/mesure", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
 await page.goto(`http://localhost:${server.config.server.port}/mesure`);
 await page.evaluate(async () => {
-  const [studio, engine, notation, songs] = await Promise.all(
-    ["studio.ts", "engine.ts", "../core/notation.ts", "../songs/index.ts"].map((f) => import(new URL(f, `${location.origin}/src/audio/`).href)));
+  const [studio, engine, notation, songs, timbre] = await Promise.all(
+    ["studio.ts", "engine.ts", "../core/notation.ts", "../songs/index.ts", "timbre.ts"].map((f) => import(new URL(f, `${location.origin}/src/audio/`).href)));
   // Un seul décodage par fichier : les sons décodés se partagent entre les rendus.
   const decoded = new Map();
   const read = async (f) => f;
-  window.api = { ...engine, ...notation, ...songs };
+  window.api = { ...engine, ...notation, ...songs, ...timbre };
   const pack = (a) => {
     const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
     let s = "";
@@ -43,12 +43,14 @@ await page.evaluate(async () => {
       return decoded.get(f);
     };
     const s = new studio.Studio(ctx);
+    s.useVoice(window.api.SAX_VOICES.find((v) => v.id === window.voice) ?? window.api.SAX_VOICES[0]);
     await s.load(read);
     await setup(s, ctx);
     const out = await ctx.startRendering();
     return [pack(out.getChannelData(0)), pack(out.getChannelData(1))];
   };
 });
+await page.evaluate((v) => { window.voice = v; }, process.env.VOIX);
 const unpack = (s) => { const b = Buffer.from(s, "base64"); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 
 const failures = [];
@@ -115,7 +117,8 @@ console.log("== Gestes : attaque, liaison, nouvelle attaque, relâchement");
   const slur = low(0.59, 0.66), tongue = low(1.19, 1.25), after = db(rms(a, 2.1, 0.05) / rms(a, 1.6, 0.15));
   console.log(`creux à la liaison ${slur.toFixed(1)} dB, à la réattaque ${tongue.toFixed(1)} dB, 0,3 s après le relâchement ${after.toFixed(1)} dB`);
   check(slur > -6, "la note liée se troue");
-  check(tongue < -6, "la réattaque ne s'entend pas");
+  // La grande salle du soprano remplit une partie du creux.
+  check(tongue < (process.env.VOIX === "soprano" ? -5 : -6), "la réattaque ne s'entend pas");
   check(after < -20, "le son traîne après le souffle");
   check(Math.abs(cents(a, 0.8, 67)) < LIMIT.cents, "la note liée n'est pas à la bonne hauteur");
 }
@@ -156,7 +159,7 @@ await Promise.all(songs.map(async (id) => {
   if (process.argv[2]) {
     const inter = new Float32Array(both[0].length * 2);
     both[0].forEach((v, i) => { inter[2 * i] = v; inter[2 * i + 1] = both[1][i]; });
-    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", "-", "-b:a", "160k", join(process.argv[2], `${id}.mp3`)], { input: Buffer.from(inter.buffer) });
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", "-", "-b:a", "160k", join(process.argv[2], `${id}${process.env.VOIX ? `-${process.env.VOIX}` : ""}.mp3`)], { input: Buffer.from(inter.buffer) });
   }
 }));
 

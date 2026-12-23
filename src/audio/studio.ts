@@ -9,8 +9,8 @@ import { PIANO_SOUNDS, type SaxSound, type Sound } from "./sounds";
 import { INSTRUMENTS, KIT, type Drum } from "./orchestra";
 import { roomImpulse, type RoomShape } from "./synth";
 import { brightness, drawing, nuance, SAX_VOICES, type SaxVoice } from "./timbre";
-import { effect, quack } from "./effects";
-import type { EffectName, SaxGesture, Volumes } from "./types";
+import { duckPitch, effect, quack } from "./effects";
+import { EFFECTS, type EffectName, type SaxGesture, type Volumes } from "./types";
 
 /** Niveaux de mixage, réglés sur des mesures : le sax passe devant l'orchestre. */
 const MIX = { sax: 1.25, model: 1.05, horn: 0.75, click: 0.3, quack: 0.55 } as const;
@@ -29,7 +29,6 @@ const DRUM_LEVEL = 0.92;
 const PANS: Partial<Record<Drum, number>> = { hat: 0.3, open: 0.3, foot: 0.3, ride: -0.35, bell: -0.35, crash: -0.2, shaker: 0.5, sweep: 0.5, wood: 0.35, tom: -0.2, rim: 0.05 };
 const BAND_REVERB = 0.09;
 
-const ATTACK = 0.003;
 /** Petites différences d'une attaque à la suivante : début du son (s), niveau, hauteur (cents). */
 const TAKES = [[0, 1, 0], [0.004, 0.93, 2], [0.001, 1.05, -2], [0.005, 0.97, -3], [0.002, 0.9, 1]] as const;
 
@@ -211,6 +210,9 @@ export class Studio {
         .then(() => void this.#kit.set(name, onsets.map((_, i) => takes.get(i + 1)!))));
     }
     let done = 0;
+    // Couacs et effets se calculent ici : rien à calculer pendant le jeu.
+    for (const name of EFFECTS) this.#effect(name);
+    for (let midi = 56; midi < 68; midi++) this.#quack(midi);
     await Promise.all(jobs.map((job) => job.then(() => onProgress?.(++done / jobs.length))));
   }
 
@@ -286,11 +288,11 @@ export class Studio {
       for (const depth of swayed) sway.disconnect(depth);
       gain.disconnect();
     };
-    return { gain, source, opened: { at, level: 0, ramp: ATTACK } };
+    return { gain, source, opened: { at, level: 0, ramp: timbre.attack } };
   }
 
   #open(voice: Voice, at: number, level: number, attack: boolean): void {
-    const ramp = attack ? ATTACK : this.#timbre.slur;
+    const ramp = attack ? this.#timbre.attack : this.#timbre.slur;
     voice.opened = { at, level, ramp };
     voice.gain.gain.setValueAtTime(0, at);
     voice.gain.gain.linearRampToValueAtTime(level, at + ramp);
@@ -330,7 +332,7 @@ export class Studio {
     const concert = writtenToConcert(next.pitch);
     if (next.wrong) {
       if (old) this.#close(old, t, tongue);
-      this.#shot(this.#make(`couac${concert}`, () => quack(concert, this.ctx.sampleRate)), t, MIX.quack, this.#player(this.#timbre).input);
+      this.#shot(this.#quack(duckPitch(concert)), t, MIX.quack, this.#player(this.#timbre).input);
       return;
     }
     if (!old && t - this.#quiet > 0.3) this.#phrase = t;
@@ -342,8 +344,14 @@ export class Studio {
     this.#voice = voice;
   }
 
+  #quack(midi: number): AudioBuffer {
+    return this.#make(`couac${midi}`, () => quack(midi, this.ctx.sampleRate));
+  }
+  #effect(name: EffectName): AudioBuffer {
+    return this.#make(`effet-${name}`, () => effect(name, this.ctx.sampleRate));
+  }
   effect(name: EffectName): void {
-    this.#shot(this.#make(`effet-${name}`, () => effect(name, this.ctx.sampleRate)), this.ctx.currentTime, 1, this.#effects);
+    this.#shot(this.#effect(name), this.ctx.currentTime, 1, this.#effects);
   }
 
   /** Sortie d'une reprise d'orchestre : la couper n'arrête qu'elle. */

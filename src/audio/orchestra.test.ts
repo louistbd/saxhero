@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { INSTRUMENTS, KIT } from "./orchestra";
-import { SAX_SOUNDS } from "./sax";
 import { PIANO_SOUNDS } from "./sounds";
+import { SAX_VOICES } from "./timbre";
 
 const present = new Set(Object.keys(import.meta.glob("/public/sons/*.mp3")).map((f) => f.split("/").at(-1)!));
 
 describe("sons enregistrés", () => {
   it("a un fichier pour chaque son annoncé, et aucun fichier de trop", () => {
     const wanted = [
-      ...Object.entries({ sax: SAX_SOUNDS, piano: PIANO_SOUNDS, ...INSTRUMENTS }).flatMap(([name, all]) => all.map((s) => `${name}-${s.midi}.mp3`)),
+      ...SAX_VOICES.flatMap((v) => v.sounds.map((s) => `${v.file}-${s.midi}.mp3`)),
+      ...Object.entries({ piano: PIANO_SOUNDS, ...INSTRUMENTS }).flatMap(([name, all]) => all.map((s) => `${name}-${s.midi}.mp3`)),
       ...Object.entries(KIT).flatMap(([name, all]) => all.map((_, i) => `kit-${name}-${i + 1}.mp3`)),
     ];
     expect([...present].sort()).toEqual(wanted.sort());

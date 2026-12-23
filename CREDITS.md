@@ -1,12 +1,19 @@
 # Crédits
 
-## Saxophone (sons modifiés)
+## Saxophones (sons modifiés)
 
-- Saxophone ténor de la [Versilian Community Sample Library](https://github.com/sgossner/VCSL), Versilian Studios,
-  licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) : prises douces, sans vibrato.
-- Modifié par `tools/fabriquer-sax.mjs` : début coupé, hauteur vérifiée, niveau et timbre rapprochés d'une note à
-  l'autre, aigus adoucis, boucle ajoutée, mono, mp3 à 128 kbit/s. Le vibrato, l'air de l'attaque, les liaisons et la
-  salle sont ajoutés par le jeu.
+- **Ténor feutré** et **Soprano rêveur** : saxophone ténor (prises douces, sans vibrato) et saxello (prises douces, avec
+  le vibrato du musicien) de la [Versilian Community Sample Library](https://github.com/sgossner/VCSL), Versilian Studios,
+  licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Alto chantant** : « Sax Alto single notes », enregistré par le
+  [Music Technology Group](https://freesound.org/people/MTG/packs/20239/) de l'université Pompeu Fabra, Barcelone, pour le
+  projet good-sounds.org ; sons en [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) sur Freesound. Découpé par
+  kinwie dans [MTG Solo Saxophones](https://github.com/sfzinstruments/mtg.solosax),
+  licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Canard** : calculé par le projet, aucun enregistrement. Le couac des fausses notes et les sons de l'interface aussi.
+- **Modifiés** par `tools/fabriquer-sax.mjs` : début coupé, hauteur vérifiée, niveau et timbre rapprochés d'une note à
+  l'autre, aigus adoucis, boucle ajoutée, mono, mp3 à 128 kbit/s. L'air de l'attaque, les liaisons, la salle et le
+  vibrato (sauf celui du soprano) sont ajoutés par le jeu.
 
 ## Piano (sons modifiés)
 

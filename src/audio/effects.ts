@@ -13,11 +13,12 @@ function finish(a: Float32Array<ArrayBuffer>, rate: number, level: number): Floa
   return a;
 }
 
+/** Hauteur du couac : la note jouée, à l'octave d'un canard. */
+export const duckPitch = (concert: number): number => 56 + (((concert - 56) % 12) + 12) % 12;
+
 /** Un canard : voix nasale, éraillée, qui s'ouvre puis retombe. À la note jouée, ramenée dans le registre d'un canard. */
 export function quack(concert: number, rate: number): Float32Array<ArrayBuffer> {
-  let midi = concert;
-  while (midi > 67) midi -= 12;
-  while (midi < 55) midi += 12;
+  const midi = duckPitch(concert);
   const seconds = 0.21;
   const a = new Float32Array(Math.round(rate * seconds));
   const f0 = hertz(midi);
