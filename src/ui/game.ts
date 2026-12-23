@@ -27,7 +27,10 @@ interface Practice {
 export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
   const score = compileScore(song);
   const last = score.measures.length;
-  const practice: Practice = { speed: 0.7, from: 1, to: song.sections[0]!.to, metronome: true };
+  // Une introduction jouée par l'orchestre seul n'a rien à travailler.
+  const passagesToPractice = song.sections.filter((s) => score.notes.some((n) => n.measure + 1 >= s.from && n.measure + 1 <= s.to));
+  const firstPassage = passagesToPractice[0]!;
+  const practice: Practice = { speed: 0.7, from: firstPassage.from, to: firstPassage.to, metronome: true };
   const sax = createSaxRenderer();
   let staff = createStaffRenderer();
   const staffView = surface("portee-canvas", `Partition de ${song.title}`);
@@ -157,7 +160,7 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
     };
     const from = measures(practice.from, (v) => { practice.from = v; if (practice.to < v) { practice.to = v; to.value = String(v); } });
     const to = measures(practice.to, (v) => { practice.to = v; if (practice.from > v) { practice.from = v; from.value = String(v); } });
-    const passages = h("div", { class: "passages" }, ...song.sections.map((s) =>
+    const passages = h("div", { class: "passages" }, ...passagesToPractice.map((s) =>
       h("button", { type: "button", class: "lien", onclick: (e) => {
         practice.from = s.from; practice.to = s.to; from.value = String(s.from); to.value = String(s.to);
         (e.currentTarget as HTMLElement).blur(); restart();
