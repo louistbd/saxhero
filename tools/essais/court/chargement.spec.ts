@@ -1,4 +1,4 @@
-import { expect, preparer, sonsPrets, test } from "../aides";
+import { commencer, expect, preparer, sonsPrets, test } from "../aides";
 
 test("échec du chargement des sons : message clair, puis nouvel essai réussi", async ({ page, erreurs }) => {
   let panne = true;
@@ -10,6 +10,7 @@ test("échec du chargement des sons : message clair, puis nouvel essai réussi",
   });
   await preparer(page);
   await page.goto("/");
+  await commencer(page);
   await expect(page.locator(".etat")).toContainText("n'ont pas pu être chargés", { timeout: 30_000 });
   // La panne dure : on reste sur l'accueil, sans écran cassé.
   await page.locator(".mode.jouer").click();
@@ -28,6 +29,7 @@ test("cliquer avant la fin du chargement : la partie part dès que les sons sont
   await page.route("**/sons/piano-*.mp3", async (route) => { await vanne; await route.continue(); });
   await preparer(page);
   await page.goto("/");
+  await commencer(page);
   await page.locator(".mode.jouer").click();
   await expect(page.locator(".etat")).toContainText("Les sons arrivent");
   await page.locator(".mode.jouer").click();
@@ -42,6 +44,7 @@ test("cliquer puis aller ailleurs pendant le chargement : le jeu n'arrache pas l
   await page.route("**/sons/piano-*.mp3", async (route) => { await vanne; await route.continue(); });
   await preparer(page);
   await page.goto("/");
+  await commencer(page);
   await page.locator(".mode.jouer").click();
   await page.getByRole("button", { name: "Réglages" }).click();
   ouvrirVanne();

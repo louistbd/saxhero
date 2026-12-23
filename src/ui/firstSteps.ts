@@ -6,7 +6,8 @@ import { freePlay, type App, type Screen } from "./app";
 import { everyFrame, h } from "./dom";
 import { gameScreen } from "./game";
 import { homeScreen } from "./home";
-import { backdrop, themeNamed, wear } from "./themes";
+import { createLobby, logo } from "./lobby";
+import { themeNamed, wear } from "./themes";
 
 interface Lesson { readonly say: (key: (k: SaxKey) => string) => string; readonly midi: number }
 
@@ -23,7 +24,8 @@ const HOLD_MS = 450;
 export function firstStepsScreen(app: App): Screen {
   let index = 0;
   let since = 0;
-  freePlay(app);
+  const blowing = freePlay(app);
+  const lobby = createLobby(app);
   const order = h("h2", { aria: { live: "polite" } });
   const name = h("strong", {});
   const caps = SHOWN.map((k) => h("span", { class: "grosse-touche" }, app.labels.get(k) ?? ""));
@@ -45,13 +47,15 @@ export function firstStepsScreen(app: App): Screen {
   show();
 
   const el = h("main", { class: "ecran premiers-pas" },
-    backdrop(themeNamed("vert")),
-    h("header", { class: "entete" }, h("h1", { class: "marque" }, "Sax Hero"),
+    lobby.canvas,
+    h("header", { class: "entete" }, logo(),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => done(homeScreen) }, "Passer"))),
     h("section", { class: "pas" }, order, h("div", { class: "grosses-touches" }, ...caps), h("p", { class: "note-jouee", aria: { live: "off" } }, name), found, actions));
-  wear(el, themeNamed("vert"));
+  wear(el, themeNamed("lumiere"));
 
   const stop = everyFrame(() => {
+    const blows = blowing();
+    lobby.draw({ song: "lumiere", bpm: 96, at: 0.21, size: 0.76, act: index === LESSONS.length ? "fete" : blows ? "joue" : "attente", level: index === LESSONS.length ? 4 : 1 });
     const { keys, state } = app.hands;
     SHOWN.forEach((k, i) => caps[i]!.classList.toggle("enfoncee", keys.has(k)));
     name.textContent = keys.size > 0 ? frenchNameOfMidi(state.pitch) : "";
@@ -60,8 +64,8 @@ export function firstStepsScreen(app: App): Screen {
     if (!lesson || state.pitch !== lesson.midi) { since = now; return; }
     if (now - since < HOLD_MS) return;
     since = now;
-    wear(el, themeNamed("vert"), ++index);
+    index++;
     show();
   });
-  return { el, destroy: stop };
+  return { el, destroy: () => { stop(); lobby.destroy(); } };
 }

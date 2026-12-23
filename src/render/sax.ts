@@ -163,9 +163,9 @@ function drawLetters(ctx: Ctx, g: SaxGeometry, view: SaxView, states: ReadonlyMa
     const shape = g.keys[key];
     if (PEARLS.includes(key)) {
       const at = states.has(key) && states.get(key) !== "attendue" ? middleOf(shape.pressed) : shape.centre;
-      const fit = Math.min(size, (shape.inner * 1.9 * size) / letteringWidth(ctx, text, size, 800));
+      const fit = Math.min(size, (shape.inner * 1.9 * size) / letteringWidth(ctx, text, size));
       ctx.fillStyle = states.get(key) === "enfoncee" ? PALETTE.nacre : PALETTE.encre;
-      drawLettering(ctx, text, at.x, at.y + fit * 0.33, fit, "center", 800);
+      drawLettering(ctx, text, at.x, at.y + fit * 0.33, fit, "center");
     } else if (states.has(key) || key === "octave") {
       // Les deux petites clés côte à côte : la seconde lettre se pousse si la première est là.
       const pushed = key === "doDieseGrave" && states.has("siGrave") ? size * 1.3 : 0;
@@ -185,7 +185,8 @@ function drawSideLetter(ctx: Ctx, g: SaxGeometry, key: SaxKey, shape: KeyShape, 
   const real = /^[^\p{L}\p{N}]$/u.test(text) ? size * 1.6 : size;
   ctx.save();
   ctx.fillStyle = ink;
-  drawLettering(ctx, text, left ? Math.min(...xs) - gap : Math.max(...xs) + gap + pushed, shape.centre.y + size * 0.33, real, left ? "right" : "left", 800);
+  ctx.strokeStyle = PALETTE.encre;
+  drawLettering(ctx, text, left ? Math.min(...xs) - gap : Math.max(...xs) + gap + pushed, shape.centre.y + size * 0.33, real, left ? "right" : "left", size * 0.14);
   ctx.restore();
 }
 

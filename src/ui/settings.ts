@@ -7,7 +7,7 @@ import { homeScreen } from "./home";
 import { keyboardTestScreen } from "./keyboardTestScreen";
 import { latencyScreen } from "./latency";
 import { keycap, slider, toggle } from "./parts";
-import { themeNamed, wear } from "./themes";
+import { backdrop, themeNamed, wear } from "./themes";
 
 const GROUPS: readonly { title: string; actions: readonly Action[] }[] = [
   { title: "Main gauche", actions: ["g1", "bis", "g2", "g3", "faFourche"] },
@@ -51,15 +51,14 @@ export function settingsScreen(app: App): Screen {
   const v = (): typeof app.settings.volumes => app.settings.volumes;
   const percent = (x: number): string => `${Math.round(x * 100)} %`;
   const range = { min: 0, max: 1, step: 0.05 };
-  const el = h("main", { class: "ecran page" },
+  const el = h("main", { class: "ecran page" }, backdrop(themeNamed("velours")),
     h("header", { class: "entete" }, h("h1", {}, "Réglages"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
     h("div", { class: "colonnes" },
       h("section", { class: "fiche" }, h("h2", {}, "Souffle et lecture"),
         toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on }), "Pour débuter : tu ne t'occupes que des doigts."),
         toggle("Nom des notes", app.settings.showNames, (on) => app.update({ showNames: on })),
-        toggle("Lire la partition", app.settings.showScore, (on) => app.update({ showScore: on }), "Une portée défilante, à la place de la piste."),
-        toggle("Schéma des doigtés sous la partition", app.settings.showFingerings, (on) => app.update({ showFingerings: on })),
+        toggle("Touches sous la partition", app.settings.showFingerings, (on) => app.update({ showFingerings: on })),
         toggle("Extrait au choix du morceau", app.settings.previews, (on) => app.update({ previews: on })),
         h("div", { class: "disposition", role: "group", aria: { label: "Lettres du clavier" } }, h("span", {}, "Lettres du clavier"),
           ...(["qwerty", "azerty"] as const).map((l: Layout) => {
@@ -82,6 +81,6 @@ export function settingsScreen(app: App): Screen {
         h("button", { type: "button", class: "lien", onclick: () => app.show(creditsScreen) }, "Crédits")),
       h("section", { class: "fiche" }, h("h2", {}, "Touches"), note, keys,
         h("button", { type: "button", class: "lien", onclick: () => { app.update({ bindings: DEFAULT_BINDINGS }); showKeys(); } }, "Remettre les touches d'origine"))));
-  wear(el, themeNamed("nuit"));
+  wear(el, themeNamed("velours"));
   return { el, destroy: () => {} };
 }

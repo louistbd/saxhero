@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { SaxKey } from "../../../src/core/keys";
-import { expect, lancer, ouvrir, test } from "../aides";
+import { commencer, expect, lancer, ouvrir, test } from "../aides";
 
 const PROGRES = "saxhero.apprentissage";
 
@@ -128,6 +128,7 @@ test("Apprendre reprend à la première étape non réussie", async ({ page }) =
   await expect(page.locator(".etape-nom")).toHaveText("Notes nouvelles : si♭, sol", { timeout: 15_000 });
   expect(await page.evaluate((cle) => localStorage.getItem(cle), PROGRES)).toContain("notes:65-69");
   await page.reload();
+  await commencer(page);
   await lancer(page, "apprendre");
   await expect(page.locator(".etape-nom")).toHaveText("Notes nouvelles : si♭, sol");
 });

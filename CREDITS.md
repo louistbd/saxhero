@@ -45,12 +45,13 @@ Modifications (`tools/fabriquer-orchestre.mjs`) : début coupé, fin en fondu, h
 
 ## Dessin du saxophone
 
-- Sax du jeu et photos des morceaux : modèle 3D original fait pour Sax Hero (`tools/sax-3d.py`, `tools/sax-photos.py`), calculé avec [Blender](https://www.blender.org/).
+- Canard, public, décors et sax du jeu : modèles 3D originaux faits pour Sax Hero (dossier `tools`), calculé avec [Blender](https://www.blender.org/).
   Aucune image ni aucun modèle existant n'est repris. Photos regardées pour les proportions : [docs/sources.md](docs/sources.md).
 
 ## Polices
 
-- **Mona Sans**, GitHub et Degarism Studio. Licence SIL OFL 1.1.
+- **Titan One**, Rodrigo Fuenzalida. Licence SIL OFL 1.1.
+- **Baloo 2**, Ek Type. Licence SIL OFL 1.1.
 - **Signes musicaux** : « Sax Hero Musique » et « Sax Hero Signes », versions modifiées de la police Bravura 1.392,
   © Steinberg Media Technologies GmbH, licence SIL OFL 1.1. Modifications : réduites aux signes
   utiles et renommées, car « Bravura » est un nom réservé. Fabriquées par `tools/police-musique.py`.

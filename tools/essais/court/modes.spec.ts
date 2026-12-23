@@ -52,8 +52,10 @@ test("S'entraîner : la vitesse choisie change vraiment le tempo", async ({ page
 test("Écouter joue tout seul, puis rend la main", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
   await lancer(page, "jouer");
+  const ecoute = (): Promise<boolean> => page.evaluate(() => window.saxhero.run().options.demo);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Écouter" }).click();
-  await expect(page.getByRole("button", { name: "Reprendre la main" })).toBeVisible();
+  expect(await ecoute()).toBe(true);
   await expect.poll(() => temps(page), { timeout: 15_000 }).toBeGreaterThan(2);
   const montre = await page.evaluate(() => {
     const r = window.saxhero.run();
@@ -61,6 +63,6 @@ test("Écouter joue tout seul, puis rend la main", async ({ page }) => {
   });
   expect(montre.note).toBe(montre.voulue);
   // À la fin de l'écoute, la partie commence pour de bon.
-  await expect(page.getByRole("button", { name: "Écouter" })).toBeVisible({ timeout: 15_000 });
+  await expect.poll(ecoute, { timeout: 15_000 }).toBe(false);
   expect(await temps(page)).toBeLessThan(0);
 });

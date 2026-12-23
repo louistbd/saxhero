@@ -37,7 +37,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
   const steps = chapters.flatMap((c) => c.steps.map((step) => ({ step, chapter: c })));
   const learnt = learntSteps(song.id);
   const stage = createStage(app, song);
-  const panel = overlay(themeOf(song));
+  const panel = overlay();
   /** Notes du morceau qui ont le même nom dans un autre registre : on précise lequel. */
   const ambiguous = (p: Pitch): boolean => score.notes.some((n) => frenchName(n.pitch) === frenchName(p) && n.midi !== pitchToMidi(p));
   const noteName = (p: Pitch): string => frenchName(p) + (ambiguous(p) ? ` ${registerName(pitchToMidi(p))}` : "");
@@ -253,16 +253,14 @@ export function learnScreen(app: App, song: SongSource): Screen {
     if (text !== advice.textContent) advice.replaceChildren(...content);
   }
 
-  stage.board.append(verdict);
-  const el = h("main", { class: "ecran jeu apprendre" },
+  const el = h("main", { class: "ecran jeu apprendre" }, stage.canvas,
     h("section", { class: "bord" },
       h("div", { class: "titre-jeu" }, h("h1", {}, song.title), h("p", {}, "Apprendre, ", place)),
       chapterLinks,
       h("div", { class: "parcours", role: "group", aria: { label: "Étapes" } }, stepName, pearlRow),
       h("div", { class: "consignes" }, lesson, advice),
       h("nav", {}, pauseButton, listenButton, skipButton, h("button", { type: "button", class: "lien", onclick: leave }, "Quitter"))),
-    stage.board,
-    h("aside", { class: "etui" }, stage.sax),
+    verdict, stage.keys,
     panel.el);
   wear(el, themeOf(song));
 

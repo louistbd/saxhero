@@ -1,5 +1,5 @@
 /** Une longue séance : des dizaines de tours de boucle ne doivent ni ralentir le jeu ni remplir la mémoire. */
-import { expect, lancer, ouvrir, robot, test, tours } from "../aides";
+import { expect, lancer, ouvrir, quitter, robot, test, tours } from "../aides";
 
 test("vingt tours de boucle, puis trente parties relancées : la mémoire ne gonfle pas", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "la mesure de mémoire n'existe que dans Chromium");
@@ -24,7 +24,7 @@ test("vingt tours de boucle, puis trente parties relancées : la mémoire ne gon
   const boucles = await mesurer();
   await page.evaluate(() => window.arreterRobot());
   for (let i = 0; i < 30; i++) {
-    await page.getByRole("button", { name: "Quitter" }).click();
+    await quitter(page);
     await lancer(page, "entrainer");
   }
   const fin = await mesurer();

@@ -77,3 +77,50 @@ export function createKeyboard(app: App, free = false): KeyboardView {
     },
   };
 }
+
+const HANDS: readonly (readonly SaxKey[])[] = [["g1", "g2", "g3"], ["d1", "d2", "d3"]];
+
+/** Le pupitre : les touches de tous les jours, en gros boutons, et celles en plus quand il en faut. */
+export function createConsole(app: App): KeyboardView {
+  const caps = new Map<SaxKey, HTMLElement>();
+  const cap = (key: SaxKey, className = "bouton"): HTMLElement => {
+    const el = h("span", { class: className }, h("b", {}, ""));
+    caps.set(key, el);
+    return el;
+  };
+  const extra = h("span", { class: "bouton en-plus" }, h("b", {}, ""), h("small", {}, ""));
+  const breath = h("span", { class: "bouton souffle" }, h("b", {}, ""), h("small", {}, "souffle"));
+  const el = h("div", { class: "pupitre", role: "img", aria: { label: "Les touches à enfoncer" } },
+    h("div", { class: "mains" }, ...HANDS.map((hand, i) => h("div", { class: "main-boutons" }, ...hand.map((k) => cap(k)), i === 0 && cap("bis", "bouton petit")))),
+    h("div", { class: "pouces" }, cap("octave", "bouton barre"), extra, breath));
+  let drawn = "";
+  return {
+    el,
+    draw({ pressed, expected, blowing, right = false }) {
+      const wanted = new Set<SaxKey>(expected ? keysToTouch(expected) : []);
+      const down = new Set<SaxKey>(keysToTouch(pressed));
+      const more = [...wanted].find((k) => !caps.has(k)) ?? [...down].find((k) => !caps.has(k));
+      const { autoBreath, bindings } = app.settings;
+      const state = [[...wanted], [...down], right, more, blowing, autoBreath, [...app.labels.values()]].join("|");
+      if (state === drawn) return;
+      drawn = state;
+      const paint = (button: HTMLElement, key: SaxKey): void => {
+        const isDown = down.has(key);
+        const fine = right || wanted.has(key) || !expected || (key === "g1" && wanted.has("bis"));
+        button.classList.toggle("attendue", wanted.has(key) && !isDown && !right);
+        button.classList.toggle("enfoncee", isDown);
+        button.classList.toggle("trop", isDown && !fine);
+        button.firstElementChild!.textContent = key === "octave" ? `${app.labels.get(key) ?? ""}` : app.labels.get(key) ?? "";
+      };
+      for (const [key, button] of caps) paint(button, key);
+      extra.hidden = !more;
+      if (more) {
+        paint(extra, more);
+        extra.lastElementChild!.textContent = ROLE[more];
+      }
+      breath.hidden = autoBreath;
+      breath.classList.toggle("enfoncee", blowing);
+      breath.firstElementChild!.textContent = codeLabel(bindings.souffle[0] ?? "");
+    },
+  };
+}

@@ -1,23 +1,24 @@
-/** Couleurs du jeu : l'intérieur d'un étui de saxophone. Seule source, à importer partout. */
+/** Couleurs du jeu : un dessin animé, aux traits épais. Seule source, à importer partout. */
 export const PALETTE = {
-  velours: "#1B2F86",
-  nuit: "#0C1440",
-  laiton: "#D9A441",
-  reflet: "#F6D98A",
-  nacre: "#F3EEE6",
-  /** Réussi. */
-  vertDeGris: "#58C2A4",
-  /** Raté. */
-  feutre: "#E4574B",
-  /** Bordure de l'étui. */
-  cuir: "#3A2118",
-  /** Lettres sur la nacre et le laiton. */
-  encre: "#1A1230",
+  /** Tous les contours et les textes sur le papier. */
+  encre: "#1E1138",
+  papier: "#FFF6DF",
+  /** Notes sans la clé d'octave. */
+  grave: "#FF5A3D",
+  /** Notes avec la clé d'octave : la barre espace. */
+  aigu: "#1698F5",
+  or: "#FFC727",
+  juste: "#22C46E",
+  /** Fausse note : le canard. */
+  canard: "#A143F0",
+  nacre: "#FFFFFF",
 } as const;
 
 export const FONTS = {
-  /** Tout le texte : large et courant, ou étroit et gras pour les titres. */
-  texte: '"Mona Sans"',
+  /** Titres, noms de notes, chiffres. */
+  titre: '"Titan One"',
+  /** Textes courants. */
+  texte: '"Baloo 2"',
   /** Dièses et bémols au milieu d'un texte. */
   signes: '"Sax Hero Signes"',
   /** Signes musicaux, fabriquée par tools/police-musique.py. */

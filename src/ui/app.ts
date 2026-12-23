@@ -1,5 +1,6 @@
 /** Ce que tous les écrans partagent : son, doigts, réglages, navigation. */
 import { createAudioEngine } from "../audio/engine";
+import { SAX_VOICES } from "../audio/timbre";
 import type { AudioEngine } from "../audio/types";
 import type { SaxKey } from "../core/keys";
 import { chooseLayout, saxLabels } from "../input/bindings";
@@ -40,6 +41,7 @@ export class App {
     chooseLayout(this.settings.layout);
     this.audio = createAudioEngine();
     this.audio.setVolumes(this.settings.volumes);
+    this.#setVoice();
     this.fingers = new Fingers(this.settings.bindings);
     this.labels = saxLabels(this.settings.bindings);
     this.loading = this.loadSounds();
@@ -71,16 +73,27 @@ export class App {
     this.audio.play({ breath: 0, pitch: this.fingers.pitch });
     this.#screen = screen(this);
     this.#root.replaceChildren(this.#screen.el);
+    // Fermeture à l'iris, comme dans un vieux dessin animé.
+    if (!this.calm) this.#screen.el.animate([{ clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)" }], { duration: 380, easing: "cubic-bezier(.3,.1,.3,1)" });
     scrollTo(0, 0);
   }
 
   update(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
     saveSettings(this.settings);
+    if (patch.voice !== undefined) this.#setVoice();
     if (patch.volumes) this.audio.setVolumes(patch.volumes);
     if (patch.bindings) this.fingers.setBindings(patch.bindings);
     if (patch.layout) chooseLayout(patch.layout);
     if (patch.bindings || patch.layout) this.refreshLabels();
+  }
+
+  /** Le sax choisi, ou le premier si le choix n'existe plus. */
+  get voice(): (typeof SAX_VOICES)[number] {
+    return SAX_VOICES.find((v) => v.id === this.settings.voice) ?? SAX_VOICES[0]!;
+  }
+  #setVoice(): void {
+    this.audio.setVoice(this.voice.id).catch((e: unknown) => console.warn("Ce sax n'a pas pu être chargé", e));
   }
 
   refreshLabels(): void {

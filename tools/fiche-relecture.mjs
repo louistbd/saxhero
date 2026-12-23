@@ -7,6 +7,8 @@ const browser = await chromium.launch(existsSync(local) ? { executablePath: loca
 const page = await browser.newPage();
 await page.addInitScript(() => localStorage.setItem("saxhero.reglages", JSON.stringify({ welcomed: true })));
 await page.goto(process.env.SAXHERO_URL ?? "http://localhost:5173/");
+await page.locator(".ecran.titre").waitFor();
+await page.keyboard.press("Space");
 await page.getByRole("button", { name: "Tablature" }).click();
 await page.getByRole("button", { name: "Fiche à relire" }).click();
 await page.evaluate(() => document.fonts.ready);

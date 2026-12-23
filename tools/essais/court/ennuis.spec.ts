@@ -1,5 +1,5 @@
 /** Les cas qui fâchent : focus perdu, touches fantômes, fenêtre qui change, petits écrans. */
-import { bilan, expect, lancer, mains, ouvrir, phase, robot, temps, test } from "../aides";
+import { bilan, expect, lancer, mains, ouvrir, phase, quitter, robot, temps, test } from "../aides";
 
 const cacher = (cachee: boolean): void => {
   Object.defineProperty(document, "hidden", { configurable: true, get: () => cachee });
@@ -122,7 +122,7 @@ for (const [width, height] of [[1024, 600], [1280, 640], [1280, 720]] as const)
       await lancer(page, mode);
       expect(await debord(), mode).toEqual({ large: 0, haut: 0 });
       for (const c of await page.locator("canvas").all()) expect((await c.boundingBox())!.height, mode).toBeGreaterThan(150);
-      await expect(page.getByRole("button", { name: "Quitter" })).toBeInViewport({ ratio: 1 });
-      await page.getByRole("button", { name: "Quitter" }).click();
+      for (const bouton of await page.locator("button:visible").all()) await expect(bouton, mode).toBeInViewport({ ratio: 1 });
+      await quitter(page);
     }
   });
