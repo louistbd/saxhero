@@ -78,9 +78,9 @@ def pearl_material():
 
 def make_materials():
     return {
-        "laiton": material("laiton", (0.92, 0.60, 0.20), 1, 0.13, bump=0.012),
-        "cle": material("cle", (0.95, 0.66, 0.27), 1, 0.17),
-        "interieur": material("interieur", (0.86, 0.52, 0.16), 1, 0.36),
+        "laiton": material("laiton", (0.90, 0.64, 0.28), 1, 0.13, bump=0.012),
+        "cle": material("cle", (0.91, 0.67, 0.32), 1, 0.16),
+        "interieur": material("interieur", (0.86, 0.59, 0.24), 1, 0.34),
         "nickel": material("nickel", (0.80, 0.76, 0.68), 1, 0.2),
         "nacre": pearl_material(),
         "ebonite": material("ebonite", (0.012, 0.012, 0.015), 0, 0.22, 0.6),
@@ -870,16 +870,76 @@ CENTRE_U = -0.55
 ASPECT = 0.5
 
 
-def area_light(name, location, target, size, power, color=(1, 1, 1)):
-    light = bpy.data.lights.new(name, "AREA")
-    light.shape = "RECTANGLE"
-    light.size, light.size_y = size
-    light.energy, light.color = power, color
-    o = bpy.data.objects.new(name, light)
-    o.location = location
-    o.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+def surroundings(paper, right, sun):
+    """Tout ce que le métal reflète hors du papier : pénombre de la même couleur, et une grande baie claire côté soleil."""
+    world = bpy.data.worlds.new("autour")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    nodes, links = world.node_tree.nodes, world.node_tree.links
+    bg = next(n for n in nodes if n.type == "BACKGROUND")
+    coord = nodes.new("ShaderNodeTexCoord")
+
+    def ramp(axis, stops):
+        dot = nodes.new("ShaderNodeVectorMath")
+        dot.operation = "DOT_PRODUCT"
+        dot.inputs[1].default_value = tuple(axis)
+        links.new(coord.outputs["Generated"], dot.inputs[0])
+        remap = nodes.new("ShaderNodeMapRange")
+        remap.inputs["From Min"].default_value = -1
+        links.new(dot.outputs["Value"], remap.inputs["Value"])
+        r = nodes.new("ShaderNodeValToRGB")
+        links.new(remap.outputs["Result"], r.inputs[0])
+        e = r.color_ramp.elements
+        e[0].position, e[1].position = stops[0][0], stops[-1][0]
+        e[0].color, e[1].color = (*stops[0][1], 1), (*stops[-1][1], 1)
+        for at, color in stops[1:-1]:
+            e.new(at).color = (*color, 1)
+        return r.outputs[0]
+
+    soft = paper * 0.4 + V(0.36, 0.32, 0.28) * 0.6
+    white = V(1.0, 0.94, 0.86)
+    # Pénombre d'un côté, mur clair de l'autre, et une baie aux bords nets : c'est elle qui sculpte le métal.
+    window = ramp(unit(sun + right * 0.25), [
+        (0.0, soft * 0.03), (0.35, soft * 0.10), (0.55, soft * 0.45), (0.74, soft * 1.0),
+        (0.80, soft * 0.7), (0.812, white * 1.5), (0.90, white * 1.7), (0.91, soft * 0.9), (1.0, soft * 1.1)])
+    # Deux bandes lumineuses étroites de part et d'autre de l'appareil : un trait net le long de chaque tube.
+    dark = V(0, 0, 0)
+    strips = ramp(right, [(0.0, dark), (0.20, dark), (0.205, white * 1.1), (0.27, white * 1.1), (0.275, dark), (0.60, dark),
+                          (0.605, white * 1.3), (0.665, white * 1.3), (0.67, dark), (1.0, dark)])
+    both = nodes.new("ShaderNodeMix")
+    both.data_type, both.blend_type = "RGBA", "LIGHTEN"
+    both.inputs[0].default_value = 1
+    links.new(window, both.inputs[6])
+    links.new(strips, both.inputs[7])
+    links.new(both.outputs[2], bg.inputs["Color"])
+    # Le métal a besoin d'un décor clair à refléter ; le papier, lui, d'une ombre franche.
+    rays = nodes.new("ShaderNodeLightPath")
+    strength = nodes.new("ShaderNodeMapRange")
+    strength.inputs["To Min"].default_value, strength.inputs["To Max"].default_value = 0.75, 1.5
+    links.new(rays.outputs["Is Glossy Ray"], strength.inputs["Value"])
+    links.new(strength.outputs["Result"], bg.inputs["Strength"])
+
+
+def sheet(point, n, color):
+    """Grand papier de couleur : invisible sur l'image, sauf l'ombre qu'il reçoit. Le métal, lui, le reflète."""
+    m = material("papier", color, 0, 1)
+    next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0
+    a = unit(np.cross(n, V(0.3, 0.2, 1) if abs(n[2]) < 0.9 else V(1, 0, 0)))
+    b = np.cross(n, a)
+    mesh = bpy.data.meshes.new("papier")
+    mesh.from_pydata([tuple(point + (a * x + b * y) * 400) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
+    mesh.materials.append(m)
+    o = bpy.data.objects.new("papier", mesh)
+    o.is_shadow_catcher = True
     bpy.context.scene.collection.objects.link(o)
-    return o
+
+
+def sunlight(sun, energy=3.6):
+    light = bpy.data.lights.new("soleil", "SUN")
+    light.energy, light.color, light.angle = energy, (1.0, 0.90, 0.76), math.radians(1.1)
+    o = bpy.data.objects.new("soleil", light)
+    o.rotation_euler = Vector(-sun).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.collection.objects.link(o)
 
 
 def setup_scene(height, samples):
@@ -913,58 +973,11 @@ def setup_scene(height, samples):
     scene.collection.objects.link(o)
     scene.camera = o
 
-    def place(u, z, depth):
-        return tuple(right * u + d * depth + V(0, 0, z))
-
-    middle = (0, 0, 33)
-    # Cabine de studio : fond clair et chaud tout autour, deux grands panneaux, et des volets noirs
-    # dont le reflet dessine les tubes. Sans eux, le métal poli n'a rien à refléter.
-    area_light("cle", place(-70, 60, 90), middle, (26, 130), 100000, (1, 0.97, 0.92))
-    area_light("face", place(20, 120, 90), middle, (80, 30), 42000, (1, 0.98, 0.95))
-    area_light("contre", place(90, 40, 10), middle, (24, 130), 52000, (1, 0.95, 0.88))
-
-    def flag(u, depth, w, h=170, z=33):
-        m = bpy.data.materials.new("volet")
-        m.use_nodes = True
-        b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        b.inputs["Base Color"].default_value = (0.012, 0.012, 0.03, 1)
-        b.inputs["Roughness"].default_value = 1
-        b.inputs["Specular IOR Level"].default_value = 0
-        c = right * u + d * depth
-        across = unit(np.cross(UP, c))
-        mesh = bpy.data.meshes.new("volet")
-        mesh.from_pydata([tuple(c + across * x * w / 2 + V(0, 0, z + y * h / 2)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
-        mesh.materials.append(m)
-        o = bpy.data.objects.new("volet", mesh)
-        o.visible_camera = False
-        o.visible_shadow = False
-        o.visible_diffuse = False
-        scene.collection.objects.link(o)
-
-    flag(-104, 18, 40)
-    flag(30, 108, 30)
-    flag(98, 58, 22)
-
-    world = bpy.data.worlds.new("w")
-    scene.world = world
-    world.use_nodes = True
-    nodes, links = world.node_tree.nodes, world.node_tree.links
-    bg = next(n for n in nodes if n.type == "BACKGROUND")
-    coord = nodes.new("ShaderNodeTexCoord")
-    split = nodes.new("ShaderNodeSeparateXYZ")
-    ramp = nodes.new("ShaderNodeValToRGB")
-    remap = nodes.new("ShaderNodeMapRange")
-    remap.inputs["From Min"].default_value = -1
-    links.new(coord.outputs["Generated"], split.inputs[0])
-    links.new(split.outputs["Z"], remap.inputs["Value"])
-    links.new(remap.outputs["Result"], ramp.inputs[0])
-    links.new(ramp.outputs[0], bg.inputs["Color"])
-    e = ramp.color_ramp.elements
-    e[0].color = (0.16, 0.15, 0.20, 1)
-    e[1].color = (1.0, 0.97, 0.92, 1)
-    for at, c in ((0.22, (0.42, 0.36, 0.34, 1)), (0.38, (1.0, 0.92, 0.82, 1)), (0.55, (0.98, 0.92, 0.84, 1)), (0.7, (0.72, 0.68, 0.64, 1))):
-        e.new(at).color = c
-    bg.inputs["Strength"].default_value = 1.0
+    # Soleil d'en haut à gauche, dans un décor neutre : le même sax va sur toutes les couleurs du jeu.
+    sun = unit(-right * 0.62 + d * 0.95 + UP * 0.72)
+    surroundings(V(0.40, 0.38, 0.35), right, sun)
+    sunlight(sun)
+    scene.cycles.caustics_reflective = scene.cycles.caustics_refractive = False
 
 
 def press(sax, key, amount=1.0):

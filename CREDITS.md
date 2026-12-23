@@ -38,7 +38,7 @@ Modifications (`tools/fabriquer-orchestre.mjs`) : début coupé, fin en fondu, h
 
 ## Dessin du saxophone
 
-- Modèle 3D original fait pour Sax Hero (`tools/sax-3d.py`), calculé avec [Blender](https://www.blender.org/).
+- Sax du jeu et photos des morceaux : modèle 3D original fait pour Sax Hero (`tools/sax-3d.py`, `tools/sax-photos.py`), calculé avec [Blender](https://www.blender.org/).
   Aucune image ni aucun modèle existant n'est repris. Photos regardées pour les proportions : [docs/sources.md](docs/sources.md).
 
 ## Polices
