@@ -156,6 +156,7 @@ canvas { display: block; }
 .passages { display: flex; flex-wrap: wrap; }
 
 .curseur { display: flex; align-items: center; gap: 12px; }
+.fiche .curseur > span { min-width: 92px; }
 .curseur input { accent-color: var(--laiton); width: 150px; }
 .curseur output { min-width: 58px; font-variant-numeric: tabular-nums; color: var(--laiton-clair); font-weight: 800; }
 .bascule { display: inline-flex; align-items: center; gap: 11px; cursor: pointer; position: relative; }
