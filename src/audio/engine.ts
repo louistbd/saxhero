@@ -4,6 +4,7 @@ import { TICKS } from "../core/notation";
 import { arrange } from "./band";
 import { heardTime } from "./clock";
 import { modelNotes, Studio } from "./studio";
+import { SAX_VOICES } from "./timbre";
 import type { AudioEngine, BandHandle, BandRequest } from "./types";
 
 /** On programme d'avance : un ralentissement de l'écran plus court que ça ne s'entend pas. */
@@ -54,24 +55,12 @@ async function readSound(file: string): Promise<ArrayBuffer> {
   return response.arrayBuffer();
 }
 
-/** Marge autour des notes écrites : jouer un peu tôt ou un peu tard ne rend pas le son sourd. */
-const TOLERANCE = 0.25;
-
-/** Notes attendues pendant une reprise. Loin de toute note écrite, le joueur est libre. */
-export function expectedNotes(r: Pick<BandRequest, "timeline" | "fromTick" | "startAt">): (written: number, at: number) => boolean {
-  const { timeline } = r;
-  const zero = r.startAt - timeline.seconds(r.fromTick);
-  const notes = timeline.score.notes.map((n, i) => ({ midi: n.midi, start: timeline.notes[i]!.start - TOLERANCE, end: timeline.notes[i]!.end + TOLERANCE }));
-  return (written, at) => {
-    const near = notes.filter((n) => at - zero >= n.start && at - zero < n.end);
-    return near.length === 0 || near.some((n) => n.midi === written);
-  };
-}
-
 export function createAudioEngine(): AudioEngine {
   const ctx = new AudioContext({ latencyHint: "interactive" });
   const studio = new Studio(ctx);
   let loading: Promise<void> | undefined;
+  /** Dernière voix demandée : une demande plus ancienne, encore en chargement, s'efface. */
+  let wanted: string | undefined;
 
   const latency = (): number => ctx.outputLatency || ctx.baseLatency || 0;
   const heardAt = (ms: number): number => {
@@ -95,11 +84,17 @@ export function createAudioEngine(): AudioEngine {
     heard: () => heardAt(performance.now()),
     heardAt,
     play: (state) => studio.play(state),
+    async setVoice(id) {
+      const voice = SAX_VOICES.find((v) => v.id === id);
+      if (!voice) return;
+      wanted = id;
+      if (loading) await studio.loadVoice(voice, readSound);
+      if (wanted === id) studio.useVoice(voice);
+    },
+    effect: (name) => studio.effect(name),
     startBand(request): BandHandle {
       const out = studio.openBand();
       const plan = planBand(studio, request, out);
-      const expects = expectedNotes(request);
-      studio.expect(expects);
       const live = new Set<AudioBufferSourceNode>();
       let next = 0;
       let timer: ReturnType<typeof setInterval> | undefined;
@@ -121,7 +116,6 @@ export function createAudioEngine(): AudioEngine {
       return {
         stop() {
           clearInterval(timer);
-          studio.release(expects);
           next = plan.length;
           out.close();
           for (const source of live) source.stop(ctx.currentTime + 0.02);

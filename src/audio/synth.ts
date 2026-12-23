@@ -1,7 +1,7 @@
 /** Salles calculées. Fonctions pures : mêmes paramètres, mêmes échantillons. */
 
 /** Hasard reproductible entre 0 et 1 (mulberry32). */
-function randomFrom(seed: number): () => number {
+export function randomFrom(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;

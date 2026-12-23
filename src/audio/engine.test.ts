@@ -1,25 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { compileScore, makeTimeline } from "../core/notation";
-import { SONGS } from "../songs";
-import { expectedNotes } from "./engine";
-import { brightness, nuance } from "./timbre";
+import { drawing, nuance, SAX_VOICES } from "./timbre";
 
-describe("fausse note sourde", () => {
-  const timeline = makeTimeline(compileScore(SONGS.find((s) => s.id === "saints")!), 1);
-  const first = timeline.notes[0]!;
-  const midi = timeline.score.notes[0]!.midi;
-  const expects = expectedNotes({ timeline, fromTick: 0, startAt: 10 });
-
-  it("accepte la note écrite, même un peu en avance, et refuse la voisine", () => {
-    expect(expects(midi, 10 + first.start + 0.05)).toBe(true);
-    expect(expects(midi, 10 + first.start - 0.15)).toBe(true);
-    expect(expects(midi + 1, 10 + first.start + 0.05)).toBe(false);
+describe("voix de sax", () => {
+  it("ont chacune un nom, et des sons à un ton et demi au plus de toute note du jeu", () => {
+    expect(new Set(SAX_VOICES.map((v) => v.id)).size).toBe(SAX_VOICES.length);
+    for (const v of SAX_VOICES) {
+      expect(v.name && v.what).toBeTruthy();
+      for (let midi = 56; midi <= 81; midi++) expect(v.sounds.some((s) => Math.abs(s.midi - midi) <= 3), `${v.id} ${midi}`).toBe(true);
+    }
   });
-  it("laisse jouer librement loin de toute note écrite", () => {
-    expect(expects(midi + 1, 10 + first.start - 1)).toBe(true);
-  });
-  it("assombrit la fausse note et joue l'aigu moins fort", () => {
-    expect(brightness(65, true)).toBeLessThan(brightness(65, false) / 3);
-    expect(nuance(80, 1)).toBeLessThan(nuance(65, 1));
+  it("jouent l'aigu moins fort", () => expect(nuance(80, 1)).toBeLessThan(nuance(65, 1)));
+  it("dessinent la note sur sa durée : vibrato sur les longues seulement, et jamais après la fin", () => {
+    const voice = SAX_VOICES[0]!;
+    expect(drawing(voice, 0.3)).toMatchObject({ vibrato: Infinity, fall: undefined });
+    const long = drawing(voice, 2);
+    expect(long.vibrato + long.enter).toBeLessThan(2);
+    expect(long.fall!).toBeGreaterThan(long.rise);
   });
 });

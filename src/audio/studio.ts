@@ -2,18 +2,18 @@
  * Le studio : charge les sons, tient le sax du joueur et joue l'orchestre dans un contexte audio donné.
  * Ne connaît que `BaseAudioContext`, pour pouvoir être rendu hors ligne et mesuré (tools/mesurer-son.mjs).
  */
-import type { PlayerState } from "../core/judge";
 import type { Timeline } from "../core/notation";
 import { writtenToConcert } from "../core/pitch";
 import type { BandEvent, Part } from "./band";
 import { PIANO_SOUNDS, type SaxSound, type Sound } from "./sounds";
 import { INSTRUMENTS, KIT, type Drum } from "./orchestra";
 import { roomImpulse, type RoomShape } from "./synth";
-import { brightness, nuance, SAX } from "./timbre";
-import type { Volumes } from "./types";
+import { brightness, drawing, nuance, SAX_VOICES, type SaxVoice } from "./timbre";
+import { effect, quack } from "./effects";
+import type { EffectName, SaxGesture, Volumes } from "./types";
 
 /** Niveaux de mixage, réglés sur des mesures : le sax passe devant l'orchestre. */
-const MIX = { sax: 1.25, model: 1.05, horn: 0.75, click: 0.3 } as const;
+const MIX = { sax: 1.25, model: 1.05, horn: 0.75, click: 0.3, quack: 0.55 } as const;
 /** Chaque instrument : niveau, place de gauche (−1) à droite (1), montée et chute en secondes. */
 const PLAYERS = {
   bass: { level: 0.72, pan: 0, rise: 0, fall: 0.05 },
@@ -59,6 +59,13 @@ interface Voice {
   opened: { at: number; level: number; ramp: number };
 }
 
+interface Player {
+  readonly voice: SaxVoice;
+  readonly input: GainNode;
+  readonly sway: AudioBufferSourceNode;
+  readonly sounds: Map<number, Loaded<SaxSound>>;
+}
+
 /** Temps avant l'attaque gardé à la lecture : l'encodeur a laissé 20 ms de silence. */
 const LEAD = 0.019;
 
@@ -66,22 +73,24 @@ export class Studio {
   readonly ctx: BaseAudioContext;
   readonly #master: GainNode;
   readonly #sax: GainNode;
+  /** Même volume que le sax, pour ce qui revient de ses salles. */
+  readonly #saxWet: GainNode;
   readonly #band: GainNode;
   readonly #clicks: GainNode;
   readonly #room: ConvolverNode;
-  readonly #sway: AudioBufferSourceNode;
-  readonly #saxSounds = new Map<number, Loaded<SaxSound>>();
+  readonly #effects: GainNode;
+  /** Voix du joueur ; ses sons, son balancement et sa salle sont prêts dans `#players`. */
+  #timbre: SaxVoice = SAX_VOICES[0]!;
+  readonly #players = new Map<string, Player>();
   #taken = 0;
   /** Début de la phrase en cours, et fin de la dernière note : pour la nuance. */
   #phrase = 0;
   #quiet = -10;
-  /** Dit si une note écrite est attendue à cette heure ; sans orchestre, tout est permis. */
-  #expects: ((written: number, at: number) => boolean) | undefined;
   readonly #notes = new Map<string, Map<number, Loaded<Sound>>>();
   readonly #kit = new Map<Drum, Loaded<Sound>[]>();
   readonly #places = new WeakMap<AudioNode, Map<number, AudioNode>>();
   readonly #made = new Map<string, AudioBuffer>();
-  #state: PlayerState = { breath: 0, pitch: 0 };
+  #state: SaxGesture = { breath: 0, pitch: 0 };
   #voice: Voice | undefined;
 
   constructor(ctx: BaseAudioContext, destination: AudioNode = ctx.destination) {
@@ -96,9 +105,11 @@ export class Studio {
     this.#master.connect(clip).connect(back).connect(destination);
 
     this.#sax = ctx.createGain();
+    this.#saxWet = ctx.createGain();
+    this.#saxWet.connect(this.#master);
     this.#band = ctx.createGain();
     this.#clicks = ctx.createGain();
-    this.#room = this.#makeRoom();
+    this.#room = this.#makeRoom(this.#master);
     const send = ctx.createGain();
     send.gain.value = BAND_REVERB;
     // L'orchestre passe dans une compression douce et perd un peu d'extrême aigu. Son retard est de quelques millisecondes.
@@ -119,18 +130,44 @@ export class Studio {
     under.connect(send).connect(this.#room);
     this.#sax.connect(this.#master);
     this.#clicks.connect(this.#master);
-    const saxRoom = this.#makeRoom(SAX.room);
-    const saxSend = ctx.createGain();
-    saxSend.gain.value = SAX.reverb;
-    this.#sax.connect(saxSend).connect(saxRoom);
-
-    this.#sway = ctx.createBufferSource();
-    this.#sway.buffer = this.#make("sway", () => freeSway(ctx.sampleRate, SAX.vibrato.hertz));
-    this.#sway.loop = true;
-    this.#sway.start();
+    this.#effects = ctx.createGain();
+    this.#effects.connect(this.#master);
   }
 
-  #makeRoom(shape?: RoomShape): ConvolverNode {
+  /** Ce qu'il faut à une voix pour jouer : une entrée (vers le sax et sa salle), un balancement et ses sons. */
+  #player(voice: SaxVoice): Player {
+    const known = this.#players.get(voice.id);
+    if (known) return known;
+    const { ctx } = this;
+    const input = ctx.createGain();
+    const send = ctx.createGain();
+    send.gain.value = voice.reverb;
+    input.connect(this.#sax);
+    input.connect(send).connect(this.#makeRoom(this.#saxWet, voice.room));
+    const sway = ctx.createBufferSource();
+    sway.buffer = this.#make(`sway${voice.vibrato.hertz}`, () => freeSway(ctx.sampleRate, voice.vibrato.hertz));
+    sway.loop = true;
+    sway.start();
+    const player: Player = { voice, input, sway, sounds: new Map() };
+    this.#players.set(voice.id, player);
+    return player;
+  }
+
+  /** Met une voix en place ; une note en cours est reprise avec elle. */
+  useVoice(voice: SaxVoice): void {
+    if (voice === this.#timbre) return;
+    const { breath, pitch, seconds } = this.#state;
+    const sounding = this.#voice !== undefined;
+    if (sounding) this.play({ breath: 0, pitch });
+    this.#timbre = voice;
+    if (sounding) this.play({ breath, pitch, ...(seconds === undefined ? {} : { seconds }) });
+  }
+  async loadVoice(voice: SaxVoice, read: (file: string) => Promise<ArrayBuffer>, step?: () => void): Promise<void> {
+    const { sounds } = this.#player(voice);
+    await Promise.all(voice.sounds.map((s) => this.#fetch(s, `${voice.file}-${s.midi}.mp3`, read, sounds).then(step)));
+  }
+
+  #makeRoom(out: AudioNode, shape?: RoomShape): ConvolverNode {
     const { ctx } = this;
     const room = ctx.createConvolver();
     room.normalize = false;
@@ -139,17 +176,8 @@ export class Studio {
     ir.copyToChannel(sides[0], 0);
     ir.copyToChannel(sides[1], 1);
     room.buffer = ir;
-    room.connect(this.#master);
+    room.connect(out);
     return room;
-  }
-
-  /** L'orchestre annonce les notes attendues : une autre note du joueur sonnera sourde. */
-  expect(expects: (written: number, at: number) => boolean): void {
-    this.#expects = expects;
-  }
-  /** Oublie ces attentes, sauf si une autre reprise les a déjà remplacées. */
-  release(expects: (written: number, at: number) => boolean): void {
-    if (this.#expects === expects) this.#expects = undefined;
   }
 
   async #fetch<T extends Sound>(sound: T, file: string, read: (file: string) => Promise<ArrayBuffer>, into: Map<number, Loaded<T>>): Promise<void> {
@@ -161,6 +189,7 @@ export class Studio {
   setVolumes(v: Volumes): void {
     const t = this.ctx.currentTime;
     this.#sax.gain.setTargetAtTime(v.sax, t, 0.01);
+    this.#saxWet.gain.setTargetAtTime(v.sax, t, 0.01);
     this.#band.gain.setTargetAtTime(v.band, t, 0.01);
     this.#clicks.gain.setTargetAtTime(v.clicks, t, 0.01);
   }
@@ -168,7 +197,9 @@ export class Studio {
   /** `read` rend le contenu d'un fichier de public/sons. */
   async load(read: (file: string) => Promise<ArrayBuffer>, onProgress?: (ratio: number) => void): Promise<void> {
     const instruments = { piano: PIANO_SOUNDS, ...INSTRUMENTS };
-    const jobs: Promise<void>[] = SAX.sounds.map((s) => this.#fetch(s, SAX.file(s.midi), read, this.#saxSounds));
+    const voice = this.#timbre;
+    const { sounds: player } = this.#player(voice);
+    const jobs: Promise<void>[] = voice.sounds.map((s) => this.#fetch(s, `${voice.file}-${s.midi}.mp3`, read, player));
     for (const [name, sounds] of Object.entries(instruments)) {
       const into = this.#notes.get(name) ?? new Map<number, Loaded<Sound>>();
       this.#notes.set(name, into);
@@ -184,7 +215,7 @@ export class Studio {
   }
 
   get ready(): boolean {
-    return this.#saxSounds.size === SAX.sounds.length;
+    return this.#player(this.#timbre).sounds.size === this.#timbre.sounds.length;
   }
 
   #make(key: string, samples: () => Float32Array<ArrayBuffer>): AudioBuffer {
@@ -198,12 +229,14 @@ export class Studio {
     return buffer;
   }
   /** Une voix de sax tenue par boucle, au niveau 0 : à ouvrir par l'appelant. `from` : note quittée par une liaison. */
-  #saxVoice(concert: number, at: number, attack: boolean, out: AudioNode, o: { from?: number; dull?: boolean } = {}): Voice | undefined {
-    const loaded = this.#saxSounds.get(nearestSound(SAX.sounds, concert).midi);
+  #saxVoice(concert: number, at: number, attack: boolean, out: AudioNode, o: { from?: number; seconds?: number | undefined } = {}): Voice | undefined {
+    const { voice: timbre, sway, sounds } = this.#player(this.#timbre);
+    const loaded = sounds.get(nearestSound(timbre.sounds, concert).midi);
     if (!loaded) return undefined;
     const { ctx } = this;
     const { sound, buffer, shift } = loaded;
-    const { vibrato } = SAX;
+    const { vibrato } = timbre;
+    const shape = drawing(timbre, o.seconds);
     const [skip, loud, off] = attack ? TAKES[this.#taken++ % TAKES.length]! : TAKES[0];
     const rate = 2 ** ((concert - sound.midi + off / 100) / 12);
     const source = ctx.createBufferSource();
@@ -213,7 +246,7 @@ export class Studio {
       // Une liaison ne saute pas : la hauteur finit d'arriver pendant le passage.
       const start = Math.max(-0.6, Math.min(0.6, (o.from - concert) * 0.3));
       source.playbackRate.setValueAtTime(rate * 2 ** (start / 12), at);
-      source.playbackRate.exponentialRampToValueAtTime(rate, at + SAX.glide);
+      source.playbackRate.exponentialRampToValueAtTime(rate, at + timbre.glide);
     }
     source.loop = true;
     source.loopStart = sound.loopStart + shift;
@@ -223,36 +256,41 @@ export class Studio {
     const colour = ctx.createBiquadFilter();
     colour.type = "lowpass";
     colour.Q.value = 0.4;
-    const open = brightness(concert, o.dull ?? false);
+    const open = brightness(timbre, concert);
     colour.frequency.setValueAtTime(open * (attack ? 0.45 : 0.75), at);
     colour.frequency.setTargetAtTime(open, at, attack ? 0.05 : 0.03);
     const life = ctx.createGain();
     life.gain.setValueAtTime(loud * 0.95, at);
-    life.gain.setTargetAtTime(loud * 1.06, at + 0.2, 0.5);
+    life.gain.setTargetAtTime(loud * 1.06, at + 0.4 * shape.rise, shape.rise);
+    if (shape.fall !== undefined) {
+      // La note prévue longue se pose avant sa fin, sans se couper : c'est le joueur qui la relâche.
+      life.gain.setTargetAtTime(loud * 0.72, at + shape.fall, o.seconds! * 0.12);
+      colour.frequency.setTargetAtTime(open * 0.7, at + shape.fall, o.seconds! * 0.12);
+    }
 
     const swayed: GainNode[] = [];
-    for (const [amount, param] of [[vibrato.depth * rate, source.playbackRate], [vibrato.level * loud, life.gain]] as const) {
+    if (shape.vibrato < Infinity) for (const [amount, param] of [[vibrato.depth * rate, source.playbackRate], [vibrato.level * loud, life.gain]] as const) {
       const depth = ctx.createGain();
       depth.gain.setValueAtTime(0, at);
-      depth.gain.setValueAtTime(0, at + vibrato.after);
-      depth.gain.linearRampToValueAtTime(amount, at + vibrato.after + vibrato.enter);
-      this.#sway.connect(depth).connect(param);
+      depth.gain.setValueAtTime(0, at + shape.vibrato);
+      depth.gain.linearRampToValueAtTime(amount, at + shape.vibrato + shape.enter);
+      sway.connect(depth).connect(param);
       swayed.push(depth);
     }
     const gain = ctx.createGain();
     gain.gain.value = 0;
     source.connect(colour).connect(life).connect(gain).connect(out);
-    source.start(at, attack ? Math.max(0, LEAD + skip + shift) : SAX.slurFrom + shift);
-    if (attack) this.#shot(this.#make("souffle", () => breathNoise(ctx.sampleRate)), at, SAX.breath * loud, gain);
+    source.start(at, attack ? Math.max(0, LEAD + skip + shift) : timbre.slurFrom + shift);
+    if (attack) this.#shot(this.#make("souffle", () => breathNoise(ctx.sampleRate)), at, timbre.breath * loud, gain);
     source.onended = () => {
-      for (const depth of swayed) this.#sway.disconnect(depth);
+      for (const depth of swayed) sway.disconnect(depth);
       gain.disconnect();
     };
     return { gain, source, opened: { at, level: 0, ramp: ATTACK } };
   }
 
   #open(voice: Voice, at: number, level: number, attack: boolean): void {
-    const ramp = attack ? ATTACK : SAX.slur;
+    const ramp = attack ? ATTACK : this.#timbre.slur;
     voice.opened = { at, level, ramp };
     voice.gain.gain.setValueAtTime(0, at);
     voice.gain.gain.linearRampToValueAtTime(level, at + ramp);
@@ -271,29 +309,41 @@ export class Studio {
     voice.source.stop(at + hold + time * 8);
   }
 
-  play(next: PlayerState): void {
+  play(next: SaxGesture): void {
     const before = this.#state;
-    if (next.breath === before.breath && (next.pitch === before.pitch || next.breath === 0)) {
+    const wrong = (next.wrong ?? false) !== (before.wrong ?? false);
+    if (next.breath === before.breath && ((next.pitch === before.pitch && !wrong) || next.breath === 0)) {
+      // La durée prévue peut changer pendant la note : elle sert à la suivante.
       this.#state = next;
       return;
     }
     this.#state = next;
     const t = this.ctx.currentTime;
     const old = this.#voice;
+    const { tongue, slur, slurHold, release, level } = this.#timbre;
+    this.#voice = undefined;
     if (next.breath === 0) {
-      if (old) this.#close(old, t, SAX.release);
-      this.#voice = undefined;
+      if (old) this.#close(old, t, release);
       this.#quiet = t;
+      return;
+    }
+    const concert = writtenToConcert(next.pitch);
+    if (next.wrong) {
+      if (old) this.#close(old, t, tongue);
+      this.#shot(this.#make(`couac${concert}`, () => quack(concert, this.ctx.sampleRate)), t, MIX.quack, this.#player(this.#timbre).input);
       return;
     }
     if (!old && t - this.#quiet > 0.3) this.#phrase = t;
     const attack = next.breath !== before.breath || !old;
-    const concert = writtenToConcert(next.pitch);
-    const dull = this.#expects ? !this.#expects(next.pitch, t) : false;
-    const voice = this.#saxVoice(concert, t, attack, this.#sax, attack ? { dull } : { dull, from: writtenToConcert(before.pitch) });
-    if (old) this.#close(old, t, attack ? SAX.tongue : SAX.slur * 0.6, attack ? 0 : SAX.slurHold);
-    if (voice) this.#open(voice, t, MIX.sax * nuance(concert, t - this.#phrase) * (dull ? SAX.dull : 1), attack);
+    const voice = this.#saxVoice(concert, t, attack, this.#player(this.#timbre).input,
+      attack ? { seconds: next.seconds } : { seconds: next.seconds, from: writtenToConcert(before.pitch) });
+    if (old) this.#close(old, t, attack ? tongue : slur * 0.6, attack ? 0 : slurHold);
+    if (voice) this.#open(voice, t, MIX.sax * level * nuance(concert, t - this.#phrase), attack);
     this.#voice = voice;
+  }
+
+  effect(name: EffectName): void {
+    this.#shot(this.#make(`effet-${name}`, () => effect(name, this.ctx.sampleRate)), this.ctx.currentTime, 1, this.#effects);
   }
 
   /** Sortie d'une reprise d'orchestre : la couper n'arrête qu'elle. */
@@ -303,7 +353,7 @@ export class Studio {
     const model = this.ctx.createGain();
     band.connect(this.#band);
     clicks.connect(this.#clicks);
-    model.connect(this.#sax);
+    model.connect(this.#player(this.#timbre).input);
     return {
       band, clicks, model,
       close: () => {
@@ -357,7 +407,7 @@ export class Studio {
   /** Mélodie modèle : une note de sax programmée. */
   playModel(written: number, at: number, seconds: number, attack: boolean, out: AudioNode): AudioBufferSourceNode | undefined {
     const concert = writtenToConcert(written);
-    return this.#wind(concert, at, seconds, attack, MIX.model * nuance(concert, 1), out);
+    return this.#wind(concert, at, seconds, attack, MIX.model * this.#timbre.level * nuance(concert, 1), out);
   }
 
   #wind(concert: number, at: number, seconds: number, attack: boolean, level: number, out: AudioNode, dark?: number): AudioBufferSourceNode | undefined {
@@ -370,7 +420,7 @@ export class Studio {
       f.connect(out);
       into = f;
     }
-    const voice = this.#saxVoice(concert, at, attack, into);
+    const voice = this.#saxVoice(concert, at, attack, into, { seconds });
     if (!voice) return undefined;
     this.#open(voice, at, level, attack);
     this.#close(voice, at + Math.max(0.02, seconds), attack ? 0.012 : 0.008);
