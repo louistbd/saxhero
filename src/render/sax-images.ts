@@ -1,4 +1,4 @@
-/** Les images du sax, fabriquées par tools/sax-3d.py : l'instrument au repos, et chaque clé enfoncée. */
+/** Les images du sax, fabriquées par tools/sax-3d.py : l'instrument au repos, chaque clé enfoncée, et l'ombre. */
 import { publicFile } from "../files";
 import { SAX_IMAGE } from "./sax-data";
 import { layer } from "./velvet";
@@ -6,6 +6,7 @@ import { layer } from "./velvet";
 export interface SaxImages {
   readonly rest: CanvasImageSource;
   readonly keys: CanvasImageSource;
+  readonly shadow: CanvasImageSource;
   /** Réduction déjà appliquée : 1, 2 ou 4. */
   readonly reduced: number;
 }
@@ -29,14 +30,14 @@ function half(source: CanvasImageSource, width: number, height: number): HTMLCan
 
 /** Charge les images une seule fois ; un échec permet de réessayer. */
 export function loadSax(): Promise<void> {
-  loading ??= Promise.all([image("sax/repos.webp"), image("sax/cles.webp")]).then(([rest, keys]) => {
+  loading ??= Promise.all([image("sax/repos.webp"), image("sax/cles.webp"), image("sax/ombre.webp")]).then(([rest, keys, shadow]) => {
     const { width, height } = SAX_IMAGE;
     const [w, h] = [keys.naturalWidth, keys.naturalHeight];
-    const middle = { rest: half(rest, width, height), keys: half(keys, w, h), reduced: 2 };
+    const middle = { rest: half(rest, width, height), keys: half(keys, w, h), shadow, reduced: 2 };
     loaded = [
-      { rest, keys, reduced: 1 },
+      { rest, keys, shadow, reduced: 1 },
       middle,
-      { rest: half(middle.rest, width / 2, height / 2), keys: half(middle.keys, w / 2, h / 2), reduced: 4 },
+      { rest: half(middle.rest, width / 2, height / 2), keys: half(middle.keys, w / 2, h / 2), shadow, reduced: 4 },
     ];
   }, (error: unknown) => {
     loading = undefined;

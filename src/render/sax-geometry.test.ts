@@ -77,14 +77,14 @@ it("ne trouve rien à côté des clés", () => {
 
 describe("état des clés", () => {
   const la = fingering("g1", "g2");
-  it("entoure ce qui manque, juge ce qui est enfoncé", () => {
-    expect([...keyStates({ pressed: fingering("g1", "d1"), expected: la })]).toEqual([["g1", "juste"], ["g2", "attendue"], ["d1", "fausse"]]);
+  it("éclaire ce qui manque, enfonce ce que le joueur tient", () => {
+    expect([...keyStates({ pressed: fingering("g1", "d1"), expected: la })]).toEqual([["g1", "enfoncee"], ["g2", "attendue"], ["d1", "enfoncee"]]);
   });
   it("accepte la bonne note par un autre doigté", () => {
     const bis = fingering("g1", "bis");
-    expect(new Set(keyStates({ pressed: fingering("g1", "g2", "coteSib"), expected: bis }).values())).toEqual(new Set(["juste"]));
+    expect(new Set(keyStates({ pressed: fingering("g1", "g2", "coteSib"), expected: bis }).values())).toEqual(new Set(["enfoncee"]));
   });
-  it("ne juge rien quand rien n'est attendu", () => {
+  it("n'éclaire rien quand rien n'est attendu", () => {
     expect([...keyStates({ pressed: la })]).toEqual([["g1", "enfoncee"], ["g2", "enfoncee"]]);
   });
 });

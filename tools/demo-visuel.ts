@@ -1,7 +1,8 @@
 /**
  * Banc d'essai du dessin, hors du site construit : npx vite, puis /tools/demo-visuel.html?vue=sax&w=340&h=690
  * Paramètres : vue (sax, portee, doigtes), w, h, t (instant), anime=1, calme=1, attendu, appuye (clés séparées
- * par des virgules), souffle=1, morceau, noms=0, pps, midi, couac, boucle=1.
+ * par des virgules), souffle=1, morceau, noms=0, pps, midi, couac, boucle=1,
+ * papier (couleur du fond, sans #), lettres=1.
  */
 import type { SaxKey } from "../src/core/keys";
 import { DEFAULT_BINDINGS, saxLabels } from "../src/input/bindings";
@@ -89,11 +90,10 @@ function drawChart(): void {
 function draw(time: number): void {
   if (q.get("vue") === "portee") return drawStaff(time);
   if (q.get("vue") === "doigtes") return drawChart();
-  // Le velours de la page est en CSS : ici, un simple fond.
-  ctx.fillStyle = "#1B2F86";
+  ctx.fillStyle = `#${q.get("papier") ?? "1F4D3D"}`;
   ctx.fillRect(0, 0, w, h);
   sax.draw(ctx, box, {
-    pressed: keys("appuye"), expected: q.has("attendu") ? keys("attendu") : undefined, labels: saxLabels(DEFAULT_BINDINGS),
+    pressed: keys("appuye"), expected: q.has("attendu") ? keys("attendu") : undefined, labels: q.has("lettres") ? saxLabels(DEFAULT_BINDINGS) : new Map(),
     blowing: q.has("souffle"), clock: time, calm: q.has("calme"),
   });
 }

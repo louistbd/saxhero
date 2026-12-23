@@ -920,11 +920,11 @@ def surroundings(paper, right, sun):
     links.new(strength.outputs["Result"], bg.inputs["Strength"])
 
 
-def sheet(point, n, color):
+def sheet(point, n, color, along=(1, 0, 0)):
     """Grand papier de couleur : invisible sur l'image, sauf l'ombre qu'il reçoit. Le métal, lui, le reflète."""
     m = material("papier", color, 0, 1)
     next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0
-    a = unit(np.cross(n, V(0.3, 0.2, 1) if abs(n[2]) < 0.9 else V(1, 0, 0)))
+    a = unit(np.cross(n, V(0.3, 0.2, 1) if abs(n[2]) < 0.9 else V(*along)))
     b = np.cross(n, a)
     mesh = bpy.data.meshes.new("papier")
     mesh.from_pydata([tuple(point + (a * x + b * y) * 400) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
@@ -940,6 +940,12 @@ def sunlight(sun, energy=3.6):
     o = bpy.data.objects.new("soleil", light)
     o.rotation_euler = Vector(-sun).to_track_quat("-Z", "Y").to_euler()
     bpy.context.scene.collection.objects.link(o)
+
+
+def from_left(left, front, up):
+    """Direction donnée par rapport à l'image du jeu : vers la gauche, vers nous, vers le haut."""
+    right = V(math.sin(rad(CAMERA_PHI)), math.cos(rad(CAMERA_PHI)), 0)
+    return unit(-right * left + around(CAMERA_PHI) * front + UP * up)
 
 
 def setup_scene(height, samples):
@@ -974,10 +980,35 @@ def setup_scene(height, samples):
     scene.camera = o
 
     # Soleil d'en haut à gauche, dans un décor neutre : le même sax va sur toutes les couleurs du jeu.
-    sun = unit(-right * 0.62 + d * 0.95 + UP * 0.72)
+    sun = from_left(0.62, 0.95, 0.72)
     surroundings(V(0.40, 0.38, 0.35), right, sun)
     sunlight(sun)
     scene.cycles.caustics_reflective = scene.cycles.caustics_refractive = False
+
+
+#: Place de l'image de l'ombre : elle déborde de l'instrument, à droite et en bas.
+SHADOW = (1.3, 1.14)
+
+
+def cast_shadow(path):
+    """L'ombre seule, sur un papier dressé derrière le sax. À faire en dernier : change la scène."""
+    scene = bpy.context.scene
+    d = around(CAMERA_PHI)
+    metal = [o for o in scene.objects if o.type == "MESH"]
+    back = min(float(np.dot(o.matrix_world @ v.co, d)) for o in metal for v in o.data.vertices)
+    for o in metal:
+        o.visible_camera = False
+    sheet(d * (back - 0.6), d, V(0.4, 0.4, 0.4))
+    # Soleil un peu plus de face que sur l'instrument, pour que l'ombre ne parte pas trop loin.
+    bpy.data.objects["soleil"].rotation_euler = Vector(-from_left(0.36, 1, 0.42)).to_track_quat("-Z", "Y").to_euler()
+    r, cam = scene.render, scene.camera.data
+    w, h = r.resolution_x, r.resolution_y
+    r.use_border = False
+    r.resolution_x, r.resolution_y, r.resolution_percentage = round(w * SHADOW[0]), round(h * SHADOW[1]), 50
+    cam.angle = 2 * math.atan(math.tan(cam.angle / 2) * SHADOW[1])
+    cam.shift_x = (SHADOW[0] - 1) / 2 * ASPECT / SHADOW[1]
+    cam.shift_y = -(SHADOW[1] - 1) / 2 / SHADOW[1]
+    render(path)
 
 
 def press(sax, key, amount=1.0):
@@ -1055,6 +1086,10 @@ def everything(folder):
     out.mkdir(parents=True, exist_ok=True)
     folder.mkdir(parents=True, exist_ok=True)
     sax = new_sax(SIZE, SAMPLES)
+    # Nacres un peu plus grises que nature : une clé attendue s'éclaire, il faut voir la différence.
+    ramp = next(n for n in sax.materials["nacre"].node_tree.nodes if n.type == "VALTORGB").color_ramp
+    for e in ramp.elements:
+        e.color = (*(c * 0.64 for c in e.color[:3]), 1)
     scene = bpy.context.scene
     width, height = scene.render.resolution_x, scene.render.resolution_y
     shapes = key_shapes(sax)
@@ -1161,6 +1196,17 @@ def everything(folder):
     a, b = unit(np.cross(d, V(0, 1, 0))), V(0, 1, 0)
     mouth = project([p + (a * math.cos(t) + b * math.sin(t)) * (bell_radius(1) - 0.1) for t in np.linspace(0, 2 * math.pi, 32, endpoint=False)])
 
+    cast_shadow(folder / "ombre.png")
+    dark = load(folder / "ombre.png")
+    # Le papier nu garde un léger voile : on l'enlève.
+    veil = np.median(dark[:, : dark.shape[1] // 10, 3])
+    dark[..., :3] = 0
+    dark[..., 3] = np.clip((dark[..., 3] - veil - 12) / (255 - veil - 12), 0, 1) * 255
+    # Rien ne doit toucher le bord droit ni le bas de l'image : on y verrait un trait.
+    h, w = dark.shape[:2]
+    dark[..., 3] *= np.clip((w - 1 - np.arange(w)) / (0.05 * w), 0, 1) * np.clip((h - 1 - np.arange(h)) / (0.05 * h), 0, 1)[:, None]
+    Image.fromarray(np.rint(dark).astype("uint8")).save(out / "ombre.webp", quality=80, method=6)
+
     nums = lambda pts: "[" + ", ".join(f"{v:.4f}" for v in np.asarray(pts).ravel()) + "]"
     lines = [
         "/** Fabriqué par tools/sax-3d.py : ne pas modifier à la main. */",
@@ -1168,6 +1214,9 @@ def everything(folder):
         "",
         "/** Taille de l'image au repos, en pixels. */",
         f"export const SAX_IMAGE = {{ width: {width}, height: {height} }} as const;",
+        "",
+        "/** Taille de l'image de l'ombre, par rapport à celle du sax ; même coin en haut à gauche. */",
+        f"export const SAX_SHADOW = {{ width: {SHADOW[0]}, height: {SHADOW[1]} }} as const;",
         "",
         "/** Contour de chaque touche au repos : x, y, x, y…, de 0 à 1 dans l'image. */",
         "export const KEY_OUTLINES: Record<SaxKey, readonly number[]> = {",
@@ -1196,9 +1245,11 @@ if __name__ == "__main__":
     if mode == "apercu":
         height = int(sys.argv[3]) if len(sys.argv) > 3 else 1000
         s = new_sax(height, int(sys.argv[4]) if len(sys.argv) > 4 else 24)
-        for k in (sys.argv[5].split(",") if len(sys.argv) > 5 else []):
+        for k in (sys.argv[5].split(",") if len(sys.argv) > 5 and sys.argv[5] != "ombre" else []):
             press(s, k)
         render(Path(sys.argv[2]).resolve())
+        if "ombre" in sys.argv:
+            cast_shadow(Path(sys.argv[2]).resolve().with_suffix(".ombre.png"))
     elif mode == "tout":
         import tempfile
         with tempfile.TemporaryDirectory() as folder:
