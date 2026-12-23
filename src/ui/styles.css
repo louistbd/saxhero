@@ -122,7 +122,7 @@ canvas { display: block; }
 
 /* Jeu */
 .jeu { grid-template-rows: auto minmax(230px, 1.12fr) minmax(200px, 1fr); }
-.jeu.apprendre { grid-template-rows: auto minmax(220px, 1.12fr) auto minmax(190px, 1fr); }
+.jeu.apprendre { grid-template-rows: auto auto minmax(215px, 1.12fr) auto minmax(180px, 1fr); }
 .jeu.entrainer { grid-template-rows: auto auto minmax(210px, 1.12fr) auto minmax(180px, 1fr); }
 .jeu .entete { padding-block: 8px; min-height: 62px; }
 .titre-jeu h1 { font-size: 1.45rem; }
@@ -151,6 +151,16 @@ canvas { display: block; }
   background: linear-gradient(160deg, #fff, #f3e6ee 45%, #dcebe8); box-shadow: 0 3px 0 #a79fbe, 0 5px 8px rgb(6 10 40 / .4);
 }
 .touche.enfoncee { transform: translateY(3px); background: linear-gradient(#fbe6a9, var(--laiton)); box-shadow: 0 0 0 2px var(--laiton-clair); }
+.parcours { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 0 var(--bord) 8px; }
+.etape-nom { font-weight: 800; font-size: 1.15rem; color: var(--laiton-clair); }
+.etapes { gap: 8px; flex-wrap: wrap; }
+.etapes .perle { border: 0; padding: 0; }
+.etapes .perle[aria-current="step"] { outline: 2px solid var(--nacre); outline-offset: 3px; }
+.parcours .passages { margin-left: auto; }
+.passages .lien[aria-current="true"] { color: var(--laiton-clair); font-weight: 800; }
+.consignes { padding-bottom: 6px; }
+.conseil { min-height: 40px; padding: 0 var(--bord); text-align: center; font-weight: 800; font-size: 1.12rem; line-height: 2.1; }
+.conseil .touche { margin-inline: 2px; }
 .atelier { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; padding: 0 var(--bord) 10px; }
 .atelier select { background: var(--nuit); border: 1.5px solid rgb(217 164 65 / .55); border-radius: 6px; padding: 5px 6px; }
 .passages { display: flex; flex-wrap: wrap; }

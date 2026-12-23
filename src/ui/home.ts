@@ -7,6 +7,7 @@ import { freePlay, type App, type Screen } from "./app";
 import { chartScreen } from "./chart";
 import { everyFrame, h, surface } from "./dom";
 import { gameScreen } from "./game";
+import { learnScreen } from "./learn";
 import { pearls, toggle } from "./parts";
 import { settingsScreen } from "./settings";
 import { bestOf } from "./store";
@@ -15,7 +16,7 @@ import type { Mode } from "./run";
 let chosen = 0;
 
 const MODES: readonly { mode: Mode; name: string; what: string }[] = [
-  { mode: "apprendre", name: "Apprendre", what: "Note par note. Le morceau t'attend." },
+  { mode: "apprendre", name: "Apprendre", what: "Quelques notes, puis les phrases. Le morceau t'attend." },
   { mode: "entrainer", name: "S'entraîner", what: "Au ralenti, un passage en boucle." },
   { mode: "jouer", name: "Jouer", what: "À la vitesse du morceau, pour le score." },
 ];
@@ -56,7 +57,7 @@ export function homeScreen(app: App): Screen {
   async function start(mode: Mode): Promise<void> {
     await app.audio.unlock();
     if (!(await (app.soundFailed ? app.loadSounds() : app.loading))) return;
-    app.show((a) => gameScreen(a, SONGS[chosen]!, mode));
+    app.show((a) => (mode === "apprendre" ? learnScreen(a, SONGS[chosen]!) : gameScreen(a, SONGS[chosen]!, mode)));
   }
 
   select();

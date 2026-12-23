@@ -32,6 +32,7 @@ export interface Best {
 
 const SETTINGS_KEY = "saxhero.reglages";
 const BEST_KEY = "saxhero.records";
+const LESSONS_KEY = "saxhero.apprentissage";
 
 function read(key: string): Record<string, unknown> {
   try {
@@ -88,4 +89,13 @@ export function saveBest(songId: string, autoBreath: boolean, s: Summary): boole
   if (s.points === 0 || (old && old.points >= s.points)) return false;
   write(BEST_KEY, { ...read(BEST_KEY), [bestKey(songId, autoBreath)]: { points: s.points, pearls: s.pearls } });
   return true;
+}
+
+/** Étapes du mode Apprendre déjà réussies pour ce morceau. */
+export function learntSteps(songId: string): Set<string> {
+  const list = read(LESSONS_KEY)[songId];
+  return new Set(Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : []);
+}
+export function saveStep(songId: string, stepId: string): void {
+  write(LESSONS_KEY, { ...read(LESSONS_KEY), [songId]: [...learntSteps(songId).add(stepId)] });
 }

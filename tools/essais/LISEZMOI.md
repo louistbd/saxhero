@@ -14,7 +14,14 @@ bilan, la fluidité et les erreurs. Un robot à l'heure doit avoir 100 % partout
 node tools/essais/modes.cjs 0
 ```
 
-Vérifie Apprendre (avec et sans souffle automatique), la pause, la boucle et l'écoute.
+Vérifie la pause, la boucle et l'écoute.
+
+```bash
+node tools/essais/apprendre.cjs 0 auto
+```
+
+Suit tout le parcours d'Apprendre du morceau n° 0 (`auto` ou `souffle`), après avoir vérifié l'aide : doigt oublié,
+doigt en trop, note de mémoire, étape à refaire, progrès gardés.
 
 Les captures d'écran vont dans `captures/`, qui n'est pas envoyé dans le dépôt.
 

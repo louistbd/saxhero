@@ -28,6 +28,8 @@ export interface RunOptions {
   readonly demo: boolean;
   /** Retard du clavier et des mains mesuré au réglage, en secondes. */
   readonly latency: number;
+  /** Apprendre : première et dernière note de la phrase, incluses. Sinon, toutes celles des mesures. */
+  readonly notes?: { readonly from: number; readonly to: number } | undefined;
 }
 
 export interface Hands {
@@ -80,12 +82,14 @@ export class Run {
     const last = score.measures[options.toMeasure - 1]!;
     this.#fromTick = first.tick;
     this.#toTick = last.tick + last.ticks;
-    this.#from = this.timeline.seconds(this.#fromTick);
-    this.#to = this.timeline.seconds(this.#toTick);
+    const { notes: phrase } = options;
     this.#notes = this.timeline.notes.filter((_, i) => {
+      if (phrase) return i >= phrase.from && i <= phrase.to;
       const tick = score.notes[i]!.tick;
       return tick >= this.#fromTick && tick < this.#toTick;
     });
+    this.#from = phrase ? this.#notes[0]!.start : this.timeline.seconds(this.#fromTick);
+    this.#to = phrase ? this.#notes.at(-1)!.end : this.timeline.seconds(this.#toTick);
     this.score = new ScoreKeeper(this.#notes.length);
     this.#judge = this.#newJudge();
     this.#guide = this.#newGuide();

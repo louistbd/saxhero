@@ -1,0 +1,296 @@
+/**
+ * Apprendre : quelques notes nouvelles, la phrase qui s'en sert, puis le passage au ralenti (core/lesson.ts).
+ * Le morceau attend la bonne note ; si les doigts se trompent, on dit lequel manque ou est en trop.
+ */
+import { primaryFingering } from "../core/fingerings";
+import { fingeringAdvice, fingerPhrase } from "../core/hint";
+import type { JudgeEvent } from "../core/judge";
+import type { SaxKey } from "../core/keys";
+import { buildLessons, type Step } from "../core/lesson";
+import { compileScore, type ScoreNote, type SongSource } from "../core/notation";
+import { frenchName, pitchToMidi, registerName, type Pitch } from "../core/pitch";
+import { actionLabel } from "../input/bindings";
+import type { App, Screen } from "./app";
+import { everyFrame, h } from "./dom";
+import { gameScreen } from "./game";
+import { homeScreen } from "./home";
+import { choice, fingeringText, keycap, overlay } from "./parts";
+import { Run } from "./run";
+import { createStage } from "./stage";
+import { learntSteps, saveStep } from "./store";
+
+/** Doigts immobiles depuis ce temps sur une mauvaise note : ce n'est plus un passage, on aide. */
+const SETTLED = 0.6;
+/** De mémoire, sans rien faire pendant ce temps : on montre les doigts. */
+const STUCK = 4;
+/** Vitesse de l'enchaînement. */
+const SLOW = 0.6;
+/** Justesse à atteindre à l'enchaînement. */
+const FLOW_PASS = 0.7;
+/** Part des notes où l'on peut hésiter sans refaire l'étape. */
+const HESITATIONS = 0.25;
+
+export function learnScreen(app: App, song: SongSource): Screen {
+  const score = compileScore(song);
+  const chapters = buildLessons(score);
+  const steps = chapters.flatMap((c) => c.steps.map((step) => ({ step, chapter: c })));
+  const learnt = learntSteps(song.id);
+  const stage = createStage(app, song.title);
+  const panel = overlay();
+  /** Notes du morceau qui ont le même nom dans un autre registre : on précise lequel. */
+  const ambiguous = (p: Pitch): boolean => score.notes.some((n) => frenchName(n.pitch) === frenchName(p) && n.midi !== pitchToMidi(p));
+  const noteName = (p: Pitch): string => frenchName(p) + (ambiguous(p) ? ` ${registerName(pitchToMidi(p))}` : "");
+
+  let at = Math.max(0, steps.findIndex(({ step }) => !learnt.has(step.id)));
+  let demo = false;
+  let run!: Run;
+
+  const place = h("span", {});
+  const stepName = h("p", { class: "etape-nom", aria: { live: "polite" } });
+  const chapterLinks = h("div", { class: "passages" });
+  const pearlRow = h("div", { class: "perles etapes" });
+  const verdict = h("p", { class: "verdict", aria: { live: "off" } });
+  const lesson = h("div", { class: "lecon" });
+  const advice = h("p", { class: "conseil", aria: { live: "polite" } });
+  const pauseButton = h("button", { type: "button", class: "lien", onclick: () => { pauseButton.blur(); togglePause(); } }, "Pause");
+  const listenButton = h("button", { type: "button", class: "lien", onclick: () => { listenButton.blur(); restart(!demo); } }, "Écouter");
+  const skipButton = h("button", { type: "button", class: "lien", onclick: () => { skipButton.blur(); goTo(at + 1); } }, "Passer cette étape");
+
+  const step = (): Step => steps[at]!.step;
+  const phrasesOf = (s: Step): number => chapters.find((c) => c.steps.includes(s))!.steps.filter((x) => x.kind === "phrase").length;
+  function nameOf(s: Step): string {
+    if (s.kind === "notes") return `${s.fresh.length > 1 ? "Notes nouvelles" : "Note nouvelle"} : ${s.fresh.map(noteName).join(", ")}`;
+    if (s.kind === "phrase") return `Phrase ${s.number} sur ${phrasesOf(s)}`;
+    return "Tout enchaîner, au ralenti";
+  }
+
+  function create(): Run {
+    const s = step();
+    const base = { autoBreath: app.settings.autoBreath, loop: false, demo, latency: app.settings.latency };
+    if (s.kind === "notes")
+      return new Run(s.exercise, app.audio, { ...base, mode: demo ? "entrainer" : "apprendre", speed: 1, fromMeasure: 1, toMeasure: s.exercise.measures.length, metronome: false });
+    if (s.kind === "enchainement")
+      return new Run(score, app.audio, { ...base, mode: "entrainer", speed: SLOW, fromMeasure: s.fromMeasure, toMeasure: s.toMeasure, metronome: true });
+    const fromMeasure = score.notes[s.from]!.measure + 1;
+    const toMeasure = score.notes[s.to]!.measure + 1;
+    return new Run(score, app.audio, { ...base, mode: demo ? "entrainer" : "apprendre", speed: SLOW, fromMeasure, toMeasure, metronome: false, ...(!demo && { notes: { from: s.from, to: s.to } }) });
+  }
+
+  /** Aide en cours pour la note attendue. */
+  let shown = -1;
+  let shownKeys: unknown;
+  let shownSince = 0;
+  let movedAt = 0;
+  let tried = false;
+  let helped = false;
+  let struggles = new Set<number>();
+
+  function restart(listen = false): void {
+    run?.stop();
+    demo = listen;
+    run = create();
+    run.onEvent = onEvent;
+    run.onFinish = onFinish;
+    stage.reset();
+    shown = -1;
+    struggles = new Set();
+    verdict.textContent = "";
+    advice.replaceChildren();
+    panel.close();
+    pauseButton.textContent = "Pause";
+    listenButton.textContent = demo ? "À moi de jouer" : "Écouter";
+    showPlace();
+    run.start();
+    run.input(performance.now(), app.hands);
+  }
+
+  function goTo(index: number): void {
+    if (index >= steps.length) return finished();
+    at = index;
+    restart();
+  }
+
+  function showPlace(): void {
+    const { chapter } = steps[at]!;
+    place.textContent = chapter.name;
+    stepName.textContent = nameOf(step());
+    chapterLinks.replaceChildren(...(chapters.length < 2 ? [] : chapters.map((c) =>
+      h("button", { type: "button", class: "lien", aria: { current: String(c === chapter) }, onclick: () => goTo(steps.findIndex((s) => s.chapter === c)) }, c.name))));
+    pearlRow.replaceChildren(...steps.map((s, i) => ({ s, i })).filter(({ s }) => s.chapter === chapter).map(({ s, i }) => {
+      const label = `${nameOf(s.step)}${learnt.has(s.step.id) ? ", réussie" : ""}`;
+      return h("button", { type: "button", title: label, aria: { label, current: i === at ? "step" : "false" }, class: learnt.has(s.step.id) ? "perle pleine" : "perle", onclick: () => goTo(i) });
+    }));
+  }
+
+  function say(text: string, kind: string): void {
+    verdict.textContent = text;
+    verdict.className = `verdict ${kind}`;
+    verdict.getAnimations().forEach((a) => a.cancel());
+    if (!app.calm) verdict.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 1500, fill: "forwards" });
+  }
+
+  function onEvent(e: JudgeEvent): void {
+    if (step().kind !== "enchainement") return;
+    if (e.type === "hit") say({ parfait: "Parfait", bien: "Bien", juste: "Juste" }[e.grade] + (e.grade === "parfait" ? "" : e.delta < 0 ? ", en avance" : ", en retard"), e.grade);
+    else if (e.type === "miss") say({ fausse: "Mauvais doigté", liée: "Souffle à nouveau", silence: "Raté" }[e.reason], "rate");
+    else if (e.type === "couac") say("Couac !", "rate");
+  }
+
+  function pass(): void {
+    learnt.add(step().id);
+    saveStep(song.id, step().id);
+  }
+
+  function onFinish(): void {
+    if (demo) return restart(false);
+    const again = (main: boolean): HTMLElement => choice("Refaire", () => restart(), main);
+    const next = (main: boolean): HTMLElement => choice("Continuer", () => goTo(at + 1), main);
+    if (step().kind === "enchainement") {
+      const { justesse } = run.score.summary();
+      const good = justesse >= FLOW_PASS;
+      if (good) pass();
+      showPlace();
+      panel.open(good ? "Ça s'enchaîne" : "Presque",
+        h("p", {}, `${Math.round(justesse * 100)} % de bonnes notes au ralenti. ${good ? "Tu peux passer à la suite." : "Refais-le : les doigts vont s'y faire."}`),
+        h("div", { class: "modes" }, ...(good ? [next(true), again(false)] : [again(true), next(false)])));
+      return;
+    }
+    const allowed = Math.ceil(run.noteCount * HESITATIONS);
+    if (struggles.size <= allowed) {
+      pass();
+      goTo(at + 1);
+      if (run.phase === "joue") say(steps[at - 1]!.step.kind === "notes" ? "C'est su" : "Phrase sue", "bien");
+      return;
+    }
+    const hard = [...new Set([...struggles].map((i) => noteName(run.timeline.score.notes[i]!.pitch)))];
+    panel.open("Encore une fois ?",
+      h("p", {}, `Tes doigts ont hésité sur ${hard.length > 1 ? `${hard.slice(0, -1).join(", ")} et ${hard.at(-1)}` : hard[0]}. Refaire tout de suite aide à les retenir.`),
+      h("div", { class: "modes" }, again(true), next(false)));
+  }
+
+  function finished(): void {
+    run.stop();
+    const all = steps.every(({ step: s }) => learnt.has(s.id));
+    panel.open(all ? "Tu connais le morceau" : "Fin du parcours",
+      h("p", {}, all ? "Toutes les notes, toutes les phrases. Il reste à le jouer à sa vitesse." : "Il reste des étapes à réussir : ce sont les perles vides."),
+      h("div", { class: "modes" },
+        !all && choice("Reprendre les étapes vides", () => goTo(steps.findIndex(({ step: s }) => !learnt.has(s.id))), true),
+        choice("S'entraîner", () => app.show((a) => gameScreen(a, song, "entrainer")), all),
+        choice("Jouer", () => app.show((a) => gameScreen(a, song, "jouer"))),
+        choice("Quitter", leave)));
+  }
+
+  const leave = (): void => app.show(homeScreen);
+
+  function togglePause(): void {
+    if (run.phase === "joue") {
+      run.pause();
+      pauseButton.textContent = "Reprendre";
+      panel.open("Pause", h("div", { class: "modes" }, choice("Reprendre", togglePause, true), choice("Refaire l'étape", () => restart(demo)), choice("Quitter", leave)));
+    } else if (run.phase === "pause") {
+      panel.close();
+      pauseButton.textContent = "Pause";
+      run.resume();
+      shown = -1;
+    }
+  }
+
+  /** Cette note se joue-t-elle de mémoire, sans aide pour l'instant ? */
+  function fromMemory(index: number): boolean {
+    const s = step();
+    return s.kind === "notes" && !demo && index >= s.memoryFrom && !helped;
+  }
+
+  function showLesson(note: ScoreNote): void {
+    lesson.replaceChildren(
+      h("p", { class: "lecon-note" }, h("strong", {}, frenchName(note.pitch)), h("span", {}, registerName(note.midi))),
+      fromMemory(note.index) ? h("p", { class: "doigte" }, "De mémoire. Les doigts s'affichent si tu hésites.") : fingeringText(primaryFingering(note.midi), app.labels, run.hands.keys));
+  }
+
+  /** Dit quel doigt corriger, une fois les doigts posés. */
+  function showAdvice(note: ScoreNote): void {
+    const now = app.audio.clock();
+    const { keys, state } = run.hands;
+    const settled = tried && now - movedAt > SETTLED;
+    const diff = fingeringAdvice(keys, note.midi);
+    if (diff && (settled || (fromMemory(note.index) && now - shownSince > STUCK)) && !helped) {
+      helped = true;
+      struggles.add(note.index);
+      showLesson(note);
+    }
+    // Un conseil reste affiché pendant qu'on corrige, et suit les doigts.
+    const content: (string | Node)[] = [];
+    if (!diff) {
+      if (!app.settings.autoBreath && (settled || now - shownSince > 1.5)) {
+        const key = keycap(actionLabel(app.settings.bindings, "souffle"));
+        content.push(...(state.breath === 0 ? ["Bons doigts. Souffle avec ", key, "."] : ["Même note : relâche ", key, " et souffle à nouveau."]));
+      }
+    } else if (helped && tried) {
+      const list = (ks: readonly SaxKey[]): (string | Node)[] => ks.flatMap((k, i) => [...(i ? [i === ks.length - 1 ? " et " : ", "] : []), `${fingerPhrase(k)} `, keycap(app.labels.get(k) ?? "?")]);
+      if (diff.missing.length + diff.extra.length > 3) content.push("Lève tous les doigts, puis pose ceux qui sont montrés.");
+      else {
+        if (diff.missing.length > 0) content.push(diff.missing.length > 1 ? "Il manque : " : "Il manque ", ...list(diff.missing), ". ");
+        if (diff.extra.length > 0) content.push("En trop : ", ...list(diff.extra), ".");
+      }
+    }
+    const text = content.map((c) => (typeof c === "string" ? c : c.textContent)).join("");
+    if (text !== advice.textContent) advice.replaceChildren(...content);
+  }
+
+  const el = h("main", { class: "ecran jeu apprendre" },
+    h("header", { class: "entete" },
+      h("div", { class: "titre-jeu" }, h("h1", {}, song.title), h("p", {}, "Apprendre, ", place)),
+      h("nav", {}, listenButton, pauseButton, h("button", { type: "button", class: "lien", onclick: leave }, "Quitter"))),
+    h("section", { class: "parcours", aria: { label: "Étapes" } }, stepName, pearlRow, skipButton, chapterLinks),
+    h("section", { class: "scene" }, stage.staff, verdict),
+    h("section", { class: "consignes" }, lesson, advice),
+    h("section", { class: "libre" }, stage.sax),
+    panel.el);
+
+  const onHidden = (): void => { if (document.hidden && run.phase === "joue") togglePause(); };
+  document.addEventListener("visibilitychange", onHidden);
+  app.onHands((time, hands) => {
+    movedAt = app.audio.clock();
+    tried = true;
+    run.input(time, hands);
+  });
+  app.onKey((e, down) => {
+    if (e.code !== "Escape") return false;
+    if (down && !e.repeat) togglePause();
+    return true;
+  });
+  restart();
+  // Pour les essais automatiques, en développement seulement.
+  if (import.meta.env.DEV) Object.assign(window, { saxhero: { app, run: () => run } });
+
+  const stop = everyFrame(() => {
+    run.frame();
+    const { countdown } = run;
+    if (countdown > 0) { verdict.getAnimations().forEach((a) => a.cancel()); verdict.className = "verdict decompte"; verdict.textContent = String(countdown); }
+    else if (verdict.classList.contains("decompte")) verdict.textContent = "";
+    const index = run.target;
+    const note = run.timeline.score.notes[index];
+    const fresh = index !== shown;
+    if (fresh) {
+      shown = index;
+      shownSince = app.audio.clock();
+      tried = helped = false;
+      advice.replaceChildren();
+    }
+    if (note && (fresh || shownKeys !== run.hands.keys)) showLesson(note);
+    shownKeys = run.hands.keys;
+    if (note && run.phase === "joue" && !demo && step().kind !== "enchainement") showAdvice(note);
+    const s = step();
+    stage.draw(run, { hideExpected: fromMemory(index), fingeringsHiddenFrom: s.kind === "notes" && !demo ? s.memoryFrom : undefined });
+  });
+
+  return {
+    el,
+    destroy() {
+      stop();
+      run.stop();
+      document.removeEventListener("visibilitychange", onHidden);
+      stage.destroy();
+    },
+  };
+}

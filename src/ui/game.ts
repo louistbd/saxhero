@@ -2,20 +2,19 @@ import { primaryFingering } from "../core/fingerings";
 import type { JudgeEvent } from "../core/judge";
 import { compileScore, type SongSource } from "../core/notation";
 import { frenchName, registerName } from "../core/pitch";
-import { createSaxRenderer } from "../render/sax";
-import { createStaffRenderer } from "../render/staff";
 import type { Screen } from "./app";
 import type { App } from "./app";
-import { everyFrame, h, surface } from "./dom";
+import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
-import { fingeringText, pearls, slider, toggle } from "./parts";
+import { choice as button, fingeringText, overlay, pearls, slider, toggle } from "./parts";
 import { Run, type Mode } from "./run";
+import { createStage } from "./stage";
 import { saveBest } from "./store";
 import { latencyScreen } from "./latency";
 
-const MODE_NAME: Record<Mode, string> = { apprendre: "Apprendre", entrainer: "S'entraîner", jouer: "Jouer" };
-/** Place minimale entre deux notes, pour lire leur nom et leur doigté. */
-const MIN_NOTE_GAP = 46;
+/** Apprendre a son propre écran : learn.ts. */
+type GameMode = Exclude<Mode, "apprendre">;
+const MODE_NAME: Record<GameMode, string> = { entrainer: "S'entraîner", jouer: "Jouer" };
 
 interface Practice {
   speed: number;
@@ -24,17 +23,14 @@ interface Practice {
   metronome: boolean;
 }
 
-export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
+export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
   const score = compileScore(song);
   const last = score.measures.length;
   // Une introduction jouée par l'orchestre seul n'a rien à travailler.
   const passagesToPractice = song.sections.filter((s) => score.notes.some((n) => n.measure + 1 >= s.from && n.measure + 1 <= s.to));
   const firstPassage = passagesToPractice[0]!;
   const practice: Practice = { speed: 0.7, from: firstPassage.from, to: firstPassage.to, metronome: true };
-  const sax = createSaxRenderer();
-  let staff = createStaffRenderer();
-  const staffView = surface("portee-canvas", `Partition de ${song.title}`);
-  const saxView = surface("sax-canvas", "Saxophone : les clés à enfoncer sont entourées");
+  const stage = createStage(app, song.title);
   let demo = false;
   let run = create();
 
@@ -44,7 +40,7 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
   const measure = h("span", { class: "mesure" });
   const verdict = h("p", { class: "verdict", aria: { live: "off" } });
   const lesson = h("div", { class: "lecon" });
-  const overlay = h("div", { class: "voile", hidden: true });
+  const panel = overlay();
   const pauseButton = h("button", { type: "button", class: "lien", onclick: () => { pauseButton.blur(); togglePause(); } }, "Pause");
 
   function create(): Run {
@@ -68,10 +64,10 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
     run = create();
     run.onEvent = onEvent;
     run.onFinish = onFinish;
-    staff = createStaffRenderer();
+    stage.reset();
     verdict.textContent = "";
     shownNote = -1;
-    overlay.hidden = true;
+    panel.close();
     pauseButton.textContent = "Pause";
     listenButton.textContent = demo ? "Reprendre la main" : "Écouter";
     run.start();
@@ -90,7 +86,6 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
   }
 
   function onEvent(e: JudgeEvent): void {
-    if (mode === "apprendre") return;
     if (e.type === "hit") {
       const side = e.grade === "parfait" ? "" : e.delta < 0 ? ", en avance" : ", en retard";
       say({ parfait: "Parfait", bien: "Bien", juste: "Juste" }[e.grade] + side, e.grade);
@@ -105,34 +100,20 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
       pauseButton.textContent = "Reprendre";
       showPause();
     } else if (run.phase === "pause") {
-      overlay.hidden = true;
+      panel.close();
       pauseButton.textContent = "Pause";
       run.resume();
     }
   }
 
-  const button = (text: string, onclick: () => void, main = false): HTMLButtonElement =>
-    h("button", { type: "button", class: main ? "mode jouer" : "mode", onclick }, h("b", {}, text));
   const leave = (): void => app.show(homeScreen);
 
-  function openOverlay(title: string, ...content: (Node | false)[]): void {
-    overlay.replaceChildren(h("div", { class: "etiquette", role: "dialog", aria: { label: title } }, h("h2", {}, title), ...content.filter((c): c is Node => c !== false)));
-    overlay.hidden = false;
-    overlay.querySelector<HTMLButtonElement>("button.jouer")?.focus();
-  }
-
   function showPause(): void {
-    openOverlay("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true), button("Recommencer", () => restart(demo)), button("Quitter", leave)));
+    panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true), button("Recommencer", () => restart(demo)), button("Quitter", leave)));
   }
 
   function onFinish(): void {
     if (demo) return restart(false);
-    if (mode === "apprendre") {
-      openOverlay("Tu connais toutes les notes",
-        h("p", {}, "Tu as joué le morceau en entier, à ton rythme. Essaie-le au ralenti avec l'accompagnement."),
-        h("div", { class: "modes" }, button("S'entraîner", () => app.show((a) => gameScreen(a, song, "entrainer")), true), button("Recommencer", () => restart()), button("Quitter", leave)));
-      return;
-    }
     const s = run.score.summary();
     const record = saveBest(song.id, app.settings.autoBreath, s);
     const percent = (v: number): string => `${Math.round(v * 100)} %`;
@@ -140,7 +121,7 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
     const early = Math.abs(ms) < 12 ? "Tu es bien au centre du temps." : `En moyenne, tu joues ${Math.abs(ms)} ms ${ms < 0 ? "en avance" : "en retard"}.`;
     const c = s.counts;
     const row = (name: string, value: string): Node[] => [h("dt", {}, name), h("dd", {}, value)];
-    openOverlay(record ? "Nouveau record" : ["À retravailler", "Ça vient", "Pas mal", "Bien joué", "Très beau", "Magnifique"][s.pearls]!,
+    panel.open(record ? "Nouveau record" : ["À retravailler", "Ça vient", "Pas mal", "Bien joué", "Très beau", "Magnifique"][s.pearls]!,
       h("p", { class: "total" }, pearls(s.pearls), h("strong", {}, s.points.toLocaleString("fr-FR")), " points"),
       h("dl", { class: "bilan" },
         ...row("Justesse", percent(s.justesse)), ...row("Rythme", percent(s.rythme)), ...row("Tenue des notes", percent(s.tenue)),
@@ -172,7 +153,6 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
       passages, toggle("Métronome", practice.metronome, (on) => { practice.metronome = on; restart(); }));
   }
 
-  const minGap = run.timeline.notes.reduce((g, n, i, all) => (i ? Math.min(g, n.start - all[i - 1]!.start) : g), 1);
   let shownNote = -1;
   function showLesson(): void {
     const index = run.target;
@@ -191,10 +171,10 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
       mode === "jouer" && h("div", { class: "compteurs" }, h("p", {}, streak, " de suite", multiplier), h("p", {}, points, " points")),
       h("nav", {}, listenButton, pauseButton, h("button", { type: "button", class: "lien", onclick: leave }, "Quitter"))),
     mode === "entrainer" && practiceBar(),
-    h("section", { class: "scene" }, staffView.canvas, verdict),
+    h("section", { class: "scene" }, stage.staff, verdict),
     mode !== "jouer" && lesson,
-    h("section", { class: "libre" }, saxView.canvas),
-    overlay);
+    h("section", { class: "libre" }, stage.sax),
+    panel.el);
 
   const onHidden = (): void => { if (document.hidden && run.phase === "joue") togglePause(); };
   document.addEventListener("visibilitychange", onHidden);
@@ -210,9 +190,6 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
 
   const stop = everyFrame(() => {
     run.frame();
-    const hands = run.hands;
-    const next = run.next;
-    const nextNote = run.timeline.notes[run.target];
     const count = run.countdown;
     if (count > 0) { verdict.getAnimations().forEach((a) => a.cancel()); verdict.className = "verdict decompte"; verdict.textContent = String(count); }
     else if (verdict.classList.contains("decompte")) verdict.textContent = "";
@@ -222,18 +199,7 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
     points.textContent = run.score.points.toLocaleString("fr-FR");
     streak.textContent = String(run.score.streak);
     multiplier.textContent = run.score.multiplier > 1 ? ` ×${run.score.multiplier}` : "";
-
-    staff.draw(staffView.begin(), { x: 0, y: 0, width: staffView.width, height: staffView.height }, {
-      timeline: run.timeline, time: run.time,
-      pixelsPerSecond: Math.min(340, Math.max(150, MIN_NOTE_GAP / minGap)) * run.timeline.speed,
-      results: run.results, next, player: { midi: hands.state.pitch, blowing: run.blowing },
-      couacs: run.couacs, loop: run.passage,
-      showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, calm: app.calm,
-    });
-    sax.draw(saxView.begin(), { x: 0, y: 0, width: saxView.width, height: saxView.height }, {
-      pressed: hands.keys, expected: nextNote && primaryFingering(nextNote.midi),
-      labels: app.labels, blowing: run.blowing, clock: app.audio.clock(), calm: app.calm,
-    });
+    stage.draw(run);
   });
 
   return {
@@ -242,8 +208,7 @@ export function gameScreen(app: App, song: SongSource, mode: Mode): Screen {
       stop();
       run.stop();
       document.removeEventListener("visibilitychange", onHidden);
-      staffView.destroy();
-      saxView.destroy();
+      stage.destroy();
     },
   };
 }
