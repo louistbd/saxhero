@@ -23,7 +23,10 @@ Pour un seul essai, ajouter `-- -g "mauvais doigté"`.
 
 Chromium par défaut ; `NAVIGATEUR=firefox npm run essais` ou `NAVIGATEUR=webkit` (Safari) sinon. Si le navigateur
 manque : `npx playwright install firefox`. GitHub lance les essais courts dans les trois à chaque envoi sur `main`
-(`.github/workflows/verification.yml`).
+(`.github/workflows/verification.yml`), et dans Safari sur un vrai Mac chaque nuit (`safari-mac.yml`).
+
+Sous Linux, WebKit dessine sans carte graphique, à une vingtaine d'images par seconde : sa fluidité ne dit rien de
+celle d'un vrai Safari. Les mesures (fluidité, horloge du son, poids du site) s'affichent en tête du résultat sur GitHub.
 
 ## En cas d'échec
 
