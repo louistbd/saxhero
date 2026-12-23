@@ -1,0 +1,105 @@
+import { bilan, expect, lancer, NOTES, ouvrir, robot, test } from "../aides";
+
+test("jouée juste avec le vrai souffle : tout est bon, et le record est gardé", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await expect(page.locator(".record")).toContainText("Pas encore de record");
+  await lancer(page, "jouer");
+  await robot(page);
+  const b = await bilan(page);
+  expect(b).toMatchObject({ titre: "Nouveau record", justesse: 100, ratees: 0, couacs: 0 });
+  expect(b.parfaites).toBeGreaterThanOrEqual(NOTES - 1);
+  expect(b.tenue).toBeGreaterThan(90);
+  expect(Math.abs(b.ecart)).toBeLessThan(35);
+  await page.getByRole("button", { name: "Quitter" }).last().click();
+  await expect(page.locator(".record")).toContainText("Ton record");
+  // Le souffle automatique a son propre record.
+  await page.getByText("Souffle automatique").click();
+  await expect(page.locator(".record")).toContainText("Pas encore de record");
+});
+
+test("jouée juste avec le souffle automatique : tout est bon", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: true } });
+  await lancer(page, "jouer");
+  await robot(page);
+  expect(await bilan(page)).toMatchObject({ justesse: 100, ratees: 0, couacs: 0 });
+});
+
+test("jouée 80 ms en retard : le jeu le dit et propose de régler la latence", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await lancer(page, "jouer");
+  await robot(page, { retard: 80 });
+  const b = await bilan(page);
+  expect(b).toMatchObject({ justesse: 100, ratees: 0, couacs: 0 });
+  expect(b.ecart).toBeGreaterThan(65);
+  expect(b.ecart).toBeLessThan(115);
+  expect(b.parfaites).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => window.verdicts)).toContain("Bien, en retard");
+  await page.getByRole("button", { name: "Régler la latence" }).click();
+  await expect(page.getByRole("heading", { name: "Régler la latence" })).toBeVisible();
+});
+
+test("le même retard, une fois la latence réglée, ne compte plus", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false, latency: 0.08 } });
+  await lancer(page, "jouer");
+  await robot(page, { retard: 80 });
+  const b = await bilan(page);
+  expect(b).toMatchObject({ justesse: 100, ratees: 0, couacs: 0 });
+  expect(Math.abs(b.ecart)).toBeLessThan(35);
+});
+
+for (const autoBreath of [false, true])
+  test(`un mauvais doigté coûte une seule note (${autoBreath ? "souffle automatique" : "vrai souffle"})`, async ({ page }) => {
+    await ouvrir(page, { reglages: { autoBreath } });
+    await lancer(page, "jouer");
+    await robot(page, { fausses: [3] });
+    expect(await bilan(page)).toMatchObject({ ratees: 1, couacs: 0 });
+    const run = await page.evaluate(() => [...window.saxhero.run().results].filter(([, r]) => r.outcome === "raté").map(([i]) => i));
+    expect(run).toEqual([3]);
+    expect(await page.evaluate(() => window.verdicts)).toContain("Mauvais doigté");
+  });
+
+test("ne rien jouer rate tout, sans couac ni record", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await lancer(page, "jouer");
+  expect(await bilan(page)).toMatchObject({ titre: "À retravailler", justesse: 0, ratees: NOTES, couacs: 0 });
+  await page.getByRole("button", { name: "Quitter" }).last().click();
+  await expect(page.locator(".record")).toContainText("Pas encore de record");
+});
+
+test("rejouer repart de zéro", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await lancer(page, "jouer");
+  await robot(page);
+  await bilan(page);
+  await page.getByRole("button", { name: "Rejouer" }).click();
+  await expect(page.locator(".etiquette")).toBeHidden();
+  await expect(page.locator(".compteurs")).toContainText("0 points");
+  expect(await bilan(page)).toMatchObject({ justesse: 100, ratees: 0, couacs: 0 });
+});
+
+test("ce qu'on entend tombe sur ce qui est jugé", async ({ page }) => {
+  // On relève l'heure de tous les sons programmés : les quatre premiers clics sont le décompte.
+  await page.addInitScript(() => {
+    const debuts: number[] = [];
+    Object.assign(window, { debuts });
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (at = 0, ...reste) {
+      if (at > 0) debuts.push(at);
+      start.call(this, at, ...reste);
+    };
+  });
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await page.evaluate(() => { (window as unknown as { debuts: number[] }).debuts.length = 0; });
+  await lancer(page, "jouer");
+  const ecart = await page.evaluate(async () => {
+    const { app, run } = window.saxhero;
+    let zero = Infinity;
+    for (let i = 0; i < 60; i++) {
+      await new Promise(requestAnimationFrame);
+      zero = Math.min(zero, app.audio.heard() - run().time);
+    }
+    const premier = Math.min(...(window as unknown as { debuts: number[] }).debuts);
+    return premier + (4 * 60) / 150 - zero; // quatre temps à 150 à la minute
+  });
+  expect(Math.abs(ecart)).toBeLessThan(0.015);
+});

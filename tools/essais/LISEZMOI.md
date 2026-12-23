@@ -1,25 +1,33 @@
 # Essais dans un vrai navigateur
 
-Un robot joue avec de vrais événements clavier, sur la vraie horloge audio. Il faut
-[Playwright](https://playwright.dev) avec Chromium, et le jeu lancé (`npm run dev`).
+Un robot joue avec des événements clavier, sur la vraie horloge audio, et lit le bilan comme un joueur.
+Les commandes lancent elles-mêmes le jeu et le site construit.
 
 ```bash
-node tools/essais/robot.cjs 0 souffle 0
+npm run essais
 ```
 
-Joue le morceau n° 0 avec le vrai souffle (ou `auto`) et un décalage en millisecondes, puis affiche le
-bilan, la fluidité et les erreurs. Un robot à l'heure doit avoir 100 % partout ; à 80 ms, tout « bien ».
+Les essais courts (`court/`), environ deux minutes : partie juste, en retard, mauvais doigté, les trois modes,
+pause, réglages gardés, sons absents, latence, focus perdu, touches fantômes, petits écrans, site construit.
+Ils jouent un morceau d'essai de 10 notes : changer les vrais morceaux ne les casse pas.
 
 ```bash
-node tools/essais/modes.cjs 0
+npm run essais:entiers
 ```
 
-Vérifie Apprendre (avec et sans souffle automatique), la pause, la boucle et l'écoute.
+Les trois vrais morceaux en entier et une longue séance (`entiers/`), environ cinq minutes, avec la fluidité mesurée.
 
-Les captures d'écran vont dans `captures/`, qui n'est pas envoyé dans le dépôt.
+Pour un seul essai, ajouter `-- -g "mauvais doigté"`.
 
-```bash
-node tools/essais/latence.cjs
-```
+## Navigateurs
 
-Tape 60 ms après chaque clic : le réglage de la latence doit afficher environ 60 ms.
+Chromium par défaut ; `NAVIGATEUR=firefox npm run essais` ou `NAVIGATEUR=webkit` (Safari) sinon. Si le navigateur
+manque : `npx playwright install firefox`. GitHub lance les essais courts dans les trois à chaque envoi sur `main`
+(`.github/workflows/verification.yml`).
+
+## En cas d'échec
+
+Les captures d'écran sont dans `captures/essais/` (pas envoyé dans le dépôt). Un essai qui échoue ne se désactive pas :
+on corrige le jeu, ou l'essai s'il se trompe.
+
+Ces essais ne remplacent pas un vrai clavier, un casque Bluetooth, ni l'oreille d'un saxophoniste.

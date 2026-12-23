@@ -1,0 +1,180 @@
+/** Outils communs aux essais : ouvrir le jeu, jouer à sa place, lire le bilan. */
+import { expect, test as base, type Page } from "@playwright/test";
+import type { SongSource } from "../../src/core/notation";
+import type { App } from "../../src/ui/app";
+import type { Run } from "../../src/ui/run";
+
+declare global {
+  interface Window {
+    /** Posé par src/ui/game.ts, en développement seulement. */
+    saxhero: { app: App; run: () => Run };
+    /** Tout ce que le jeu a annoncé au joueur : « Parfait », « Couac ! »… */
+    verdicts: string[];
+    /** Arrête le robot et lui fait lever les doigts. */
+    arreterRobot: () => void;
+  }
+}
+
+/** Morceau court, indépendant des vrais : 1 mesure d'attente puis 10 notes, dont une répétée et un do♯ sans clé. */
+export const MORCEAU: SongSource = {
+  id: "essai", title: "Morceau d'essai", credit: "Écrit pour les essais", level: "Facile", reed: "2",
+  bpm: 150, beats: 4, beatUnit: 4, swing: 0.5, fifths: 0, style: "swing",
+  melody: "r:1 | F4:4 A4:4 Bb4:4 G4:4 | C5:4 C#5:4 D5:2 | G4:4 G4:4 F4:2",
+  chords: "Ab | Ab | Bb7 | Ab",
+  sections: [{ name: "Introduction", from: 1, to: 1 }, { name: "Couplet", from: 2, to: 4 }],
+};
+export const NOTES = 10;
+
+export const REGLAGES = "saxhero.reglages";
+export const RECORDS = "saxhero.records";
+
+export interface Ouverture {
+  /** Réglages enregistrés avant l'arrivée ; rien de fourni = joueur déjà accueilli. */
+  readonly reglages?: Record<string, unknown>;
+  /** Les vrais morceaux au lieu du morceau d'essai. */
+  readonly vraisMorceaux?: boolean;
+}
+
+/** Une page qui fait échouer l'essai à la moindre erreur du navigateur. */
+export const test = base.extend<{ erreurs: string[] }>({
+  erreurs: [async ({ page }, use) => {
+    const erreurs: string[] = [];
+    page.on("pageerror", (e) => erreurs.push(`page : ${e.message}`));
+    page.on("console", (m) => { if (m.type() === "error") erreurs.push(`console : ${m.text()}`); });
+    await use(erreurs);
+    expect(erreurs, "erreurs du navigateur").toEqual([]);
+  }, { auto: true }],
+});
+export { expect };
+
+/** Prépare la page puis ouvre l'accueil. Les réglages déjà gardés ne sont pas écrasés au rechargement. */
+export async function preparer(page: Page, o: Ouverture = {}): Promise<void> {
+  if (!o.vraisMorceaux)
+    await page.route(/\/src\/songs\/index\.ts/, (route) =>
+      route.fulfill({ contentType: "text/javascript", body: `export const SONGS = [${JSON.stringify(MORCEAU)}];` }));
+  await page.addInitScript(([cle, reglages]) => {
+    if (!localStorage.getItem(cle)) localStorage.setItem(cle, reglages);
+    window.verdicts = [];
+    new MutationObserver(() => {
+      const texte = document.querySelector(".verdict")?.textContent ?? "";
+      if (texte && texte !== window.verdicts.at(-1)) window.verdicts.push(texte);
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  }, [REGLAGES, JSON.stringify({ welcomed: true, ...o.reglages })] as const);
+}
+
+export async function ouvrir(page: Page, o: Ouverture = {}): Promise<void> {
+  await preparer(page, o);
+  await page.goto("/");
+  await sonsPrets(page);
+}
+
+/** Le jeu libre affiche son mode d'emploi une fois tous les sons chargés. */
+export const sonsPrets = (page: Page): Promise<void> =>
+  expect(page.locator(".indice")).toContainText("Pose les doigts", { timeout: 30_000 });
+
+export async function lancer(page: Page, mode: "apprendre" | "entrainer" | "jouer", morceau = 0): Promise<void> {
+  await page.locator(".anche").nth(morceau).click();
+  await page.locator(`.mode.${mode}`).click();
+  await expect(page.locator(".jeu")).toBeVisible();
+}
+
+export interface Jeu {
+  /** Retard voulu sur chaque note, en millisecondes. */
+  readonly retard?: number;
+  /** Notes (indices dans le morceau) jouées un ton trop haut. */
+  readonly fausses?: readonly number[];
+}
+
+/**
+ * Un robot joue avec des événements clavier, à l'heure qu'on entend (l'horloge audio du jeu).
+ * Il suit les pauses et les tours de boucle, et ne rejoue pas une note déjà jugée.
+ */
+export async function robot(page: Page, jeu: Jeu = {}): Promise<void> {
+  await page.evaluate(async ({ retard = 0, fausses = [] }) => {
+    // Chemins servis par Vite : ce sont les modules du jeu lui-même.
+    const doigtes = "/src/core/fingerings.ts";
+    const { primaryFingering } = (await import(doigtes)) as typeof import("../../src/core/fingerings");
+    const { app, run } = window.saxhero;
+    const touches = app.settings.bindings;
+    const envoyer = (type: string, code: string): void =>
+      void dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }));
+    let poses = new Set<string>();
+    const poser = (midi: number): void => {
+      const voulus = new Set([...primaryFingering(midi)].map((cle) => touches[cle][0]!));
+      for (const c of poses) if (!voulus.has(c)) envoyer("keyup", c);
+      for (const c of voulus) if (!poses.has(c)) envoyer("keydown", c);
+      poses = voulus;
+    };
+    const souffle = touches.souffle[0]!;
+    let partie: Run | undefined;
+    let tour = 0;
+    let arret = true;
+    let zero = Infinity;
+    let suivante = 0;
+    const minuterie = setInterval(() => {
+      const r = run();
+      if (r.phase !== "joue") { arret = true; return; }
+      const notes = r.timeline.notes;
+      const fin = r.passage?.to ?? Infinity;
+      if (arret || r !== partie || r.laps !== tour) {
+        // Une perte de focus a levé les doigts : le robot les repose, comme un joueur.
+        if (arret) { for (const c of poses) envoyer("keyup", c); poses = new Set(); }
+        partie = r; tour = r.laps; arret = false; zero = Infinity;
+        suivante = notes.findIndex((n) => n.start >= (r.passage?.from ?? 0) - 1e-6 && !r.results.has(n.index));
+        if (suivante < 0) suivante = notes.length;
+      }
+      // `run.time` date de la dernière image : l'écart le plus petit est le vrai.
+      zero = Math.min(zero, app.audio.heard() - r.time);
+      const t = app.audio.heard() - zero;
+      const note = notes[suivante];
+      const avant = notes[suivante - 1];
+      if (note && note.start < fin - 1e-6 && t >= note.start + retard / 1000) {
+        poser(fausses.includes(note.index) ? note.midi + 2 : note.midi);
+        if (!app.settings.autoBreath) { envoyer("keyup", souffle); envoyer("keydown", souffle); }
+        suivante++;
+      } else if (avant && t > avant.end - 0.02 + retard / 1000 && (!note || note.start - avant.end > 0.1)) envoyer("keyup", souffle);
+    }, 4);
+    window.arreterRobot = () => { clearInterval(minuterie); envoyer("keyup", souffle); for (const c of poses) envoyer("keyup", c); };
+  }, jeu);
+}
+
+export interface Bilan {
+  readonly titre: string;
+  readonly justesse: number;
+  readonly rythme: number;
+  readonly tenue: number;
+  readonly parfaites: number;
+  readonly ratees: number;
+  readonly couacs: number;
+  /** Écart moyen en ms, négatif en avance. */
+  readonly ecart: number;
+}
+
+/** Attend la fin et lit ce que voit le joueur. */
+export async function bilan(page: Page, attente = 30_000): Promise<Bilan> {
+  const etiquette = page.locator(".etiquette");
+  await expect(etiquette.locator(".bilan")).toBeVisible({ timeout: attente });
+  const lignes = new Map<string, string>();
+  const noms = await etiquette.locator("dt").allInnerTexts();
+  const valeurs = await etiquette.locator("dd").allInnerTexts();
+  noms.forEach((n, i) => lignes.set(n, valeurs[i]!));
+  const lire = (nom: string, motif = /(\d+)/): number => Number(motif.exec(lignes.get(nom) ?? "")?.[1] ?? NaN);
+  const ecart = /tu joues (\d+) ms en (avance|retard)/.exec(await etiquette.innerText());
+  return {
+    titre: await etiquette.locator("h2").innerText(),
+    justesse: lire("Justesse"), rythme: lire("Rythme"), tenue: lire("Tenue des notes"),
+    parfaites: lire("Notes", /(\d+) parfaites/), ratees: lire("Notes", /(\d+) ratées/), couacs: lire("Couacs"),
+    ecart: ecart ? Number(ecart[1]) * (ecart[2] === "avance" ? -1 : 1) : 0,
+  };
+}
+
+/** Ce que joue le joueur en ce moment, vu par le jeu. */
+export const mains = (page: Page): Promise<{ cles: string[]; note: number; souffle: number }> =>
+  page.evaluate(() => {
+    const { fingers } = window.saxhero.app;
+    return { cles: [...fingers.keys].sort(), note: fingers.pitch, souffle: fingers.breath };
+  });
+
+export const temps = (page: Page): Promise<number> => page.evaluate(() => window.saxhero.run().time);
+export const phase = (page: Page): Promise<string> => page.evaluate(() => window.saxhero.run().phase);
+export const tours = (page: Page): Promise<number> => page.evaluate(() => window.saxhero.run().laps);
