@@ -1,6 +1,6 @@
 /** Aide au doigté : quel doigt manque, quel doigt est en trop. */
 import { fingeringsFor, soundingPitch, type NamedFingering } from "./fingerings";
-import { KEY_INFO, SAX_KEYS, type Fingering, type SaxKey } from "./keys";
+import { SAX_KEYS, type Fingering, type SaxKey } from "./keys";
 
 export interface Advice {
   /** Le doigté visé : le principal, ou l'alternatif que le joueur a visiblement commencé. */
@@ -31,15 +31,4 @@ export function fingeringAdvice(pressed: Fingering, midi: number): Advice | unde
     if (started && distance(advice) < distance(best)) best = advice;
   }
   return best;
-}
-
-/** « l'index gauche », « l'auriculaire droit sur la clé de mi♭ ». */
-export function fingerPhrase(key: SaxKey): string {
-  const { finger, hand, label } = KEY_INFO[key];
-  const side = hand === "droite" ? "droit" : hand;
-  if (/^[gd][123]$/.test(key)) return `${finger === "index" || finger === "annulaire" ? "l'" : "le "}${finger} ${side}`;
-  if (key === "octave") return "le pouce gauche sur la clé d'octave";
-  if (finger === "paume") return `la paume gauche sur la clé ${label.replace("clé de paume ", "de ")}`;
-  if (finger === "côté") return `le côté de la main droite sur la clé ${label.replace("clé de côté ", "de ")}`;
-  return `${finger === "majeur" || finger === "pouce" ? "le " : "l'"}${finger} ${side} sur la ${label}`;
 }

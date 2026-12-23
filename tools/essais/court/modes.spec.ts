@@ -5,7 +5,7 @@ test("Apprendre n'avance pas sur une mauvaise note, et le vrai clavier fait avan
   await lancer(page, "apprendre");
   const suivante = (): Promise<number> => page.evaluate(() => window.saxhero.run().next);
   // Un sol au lieu d'un fa.
-  for (const c of ["KeyF", "KeyD", "KeyS", "Space"]) await page.keyboard.down(c);
+  for (const c of ["KeyS", "KeyD", "KeyF", "KeyN"]) await page.keyboard.down(c);
   await page.waitForTimeout(300);
   expect((await mains(page)).note).toBe(67);
   expect(await suivante()).toBe(0);

@@ -172,8 +172,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
       h("nav", {}, listenButton, pauseButton, h("button", { type: "button", class: "lien", onclick: leave }, "Quitter"))),
     mode === "entrainer" && practiceBar(),
     h("section", { class: "scene" }, stage.staff, verdict),
-    mode !== "jouer" && lesson,
-    h("section", { class: "libre" }, stage.sax),
+    h("section", { class: "poste" }, mode !== "jouer" && lesson, stage.keyboard),
+    h("aside", { class: "etui" }, stage.sax),
     panel.el);
 
   const onHidden = (): void => { if (document.hidden && run.phase === "joue") togglePause(); };

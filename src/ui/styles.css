@@ -14,6 +14,9 @@
   --titre: "Sansita Swashed", Georgia, serif;
   --texte: "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif;
   --bord: clamp(20px, 3.2vw, 56px);
+  /* Le sax debout, à droite, sur toute la hauteur. */
+  --etui: clamp(230px, min(27vw, 54vh), 520px);
+  --cap: clamp(27px, min(5.1vh, 3.5vw), 46px);
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -49,8 +52,42 @@ canvas { display: block; }
 }
 .lien:hover { text-decoration-color: var(--laiton-clair); color: var(--laiton-clair); }
 
+.accueil, .jeu, .tablature { grid-template-columns: minmax(0, 1fr) var(--etui); }
+.accueil > *, .jeu > *, .tablature > * { grid-column: 1; }
+.etui { grid-column: 2; grid-row: 1 / -1; min-height: 0; min-width: 0; }
+.sax-canvas { width: 100%; height: 100%; min-height: 0; }
+
+/* Le clavier dessiné */
+.poste { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px clamp(18px, 3vw, 44px); padding: 12px var(--bord) 16px; }
+.clavier { display: grid; gap: 6px; flex: none; }
+.rangee { display: flex; gap: 6px; }
+.r2 { padding-left: calc(var(--cap) * .3); }
+.r3 { padding-left: calc(var(--cap) * .85); }
+.case {
+  width: var(--cap); height: var(--cap); display: grid; align-content: center; justify-items: center; border-radius: 7px; line-height: 1;
+  color: var(--nacre); background: rgb(12 20 64 / .5); box-shadow: inset 0 0 0 1.5px rgb(217 164 65 / .38);
+}
+.case b { font-weight: 800; font-size: calc(var(--cap) * .4); }
+.case small { font-size: calc(var(--cap) * .27); color: var(--nacre-douce); margin-top: 1px; }
+.case.vide { color: rgb(201 205 234 / .34); box-shadow: inset 0 0 0 1px rgb(201 205 234 / .14); background: none; }
+.case.nacre { color: #2a2447; background: linear-gradient(160deg, #fff, #f3e6ee 45%, #dcebe8); box-shadow: 0 3px 0 #a79fbe; }
+.case.nacre small { color: #6a6288; }
+.r4 { padding-left: calc(var(--cap) * 2.6); }
+.r4 .case { width: calc(var(--cap) * 5.4); display: flex; align-items: center; justify-content: center; gap: 10px; }
+.case.attendue { outline: 3px solid var(--laiton-clair); outline-offset: 2px; }
+.case.enfoncee { transform: translateY(3px); color: #2b1804; background: linear-gradient(#fbe6a9, var(--laiton)); box-shadow: 0 0 0 2px var(--laiton-clair); }
+.case.enfoncee.juste { background: linear-gradient(#a8ecd7, var(--vert-de-gris)); box-shadow: 0 0 0 2px #bff3e3; color: #062b20; }
+.case.enfoncee.trop { background: linear-gradient(#ff9d92, var(--feutre)); box-shadow: 0 0 0 2px #ffc4bd; color: #3d0905; }
+.case.enfoncee small { color: inherit; }
+.clavier-et-choix .credit { margin-top: 6px; font-size: .95rem; }
+.clavier-et-choix .lien { padding: 4px 8px; }
+.disposition { display: flex; align-items: center; gap: 10px; }
+.disposition .mode { padding: 6px 14px 7px; }
+.disposition .mode[aria-pressed="true"] { background: linear-gradient(176deg, #fbe6a9, var(--laiton) 46%, #b87f2b); }
+.disposition .mode[aria-pressed="true"] b { color: #2b1804; }
+
 /* Accueil */
-.accueil { grid-template-rows: auto auto minmax(260px, 1fr); }
+.accueil { grid-template-rows: auto minmax(0, 1fr) auto; }
 .accueil .entete { padding-top: 22px; }
 .gravure {
   font-size: clamp(2.8rem, 5.2vw, 4.6rem) !important; letter-spacing: -.01em;
@@ -59,7 +96,7 @@ canvas { display: block; }
   filter: drop-shadow(0 2px 0 rgb(12 20 64 / .7)) drop-shadow(0 10px 18px rgb(6 10 40 / .45));
   padding: 0 .08em .06em 0;
 }
-.choix { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); padding: 6px var(--bord) 10px; align-items: end; }
+.choix { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); padding: 6px var(--bord) 10px; align-items: center; }
 .boite-anches {
   display: flex; gap: 14px; padding: 0 20px; height: 214px; align-items: flex-end; overflow: hidden;
   background: linear-gradient(#0b1238, #101a55); border-radius: 10px 10px 4px 4px;
@@ -91,6 +128,7 @@ canvas { display: block; }
 .credit { color: var(--nacre-douce); }
 .record { margin-top: 10px; color: var(--nacre-douce); display: flex; align-items: center; gap: 8px; }
 .modes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.morceau-choisi .mode { flex: 1 1 150px; }
 .mode {
   text-align: left; padding: 11px 18px 12px; border: 0; border-radius: 9px; max-width: 250px;
   background: rgb(12 20 64 / .62); box-shadow: inset 0 0 0 1.5px rgb(217 164 65 / .55);
@@ -105,15 +143,12 @@ canvas { display: block; }
 .mode:active { transform: translateY(1px); }
 .mode:disabled { opacity: .5; cursor: default; }
 
-.libre { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.jeu .libre { grid-template-rows: minmax(0, 1fr); }
-.libre-note { display: flex; align-items: center; gap: 22px; padding: 8px var(--bord) 0; min-height: 52px; }
+.libre-note { display: grid; gap: 12px; flex: 1 1 210px; max-width: 330px; }
 .note-jouee { min-width: 190px; font-size: 1.1rem; color: var(--nacre-douce); display: flex; align-items: baseline; gap: 10px; }
 .note-jouee strong { font: 700 2.3rem/1 var(--titre); color: var(--nacre-douce); }
 .souffle .note-jouee strong { color: var(--laiton-clair); }
 .note-jouee.bonne { color: var(--vert-de-gris); font-weight: 800; }
-.indice { flex: 1; color: var(--nacre); }
-.sax-canvas { width: 100%; height: 100%; min-height: 0; }
+.indice { color: var(--nacre); }
 
 /* Perles de nacre */
 .perles { display: inline-flex; gap: 5px; }
@@ -121,9 +156,8 @@ canvas { display: block; }
 .perle.pleine { background: radial-gradient(circle at 35% 30%, #fff, #f7dfe9 40%, #cfe9e2 72%, #b9b4d8); box-shadow: 0 0 0 2px var(--laiton); }
 
 /* Jeu */
-.jeu { grid-template-rows: auto minmax(230px, 1.12fr) minmax(200px, 1fr); }
-.jeu.apprendre { grid-template-rows: auto auto minmax(215px, 1.12fr) auto minmax(180px, 1fr); }
-.jeu.entrainer { grid-template-rows: auto auto minmax(210px, 1.12fr) auto minmax(180px, 1fr); }
+.jeu { grid-template-rows: auto minmax(180px, 1fr) auto; }
+.jeu.apprendre, .jeu.entrainer { grid-template-rows: auto auto minmax(180px, 1fr) auto; }
 .jeu .entete { padding-block: 8px; min-height: 62px; }
 .titre-jeu h1 { font-size: 1.45rem; }
 .titre-jeu p { color: var(--nacre-douce); line-height: 1.2; }
@@ -139,12 +173,13 @@ canvas { display: block; }
 .verdict.juste { color: var(--nacre); }
 .verdict.rate { color: #ff8d80; }
 .verdict.decompte { font-size: 3rem; color: var(--laiton-clair); }
-.lecon { display: flex; align-items: center; justify-content: center; gap: 34px; padding: 8px var(--bord); min-height: 74px; }
+.lecon { display: grid; gap: 10px; align-content: center; min-height: 132px; }
+.entrainer .lecon, .consignes { flex: 1 1 240px; max-width: 360px; }
 .lecon-note { display: flex; align-items: baseline; gap: 10px; color: var(--nacre-douce); }
 .lecon-note strong { font: 700 2.4rem/1 var(--titre); color: var(--laiton-clair); }
-.doigte { display: flex; flex-wrap: wrap; gap: 8px 30px; align-items: center; }
-.main { display: flex; gap: 10px; align-items: center; font-weight: 800; }
-.doigt { display: grid; justify-items: center; gap: 2px; font-weight: 500; }
+.doigte { display: grid; gap: 8px; align-content: center; }
+.main { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-weight: 800; }
+.doigt { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
 .doigt small { color: var(--nacre-douce); font-size: .84rem; line-height: 1.1; }
 .touche {
   font: 800 1rem/1 var(--texte); min-width: 32px; text-align: center; padding: 7px 8px 8px; color: #2a2447; border-radius: 6px;
@@ -157,8 +192,7 @@ canvas { display: block; }
 .etapes .perle { border: 0; padding: 0; }
 .etapes .perle[aria-current="step"] { outline: 2px solid var(--nacre); outline-offset: 3px; }
 .passages .lien[aria-current="true"] { color: var(--laiton-clair); font-weight: 800; }
-.consignes { padding-bottom: 6px; }
-.conseil { min-height: 40px; padding: 0 var(--bord); text-align: center; font-weight: 800; font-size: 1.12rem; line-height: 2.1; }
+.conseil { min-height: 68px; font-weight: 800; font-size: 1.12rem; line-height: 2; }
 .conseil .touche { margin-inline: 2px; }
 .atelier { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; padding: 0 var(--bord) 10px; }
 .atelier select { background: var(--nuit); border: 1.5px solid rgb(217 164 65 / .55); border-radius: 6px; padding: 5px 6px; }
@@ -209,7 +243,7 @@ canvas { display: block; }
 .reglage-touche.attend { color: var(--laiton-clair); font-weight: 800; }
 
 /* Tablature */
-.tablature { grid-template-rows: auto auto minmax(220px, 1fr); }
+.tablature { grid-template-rows: auto minmax(0, 1fr) auto; }
 .notes { display: grid; grid-template-columns: minmax(330px, 1fr) minmax(0, 1.25fr); padding: 0 var(--bord); gap: 32px; }
 .registres { display: grid; gap: 14px; align-content: start; }
 .registre { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -261,10 +295,14 @@ body.papier #app { height: auto; }
 }
 @media (max-width: 1000px) {
   .colonnes, .notes { grid-template-columns: 1fr; }
-  .libre-note { flex-wrap: wrap; }
 }
 @media (max-height: 700px) {
-  .jeu.apprendre { grid-template-rows: auto auto minmax(188px, 1.12fr) auto minmax(158px, 1fr); }
+  .tablature .poste { display: none; }
+  .poste { padding-block: 8px 10px; column-gap: 18px; }
+  .entrainer .lecon, .consignes { flex-basis: 190px; }
+  .lecon { gap: 6px; min-height: 0; }
+  .lecon-note strong { font-size: 1.8rem; }
+  .conseil { min-height: 52px; font-size: 1rem; }
   .boite-anches { height: 168px; }
   .anche { height: 160px; }
   .anche::before { bottom: 84px; }

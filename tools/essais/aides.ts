@@ -79,7 +79,7 @@ export async function ouvrir(page: Page, o: Ouverture = {}): Promise<void> {
 
 /** Le jeu libre affiche son mode d'emploi une fois tous les sons chargés. */
 export const sonsPrets = (page: Page): Promise<void> =>
-  expect(page.locator(".indice")).toContainText("Pose les doigts", { timeout: 30_000 });
+  expect(page.locator(".indice")).toContainText("Essaie :", { timeout: 30_000 });
 
 export async function lancer(page: Page, mode: "apprendre" | "entrainer" | "jouer", morceau = 0): Promise<void> {
   await page.locator(".anche").nth(morceau).click();

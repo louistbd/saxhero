@@ -6,6 +6,7 @@ import { createSaxRenderer } from "../render/sax";
 import { freePlay, type App, type Screen } from "./app";
 import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
+import { createKeyboard } from "./keyboard";
 import { fingeringText } from "./parts";
 import { reviewScreen } from "./review";
 
@@ -15,6 +16,7 @@ export function chartScreen(app: App): Screen {
   let expected: Fingering = primaryFingering(midi);
   const sax = createSaxRenderer();
   const view = surface("sax-canvas", "Saxophone : les clés de la note choisie sont entourées");
+  const keyboard = createKeyboard(app, true);
   const blowing = freePlay(app);
   const sheet = h("div", { class: "fiche" });
   const heard = h("p", { class: "note-jouee", aria: { live: "off" } });
@@ -54,7 +56,8 @@ export function chartScreen(app: App): Screen {
       h("div", { class: "registres" }, ...registers.map((r) =>
         h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => m >= r.from && m <= r.to).map((m) => buttons.get(m)!)))),
       sheet),
-    h("section", { class: "libre" }, h("div", { class: "libre-note" }, heard), view.canvas));
+    h("section", { class: "poste" }, h("div", { class: "libre-note" }, heard), keyboard.el),
+    h("aside", { class: "etui" }, view.canvas));
 
   const stop = everyFrame(() => {
     const { keys, state } = app.hands;
@@ -62,6 +65,7 @@ export function chartScreen(app: App): Screen {
     const right = soundingPitch(keys) === midi;
     heard.textContent = !blows ? "Essaie ce doigté sur le clavier." : right ? `${frenchNameOfMidi(state.pitch)} : c'est la bonne note.` : `Tu joues ${frenchNameOfMidi(state.pitch)} ${registerName(state.pitch)}.`;
     heard.classList.toggle("bonne", blows && right);
+    keyboard.draw({ pressed: keys, expected, blowing: state.breath > 0, right });
     sax.draw(view.begin(), { x: 0, y: 0, width: view.width, height: view.height },
       { pressed: keys, expected, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
   });

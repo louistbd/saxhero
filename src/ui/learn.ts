@@ -3,7 +3,7 @@
  * Le morceau attend la bonne note ; si les doigts se trompent, on dit lequel manque ou est en trop.
  */
 import { primaryFingering } from "../core/fingerings";
-import { fingeringAdvice, fingerPhrase } from "../core/hint";
+import { fingeringAdvice } from "../core/hint";
 import type { JudgeEvent } from "../core/judge";
 import type { SaxKey } from "../core/keys";
 import { buildLessons, type Step } from "../core/lesson";
@@ -14,7 +14,7 @@ import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
 import { gameScreen } from "./game";
 import { homeScreen } from "./home";
-import { choice, fingeringText, keycap, overlay } from "./parts";
+import { choice, fingeringText, keycap, keyName, overlay } from "./parts";
 import { Run } from "./run";
 import { createStage } from "./stage";
 import { learntSteps, saveStep } from "./store";
@@ -238,10 +238,13 @@ export function learnScreen(app: App, song: SongSource): Screen {
         content.push(...(state.breath === 0 ? ["Bons doigts. Souffle avec ", key, "."] : ["Même note : relâche ", key, " et souffle à nouveau."]));
       }
     } else if (helped && tried) {
-      const list = (ks: readonly SaxKey[]): (string | Node)[] => ks.flatMap((k, i) => [...(i ? [i === ks.length - 1 ? " et " : ", "] : []), `${fingerPhrase(k)} `, keycap(app.labels.get(k) ?? "?")]);
+      const list = (ks: readonly SaxKey[]): (string | Node)[] => ks.flatMap((k, i) => [...(i ? [i === ks.length - 1 ? " et " : ", "] : []), keycap(app.labels.get(k) ?? "?"), keyName(k) && ` (${keyName(k)})`]);
+      // Du bis à la première clé, on change de touche : lâcher l'une ne suffit pas.
+      const swap = diff.extra.includes("bis") && diff.target.keys.has("g1") && !app.fingers.holds("g1");
+      const missing: SaxKey[] = swap ? ["g1", ...diff.missing] : diff.missing.filter((k) => !(k === "g1" && diff.missing.includes("bis")));
       if (diff.missing.length + diff.extra.length > 3) content.push("Lève tous les doigts, puis pose ceux qui sont montrés.");
       else {
-        if (diff.missing.length > 0) content.push(diff.missing.length > 1 ? "Il manque : " : "Il manque ", ...list(diff.missing), ". ");
+        if (missing.length > 0) content.push("Il manque ", ...list(missing), ". ");
         if (diff.extra.length > 0) content.push("En trop : ", ...list(diff.extra), ".");
       }
     }
@@ -256,8 +259,8 @@ export function learnScreen(app: App, song: SongSource): Screen {
       h("nav", {}, listenButton, pauseButton, h("button", { type: "button", class: "lien", onclick: leave }, "Quitter"))),
     h("section", { class: "parcours", aria: { label: "Étapes" } }, stepName, pearlRow, skipButton),
     h("section", { class: "scene" }, stage.staff, verdict),
-    h("section", { class: "consignes" }, lesson, advice),
-    h("section", { class: "libre" }, stage.sax),
+    h("section", { class: "poste" }, h("div", { class: "consignes" }, lesson, advice), stage.keyboard),
+    h("aside", { class: "etui" }, stage.sax),
     panel.el);
 
   const onHidden = (): void => { if (document.hidden && run.phase === "joue") togglePause(); };

@@ -24,8 +24,8 @@ test("changer d'onglet met en pause et lève les doigts ; on reprend sans rien p
 test("perdre le focus (autre fenêtre) lève les doigts et met en pause", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
   await lancer(page, "jouer");
-  await page.keyboard.down("KeyF");
-  await page.keyboard.down("Space");
+  await page.keyboard.down("KeyS");
+  await page.keyboard.down("KeyN");
   expect((await mains(page)).cles).toEqual(["g1"]);
   await page.evaluate(() => dispatchEvent(new Event("blur")));
   expect(await mains(page)).toMatchObject({ cles: [], souffle: 0 });
@@ -35,11 +35,11 @@ test("perdre le focus (autre fenêtre) lève les doigts et met en pause", async 
 
 test("touche fantôme : une touche relâchée pendant un autre écran ne reste pas enfoncée", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: true } });
-  await page.keyboard.down("KeyF");
+  await page.keyboard.down("KeyS");
   await expect(page.locator(".accueil.souffle")).toBeVisible();
   await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByRole("button", { name: "Tester le clavier" }).click();
-  await page.keyboard.up("KeyF");
+  await page.keyboard.up("KeyS");
   await page.getByRole("button", { name: "Passer le test" }).click();
   await expect(page.locator(".accueil")).toBeVisible();
   // Une autre touche réveille le jeu libre : le si ne doit pas être encore là.
@@ -73,12 +73,12 @@ test("après avoir touché à une liste de mesures, le clavier joue encore", asy
   await lancer(page, "entrainer");
   // Ouvrir la liste et reprendre la même mesure ne déclenche aucun changement : la liste garde le focus.
   await page.locator("select").first().focus();
-  for (const c of ["KeyF", "KeyD", "Space"]) await page.keyboard.down(c);
+  for (const c of ["KeyS", "KeyD", "KeyN"]) await page.keyboard.down(c);
   expect(await mains(page)).toMatchObject({ cles: ["g1", "g2"] });
   expect((await mains(page)).souffle).toBeGreaterThan(0);
 });
 
-test("la touche souffle ne déclenche pas les boutons", async ({ page }) => {
+test("la barre d'espace, qui tient l'octave, ne déclenche pas les boutons", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
   await lancer(page, "jouer");
   await page.keyboard.press("Escape");

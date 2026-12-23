@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { fingeringAdvice, fingerPhrase } from "./hint";
+import { fingeringAdvice } from "./hint";
 import { primaryFingering } from "./fingerings";
-import { fingering, SAX_KEYS } from "./keys";
+import { fingering } from "./keys";
 import { HIGHEST_WRITTEN, LOWEST_WRITTEN } from "./pitch";
 
 describe("quel doigt manque, quel doigt est en trop", () => {
@@ -35,14 +35,5 @@ describe("quel doigt manque, quel doigt est en trop", () => {
         if (advice.extra.includes("bis") && !advice.target.keys.has("g1")) pressed.delete("g1");
         expect(fingeringAdvice(pressed, to)).toBeUndefined();
       }
-  });
-  it("parle français pour chaque clé", () => {
-    expect(fingerPhrase("g1")).toBe("l'index gauche");
-    expect(fingerPhrase("d2")).toBe("le majeur droit");
-    expect(fingerPhrase("cleMib")).toBe("l'auriculaire droit sur la clé de mi♭");
-    expect(fingerPhrase("paumeRe")).toBe("la paume gauche sur la clé de ré");
-    expect(fingerPhrase("coteMi")).toBe("le côté de la main droite sur la clé de mi aigu");
-    expect(fingerPhrase("bis")).toBe("l'index gauche sur la clé bis (si♭)");
-    expect(new Set(SAX_KEYS.map(fingerPhrase)).size).toBe(SAX_KEYS.length);
   });
 });

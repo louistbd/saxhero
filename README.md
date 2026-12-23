@@ -29,14 +29,21 @@ npm run dev
 Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox.
 Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui retarde le son.
 
-## Les touches (clavier AZERTY)
+## Les touches
 
-| | Main gauche | Main droite |
-| --- | --- | --- |
-| Index, majeur, annulaire | F, D, S | J, K, L |
-| Auriculaire | Q (sol♯), A (do♯), W (si), < (si♭) | M (mi♭), ù (do) |
-| Pouce | C ou V (octave) | Espace (souffle) |
-| Autres clés | G (bis), R E Z (paume), T (fa fourche) | U (si♭), Y (do), I (mi aigu), O (fa♯ aigu) |
+| Note | Touches |
+| --- | --- |
+| do | D |
+| do♯ | rien |
+| si | S |
+| si♭ | X |
+| la | S D |
+| sol | S D F |
+| fa, mi, ré | S D F, puis J, K, L un par un |
+| la même note, une octave plus haut | Espace en plus |
+
+Les autres clés sont écrites sur le clavier dessiné dans le jeu. Les lettres suivent un clavier QWERTY ou AZERTY,
+au choix sur l'accueil. Sans le souffle automatique, chaque note se lance avec N.
 
 Tout se change dans les réglages. Échap met en pause. Pour débuter, garde le souffle automatique.
 

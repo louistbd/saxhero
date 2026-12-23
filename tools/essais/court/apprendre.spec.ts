@@ -36,7 +36,7 @@ async function eleve(page: Page): Promise<void> {
           if (r.options.mode !== "apprendre" && r.time < note.start - 0.01) return;
           vue = r.next;
           poser(voulu());
-          if (!app.settings.autoBreath) { envoyer("keyup", "Space"); envoyer("keydown", "Space"); }
+          if (!app.settings.autoBreath) { envoyer("keyup", "KeyN"); envoyer("keydown", "KeyN"); }
         }, 10);
       },
     };
@@ -71,11 +71,11 @@ test("Apprendre dit quel doigt manque et lequel est en trop, puis demande le sou
   await eleve(page);
   const conseil = page.locator(".conseil");
   await page.evaluate(() => window.eleve.poser(["g1", "g2", "g3"]));
-  await expect(conseil).toHaveText("Il manque l'index droit J. ");
+  await expect(conseil).toHaveText("Il manque J. ");
   await page.evaluate(() => window.eleve.poser(["g1", "g2", "g3", "d1", "d2"]));
-  await expect(conseil).toHaveText("En trop : le majeur droit K.");
+  await expect(conseil).toHaveText("En trop : K.");
   await page.evaluate(() => window.eleve.poser(["g1", "g2", "g3", "d1"]));
-  await expect(conseil).toHaveText("Bons doigts. Souffle avec Espace.");
+  await expect(conseil).toHaveText("Bons doigts. Souffle avec N.");
 });
 
 test("Apprendre conseille même si un doigt bouge juste après une note réussie", async ({ page }) => {

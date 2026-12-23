@@ -2,11 +2,12 @@ import { frenchNameOfMidi, registerName } from "../core/pitch";
 import { compileScore, makeTimeline } from "../core/notation";
 import { createSaxRenderer } from "../render/sax";
 import { SONGS } from "../songs";
-import { actionLabel } from "../input/bindings";
+import { actionLabel, currentLayout, type Action } from "../input/bindings";
 import { freePlay, type App, type Screen } from "./app";
 import { chartScreen } from "./chart";
 import { everyFrame, h, surface } from "./dom";
 import { gameScreen } from "./game";
+import { createKeyboard } from "./keyboard";
 import { learnScreen } from "./learn";
 import { pearls, toggle } from "./parts";
 import { settingsScreen } from "./settings";
@@ -16,14 +17,15 @@ import type { Mode } from "./run";
 let chosen = 0;
 
 const MODES: readonly { mode: Mode; name: string; what: string }[] = [
-  { mode: "apprendre", name: "Apprendre", what: "Quelques notes, puis les phrases. Le morceau t'attend." },
-  { mode: "entrainer", name: "S'entraîner", what: "Au ralenti, un passage en boucle." },
-  { mode: "jouer", name: "Jouer", what: "À la vitesse du morceau, pour le score." },
+  { mode: "apprendre", name: "Apprendre", what: "Note par note, le jeu t'attend." },
+  { mode: "entrainer", name: "S'entraîner", what: "Au ralenti, en boucle." },
+  { mode: "jouer", name: "Jouer", what: "À la vraie vitesse, pour le score." },
 ];
 
 export function homeScreen(app: App): Screen {
   const sax = createSaxRenderer();
   const view = surface("sax-canvas", "Saxophone alto : les clés s'enfoncent quand tu joues");
+  const keyboard = createKeyboard(app, true);
   const blowing = freePlay(app);
   const name = h("strong", {});
   const register = h("span", {});
@@ -64,10 +66,21 @@ export function homeScreen(app: App): Screen {
   }
 
   select();
-  const breathKey = actionLabel(app.settings.bindings, "souffle");
-  const explain = (): string => app.settings.autoBreath
-    ? "Pose les doigts sur les lettres du sax : ça sonne tout seul."
-    : `Pose les doigts sur les lettres du sax et souffle avec ${breathKey}.`;
+  const key = (action: Action): string => actionLabel(app.settings.bindings, action);
+  const explain = (): string => `Essaie : ${key("g1")} fait un si, ${key("g2")} un do, ${key("g1")} et ${key("g2")} un la. ${key("octave")}, au pouce, monte d'une octave. `
+    + (app.settings.autoBreath ? `Rien d'enfoncé, c'est do♯ : écoute-le avec ${key("souffle")}.` : `Souffle avec ${key("souffle")}.`);
+  const layoutName = h("span", {});
+  const layoutButton = h("button", { type: "button", class: "lien", onclick: () => {
+    app.update({ layout: currentLayout() === "qwerty" ? "azerty" : "qwerty" });
+    layoutButton.blur();
+    showLayout();
+  } });
+  function showLayout(): void {
+    const qwerty = currentLayout() === "qwerty";
+    layoutName.textContent = `Clavier ${qwerty ? "QWERTY" : "AZERTY"}`;
+    layoutButton.textContent = `Passer en ${qwerty ? "AZERTY" : "QWERTY"}`;
+  }
+  showLayout();
 
   const el = h("main", { class: "ecran accueil" },
     h("header", { class: "entete" },
@@ -78,11 +91,12 @@ export function homeScreen(app: App): Screen {
     h("section", { class: "choix", aria: { label: "Morceaux" } },
       h("div", { class: "boite-anches" }, ...reeds),
       detail),
-    h("section", { class: "libre", aria: { label: "Jeu libre" } },
+    h("section", { class: "poste", aria: { label: "Jeu libre" } },
       h("div", { class: "libre-note" },
         h("p", { class: "note-jouee", aria: { live: "off" } }, name, register), hint,
         toggle("Souffle automatique", app.settings.autoBreath, (on) => { app.update({ autoBreath: on }); select(); })),
-      view.canvas));
+      h("div", { class: "clavier-et-choix" }, keyboard.el, h("p", { class: "credit" }, layoutName, layoutButton))),
+    h("aside", { class: "etui" }, view.canvas));
 
   const stop = everyFrame(() => {
     const { keys, state } = app.hands;
@@ -92,6 +106,7 @@ export function homeScreen(app: App): Screen {
     el.classList.toggle("souffle", blows);
     hint.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis choisis un mode pour réessayer."
       : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : explain();
+    keyboard.draw({ pressed: keys, blowing: state.breath > 0 });
     sax.draw(view.begin(), { x: 0, y: 0, width: view.width, height: view.height },
       { pressed: keys, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
   });
