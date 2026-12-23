@@ -1,0 +1,302 @@
+/**
+ * Une partie en cours : relie l'horloge audio, l'accompagnement, les gestes et le jugement.
+ * Ne touche ni au DOM ni au Canvas. Le temps vient toujours du moteur audio.
+ */
+import type { AudioEngine, BandHandle } from "../audio/types";
+import { soundingPitch, primaryFingering } from "../core/fingerings";
+import { Judge, type JudgeEvent, type PlayerState } from "../core/judge";
+import type { Fingering } from "../core/keys";
+import { makeTimeline, TICKS, type Score, type TimedNote, type Timeline } from "../core/notation";
+import { autoBreathAt, WaitingGuide } from "../core/practice";
+import { ScoreKeeper } from "../core/score";
+import type { NoteResult } from "../render/types";
+
+export type Mode = "apprendre" | "entrainer" | "jouer";
+export type Phase = "pret" | "joue" | "pause" | "fini";
+
+export interface RunOptions {
+  readonly mode: Mode;
+  /** 1 = vitesse du morceau. */
+  readonly speed: number;
+  readonly autoBreath: boolean;
+  /** Mesures jouées, à partir de 1, incluses. */
+  readonly fromMeasure: number;
+  readonly toMeasure: number;
+  readonly loop: boolean;
+  readonly metronome: boolean;
+  /** Le jeu joue tout seul, pour écouter et regarder les doigts. */
+  readonly demo: boolean;
+  /** Retard du clavier et des mains mesuré au réglage, en secondes. */
+  readonly latency: number;
+}
+
+export interface Hands {
+  readonly state: PlayerState;
+  readonly keys: Fingering;
+}
+
+/** Marge pour laisser arriver un geste avant de déclarer une note manquée. */
+const EVENT_GRACE = 0.03;
+/** Temps pour programmer les premiers sons. */
+const LEAD = 0.15;
+
+export class Run {
+  readonly timeline: Timeline;
+  readonly options: RunOptions;
+  phase: Phase = "pret";
+  /** Instant du morceau sous la barre de jeu, en secondes. */
+  time: number;
+  results = new Map<number, NoteResult>();
+  couacs: number[] = [];
+  score: ScoreKeeper;
+  /** Tours de boucle terminés. */
+  laps = 0;
+  onEvent: ((e: JudgeEvent) => void) | undefined;
+  onFinish: (() => void) | undefined;
+
+  readonly #audio: AudioEngine;
+  readonly #notes: readonly TimedNote[];
+  readonly #fromTick: number;
+  readonly #toTick: number;
+  readonly #from: number;
+  readonly #to: number;
+  #hands: Hands = { state: { breath: 0, pitch: soundingPitch(new Set()) }, keys: new Set() };
+  #judge: Judge;
+  #guide: WaitingGuide;
+  #band: BandHandle | undefined;
+  /** Heure du contexte audio qui correspond à l'instant 0 du morceau. */
+  #zero = 0;
+  /** Après une pause, on n'écoute les gestes qu'à partir d'ici. */
+  #listenFrom = -Infinity;
+  #lastClock = 0;
+
+  constructor(score: Score, audio: AudioEngine, options: RunOptions) {
+    this.#audio = audio;
+    this.options = options;
+    this.timeline = makeTimeline(score, options.mode === "apprendre" ? 1 : options.speed);
+    const first = score.measures[options.fromMeasure - 1]!;
+    const last = score.measures[options.toMeasure - 1]!;
+    this.#fromTick = first.tick;
+    this.#toTick = last.tick + last.ticks;
+    this.#from = this.timeline.seconds(this.#fromTick);
+    this.#to = this.timeline.seconds(this.#toTick);
+    this.#notes = this.timeline.notes.filter((_, i) => {
+      const tick = score.notes[i]!.tick;
+      return tick >= this.#fromTick && tick < this.#toTick;
+    });
+    this.score = new ScoreKeeper(this.#notes.length);
+    this.#judge = this.#newJudge();
+    this.#guide = this.#newGuide();
+    this.time = options.mode === "apprendre" ? (this.#notes[0]?.start ?? 0) : this.#from - this.#countInSeconds();
+  }
+
+  get noteCount(): number {
+    return this.#notes.length;
+  }
+
+  /** Bornes du passage, en secondes, s'il ne couvre pas tout le morceau. */
+  get passage(): { from: number; to: number } | undefined {
+    return this.#from > 0 || this.#to < this.timeline.duration - 1e-6 ? { from: this.#from, to: this.#to } : undefined;
+  }
+
+  /** Indice, dans le morceau, de la prochaine note à jouer. */
+  get next(): number {
+    if (this.options.mode === "apprendre") return this.#notes[this.#guide.index]?.index ?? this.timeline.notes.length;
+    // On montre les doigts de la note du moment jusqu'à ce qu'elle soit jugée ou presque finie.
+    for (const n of this.#notes) {
+      if (this.options.demo ? this.time < n.end : !this.results.has(n.index)) return n.index;
+    }
+    return this.timeline.notes.length;
+  }
+
+  /** Temps restant du décompte, en temps entiers ; 0 = le morceau est parti. */
+  get countdown(): number {
+    if (this.phase !== "joue" || this.options.mode === "apprendre" || this.time >= this.#listenStart()) return 0;
+    return Math.ceil((this.#listenStart() - this.time) / this.#beatSeconds() - 1e-3);
+  }
+
+  /** Doigts à dessiner : ceux du joueur, ou ceux du modèle en écoute. */
+  get hands(): Hands {
+    if (!this.options.demo) return this.#hands;
+    const note = this.#notes.find((n) => this.time < n.end);
+    if (!note) return this.#hands;
+    const keys = primaryFingering(note.midi);
+    return { keys, state: { breath: this.time >= note.start ? note.index + 1 : 0, pitch: note.midi } };
+  }
+
+  /** Souffle qu'on entend vraiment, automatique ou non. */
+  get blowing(): boolean {
+    return this.options.demo ? this.hands.state.breath > 0 : this.#breathNow() > 0;
+  }
+
+  start(): void {
+    if (this.phase !== "pret") return;
+    this.phase = "joue";
+    this.#lastClock = this.#audio.clock();
+    if (this.options.mode !== "apprendre") this.#launch(this.#fromTick);
+  }
+
+  pause(): void {
+    if (this.phase !== "joue") return;
+    this.phase = "pause";
+    this.#silence();
+  }
+
+  resume(): void {
+    if (this.phase !== "pause") return;
+    this.phase = "joue";
+    this.#lastClock = this.#audio.clock();
+    if (this.options.mode === "apprendre") return;
+    // On repart au début de la mesure, après un décompte.
+    const paused = Math.max(this.time, this.#from);
+    const measure = this.timeline.score.measures.findLast(
+      (m) => m.tick >= this.#fromTick && this.timeline.seconds(m.tick) <= paused + 1e-6,
+    );
+    this.#listenFrom = paused;
+    this.#launch(measure?.tick ?? this.#fromTick);
+  }
+
+  stop(): void {
+    this.#silence();
+    this.phase = "fini";
+  }
+
+  /** Les mains ont bougé. `performanceMs` : `event.timeStamp`. */
+  input(performanceMs: number, hands: Hands): void {
+    this.#hands = hands;
+    if (this.phase !== "joue" || this.options.demo) return;
+    if (this.options.mode === "apprendre") this.#learn();
+    else {
+      const t = this.#audio.heardAt(performanceMs) - this.#zero - this.options.latency;
+      if (t >= this.#listenFrom) this.#report(this.#judge.input(t, hands.state));
+    }
+    this.#sound();
+  }
+
+  /** À appeler à chaque image. */
+  frame(): void {
+    const clock = this.#audio.clock();
+    const dt = Math.min(0.1, Math.max(0, clock - this.#lastClock));
+    this.#lastClock = clock;
+    if (this.phase !== "joue") return;
+    if (this.options.mode === "apprendre") {
+      this.#learn();
+      const target = this.#notes[this.#guide.index]?.start ?? this.#to;
+      this.time += (target - this.time) * (1 - Math.exp(-dt * 9));
+      this.#sound();
+      if (this.#guide.done && this.#to - this.time < 0.05) this.#finish();
+      return;
+    }
+    this.time = this.#audio.heard() - this.#zero;
+    if (!this.options.demo) {
+      const judged = this.time - this.options.latency - EVENT_GRACE;
+      if (judged >= this.#listenFrom) this.#report(this.#judge.advance(judged));
+      this.#sound();
+    }
+    if (this.time > this.#to + (this.options.loop ? 0 : 1.2)) {
+      if (this.options.loop) this.#lap();
+      else this.#finish();
+    }
+  }
+
+  #countInBeats(): number {
+    const { beats } = this.timeline.score.song;
+    return beats <= 2 ? beats * 2 : beats;
+  }
+
+  #beatSeconds(): number {
+    const { beatUnit } = this.timeline.score.song;
+    return this.timeline.seconds((TICKS * 4) / beatUnit);
+  }
+
+  #countInSeconds(): number {
+    return this.#countInBeats() * this.#beatSeconds();
+  }
+
+  #launchedAt = 0;
+  #listenStart(): number {
+    return this.#launchedAt;
+  }
+
+  #launch(tick: number): void {
+    const begin = this.timeline.seconds(tick);
+    const startAt = this.#audio.clock() + LEAD + this.#countInSeconds();
+    this.#launchedAt = begin;
+    this.#zero = startAt - begin;
+    this.time = this.#audio.heard() - this.#zero;
+    this.#band = this.#audio.startBand({
+      timeline: this.timeline, fromTick: tick, toTick: this.#toTick, startAt,
+      countInBeats: this.#countInBeats(), melody: this.options.demo, metronome: this.options.metronome,
+    });
+  }
+
+  #newJudge(): Judge {
+    return new Judge(this.#notes, { autoBreath: this.options.autoBreath });
+  }
+
+  #newGuide(): WaitingGuide {
+    return new WaitingGuide(this.#notes, { autoBreath: this.options.autoBreath });
+  }
+
+  #learn(): void {
+    const note = this.#notes[this.#guide.index];
+    if (!note) return;
+    const result = this.#guide.input(this.#audio.clock(), this.#hands.state);
+    if (result !== "juste") return;
+    this.results.set(note.index, { outcome: "parfait", at: note.start });
+    this.onEvent?.({ type: "hit", note: note.index, grade: "parfait", delta: 0, time: note.start });
+  }
+
+  #breathNow(): number {
+    if (this.phase !== "joue") return 0;
+    if (!this.options.autoBreath) return this.#hands.state.breath;
+    if (this.options.mode !== "apprendre") return autoBreathAt(this.#notes, this.#audio.clock() - this.#zero);
+    // Apprendre : on entend ce que font les doigts, et le do♯ (aucune clé) quand c'est lui qu'on attend.
+    const index = this.#guide.index;
+    const last = this.#notes[index - 1];
+    if (last && this.#hands.state.pitch === last.midi && this.#hands.keys.size === 0) return index;
+    return this.#hands.keys.size > 0 ? index + 1 : 0;
+  }
+
+  #sound(): void {
+    this.#audio.play({ breath: this.#breathNow(), pitch: this.#hands.state.pitch });
+  }
+
+  #silence(): void {
+    this.#band?.stop();
+    this.#band = undefined;
+    this.#audio.play({ breath: 0, pitch: this.#hands.state.pitch });
+  }
+
+  #report(events: readonly JudgeEvent[]): void {
+    for (const e of events) {
+      this.score.add(e);
+      if (e.type === "couac") {
+        this.couacs = [...this.couacs.slice(-5), e.time];
+        this.onEvent?.(e);
+        continue;
+      }
+      const index = this.#notes[e.note]!.index;
+      if (e.type === "hit") this.results.set(index, { outcome: e.grade, at: e.time });
+      if (e.type === "miss") this.results.set(index, { outcome: "raté", at: e.time });
+      this.onEvent?.({ ...e, note: index });
+    }
+  }
+
+  #lap(): void {
+    this.laps++;
+    this.#band?.stop();
+    this.results = new Map();
+    this.couacs = [];
+    this.score = new ScoreKeeper(this.#notes.length);
+    this.#judge = this.#newJudge();
+    this.#listenFrom = -Infinity;
+    this.#launch(this.#fromTick);
+  }
+
+  #finish(): void {
+    if (!this.options.demo && this.options.mode !== "apprendre") this.#report(this.#judge.advance(Infinity));
+    this.stop();
+    this.onFinish?.();
+  }
+}

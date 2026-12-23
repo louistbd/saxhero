@@ -92,6 +92,15 @@ describe("tenue", () => {
   });
 });
 
+describe("fin du morceau", () => {
+  it("clôt tout quand le temps est infini", () => {
+    const j = new Judge(N([C, 1, 2], [D, 2, 3]), { autoBreath: false });
+    expect(kinds(j.advance(Infinity))).toEqual(["raté:silence", "raté:silence"]);
+    expect(j.done).toBe(true);
+    expect(j.advance(Infinity)).toEqual([]);
+  });
+});
+
 describe("notes courtes", () => {
   it("resserre les fenêtres sans devenir injouable", () => {
     const long = windowsFor(N([C, 0, 1], [D, 1, 2], [E, 2, 3]), 1);

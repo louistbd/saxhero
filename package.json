@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "types": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=5000",
     "verifier": "npm run types && npm run test && npm run build"
   },
   "engines": {
