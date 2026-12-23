@@ -35,18 +35,21 @@ test("perdre le focus (autre fenêtre) lève les doigts et met en pause", async 
 
 test("touche fantôme : une touche relâchée pendant un autre écran ne reste pas enfoncée", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: true } });
+  await page.getByRole("button", { name: "Jeu libre" }).click();
   await page.keyboard.down("KeyS");
-  await expect(page.locator(".accueil.souffle")).toBeVisible();
+  await expect(page.locator(".libre.souffle")).toBeVisible();
+  await page.getByRole("button", { name: "Retour" }).click();
   await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByRole("button", { name: "Tester le clavier" }).click();
   await page.keyboard.up("KeyS");
   await page.getByRole("button", { name: "Passer le test" }).click();
   await expect(page.locator(".accueil")).toBeVisible();
+  await page.getByRole("button", { name: "Jeu libre" }).click();
   // Une autre touche réveille le jeu libre : le si ne doit pas être encore là.
   await page.keyboard.down("KeyD");
   await expect(page.locator(".note-jouee strong")).toHaveText("do");
   await page.keyboard.up("KeyD");
-  await expect(page.locator(".accueil.souffle")).toHaveCount(0);
+  await expect(page.locator(".libre.souffle")).toHaveCount(0);
 });
 
 test("touche fantôme : sur Mac, Cmd avale le relâchement des autres touches", async ({ page }) => {
@@ -90,7 +93,7 @@ test("la barre d'espace, qui tient l'octave, ne déclenche pas les boutons", asy
   expect(await phase(page)).toBe("joue");
 });
 
-test("redimensionner en pleine partie : la portée suit et rien n'est perdu", async ({ page, browserName }) => {
+test("redimensionner en pleine partie : la piste suit et rien n'est perdu", async ({ page, browserName }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
   await lancer(page, "jouer");
   await robot(page);
@@ -98,7 +101,7 @@ test("redimensionner en pleine partie : la portée suit et rien n'est perdu", as
     await page.waitForTimeout(600);
     await page.setViewportSize({ width, height });
     await expect.poll(() => page.evaluate(() =>
-      [...document.querySelectorAll("canvas")].every((c) => Math.abs(c.width - c.clientWidth * devicePixelRatio) <= 1 && Math.abs(c.height - c.clientHeight * devicePixelRatio) <= 1 && c.clientHeight > 100),
+      [...document.querySelectorAll("canvas")].filter((c) => c.checkVisibility()).every((c) => Math.abs(c.width - c.clientWidth * devicePixelRatio) <= 1 && Math.abs(c.height - c.clientHeight * devicePixelRatio) <= 1 && c.clientHeight > 100),
     )).toBe(true);
   }
   const b = await bilan(page);

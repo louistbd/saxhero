@@ -10,7 +10,7 @@ import { KEY_PIECES, SAX_IMAGE } from "./sax-data";
 import { grown, keyAtPoint, PEARLS, saxGeometry, type KeyShape, type Point, type SaxGeometry } from "./sax-geometry";
 import { loadSax, saxImages, type SaxImages } from "./sax-images";
 import type { Box, SaxRenderer, SaxView } from "./types";
-import { layer } from "./velvet";
+import { layer } from "./layers";
 
 type Ctx = CanvasRenderingContext2D;
 type State = "attendue" | "juste" | "fausse" | "enfoncee";

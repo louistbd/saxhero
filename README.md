@@ -42,8 +42,8 @@ Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui 
 | fa, mi, ré | S D F, puis J, K, L un par un |
 | la même note, une octave plus haut | Espace en plus |
 
-Les autres clés sont écrites sur le clavier dessiné dans le jeu. Les lettres suivent un clavier QWERTY ou AZERTY,
-au choix sur l'accueil. Sans le souffle automatique, chaque note se lance avec N.
+Les autres clés sont écrites sur le clavier dessiné du jeu libre. Les lettres suivent un clavier QWERTY ou AZERTY,
+au choix dans les réglages. Sans le souffle automatique, chaque note se lance avec N.
 
 Tout se change dans les réglages. Échap met en pause. Pour débuter, garde le souffle automatique.
 

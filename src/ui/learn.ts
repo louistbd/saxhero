@@ -18,6 +18,7 @@ import { choice, fingeringText, keycap, keyName, overlay } from "./parts";
 import { Run } from "./run";
 import { createStage } from "./stage";
 import { learntSteps, saveStep } from "./store";
+import { themeOf, wear } from "./themes";
 
 /** Doigts immobiles depuis ce temps sur une mauvaise note : ce n'est plus un passage, on aide. */
 const SETTLED = 0.6;
@@ -35,8 +36,8 @@ export function learnScreen(app: App, song: SongSource): Screen {
   const chapters = buildLessons(score);
   const steps = chapters.flatMap((c) => c.steps.map((step) => ({ step, chapter: c })));
   const learnt = learntSteps(song.id);
-  const stage = createStage(app, song.title);
-  const panel = overlay();
+  const stage = createStage(app, song);
+  const panel = overlay(themeOf(song));
   /** Notes du morceau qui ont le même nom dans un autre registre : on précise lequel. */
   const ambiguous = (p: Pitch): boolean => score.notes.some((n) => frenchName(n.pitch) === frenchName(p) && n.midi !== pitchToMidi(p));
   const noteName = (p: Pitch): string => frenchName(p) + (ambiguous(p) ? ` ${registerName(pitchToMidi(p))}` : "");
@@ -252,16 +253,18 @@ export function learnScreen(app: App, song: SongSource): Screen {
     if (text !== advice.textContent) advice.replaceChildren(...content);
   }
 
+  stage.board.append(verdict);
   const el = h("main", { class: "ecran jeu apprendre" },
-    h("header", { class: "entete" },
+    h("section", { class: "bord" },
       h("div", { class: "titre-jeu" }, h("h1", {}, song.title), h("p", {}, "Apprendre, ", place)),
       chapterLinks,
-      h("nav", {}, listenButton, pauseButton, h("button", { type: "button", class: "lien", onclick: leave }, "Quitter"))),
-    h("section", { class: "parcours", aria: { label: "Étapes" } }, stepName, pearlRow, skipButton),
-    h("section", { class: "scene" }, stage.staff, verdict),
-    h("section", { class: "poste" }, h("div", { class: "consignes" }, lesson, advice), stage.keyboard),
+      h("div", { class: "parcours", role: "group", aria: { label: "Étapes" } }, stepName, pearlRow),
+      h("div", { class: "consignes" }, lesson, advice),
+      h("nav", {}, pauseButton, listenButton, skipButton, h("button", { type: "button", class: "lien", onclick: leave }, "Quitter"))),
+    stage.board,
     h("aside", { class: "etui" }, stage.sax),
     panel.el);
+  wear(el, themeOf(song));
 
   const onHidden = (): void => { if (document.hidden && run.phase === "joue") togglePause(); };
   document.addEventListener("visibilitychange", onHidden);
@@ -296,7 +299,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
     shownKeys = run.hands.keys;
     if (note && run.phase === "joue" && !demo && step().kind !== "enchainement") showAdvice(note);
     const s = step();
-    stage.draw(run, { hideExpected: fromMemory(index), fingeringsHiddenFrom: s.kind === "notes" && !demo ? s.memoryFrom : undefined });
+    stage.draw(run, { hideExpected: fromMemory(index), fingeringsHiddenFrom: s.kind === "notes" && !demo ? Math.max(s.memoryFrom, helped ? index + 1 : 0) : undefined });
   });
 
   return {

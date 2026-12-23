@@ -11,6 +11,10 @@ export interface Settings {
   readonly bindings: Bindings;
   /** Lettres à écrire sur les touches. */
   readonly layout: LayoutChoice;
+  /** Lire la partition au lieu de la piste. */
+  readonly showScore: boolean;
+  /** Jouer un extrait au choix du morceau. */
+  readonly previews: boolean;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
   /** L'accueil de première visite a été vu. */
@@ -23,6 +27,8 @@ export const DEFAULT_SETTINGS: Settings = {
   volumes: { sax: 0.9, band: 0.7, clicks: 0.5 },
   bindings: DEFAULT_BINDINGS,
   layout: "auto",
+  showScore: false,
+  previews: true,
   showNames: true,
   showFingerings: true,
   welcomed: false,
@@ -72,6 +78,8 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     },
     bindings: raw["keysVersion"] === KEYS_VERSION ? readBindings(raw["bindings"]) : DEFAULT_BINDINGS,
     layout: raw["layout"] === "qwerty" || raw["layout"] === "azerty" ? raw["layout"] : d.layout,
+    showScore: bool(raw["showScore"], d.showScore),
+    previews: bool(raw["previews"], d.previews),
     showNames: bool(raw["showNames"], d.showNames),
     showFingerings: bool(raw["showFingerings"], d.showFingerings),
     welcomed: bool(raw["welcomed"], d.welcomed),

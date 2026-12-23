@@ -16,10 +16,10 @@ export const PALETTE = {
 } as const;
 
 export const FONTS = {
-  /** Titres. */
-  titre: '"Sansita Swashed"',
-  /** Tout le reste. */
-  texte: '"Alegreya Sans"',
+  /** Tout le texte : large et courant, ou étroit et gras pour les titres. */
+  texte: '"Mona Sans"',
+  /** Dièses et bémols au milieu d'un texte. */
+  signes: '"Sax Hero Signes"',
   /** Signes musicaux, fabriquée par tools/police-musique.py. */
   musique: '"Sax Hero Musique"',
 } as const;
@@ -28,4 +28,11 @@ export const FONTS = {
 export function withAlpha(hex: string, alpha: number): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+/** Mélange de deux couleurs « #RRGGBB ». */
+export function mix(a: string, b: string, share: number): string {
+  const [x, y] = [parseInt(a.slice(1), 16), parseInt(b.slice(1), 16)];
+  const c = [16, 8, 0].map((s) => Math.round(((x >> s) & 255) * (1 - share) + ((y >> s) & 255) * share));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }

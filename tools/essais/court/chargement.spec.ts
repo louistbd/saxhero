@@ -10,11 +10,11 @@ test("échec du chargement des sons : message clair, puis nouvel essai réussi",
   });
   await preparer(page);
   await page.goto("/");
-  await expect(page.locator(".indice")).toContainText("n'ont pas pu être chargés", { timeout: 30_000 });
+  await expect(page.locator(".etat")).toContainText("n'ont pas pu être chargés", { timeout: 30_000 });
   // La panne dure : on reste sur l'accueil, sans écran cassé.
   await page.locator(".mode.jouer").click();
   await expect.poll(() => refus).toBe(2);
-  await expect(page.locator(".indice")).toContainText("n'ont pas pu");
+  await expect(page.locator(".etat")).toContainText("n'ont pas pu");
   await expect(page.locator(".accueil")).toBeVisible();
   panne = false;
   await page.locator(".mode.jouer").click();
@@ -28,8 +28,8 @@ test("cliquer avant la fin du chargement : la partie part dès que les sons sont
   await page.route("**/sons/piano-*.mp3", async (route) => { await vanne; await route.continue(); });
   await preparer(page);
   await page.goto("/");
-  await expect(page.locator(".indice")).toContainText("Les sons arrivent");
   await page.locator(".mode.jouer").click();
+  await expect(page.locator(".etat")).toContainText("Les sons arrivent");
   await page.locator(".mode.jouer").click();
   await expect(page.locator(".accueil")).toBeVisible();
   ouvrirVanne();

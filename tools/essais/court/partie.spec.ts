@@ -1,4 +1,4 @@
-import { bilan, expect, lancer, NOTES, ouvrir, robot, test } from "../aides";
+import { bilan, expect, lancer, NOTES, noter, ouvrir, robot, test } from "../aides";
 
 test("jouée juste avec le vrai souffle : tout est bon, et le record est gardé", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
@@ -11,9 +11,11 @@ test("jouée juste avec le vrai souffle : tout est bon, et le record est gardé"
   expect(b.tenue).toBeGreaterThan(90);
   expect(Math.abs(b.ecart)).toBeLessThan(35);
   await page.getByRole("button", { name: "Quitter" }).last().click();
-  await expect(page.locator(".record")).toContainText("Ton record");
+  await expect(page.locator(".record")).toContainText("Record :");
   // Le souffle automatique a son propre record.
+  await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByText("Souffle automatique").click();
+  await page.getByRole("button", { name: "Retour" }).click();
   await expect(page.locator(".record")).toContainText("Pas encore de record");
 });
 
@@ -91,15 +93,25 @@ test("ce qu'on entend tombe sur ce qui est jugé", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
   await page.evaluate(() => { (window as unknown as { debuts: number[] }).debuts.length = 0; });
   await lancer(page, "jouer");
-  const ecart = await page.evaluate(async () => {
+  const { ecart, relecture } = await page.evaluate(async () => {
     const { app, run } = window.saxhero;
+    // L'heure que le jeu a lue pour juger cette image, et non une seconde lecture plus tard : sur une machine
+    // lente, le temps passé entre les deux se compterait comme un décalage.
+    const lire = app.audio.heard.bind(app.audio);
+    let lue = NaN;
+    app.audio.heard = () => (lue = lire());
+    const milieu = (t: number[]): number => t.sort((x, y) => x - y)[t.length >> 1]!;
     const releves: number[] = [];
+    const relectures: number[] = [];
     for (let i = 0; i < 60; i++) {
       await new Promise(requestAnimationFrame);
-      releves.push(app.audio.heard() - run().time);
+      if (Number.isNaN(lue)) continue;
+      releves.push(lue - run().time);
+      relectures.push(lire() - lue);
     }
     const premier = Math.min(...(window as unknown as { debuts: number[] }).debuts);
-    return premier + (4 * 60) / 150 - releves.sort((a, b) => a - b)[30]!; // quatre temps à 150 à la minute
+    return { ecart: premier + (4 * 60) / 150 - milieu(releves), relecture: milieu(relectures) }; // quatre temps à 150 à la minute
   });
+  noter(`son et jugement : ${(ecart * 1000).toFixed(1)} ms d'écart ; horloge relue ${(relecture * 1000).toFixed(1)} ms après le jeu`);
   expect(Math.abs(ecart)).toBeLessThan(0.015);
 });

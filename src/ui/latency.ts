@@ -2,6 +2,7 @@ import type { App, Screen } from "./app";
 import { h, everyFrame } from "./dom";
 import { settingsScreen } from "./settings";
 import { slider } from "./parts";
+import { themeNamed, wear } from "./themes";
 
 const BEAT = 0.6;
 const WARM_UP = 4;
@@ -76,5 +77,6 @@ export function latencyScreen(app: App): Screen {
     h("section", { class: "fiche" },
       h("p", {}, "Entre ton doigt et tes oreilles, il y a toujours un petit retard, surtout avec un casque sans fil. Ce réglage le mesure et le retire du jugement."),
       message, lamps, h("div", { class: "modes" }, startButton), manual));
+  wear(el, themeNamed("nuit"));
   return { el, destroy: stop };
 }

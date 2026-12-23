@@ -2,10 +2,10 @@
 import { KEY_INFO, type Fingering } from "../core/keys";
 import { diagramLayout, FAMILIES, LARGE, type DiagramShape } from "./diagram-layout";
 import { drawLettering, letteringWidth } from "./lettering";
-import { PALETTE } from "./palette";
 import type { Box } from "./types";
 
-export function drawFingering(ctx: CanvasRenderingContext2D, box: Box, keys: Fingering, color: string = PALETTE.nacre): void {
+/** `inside` : couleur des lettres dans une clé fermée. */
+export function drawFingering(ctx: CanvasRenderingContext2D, box: Box, keys: Fingering, color: string, inside = "#ffffff"): void {
   const layout = diagramLayout(box.height);
   const detailed = layout === LARGE;
   const k = Math.min(box.width / layout.width, box.height / layout.height);
@@ -45,7 +45,7 @@ export function drawFingering(ctx: CanvasRenderingContext2D, box: Box, keys: Fin
       const size = Math.min(12, ((s.hw * 2 - 3.5) / letteringWidth(ctx, text, 1)));
       if (!closed && k < 0.75) continue; // trop petit : seules les clés enfoncées gardent leur nom
       ctx.globalAlpha = alpha * (closed ? 1 : 0.6);
-      ctx.fillStyle = closed ? PALETTE.nuit : color;
+      ctx.fillStyle = closed ? inside : color;
       drawLettering(ctx, text, s.x, s.y + size * 0.32, size);
       ctx.fillStyle = color;
     }

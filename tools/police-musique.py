@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fabrique public/polices/musique.woff2 : la police Bravura réduite aux signes du jeu, et renommée.
+"""Fabrique les polices de signes du jeu à partir de Bravura, réduite et renommée :
+musique.woff2 pour la portée, signes.woff2 pour les dièses et bémols au milieu d'un texte.
 
 « Bravura » est un nom réservé par sa licence (SIL OFL 1.1) : une version modifiée doit s'appeler
 autrement. La mention de copyright et la licence sont conservées dans la police et à côté d'elle.
@@ -13,6 +14,9 @@ import sys
 from pathlib import Path
 
 from fontTools import subset
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.t2CharStringPen import T2CharStringPen
+from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
 NAME = "Sax Hero Musique"
@@ -56,5 +60,32 @@ top.FullName = top.FamilyName = NAME
 
 font.flavor = "woff2"
 font.save(target / "musique.woff2")
+
+# Dans un texte, les signes sont plus petits que sur une portée et posés sur la ligne.
+SIGNS = {0x266D: (0xE260, 1.2, 0.24), 0x266E: (0xE261, 1.12, 0.38), 0x266F: (0xE262, 1.12, 0.38)}
+music = TTFont(target / "musique.woff2")
+glyphs, cmap, unit = music.getGlyphSet(), music.getBestCmap(), music["head"].unitsPerEm
+order, shapes, widths = [".notdef"], {".notdef": T2CharStringPen(500, None).getCharString()}, {".notdef": (500, 0)}
+for code, (glyph, scale, lift) in SIGNS.items():
+    name = f"uni{code:04X}"
+    width = round((music["hmtx"][cmap[glyph]][0] / unit * scale + 0.06) * 1000)
+    pen = T2CharStringPen(width, None)
+    k = scale * 1000 / unit
+    glyphs[cmap[glyph]].draw(TransformPen(pen, (k, 0, 0, k, 40, lift * 1000)))
+    order.append(name)
+    shapes[name], widths[name] = pen.getCharString(), (width, 0)
+SMALL = "Sax Hero Signes"
+builder = FontBuilder(1000, isTTF=False)
+builder.setupGlyphOrder(order)
+builder.setupCharacterMap({code: f"uni{code:04X}" for code in SIGNS})
+builder.setupCFF(SMALL.replace(" ", ""), {"FullName": SMALL, "FamilyName": SMALL}, shapes, {})
+builder.setupHorizontalMetrics(widths)
+builder.setupHorizontalHeader(ascent=900, descent=-250)
+builder.setupNameTable({"familyName": SMALL, "styleName": "Regular", "copyright": font["name"].getDebugName(0) or "",
+                        "licenseDescription": "SIL Open Font License 1.1"})
+builder.setupOS2(sTypoAscender=900, sTypoDescender=-250, usWinAscent=1000, usWinDescent=300)
+builder.setupPost()
+builder.font.flavor = "woff2"
+builder.font.save(target / "signes.woff2")
 shutil.copy(source / "LICENSE.txt", target / "LICENCE-musique.txt")
 print(f"{len(GLYPHS)} signes, {(target / 'musique.woff2').stat().st_size} octets")
