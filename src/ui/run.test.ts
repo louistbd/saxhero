@@ -16,7 +16,7 @@ function fakeAudio(): AudioEngine & { now: number; bands: BandRequest[]; stopped
     heardAt: (ms: number) => ms / 1000 - 0.04,
     play: (s: PlayerState) => { const l = a.played.at(-1); if (l?.breath !== s.breath || l?.pitch !== s.pitch) a.played.push(s); },
     startBand: (r: BandRequest) => { a.bands.push(r); return { stop: () => { a.stopped++; } }; },
-    click: () => {}, setVolumes: () => {},
+    click: () => {}, setVolumes: () => {}, setVoice: async () => {}, effect: () => {},
   };
   return a;
 }
