@@ -17,3 +17,9 @@ node tools/essais/modes.cjs 0
 Vérifie Apprendre (avec et sans souffle automatique), la pause, la boucle et l'écoute.
 
 Les captures d'écran vont dans `captures/`, qui n'est pas envoyé dans le dépôt.
+
+```bash
+node tools/essais/latence.cjs
+```
+
+Tape 60 ms après chaque clic : le réglage de la latence doit afficher environ 60 ms.
