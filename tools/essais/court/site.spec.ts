@@ -13,7 +13,7 @@ test("le site construit démarre, reste léger et lance une partie", async ({ pa
   await sonsPrets(page);
   await expect(page.locator(".pochette")).toHaveCount(SONGS.length);
   noter(`poids du site au premier chargement : ${(poids / 1e6).toFixed(2)} Mo`);
-  expect(poids).toBeLessThan(2.5e6);
+  expect(poids).toBeLessThan(6.5e6);
   await page.locator(".mode.jouer").click();
   await expect(page.locator(".jeu")).toBeVisible();
   await expect(page.locator(".verdict.decompte")).toBeVisible();

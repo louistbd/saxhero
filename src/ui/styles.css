@@ -229,6 +229,8 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bo
 .colonnes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px clamp(32px, 6vw, 96px); }
 .page .fiche { display: grid; gap: 18px; align-content: start; justify-items: start; }
 .page .fiche h2:not(:first-child) { margin-top: 18px; }
+.credits p { max-width: 76ch; }
+.credits a { color: inherit; text-underline-offset: 3px; }
 .touches { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 26px 36px; width: 100%; }
 .groupe { display: grid; align-content: start; gap: 2px; }
 .groupe h3 { margin-bottom: 8px; }

@@ -1,6 +1,7 @@
 import { KEY_INFO } from "../core/keys";
 import { actionLabel, currentLayout, DEFAULT_BINDINGS, rebind, unboundActions, type Action, type Layout } from "../input/bindings";
 import type { App, Screen } from "./app";
+import { creditsScreen } from "./credits";
 import { h } from "./dom";
 import { homeScreen } from "./home";
 import { keyboardTestScreen } from "./keyboardTestScreen";
@@ -77,7 +78,8 @@ export function settingsScreen(app: App): Screen {
         h("div", { class: "modes" },
           h("button", { type: "button", class: "mode", onclick: () => app.show(keyboardTestScreen) }, h("b", {}, "Tester le clavier")),
           h("button", { type: "button", class: "mode", onclick: () => app.show(latencyScreen) }, h("b", {}, "Régler la latence"))),
-        h("p", { class: "credit" }, `Latence retirée : ${Math.round(app.settings.latency * 1000)} ms.`)),
+        h("p", { class: "credit" }, `Latence retirée : ${Math.round(app.settings.latency * 1000)} ms.`),
+        h("button", { type: "button", class: "lien", onclick: () => app.show(creditsScreen) }, "Crédits")),
       h("section", { class: "fiche" }, h("h2", {}, "Touches"), note, keys,
         h("button", { type: "button", class: "lien", onclick: () => { app.update({ bindings: DEFAULT_BINDINGS }); showKeys(); } }, "Remettre les touches d'origine"))));
   wear(el, themeNamed("nuit"));

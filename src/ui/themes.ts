@@ -29,17 +29,11 @@ const THEMES = {
 
 type Name = keyof typeof THEMES;
 const NAMES = Object.keys(THEMES) as Name[];
-const OF_SONG: Record<string, Name> = { saints: "ocre", velours: "nuit", entertainer: "petrole" };
 
 export const themeNamed = (name: Name): Theme => ({ name, ...THEMES[name] });
 
-/** Le thème d'un morceau ; ceux qui n'en ont pas choisi se partagent les papiers libres, dans l'ordre. */
-export function themeOf(song: SongSource): Theme {
-  const taken = new Set(Object.values(OF_SONG));
-  const free = NAMES.filter((n) => !taken.has(n));
-  const place = SONGS.filter((s) => !OF_SONG[s.id]).findIndex((s) => s.id === song.id);
-  return themeNamed(OF_SONG[song.id] ?? free[Math.max(0, place) % free.length]!);
-}
+/** Les papiers se suivent dans l'ordre des morceaux. */
+export const themeOf = (song: SongSource): Theme => themeNamed(NAMES[Math.max(0, SONGS.findIndex((s) => s.id === song.id)) % NAMES.length]!);
 
 export function roadColors(theme: Theme, multiplier = 1): RoadColors {
   return { texte: theme.sheets[Math.min(4, multiplier) - 1]![1], piste: theme.piste, bloc: CREME, surBloc: theme.piste, aigu: theme.aigu, surAigu: theme.piste };
