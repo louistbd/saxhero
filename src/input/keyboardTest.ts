@@ -1,0 +1,38 @@
+/** Test du clavier : certains bloquent quand on appuie sur beaucoup de touches à la fois. */
+import { actionLabel, type Action, type Bindings } from "./bindings";
+
+export interface KeyboardTrial {
+  readonly name: string;
+  readonly why: string;
+  readonly actions: readonly Action[];
+}
+
+const RE: readonly Action[] = ["g3", "g2", "g1", "d1", "d2", "d3"];
+
+export const TRIALS: readonly KeyboardTrial[] = [
+  { name: "Ré grave", why: "les six doigts et le souffle", actions: [...RE, "souffle"] },
+  { name: "Ré médium", why: "la même chose avec l'octave", actions: [...RE, "octave", "souffle"] },
+  { name: "Fa aigu", why: "les clés de paume", actions: ["octave", "paumeRe", "paumeMib", "paumeFa", "coteMi", "souffle"] },
+  { name: "Do grave", why: "les six doigts et le petit doigt", actions: [...RE, "cleDo", "souffle"] },
+];
+
+/** Actions de l'essai qui n'arrivent pas jusqu'au navigateur. */
+export function missingActions(trial: KeyboardTrial, bindings: Bindings, held: ReadonlySet<string>): Action[] {
+  return trial.actions.filter((a) => !bindings[a].some((c) => held.has(c)));
+}
+
+export interface TrialOutcome {
+  readonly trial: KeyboardTrial;
+  readonly missing: readonly Action[];
+}
+
+/** Conseil en clair d'après les essais. */
+export function advice(outcomes: readonly TrialOutcome[], bindings: Bindings): string {
+  const blocked = outcomes.filter((o) => o.missing.length > 0);
+  if (blocked.length === 0) return "Ton clavier accepte toutes les combinaisons. Tu peux jouer avec le vrai souffle.";
+  const notes = blocked.map((o) => o.trial.name.toLocaleLowerCase("fr")).join(", ");
+  const lost = [...new Set(blocked.flatMap((o) => o.missing))].map((a) => actionLabel(bindings, a)).join(", ");
+  if (blocked.every((o) => o.missing.length === 1))
+    return `Ton clavier bloque une touche sur : ${notes} (${lost}). Le souffle automatique libère une touche et devrait suffire. Sinon, change la touche bloquée dans les réglages.`;
+  return `Ton clavier bloque plusieurs touches sur : ${notes} (${lost}). Joue avec le souffle automatique, change ces touches dans les réglages, ou branche un autre clavier.`;
+}

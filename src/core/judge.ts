@@ -88,7 +88,7 @@ export class Judge {
       const expiry = note ? note.start + this.#windows[this.#next]!.juste : Infinity;
       const holdEnd = this.#active?.note.end ?? Infinity;
       const at = Math.min(autoAt, expiry, holdEnd);
-      if (at > t) break;
+      if (at > t || at === Infinity) break;
       this.#hold(at);
       if (at === holdEnd) this.#release(out, at);
       else if (at === autoAt) {
