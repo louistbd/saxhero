@@ -8,10 +8,12 @@ import { drawNap, layer, seeded } from "./velvet";
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
+const SETTLED_DRAWS = 6;
 const MAIN: readonly SaxKey[] = ["g1", "g2", "g3", "d1", "d2", "d3"];
 
 export function createSaxRenderer(): SaxRenderer {
   let cache: { id: string; canvas: HTMLCanvasElement } | undefined;
+  let waiting = { id: "", draws: 0 };
   let geometry: { id: string; value: SaxGeometry } | undefined;
 
   const geometryFor = (box: Box): SaxGeometry => {
@@ -27,7 +29,12 @@ export function createSaxRenderer(): SaxRenderer {
       // Au moins le double : le décor fin est lissé en étant réduit.
       const ratio = Math.min(3, Math.max(2, Math.hypot(m.a, m.b)));
       const id = `${box.width}×${box.height}×${ratio}`;
-      if (cache?.id !== id) cache = { id, canvas: renderCase(box, ratio) };
+      if (cache?.id !== id) {
+        // Le décor est long à peindre : pendant un redimensionnement, on étire l'ancien
+        // et on attend que la taille soit stable pendant quelques images.
+        waiting = { id, draws: waiting.id === id ? waiting.draws + 1 : 0 };
+        if (!cache || waiting.draws >= SETTLED_DRAWS) cache = { id, canvas: renderCase(box, ratio) };
+      }
       ctx.drawImage(cache.canvas, box.x, box.y, box.width, box.height);
 
       const g = geometryFor(box);

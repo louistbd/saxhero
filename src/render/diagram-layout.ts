@@ -51,21 +51,21 @@ export const SMALL: DiagramLayout = {
 
 /** Grand schéma, pour une tablature : toutes les clés, assez larges pour porter leur nom. */
 export const LARGE: DiagramLayout = {
-  width: 116,
+  width: 98,
   height: 242,
-  divider: { x: 58, y: 110, hw: 17 },
+  divider: { x: 49, y: 110, hw: 16 },
   shapes: [
-    disc("g1", 58, 34, 13), disc("g2", 58, 63, 13), disc("g3", 58, 92, 13),
-    disc("d1", 58, 128, 13), disc("d2", 58, 157, 13), disc("d3", 58, 186, 13),
-    bar("faFourche", 44, 2, 28, 14),
-    bar("octave", 2, 18, 28, 20),
-    disc("bis", 32, 50, 8.5),
-    bar("coteMi", 2, 82, 28, 14), bar("coteDo", 2, 99, 28, 14), bar("coteSib", 2, 116, 28, 14),
-    bar("faDieseTrille", 2, 143, 28, 14), bar("faDieseAigu", 2, 165, 28, 14),
-    bar("paumeFa", 86, 14, 28, 14), bar("paumeMib", 86, 31, 28, 14), bar("paumeRe", 86, 48, 28, 14),
-    bar("solDiese", 86, 78, 28, 14), bar("doDieseGrave", 86, 95, 28, 14),
-    bar("siGrave", 86, 112, 28, 14), bar("siBemolGrave", 86, 129, 28, 14),
-    bar("cleMib", 38, 207, 40, 14), bar("cleDo", 38, 225, 40, 14),
+    disc("g1", 49, 34, 13), disc("g2", 49, 63, 13), disc("g3", 49, 92, 13),
+    disc("d1", 49, 128, 13), disc("d2", 49, 157, 13), disc("d3", 49, 186, 13),
+    bar("faFourche", 36.5, 2, 25, 14),
+    bar("octave", 1, 18, 25, 20),
+    disc("bis", 26.5, 49, 8),
+    bar("coteMi", 1, 82, 25, 14), bar("coteDo", 1, 99, 25, 14), bar("coteSib", 1, 116, 25, 14),
+    bar("faDieseTrille", 1, 143, 25, 14), bar("faDieseAigu", 1, 165, 25, 14),
+    bar("paumeFa", 72, 14, 25, 14), bar("paumeMib", 72, 31, 25, 14), bar("paumeRe", 72, 48, 25, 14),
+    bar("solDiese", 72, 78, 25, 14), bar("doDieseGrave", 72, 95, 25, 14),
+    bar("siGrave", 72, 112, 25, 14), bar("siBemolGrave", 72, 129, 25, 14),
+    bar("cleMib", 29, 207, 40, 14), bar("cleDo", 29, 225, 40, 14),
   ],
 };
 

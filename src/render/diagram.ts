@@ -42,8 +42,8 @@ export function drawFingering(ctx: CanvasRenderingContext2D, box: Box, keys: Fin
     }
     if (detailed && !main) {
       const text = KEY_INFO[s.key].short;
-      const size = Math.min(12, ((s.hw * 2 - 5) / letteringWidth(ctx, text, 1)));
-      if (size * k < 7.5) continue; // illisible : la place suffit à désigner la clé
+      const size = Math.min(12, ((s.hw * 2 - 3.5) / letteringWidth(ctx, text, 1)));
+      if (!closed && k < 0.75) continue; // trop petit : seules les clés enfoncées gardent leur nom
       ctx.globalAlpha = alpha * (closed ? 1 : 0.6);
       ctx.fillStyle = closed ? PALETTE.nuit : color;
       drawLettering(ctx, text, s.x, s.y + size * 0.32, size);
