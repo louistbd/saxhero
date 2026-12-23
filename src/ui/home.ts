@@ -53,9 +53,12 @@ export function homeScreen(app: App): Screen {
     );
   }
 
+  // Le dernier clic l'emporte, et quitter l'accueil pendant le chargement annule le départ.
+  let request = 0;
   async function start(mode: Mode): Promise<void> {
+    const mine = ++request;
     await app.audio.unlock();
-    if (!(await (app.soundFailed ? app.loadSounds() : app.loading))) return;
+    if (!(await (app.soundFailed ? app.loadSounds() : app.loading)) || mine !== request) return;
     app.show((a) => gameScreen(a, SONGS[chosen]!, mode));
   }
 
@@ -91,5 +94,5 @@ export function homeScreen(app: App): Screen {
     sax.draw(view.begin(), { x: 0, y: 0, width: view.width, height: view.height },
       { pressed: keys, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
   });
-  return { el, destroy: () => { stop(); view.destroy(); } };
+  return { el, destroy: () => { request++; stop(); view.destroy(); } };
 }

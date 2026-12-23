@@ -6,6 +6,8 @@ import { slider } from "./parts";
 const BEAT = 0.6;
 const WARM_UP = 4;
 const TAPS = 12;
+/** On programme les clics au fur et à mesure : quitter l'écran les arrête. */
+const AHEAD = 0.5;
 
 /** Décalage médian entre les frappes et les clics les plus proches, en secondes. */
 export function medianOffset(taps: readonly number[], first: number, beat: number): number {
@@ -18,6 +20,7 @@ export function latencyScreen(app: App): Screen {
   let first = 0;
   let taps: number[] = [];
   let running = false;
+  let clicks = 0;
   const lamps = h("div", { class: "lampes" }, ...Array.from({ length: TAPS }, () => h("i", { class: "perle" })));
   const message = h("p", { class: "consigne", aria: { live: "polite" } }, "Écoute les clics, puis tape sur Espace exactement avec eux, douze fois.");
   const startButton = h("button", { type: "button", class: "mode jouer", onclick: () => void begin() }, h("b", {}, "Lancer les clics"));
@@ -34,7 +37,7 @@ export function latencyScreen(app: App): Screen {
     taps = [];
     running = true;
     startButton.disabled = true;
-    for (let i = 0; i < WARM_UP + TAPS + 2; i++) app.audio.click(first + i * BEAT, i % 4 === 0);
+    clicks = 0;
     message.textContent = "Écoute d'abord quatre clics…";
   }
   function finish(): void {
@@ -61,6 +64,8 @@ export function latencyScreen(app: App): Screen {
   const stop = everyFrame(() => {
     [...lamps.children].forEach((l, i) => l.classList.toggle("pleine", i < taps.length));
     if (!running) return;
+    for (; clicks < WARM_UP + TAPS + 2 && first + clicks * BEAT < app.audio.clock() + AHEAD; clicks++)
+      app.audio.click(first + clicks * BEAT, clicks % 4 === 0);
     const now = app.audio.heard();
     if (now > first + (WARM_UP - 0.5) * BEAT && taps.length < TAPS) message.textContent = "Tape maintenant, avec chaque clic.";
     if (taps.length >= TAPS || now > first + (WARM_UP + TAPS + 1.5) * BEAT) finish();
