@@ -41,13 +41,13 @@ export const strikeup: SongSource = {
     Bb6 | Cm7 F7 | Bb6 | Bb6 |
     Dm7b5 | G7 | Cm7 | F9 |
     Bb6 | Bb`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
