@@ -91,6 +91,7 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 - Aucun morceau protégé, aucun enregistrement existant : tous les accompagnements sont les nôtres.
 - Deux familles : des compositions à nous (soul, funk, disco, blues) et des airs célèbres libres de droits.
   Rangés du plus facile au plus difficile ; la liste est dans `src/songs/index.ts`.
+  **La difficulté des onze premiers est validée** : ne pas la changer, et s'en servir de repère pour les suivants.
 - Durée : d'une minute à une minute trente, pour avoir envie de recommencer.
 - Chaque morceau note pourquoi il est libre en France et aux États-Unis ([droits.md](droits.md)).
 - Quatre saxophones au choix, à l'accueil et dans Jeu libre : alto chantant, soprano rêveur, ténor feutré et canard.
