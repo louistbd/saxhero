@@ -74,6 +74,17 @@ seulement par des extraits de pages :
 John Chambers sur [abcnotation.com](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F%7Ejc%2Fmusic%2Fabc%2Fcontrib%2FTunes%2FWhenTheSaintsGoMarchingIn%2F0000).
 Le second couplet est notre variation.
 
+### Jingle Bells : refrain recoupé, **couplet pas encore contrôlé en entier**
+
+Aucune gravure Mutopia. Les partitions en ligne sont bloquées par le réseau de la session ; seuls des extraits de
+pages, donnés par un moteur de recherche, ont été lus.
+
+- **Refrain, hauteurs** : plusieurs leçons de piano ([noteatlas](https://www.noteatlas.org/piano/songs/jingle-bells/),
+  [epiano](https://www.epiano.org/songs/jingle-bells)) donnent en do « mi mi mi, mi mi mi, mi sol do ré mi, fa fa fa fa,
+  fa mi mi mi mi, mi ré ré mi ré sol », et la fin « sol sol fa ré do ». C'est le nôtre, une quarte plus haut.
+- **Couplet** : seul le début « sol mi ré do sol » est recoupé. La suite et toutes les durées viennent de mémoire.
+- **Ordre** : le refrain passe avant le couplet, puis revient. C'est notre choix.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

@@ -71,6 +71,20 @@ Scott Joplin, publié par John Stark & Son, Saint-Louis, 1902
 - **La gravure lue** (Mutopia n° 2016/11/25-263) est placée par ses auteurs sous licence CC0.
 - L'arrangement de Marvin Hamlisch pour le film *L'Arnaque* (1973) est protégé : nous ne l'utilisons pas.
 
+## Jingle Bells (facile)
+
+James Lord Pierpont, publié sous le titre « The One Horse Open Sleigh » par Oliver Ditson, Boston, septembre 1857
+([Boston University](https://www.bu.edu/bostonia/2016/jingle-bells-history/),
+[History](https://www.history.com/articles/8-things-you-may-not-know-about-jingle-bells)).
+
+- **États-Unis** : publié en 1857. Libre.
+- **France** : Pierpont est mort le 5 août 1893, il y a plus de 70 ans. Libre.
+- **Point de vigilance.** Le refrain chanté aujourd'hui n'est pas exactement celui de 1857
+  ([MyHeritage](https://blog.myheritage.com/2020/12/the-surprising-history-of-jingle-bells/)). La version courante s'est
+  imposée ensuite, sans auteur connu. De mémoire, elle circulait avant 1930, donc libre aux États-Unis ; cette date
+  n'a pas pu être vérifiée sur une source.
+- Accords, cuivres et orchestre sont écrits pour le jeu. Aucun arrangement connu n'est repris.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
