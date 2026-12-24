@@ -13,6 +13,7 @@ import { frankie } from "./frankie";
 import { georgia } from "./georgia";
 import { glory } from "./glory";
 import { grace } from "./grace";
+import { honeysuckle } from "./honeysuckle";
 import { hongroise } from "./hongroise";
 import { indiana } from "./indiana";
 import { jingle } from "./jingle";
@@ -40,6 +41,6 @@ import { zigzag } from "./zigzag";
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
   lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird,
-  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana,
+  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle,
   entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm,
 ];

@@ -273,6 +273,11 @@ Le thème be-bop « Donna Lee », bâti sur la même grille, est protégé et n'
 Ray Henderson (paroles de Mort Dixon, non utilisées), 1926. Partition publiée à New York par Jerome H. Remick en 1926 ([IMSLP](https://imslp.org/wiki/Bye_Bye_Blackbird_(Henderson,_Ray)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Honeysuckle Rose (moyen)
+
+Fats Waller (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée à New York par Santly Bros. en 1929 ([IMSLP](https://imslp.org/wiki/Honeysuckle_Rose_(Waller,_Fats)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
