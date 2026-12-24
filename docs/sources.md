@@ -341,6 +341,12 @@ Composition originale : pas de source.
 
 Air entier ; chaque demi-mesure à 6/8 devient une mesure à 3/4. Une seconde lecture par script donne les mêmes intervalles, sauf aux reprises, déroulées à la main. Source : `src/openbook/g/greensleeves.ly.tera` d'[openbook](https://github.com/veltzer/openbook). La transcription n'a pas été comparée à une édition ancienne.
 
+### But Not for Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/b/but_not_for_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
