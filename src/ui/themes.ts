@@ -168,6 +168,7 @@ const THEMES: readonly Theme[] = [
   { name: "funnythatway", teinte: "#96C6EE", sur: ENCRE },
   { name: "margie", teinte: "#E2EE96", sur: ENCRE },
   { name: "chinaboy", teinte: "#EE96B4", sur: ENCRE },
+  { name: "bill", teinte: "#96EEBC", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

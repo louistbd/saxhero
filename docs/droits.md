@@ -843,6 +843,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Dick Winfree et Phil Boutelje, 1922. Partition publiée à New York par Leo Feist en 1922 ([université York](https://yorkspace.library.yorku.ca/items/7f0ca226-c935-4292-832a-301182d10928/full), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Bill (moyen)
+
+Jerome Kern (paroles de P. G. Wodehouse et Oscar Hammerstein II, non utilisées), 1927. Partition publiée à New York par T. B. Harms en 1927 ([Morgan Library](https://themorgan.org/node/1207866), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
