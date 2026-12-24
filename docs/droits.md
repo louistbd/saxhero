@@ -833,6 +833,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Neil Moret, nom de plume de Charles N. Daniels (paroles de Richard A. Whiting, non utilisées), 1928. Partition publiée à San Francisco par Villa Moret en 1928 ([IMSLP](https://imslp.org/wiki/She%27s_Funny_That_Way_(Daniels,_Charles_N.)), lu en extrait). Daniels, né au Kansas, est mort en 1943 ([article](https://en.wikipedia.org/wiki/Charles_N._Daniels_(music)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Margie (moyen)
+
+Con Conrad et J. Russel Robinson (paroles de Benny Davis, non utilisées), 1920. Partition publiée à New York par Waterson, Berlin & Snyder en 1920 ([IMSLP](https://imslp.org/wiki/Margie_(Conrad,_Con)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

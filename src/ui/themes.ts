@@ -166,6 +166,7 @@ const THEMES: readonly Theme[] = [
   { name: "letsdoit", teinte: "#C996EE", sur: ENCRE },
   { name: "crazyrhythm", teinte: "#EEAF96", sur: ENCRE },
   { name: "funnythatway", teinte: "#96C6EE", sur: ENCRE },
+  { name: "margie", teinte: "#E2EE96", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
