@@ -19,6 +19,7 @@ export const threewords: SongSource = {
   fifths: 0,
   style: "swing",
   genre: "jazz",
+  playedBy: ["John Coltrane"],
   melody: `r:1 | r:1 | C5:4 G4:4 A4:4 E4:4~ | E4:1~ |
     E4:4 G4:4 A4:4 G4:4 | Bb4:4 Bb4:4~ Bb4:4 A4:4 | G4:4 E4:4 F4:4 D4:4~ | D4:1~ |
     D4:2 G4:2 | A4:2 B4:2 | C5:4 G4:4 A4:4 E4:4~ | E4:1~ |
