@@ -293,6 +293,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Fats Waller et Harry Brooks (paroles d'Andy Razaf, non utilisées), 1929. Titre cité parmi les œuvres de 1929 devenues libres en 2025 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2025/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Love Me or Leave Me (moyen)
+
+Walter Donaldson (paroles de Gus Kahn, non utilisées), 1928. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
