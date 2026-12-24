@@ -4,6 +4,7 @@ import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { firstChoice, isWaltz, saysNothing, songFromSheet, type SheetChoice, type Style, type Written } from "../core/sheetSong";
 import type { App, Screen } from "./app";
 import { h } from "./dom";
+import { exampleSheet } from "./exampleSheet";
 import { chooseSong, homeScreen } from "./home";
 import { addSong, mySongs, removeSong } from "./library";
 import { choice as button, minutes, slider } from "./parts";
@@ -40,6 +41,12 @@ export function sheetsScreen(app: App): Screen {
       if (!(e instanceof SheetError)) console.warn(e);
       say(e instanceof SheetError ? e.message : "Cette partition n'a pas pu être lue. Exporte-la à nouveau en MusicXML.", true);
     }
+  }
+
+  function openExample(): void {
+    const sheet = readMusicXml(exampleSheet());
+    say("Un exemple : le thème des Saints. Change l'orchestre, écoute, puis ajoute-le.");
+    showForm(sheet, firstChoice(sheet));
   }
 
   /** Les réglages de la partition qu'on vient d'ouvrir. */
@@ -96,7 +103,10 @@ export function sheetsScreen(app: App): Screen {
   /** Les partitions déjà ajoutées. */
   function showList(): void {
     const mine = mySongs();
-    work.replaceChildren(h("h2", {}, "Tes morceaux"), ...(mine.length === 0 ? [h("p", {}, "Rien pour l'instant. Dépose une partition : le jeu te fait un orchestre et te montre les touches.")] : mine.map((song) => {
+    work.replaceChildren(h("h2", {}, "Tes morceaux"), ...(mine.length === 0 ? [
+      h("p", {}, "Rien pour l'instant. Dépose une partition : le jeu te fait un orchestre et te montre les touches."),
+      h("div", { class: "modes" }, button("Essayer avec un exemple", openExample, true)),
+    ] : mine.map((song) => {
       let sure = false;
       const remove = button("Retirer", () => {
         if (!sure) { sure = true; remove.firstElementChild!.textContent = "Retirer pour de bon"; return; }

@@ -1,5 +1,8 @@
 import { deflateRawSync } from "node:zlib";
 import { expect, it } from "vitest";
+import { readMusicXml } from "../core/musicxml";
+import { firstChoice, songFromSheet } from "../core/sheetSong";
+import { exampleSheet } from "./exampleSheet";
 import { openSheet } from "./sheetFile";
 
 const bytes = (b: Buffer): ArrayBuffer => new Uint8Array(b).buffer;
@@ -50,4 +53,11 @@ it("dit quoi faire d'un autre fichier", async () => {
   await expect(openSheet(zip([{ name: "x.mscx", text: "<museScore/>" }]))).rejects.toThrow("C'est un fichier MuseScore");
   await expect(openSheet(zip([{ name: "x.txt", text: "rien" }]))).rejects.toThrow("Il n'y a pas de partition");
   await expect(openSheet(bytes(Buffer.from("PK\u0003\u0004 abîmé")))).rejects.toThrow("Il n'y a pas de partition");
+});
+it("propose un exemple : les Saints en bossa, transposés pour l'alto", () => {
+  const sheet = readMusicXml(exampleSheet());
+  const song = songFromSheet(sheet, firstChoice(sheet));
+  expect([song.title, song.style, song.bpm, song.beats, song.fifths, song.level]).toEqual(["Les Saints à la plage", "bossa", 138, 4, 3, "Facile"]);
+  expect(song.melody.split(" | ").slice(2, 4)).toEqual(["r:4 A4:4 C#5:4 D5:4", "E5:1"]);
+  expect(song.chords.split(" | ").slice(0, 4)).toEqual(["C6", "G7", "C6", "C6"]);
 });

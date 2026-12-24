@@ -69,3 +69,15 @@ test("un autre fichier est refusé, avec la marche à suivre", async ({ page }) 
   await deposer(page, "coupe.musicxml", partition("Coupée").slice(0, 700));
   await expect(page.locator(".consigne")).toHaveText(/Ce fichier est abîmé/);
 });
+
+test("sans fichier sous la main, l'exemple se règle, s'ajoute et se joue", async ({ page }) => {
+  await ouvrir(page);
+  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await page.getByRole("button", { name: "Essayer avec un exemple" }).click();
+  await expect(page.getByRole("button", { name: "Bossa" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Funk" }).click();
+  await page.getByRole("button", { name: "Ajouter au jeu" }).click();
+  await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Les Saints à la plage");
+  await page.locator(".morceau.choisi .mode.jouer").click();
+  await expect(page.locator(".jeu")).toBeVisible();
+});
