@@ -556,6 +556,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Cliff Burwell (paroles de Mitchell Parish, non utilisées), 1928. Partition publiée à New York par Mills Music en 1928 ([IMSLP](https://imslp.org/wiki/Sweet_Lorraine_(Burwell,_Cliff)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Can't Help Lovin' Dat Man (moyen)
+
+Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Partition publiée à New York par T. B. Harms en 1927 ([Morgan Library](https://www.themorgan.org/node/1207871), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
