@@ -1,13 +1,48 @@
-/** Jeu libre : le clavier devient un saxophone, sans morceau ni score. */
-import { frenchNameOfMidi, registerName } from "../core/pitch";
+/** Jeu libre : le clavier devient un saxophone, seul ou avec l'orchestre qui tourne. Ni morceau, ni score, ni fausse note. */
+import { primaryFingering } from "../core/fingerings";
+import { parseChords } from "../core/notation";
+import { ALTO_TRANSPOSITION, frenchName, frenchNameOfMidi, parsePitch, pitchToMidi, registerName } from "../core/pitch";
 import { actionLabel, currentLayout, type Action } from "../input/bindings";
+import { JAMS, type Jam } from "../songs/jams";
 import { freePlay, type App, type Screen } from "./app";
+import { createBacking } from "./backing";
 import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
 import { createLobby } from "./lobby";
 import { createKeyboard } from "./keyboard";
-import { toggle, voicePicker } from "./parts";
+import { handsOf, keycap, toggle, voicePicker } from "./parts";
 import { themeNamed, wear } from "./themes";
+
+/** Un accord réel, nommé comme le lit un alto : « Cm7 » devient « la m7 ». */
+const chordName = (symbol: string): string =>
+  `${frenchNameOfMidi(parseChords(symbol).root - ALTO_TRANSPOSITION)}\u00a0${symbol.replace(/^[A-G][#b]?/, "")}`.trim();
+
+/** La feuille de l'orchestre : la grille, et les notes qui vont avec. */
+function createSheet(app: App): { readonly el: HTMLElement; show(jam: Jam | undefined): void; draw(measure: number, sounding: number | undefined): void } {
+  const el = h("section", { class: "grille", hidden: true, aria: { label: "Grille de l'orchestre" } });
+  let bars: HTMLElement[] = [];
+  let notes: { readonly name: number; readonly el: HTMLElement }[] = [];
+  return {
+    el,
+    show(jam) {
+      el.hidden = !jam;
+      if (!jam) return;
+      bars = jam.grid.map((bar) => h("li", {}, bar.split(" ").map(chordName).join("  ")));
+      notes = jam.notes.map((text) => {
+        const midi = pitchToMidi(parsePitch(text));
+        const keys = handsOf(primaryFingering(midi)).flat().map((k) => keycap(app.labels.get(k) ?? "?"));
+        return { name: midi % 12, el: h("li", {}, h("strong", {}, frenchName(parsePitch(text))), h("span", {}, ...keys)) };
+      });
+      el.replaceChildren(h("ol", { class: "accords" }, ...bars),
+        h("p", {}, "Ces notes sonnent bien du début à la fin. Joue-les dans l'ordre que tu veux."),
+        h("ul", { class: "bonnes-notes" }, ...notes.map((n) => n.el)));
+    },
+    draw(measure, sounding) {
+      bars.forEach((bar, i) => bar.classList.toggle("ici", measure >= 0 && i === measure % bars.length));
+      for (const n of notes) n.el.classList.toggle("jouee", sounding !== undefined && sounding % 12 === n.name);
+    },
+  };
+}
 
 export function freePlayScreen(app: App): Screen {
   const lobby = createLobby(app);
@@ -21,12 +56,37 @@ export function freePlayScreen(app: App): Screen {
   const explain = (): string => `Essaie : ${key("g1")} fait un si, ${key("g2")} un do, ${key("g1")} et ${key("g2")} un la. ${key("octave")}, au pouce, monte d'une octave. `
     + (app.settings.autoBreath ? `Rien d'enfoncé, c'est do♯ : écoute-le avec ${key("souffle")}.` : `Souffle avec ${key("souffle")}.`);
 
-  // On compare les sax en jouant : les flèches changent de son sans lâcher la note.
+  const backing = createBacking(app.audio);
+  const sheet = createSheet(app);
+  const choices: readonly (Jam | undefined)[] = [undefined, ...JAMS];
+  let jam: Jam | undefined;
+  const orchestras = choices.map((j) => {
+    // La barre d'espace sert à jouer : elle ne doit pas appuyer encore sur ce bouton.
+    const b = h("button", { type: "button", class: "mode", aria: { pressed: String(!j) }, onclick: () => { b.blur(); choose(j); } }, h("b", {}, j?.name ?? "Seul"));
+    return b;
+  });
+  function choose(next: Jam | undefined): void {
+    jam = next;
+    backing.stop();
+    sheet.show(jam);
+    orchestras.forEach((b, i) => b.setAttribute("aria-pressed", String(choices[i] === jam)));
+    el.classList.toggle("accompagne", !!jam);
+    wear(el, themeNamed(jam?.decor ?? "facettes"));
+    if (jam) void (async () => {
+      await app.audio.unlock();
+      if ((await app.loading) && jam === next && el.isConnected) backing.start(jam!.song);
+    })();
+  }
+
+  // On compare les sax en jouant : les flèches changent de son sans lâcher la note. Haut et bas : l'orchestre.
   const voice = voicePicker(app);
   app.onKey((e, down) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.code];
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.code];
     if (!step) return false;
-    if (down && !e.repeat) voice.turn(step);
+    if (down && !e.repeat) {
+      if (e.code === "ArrowRight" || e.code === "ArrowLeft") voice.turn(step);
+      else choose(choices[(choices.indexOf(jam) + step + choices.length) % choices.length]);
+    }
     return true;
   });
 
@@ -35,6 +95,7 @@ export function freePlayScreen(app: App): Screen {
     app.update({ layout: currentLayout() === "qwerty" ? "azerty" : "qwerty" });
     layoutButton.blur();
     showLayout();
+    sheet.show(jam);
   } });
   function showLayout(): void {
     const qwerty = currentLayout() === "qwerty";
@@ -47,7 +108,9 @@ export function freePlayScreen(app: App): Screen {
     h("header", { class: "entete" }, h("h1", {}, "Jeu libre"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
     voice.el,
-    h("section", { class: "libre-note" }, h("p", { class: "note-jouee", aria: { live: "off" } }, name, register), hint),
+    h("section", { class: "libre-note" },
+      h("div", { class: "orchestres", role: "group", aria: { label: "Orchestre" } }, ...orchestras),
+      sheet.el, h("p", { class: "note-jouee", aria: { live: "off" } }, name, register), hint),
     h("section", { class: "poste" }, keyboard.el,
       h("div", { class: "disposition" }, layoutName, layoutButton,
         toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on })))));
@@ -60,9 +123,10 @@ export function freePlayScreen(app: App): Screen {
     register.textContent = registerName(state.pitch);
     el.classList.toggle("souffle", blows);
     hint.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis recharge la page."
-      : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : explain();
+      : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : jam ? "" : explain();
     keyboard.draw({ pressed: keys, blowing: state.breath > 0 });
-    lobby.draw({ song: "facettes", bpm: 100, at: 0.8, size: 0.74, act: blows ? "joue" : "attente" });
+    sheet.draw(backing.measure(), blows ? state.pitch : undefined);
+    lobby.draw({ song: jam?.decor ?? "facettes", bpm: jam?.song.bpm ?? 100, at: 0.8, size: 0.74, act: blows ? "joue" : "attente" });
   });
-  return { el, destroy: () => { stop(); lobby.destroy(); } };
+  return { el, destroy: () => { stop(); backing.stop(); lobby.destroy(); } };
 }
