@@ -51,6 +51,11 @@ it("dit quoi faire d'un autre fichier", async () => {
   await expect(openSheet(bytes(Buffer.from("%PDF-1.7 …")))).rejects.toThrow("C'est un PDF");
   await expect(openSheet(bytes(Buffer.from("MThd\0\0")))).rejects.toThrow("C'est un fichier MIDI");
   await expect(openSheet(zip([{ name: "x.mscx", text: "<museScore/>" }]))).rejects.toThrow("C'est un fichier MuseScore");
+  // Un vrai fichier MuseScore a lui aussi un sommaire, qui commence par ses réglages.
+  const own = ["style.mss", "x.mscx"].map((name) => ({ name, text: "<museScore/>" }));
+  const list = { name: "META-INF/container.xml", text: `<container><rootfiles>${own.map((f) => `<rootfile full-path="${f.name}"/>`).join("")}</rootfiles></container>` };
+  await expect(openSheet(zip([list, ...own]))).rejects.toThrow("C'est un fichier MuseScore");
+  await expect(openSheet(bytes(Buffer.from('<?xml version="1.0"?>\n<museScore version="4.20">')))).rejects.toThrow("C'est un fichier MuseScore");
   await expect(openSheet(zip([{ name: "x.txt", text: "rien" }]))).rejects.toThrow("Il n'y a pas de partition");
   await expect(openSheet(bytes(Buffer.from("PK\u0003\u0004 abîmé")))).rejects.toThrow("Il n'y a pas de partition");
 });

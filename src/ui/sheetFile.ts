@@ -36,6 +36,8 @@ function entries(bytes: Uint8Array<ArrayBuffer>): Map<string, () => Promise<stri
   return files;
 }
 
+const MUSESCORE = "C'est un fichier MuseScore. Ouvre-le dans MuseScore, puis Fichier, Exporter, MusicXML.";
+
 /** Le texte MusicXML d'un fichier. */
 export async function openSheet(buffer: ArrayBuffer): Promise<string> {
   const bytes = new Uint8Array(buffer);
@@ -43,16 +45,18 @@ export async function openSheet(buffer: ArrayBuffer): Promise<string> {
     const start = textOf(bytes.slice(0, 400));
     if (start.startsWith("%PDF")) throw new SheetError("C'est un PDF. Il me faut le fichier MusicXML : dans MuseScore, Fichier, Exporter, MusicXML.");
     if (start.startsWith("MThd")) throw new SheetError("C'est un fichier MIDI. Ouvre-le dans MuseScore, puis Fichier, Exporter, MusicXML.");
+    if (start.includes("<museScore")) throw new SheetError(MUSESCORE);
     return textOf(bytes);
   }
   try {
     const files = entries(bytes);
     // Le sommaire de l'archive dit quel fichier est la partition.
     const summary = await files.get("META-INF/container.xml")?.();
+    const sheet = (f: string): boolean => /\.(musicxml|xml)$/i.test(f) && !f.startsWith("META-INF");
     const main = /full-path\s*=\s*["']([^"']+)["']/.exec(summary ?? "")?.[1];
-    const name = main && files.has(main) ? main : [...files.keys()].find((f) => /\.(musicxml|xml)$/i.test(f) && !f.startsWith("META-INF"));
+    const name = main && files.has(main) && sheet(main) ? main : [...files.keys()].find(sheet);
     if (name) return await files.get(name)!();
-    if ([...files.keys()].some((f) => f.endsWith(".mscx"))) throw new SheetError("C'est un fichier MuseScore. Ouvre-le dans MuseScore, puis Fichier, Exporter, MusicXML.");
+    if ([...files.keys()].some((f) => f.endsWith(".mscx"))) throw new SheetError(MUSESCORE);
   } catch (e) {
     if (e instanceof SheetError) throw e;
     throw new SheetError("Ce fichier compressé est abîmé.");
