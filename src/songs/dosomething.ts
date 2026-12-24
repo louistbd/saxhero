@@ -41,11 +41,11 @@ export const dosomething: SongSource = {
     Ab F#7 | Ab | Ab6 | G7 |
     Ab6 Cm7 | F7 | Bb7 | Bbm7 Eb7 |
     Ab F#7 | Ab`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
