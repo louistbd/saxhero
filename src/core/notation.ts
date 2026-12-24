@@ -210,7 +210,11 @@ function compileChords(song: SongSource, count: number, measureTicks: number): S
   return cells.flatMap((cell, i) => {
     const names = cell.split(/\s+/);
     const ticks = measureTicks / names.length;
-    return names.map((symbol, j) => ({ symbol, tick: i * measureTicks + j * ticks, ticks }));
+    const chords = names.map((symbol, j) => ({ symbol, tick: i * measureTicks + j * ticks, ticks }));
+    if (song.beats !== 5) return chords;
+    // À cinq temps, la case donne un accord par temps : celui qui dure n'en fait qu'un.
+    return chords.filter((c, j) => c.symbol !== names[j - 1])
+      .map((c, k, kept) => ({ ...c, ticks: (kept[k + 1]?.tick ?? (i + 1) * measureTicks) - c.tick }));
   });
 }
 

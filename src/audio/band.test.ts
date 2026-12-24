@@ -95,6 +95,29 @@ describe("accompagnement", () => {
     }
   });
 
+  it("à cinq temps, compte trois puis deux", () => {
+    const modes = ["light", "light+", "groove", "groove", "groove", "shout+", "stop", "end"];
+    const events = arrange(compileScore(song({
+      beats: 5, melody: modes.map(() => "C5:2. C5:2").join(" | "), chords: modes.map(() => "Cm7 Cm7 Cm7 Fm7 Fm7").join(" | "),
+      sections: [{ name: "A", from: 1, to: 8 }], arrangement: modes.join(" | "),
+    })));
+    const ticks = (bar: number, keep: (e: (typeof events)[number]) => boolean): number[] =>
+      [...new Set(events.filter((e) => e.tick >= bar * 240 && e.tick < (bar + 1) * 240 && keep(e)).map((e) => e.tick - bar * 240))].sort((a, b) => a - b);
+    const bass = (e: (typeof events)[number]): boolean => e.part === "bass" && e.tick % 48 === 0;
+    const drum = (...names: string[]) => (e: (typeof events)[number]): boolean => e.part === "drums" && names.includes(e.drum);
+    // La basse pose chaque accord au début, puis marche sur les cinq temps.
+    expect([ticks(0, bass), ticks(2, bass)]).toEqual([[0, 144], [0, 48, 96, 144, 192]]);
+    // Une mesure sur deux seulement : quand la grille tourne en rond, la suivante change de note.
+    for (const bar of [0, 2, 4]) for (const [at, pc] of [[0, 0], [144, 5]] as const) expect(events.find((e): e is NoteEvent => e.part === "bass" && e.tick === bar * 240 + at)!.midi % 12).toBe(pc);
+    // Grosse caisse sur le un et le quatre, cymbale jusqu'au bout, coups secs au même endroit.
+    expect(ticks(3, drum("kick"))).toEqual([0, 144]);
+    expect(Math.max(...ticks(3, drum("ride")))).toBeGreaterThanOrEqual(192);
+    expect(ticks(6, () => true)).toEqual([0, 144]);
+    // La relance mène au premier temps de la mesure suivante.
+    expect(Math.max(...ticks(1, drum("snare", "brush")))).toBeGreaterThanOrEqual(216);
+    expect(events.at(-1)!.tick).toBeLessThan(8 * 240);
+  });
+
   it("se tait pendant un break et signe la fin", () => {
     const events = arrange(compileScore(song({ arrangement: "groove+ | break | tacet | end" })));
     expect(events.filter((e) => e.tick > 192 && e.tick < 576)).toEqual([]);

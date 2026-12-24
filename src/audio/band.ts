@@ -207,6 +207,8 @@ const COMPING: readonly (readonly Hit[])[] = [
 /** Mesures à deux accords : chacun doit s'entendre. */
 const SPLIT_COMPING: readonly (readonly Hit[])[] = [[[0, 40], [120, 40]], [[24, 14], [120, 44]], [[48, 14], [144, 14]], [[0, 16], [72, 14], [120, 40]]];
 const WALTZ_COMPING: readonly (readonly Hit[])[] = [[[0, 90]], [[48, 20], [96, 20]], [[24, 70]], [[72, 60]], [[0, 30], [72, 40]]];
+/** Cinq temps : le piano appuie sur le quatre, ou l'annonce. */
+const FIVE_COMPING: readonly (readonly Hit[])[] = [[[0, 40], [144, 70]], [[72, 20], [144, 40], [216, 20]], [[24, 20], [96, 20], [168, 60]], [[0, 20], [120, 90]]];
 const LIGHT_COMPING: readonly (readonly Hit[])[] = [[[72, 90]], [[0, 80], [120, 40]], [[48, 90]], [[24, 14], [72, 70]]];
 
 export function arrange(score: Score): BandEvent[] {
@@ -341,6 +343,34 @@ export function arrange(score: Score): BandEvent[] {
     }
   };
 
+  /** Jazz à cinq temps, comptés trois puis deux : la basse et la grosse caisse posent le un et le quatre. */
+  const fiveBar = (bar: Bar): void => {
+    const t = bar.tick;
+    const light = bar.mode === "light";
+    const fourth = t + 3 * beat;
+    if (light) {
+      const [root, second] = [chordAt(t).chord, chordAt(fourth).chord];
+      const low = nearest(root.bass, bassFrom);
+      bass(t, beat * 2.7, low, 0.85);
+      // Même accord : la quinte répond.
+      bass(fourth, beat * 1.7, second === root ? nearest((root.root + root.intervals[2]!) % 12, low) : nearest(second.bass, low), 0.8);
+    } else walking(bar, 0.88);
+    let k = Math.floor(pick(bar.index, 1) * FIVE_COMPING.length);
+    if (k === Math.floor(pick(bar.index - 1, 1) * FIVE_COMPING.length)) k = (k + 1) % FIVE_COMPING.length;
+    for (const [at, long] of light ? FIVE_COMPING[0]! : FIVE_COMPING[k]!) strum("piano", t + at, long, pianoAt(t + at), light ? 0.42 : 0.5, 0.004);
+    hit("kick", t, 0.26);
+    hit("kick", fourth, 0.22);
+    for (const b of [1, 4]) hit("foot", t + b * beat, 0.45);
+    if (light) {
+      for (const b of [0, 3]) hit("sweep", t + b * beat, 0.34);
+      for (const b of [1, 2, 4]) hit("brush", t + b * beat, 0.38);
+      return;
+    }
+    for (const [at, g] of [[0, 0.5], [48, 0.44], [72, 0.28], [96, 0.42], [144, 0.52], [192, 0.44], [216, 0.28]] as const) hit("ride", t + at, g);
+    hit("brush", t + (bar.index % 2 ? 120 : 168), 0.3);
+    if (bar.mode === "shout") for (const b of [2, 4]) hit("snare", t + b * beat, 0.16);
+  };
+
   /** Jazz manouche : la « pompe » des guitares fait la batterie, la contrebasse va à deux temps ou marche. */
   const gypsyBar = (bar: Bar): void => {
     const t = bar.tick;
@@ -398,6 +428,7 @@ export function arrange(score: Score): BandEvent[] {
 
   const swingBar = (bar: Bar): void => {
     if (song.beats === 3) return waltzBar(bar);
+    if (song.beats === 5) return fiveBar(bar);
     const t = bar.tick;
     const light = bar.mode === "light";
     if (light) twoFeel(bar, 0.85);
@@ -711,7 +742,7 @@ export function arrange(score: Score): BandEvent[] {
       tutti(t, 24, 0.95);
       if (!isModern) hit("choke", t, 0.35);
     } else if (bar.mode === "stop") {
-      for (let b = 0; b < song.beats; b += 2) {
+      for (let b = 0; b < song.beats; b += song.beats === 5 ? 3 : 2) {
         tutti(t + b * beat, 20, 0.85);
         hit("snare", t + b * beat, 0.25);
       }

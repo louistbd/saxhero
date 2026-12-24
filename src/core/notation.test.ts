@@ -77,6 +77,10 @@ describe("accords", () => {
       ["Ab", 0, 2 * TICKS], ["Db7", 2 * TICKS, 2 * TICKS], ["Bbm7", 4 * TICKS, 4 * TICKS],
     ]);
   });
+  it("à cinq temps, réunit un accord répété : trois temps, puis deux", () => {
+    const five = compileScore(song({ beats: 5, melody: "C5:2. C5:2 | C5:2.~ C5:2", chords: "Cm7 Cm7 Cm7 F7 F7 | Cm7" }));
+    expect(five.chords.map((c) => [c.symbol, c.tick, c.ticks])).toEqual([["Cm7", 0, 144], ["F7", 144, 96], ["Cm7", 240, 240]]);
+  });
   it("lit fondamentale et notes", () => {
     expect(parseChords("Bb7")).toEqual({ root: 10, bass: 10, intervals: [0, 4, 7, 10] });
     expect(parseChords("C/E").bass).toBe(4);
