@@ -516,6 +516,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Partition publiée à New York par T. B. Harms en 1927 ([article](https://en.wikipedia.org/wiki/Ol%27_Man_River), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## My Blue Heaven (facile)
+
+Walter Donaldson (paroles de George Whiting, non utilisées), 1927. Partition publiée à New York par Leo Feist en 1927 ([IMSLP](https://imslp.org/wiki/My_Blue_Heaven_(Donaldson,_Walter)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
