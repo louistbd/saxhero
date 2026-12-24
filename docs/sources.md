@@ -86,6 +86,13 @@ Comparé à une sonnerie de la collection PICAXE, recopiée dans [rtttl-hub](htt
   mais ses quatre dernières mesures (25 à 28) viennent de mémoire.
 - **Ordre** : le refrain passe avant le couplet, puis revient. C'est notre choix.
 
+### Le Lac des cygnes : hauteurs contrôlées, **pas de partition publiée**
+
+Comparé par un script à la mélodie « SwanLake » de la collection de sonneries PICAXE, recopiée dans
+[rtttl-hub](https://github.com/explooosion/rtttl-hub) (révision `0c4a963`) : les 73 notes du thème et de la montée ont la
+même hauteur, à la transposition près. Durées : identiques, sauf la note longue qui finit chaque phrase ; la sonnerie la
+donne trop longue d'une croche pour une mesure à quatre temps. Cette source est un travail d'amateur, pas une gravure.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

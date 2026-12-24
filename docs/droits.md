@@ -85,6 +85,13 @@ James Lord Pierpont, publié sous le titre « The One Horse Open Sleigh » par O
   n'a pas pu être vérifiée sur une source.
 - Accords, cuivres et orchestre sont écrits pour le jeu. Aucun arrangement connu n'est repris.
 
+## Le Lac des cygnes (moyen)
+
+Piotr Ilitch Tchaïkovski, ballet de 1877, édité par Jurgenson à Moscou
+([IMSLP](https://imslp.org/wiki/Swan_Lake_(ballet),_Op.20_(Tchaikovsky,_Pyotr))). Mort en 1893. Libre en France (plus de
+70 ans après la mort) et aux États-Unis (publié avant 1931). Nous n'utilisons que le thème du cygne ; accords, fin et
+orchestre sont écrits pour le jeu.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
