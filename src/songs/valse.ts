@@ -60,7 +60,7 @@ export const valse: SongSource = {
     groove | groove | groove | groove |
     groove | groove | groove | groove+ |
     groove | groove | groove | groove |
-    groove | groove | groove | groove+ |
+    groove | groove | groove | break+ |
     shout | shout | shout | shout |
     shout | shout | shout | shout+ |
     shout | shout | shout | shout |
@@ -68,7 +68,7 @@ export const valse: SongSource = {
     groove | groove | groove | groove |
     groove | groove | groove | groove+ |
     groove | groove | groove | groove |
-    groove | groove | groove+ | end`,
+    groove | groove | stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 4 },
     { name: "Thème", from: 5, to: 20 },
