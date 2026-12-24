@@ -190,6 +190,25 @@ Composition originale : pas de source.
 
 Composition originale : pas de source.
 
+### Maple Leaf Rag : écrit d'après la gravure
+
+Source : gravure Mutopia n° 2011/11/13-23 de l'édition de 1899 ([dépôt](https://github.com/MutopiaProject/MutopiaProject),
+`ftp/JoplinS/maple/`). La mélodie (note du haut de la main droite) et la main gauche en sont tirées par un script. Ce qui
+change : pas de reprises ni de retour de la première partie, mélodie une octave plus bas, mesures 7 à 12 repliées.
+
+### Frankie and Johnny : contrôlé, **pas d'édition ancienne**
+
+Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : mêmes hauteurs et mêmes places dans les deux couplets, un ton plus
+haut. La fin et le solo sont à nous.
+
+### Valse du petit matin
+
+Composition originale : pas de source.
+
+### Brume sur le quai
+
+Composition originale : pas de source.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

@@ -197,6 +197,28 @@ Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a ét
 n'a pas pu être vérifiée à l'oreille.
 Sa grille est faite d'enchaînements communs à beaucoup de morceaux de be-bop, qui n'appartiennent à personne.
 
+## Maple Leaf Rag (difficile)
+
+Scott Joplin, publié par John Stark en 1899 ; Joplin est mort en 1917. Libre en France et aux États-Unis. La gravure lue
+(Mutopia n° 2011/11/13-23, d'après l'édition d'origine) est sous licence CC0. Les paroles ajoutées en 1950 ne sont pas utilisées.
+
+## Frankie and Johnny (facile)
+
+Ballade traditionnelle américaine, sur un fait divers de Saint-Louis en 1899. Première version imprimée de l'air en 1904,
+signée Hughie Cannon, mort en 1912 ([article](https://en.wikipedia.org/wiki/Frankie_and_Johnny_(song))). Une variante des
+frères Leighton date de 1908 et 1912. Libre aux États-Unis. En France, l'air traditionnel est libre ; nous n'utilisons ni
+les paroles ni l'arrangement des Leighton, dont les dates de mort n'ont pas été vérifiées. Accords, solo et orchestre sont écrits pour le jeu.
+
+## Valse du petit matin (moyen)
+
+Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
+n'a pas pu être vérifiée à l'oreille.
+
+## Brume sur le quai (facile)
+
+Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
+n'a pas pu être vérifiée à l'oreille.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
