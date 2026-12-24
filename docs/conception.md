@@ -78,6 +78,11 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 - Tenir la note compte pour la moitié des points.
 - Un souffle sans note correspondante est un couac : il casse la série.
 
+## Duel
+
+- En mode Jouer, un canard rival marque des points en même temps que le joueur. Une barre montre qui mène.
+- Il joue le record du joueur, ou une partie moyenne tant qu'il n'y a pas de record. À confirmer en jouant.
+
 ## Récompenses
 
 - Chaque morceau a son chapeau. Le rang B le fait gagner, le rang S le fait briller. Rien ne se perd ensuite.
