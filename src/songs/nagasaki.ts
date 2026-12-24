@@ -41,12 +41,12 @@ export const nagasaki: SongSource = {
     Eb Bb7 | Eb | Eb Bbdim7 | Bb7 |
     Eb | Bb7 | Eb G7 | Ab B7 |
     Eb Bb7 | Eb`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
