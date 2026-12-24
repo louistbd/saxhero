@@ -827,6 +827,48 @@ La mélodie et la grille sont lues par un script dans `src/openbook/a/am_i_blue.
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La note finale dure une mesure de plus que dans la transcription. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Rockin' Chair : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/r/rockin_chair.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Alexander's Ragtime Band : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/a/alexanders_ragtime_band.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Le refrain, puis sa dernière phrase. **Accords corrigés par nous** : la transcription garde un seul accord pendant six mesures de la reprise, alors que l'air est celui du début ; nous y remettons les accords du début. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Yes Sir, That's My Baby : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/y/yes_sir_thats_my_baby.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Poor Butterfly : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/p/poor_butterfly.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### I Cried for You : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/i/i_cried_for_you.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Fine and Dandy : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/f/fine_and_dandy.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Ja-Da : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/j/ja_da.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Le refrain, joué deux fois. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
