@@ -476,6 +476,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Jack Palmer et Spencer Williams, 1926. Partition publiée à New York par Clarence Williams en 1926 ([IMSLP](https://imslp.org/wiki/I%27ve_Found_a_New_Baby_(Various)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Why Do I Love You? (facile)
+
+Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Chanson de *Show Boat*, dont des extraits ont été publiés à New York par T. B. Harms en 1927 ; la mention d'édition recopiée dans la transcription donne aussi 1927 ([IMSLP](https://imslp.org/wiki/Show_Boat_(Kern,_Jerome)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
