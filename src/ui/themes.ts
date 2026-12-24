@@ -87,6 +87,7 @@ const THEMES: readonly Theme[] = [
   { name: "deuxfenetres", teinte: "#8FD6C0", sur: ENCRE },
   { name: "threewords", teinte: "#F2D58C", sur: ENCRE },
   { name: "whispering", teinte: "#BFE3C8", sur: ENCRE },
+  { name: "dinah", teinte: "#F7B2A0", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

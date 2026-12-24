@@ -418,6 +418,11 @@ John Schonberger et Vincent Rose (paroles de Richard Coburn, non utilisées), 19
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 Le thème be-bop « Groovin' High », bâti sur la même grille, est protégé et n'est pas repris.
 
+## Dinah (moyen)
+
+Harry Akst (paroles de Sam Lewis et Joe Young, non utilisées), 1925. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
