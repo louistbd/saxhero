@@ -609,6 +609,12 @@ de passage, orchestre et solo éventuel sont à nous.
 Clarence Williams et Spencer Williams, 1919. Partition publiée par Shapiro, Bernstein & Co., de New York, en 1919 ou 1920 selon les sources ([Rag Piano](https://ragpiano.com/covers/rgblues.htm), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Careless Love (facile)
+
+Air traditionnel américain, d'auteur inconnu, noté par Howard Odum dans *The Journal of American Folk-Lore* en 1911 sous le
+titre « Kelly's Love » ([article](https://en.wikipedia.org/wiki/Careless_Love), lu en extrait). Libre en France et aux
+États-Unis. « Loveless Love » de W. C. Handy (1921) n'est pas repris. L'orchestre est à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
