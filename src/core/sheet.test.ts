@@ -104,7 +104,9 @@ describe("morceau tiré d'une partition", () => {
     expect([six.beats, six.bpm, bars(six.melody)[2]]).toEqual([4, 80, "G4:8t A4:8t B4:8t C5:4 C5:2"]);
     const two = song(sheet(["G4:2 A4:2", "B4:2 C5:2", "G4:4"], { time: [2, 4], transpose: -9 }));
     expect(bars(two.melody).slice(2)).toEqual(["G4:4 A4:4 B4:4 C5:4", "G4:2 r:2", "r:1"]);
-    expect(song(sheet(["G4:2 A4:2 B4:2"], { time: [3, 4], transpose: -9 })).beats).toBe(3);
+    // À trois temps, l'orchestre joue toujours la valse jazz.
+    const three = song(sheet(["G4:2 A4:2 B4:2"], { time: [3, 4], transpose: -9 }), { style: "funk" });
+    expect([three.beats, three.style, bars(three.melody)[2]]).toEqual([3, "swing", "G4:4 A4:4 B4:4"]);
   });
   it("ramène dans l'étendue de l'alto ce qui en sort", () => {
     const low = compileScore(song(sheet(["C2:2 D2:2 E2:2 F2:2"]))).notes.map((n) => n.midi);
@@ -124,6 +126,13 @@ describe("morceau tiré d'une partition", () => {
     const s = song(sheet(["C4:2 E4:2 G4:2 E4:2", "D4:2 F4:2 G4:2 B4:2", "F4:2 A4:2 C5:4", "C4:8"]));
     expect(bars(s.chords).slice(2, 6)).toEqual(["C", "G7", "F", "C"]);
     for (const c of compileScore(s).chords) expect(() => parseChords(c.symbol)).not.toThrow();
+  });
+  it("rend les accords suspendus et augmentés, et saute les barres obliques", () => {
+    const sharpFive = `<harmony><root><root-step>G</root-step></root><kind>dominant</kind><degree><degree-value>5</degree-value><degree-alter>1</degree-alter><degree-type>alter</degree-type></degree></harmony>`;
+    const slash = `<note><pitch><step>B</step><octave>4</octave></pitch><duration>8</duration><notehead>slash</notehead></note>`;
+    const s = song(sheet([chord("C", "suspended-fourth") + notes(PLAIN), sharpFive + notes(PLAIN), chord("C", "major") + slash]));
+    expect(bars(s.chords).slice(2, 5)).toEqual(["Gm7/C", "Gaug", "C"]);
+    expect(bars(s.melody)[4]).toBe("r:1");
   });
   it("coupe en parties : les lettres de la partition, ou huit mesures", () => {
     const letter = (x: string): string => `<direction><direction-type><rehearsal>${x}</rehearsal></direction-type></direction>${notes(PLAIN)}`;

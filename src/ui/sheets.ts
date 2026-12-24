@@ -1,7 +1,7 @@
 /** « Mes partitions » : ouvrir un fichier MusicXML, choisir le style et la vitesse, écouter, puis l'ajouter aux morceaux. */
 import { readMusicXml, SheetError, type Sheet } from "../core/musicxml";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
-import { firstChoice, songFromSheet, type SheetChoice, type Style } from "../core/sheetSong";
+import { firstChoice, isWaltz, songFromSheet, type SheetChoice, type Style } from "../core/sheetSong";
 import type { App, Screen } from "./app";
 import { h } from "./dom";
 import { chooseSong, homeScreen } from "./home";
@@ -73,7 +73,7 @@ export function sheetsScreen(app: App): Screen {
       h("h2", {}, "Ta partition"),
       h("label", { class: "ligne" }, h("span", {}, "Titre"), title),
       ...(sheet.parts.length > 1 ? [h("label", { class: "ligne" }, h("span", {}, "Partie à jouer"), parts)] : []),
-      h("div", { class: "disposition", role: "group", aria: { label: "Style de l'orchestre" } }, h("span", {}, "Orchestre"), ...styles),
+      h("div", { class: "disposition", role: "group", aria: { label: "Style de l'orchestre" } }, h("span", {}, "Orchestre"), ...(isWaltz(sheet) ? [h("b", {}, "Valse jazz")] : styles)),
       slider("Vitesse", now.bpm, { min: 40, max: 320, step: 1 }, (v) => `♩ = ${v}`, (bpm) => change({ bpm })),
       summary,
       h("div", { class: "modes" }, button("Ajouter au jeu", () => {
@@ -113,7 +113,7 @@ export function sheetsScreen(app: App): Screen {
   h("div", { class: "colonnes" },
     h("section", { class: "fiche" }, h("h2", {}, "Ajouter une partition"), drop, message,
       h("h2", {}, "Comment avoir le fichier"),
-      h("ol", { class: "etapes" },
+      h("ol", { class: "marche" },
         h("li", {}, "Prends une partition que tu as : achetée, ou recopiée par toi."),
         h("li", {}, "Ouvre-la dans MuseScore, un logiciel gratuit."),
         h("li", {}, "Fichier, Exporter, MusicXML. Dépose le fichier ici.")),
