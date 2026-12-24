@@ -23,7 +23,7 @@ export interface SheetChord {
   readonly tick: number;
   readonly root: Omit<SheetPitch, "octave">;
   readonly bass?: Omit<SheetPitch, "octave"> | undefined;
-  /** Suffixe connu de `parseChords` : « m7 », « maj7 »… */
+  /** Suffixe connu de `parseChords` : « m7 », « maj7 »… ou `SUS`. */
   readonly quality: string;
 }
 export interface SheetPart {
@@ -57,11 +57,13 @@ export interface Sheet {
   readonly parts: readonly SheetPart[];
 }
 
+/** Accord suspendu : la quarte à la place de la tierce. Se joue comme un accord de septième mineure posé sur une autre basse. */
+export const SUS = "sus";
 const KINDS: Record<string, string> = {
   major: "", minor: "m", augmented: "aug", diminished: "dim", dominant: "7", "major-seventh": "maj7", "minor-seventh": "m7",
-  "diminished-seventh": "dim7", "augmented-seventh": "7", "half-diminished": "m7b5", "major-minor": "m6", "major-sixth": "6",
+  "diminished-seventh": "dim7", "augmented-seventh": "aug", "half-diminished": "m7b5", "major-minor": "m6", "major-sixth": "6",
   "minor-sixth": "m6", "dominant-ninth": "9", "major-ninth": "maj7", "minor-ninth": "m7", "dominant-11th": "9", "major-11th": "maj7",
-  "minor-11th": "m7", "dominant-13th": "13", "major-13th": "maj7", "minor-13th": "m7", "suspended-second": "", "suspended-fourth": "7",
+  "minor-11th": "m7", "dominant-13th": "13", "major-13th": "maj7", "minor-13th": "m7", "suspended-second": "", "suspended-fourth": SUS,
 };
 
 /** L'accord connu le plus proche : les couleurs que l'orchestre ne sait pas jouer sont laissées de côté. */
@@ -70,6 +72,7 @@ function qualityOf(harmony: XmlNode): string {
   const altered = (value: number, alter: number): boolean =>
     all(harmony, "degree").some((d) => Number(textAt(d, "degree-value")) === value && Number(textAt(d, "degree-alter")) === alter);
   if (quality === "m7" && altered(5, -1)) return "m7b5";
+  if (quality === "7" && altered(5, 1)) return "aug";
   // Une neuvième ou une treizième altérée jurerait avec la note normale.
   if (quality === "9" && (altered(9, -1) || altered(9, 1))) return "7";
   if (quality === "13" && (altered(13, -1) || altered(9, -1) || altered(9, 1))) return "7";
@@ -216,7 +219,8 @@ function readPart(part: XmlNode, name: string, found: Found): RawPart {
         const tick = stacked ? lastStart : cursor;
         if (!stacked) { lastStart = cursor; cursor += ticks; longest = Math.max(longest, cursor); }
         const pitch = child(e, "pitch");
-        if (!pitch || child(e, "cue") || ticks <= 0 || Number(textAt(e, "staff") || 1) !== 1) continue;
+        // Une barre oblique dans une grille de solo veut dire « improvise », pas « joue un si ».
+        if (!pitch || child(e, "cue") || /slash/.test(textAt(e, "notehead")) || ticks <= 0 || Number(textAt(e, "staff") || 1) !== 1) continue;
         bar.notes.push({
           tick, ticks, pitch: { step: textAt(pitch, "step"), alter: Math.round(Number(textAt(pitch, "alter")) || 0), octave: Number(textAt(pitch, "octave")) },
           voice: textAt(e, "voice") || "1", tieStop: hasTie(e, "stop"), tieStart: hasTie(e, "start"),
