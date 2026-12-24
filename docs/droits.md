@@ -129,6 +129,13 @@ Air « New Britain », anonyme, imprimé en 1829 dans *Columbian Harmony*, puis 
 ([New Britain](https://en.wikipedia.org/wiki/New_Britain_(tune))). Libre en France et aux États-Unis. Pas de paroles. La
 gravure lue est sous licence CC0. Passage à quatre temps, ornements, accords et orchestre sont écrits pour le jeu.
 
+## Glory Hallelujah (moyen)
+
+Air de camp américain des années 1850, d'auteur discuté (souvent attribué à William Steffe, mort vers 1890), publié
+par Oliver Ditson en 1861 ([Hymnology Archive](https://www.hymnologyarchive.com/battle-hymn),
+[Hymnary](https://hymnary.org/tune/battle_hymn_of_the_republic_american)). Libre en France et aux États-Unis. Pas de
+paroles. Accords, cuivres et orchestre sont écrits pour le jeu.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

@@ -140,6 +140,13 @@ Source : gravure Mutopia n° 2008/02/19-1283 ([dépôt](https://github.com/Mutop
 `ftp/Anonymous/new_britain/`). Comparé par un script : les 35 notes du premier couplet ont les mêmes hauteurs. Les durées
 changent, car l'air passe de trois à quatre temps. Le second couplet, une quarte plus haut, est orné par nous.
 
+### Glory Hallelujah : refrain contrôlé, **pas de partition publiée**
+
+Comparé par un script à une sonnerie « GloryGlo » de [rtttl-hub](https://github.com/explooosion/rtttl-hub) (révision
+`0c4a963`) : les 30 hauteurs du refrain concordent. Les durées viennent de la mémoire, comme les notes répétées du
+couplet, qui suit le même air. Introduction et fin sont à nous.
+**Down by the Riverside**, prévu au départ, a été écarté : aucune source lisible depuis la session.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
