@@ -45,16 +45,16 @@ export const quartdetour: SongSource = {
     F7 | F7 | Bb7 | Bdim7 |
     F7 | D7 | Gm7 | C7 |
     F7 D7 | Gm7 C7 | F6`,
-  arrangement: `drums | drums+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | groove | groove |
+    shout | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove | groove | groove |
     groove+ | stop | end`,
