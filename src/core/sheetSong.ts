@@ -170,6 +170,28 @@ function figures(from: number, to: number, bar: number, silence: boolean): strin
   return out;
 }
 
+/** Écrit des notes qui se suivent sur tant de mesures, silences compris, comme dans `SongSource.melody`. */
+export function layNotes(notes: readonly { readonly from: number; readonly to: number; readonly name: string }[], count: number, bar: number): string {
+  const cells = Array.from({ length: count }, (): string[] => []);
+  const write = (from: number, to: number, name?: string): void => {
+    for (let tick = from; tick < to;) {
+      const i = Math.floor(tick / bar);
+      const stop = Math.min(to, (i + 1) * bar);
+      const values = figures(tick - i * bar, stop - i * bar, bar, !name);
+      values.forEach((v, k) => cells[i]!.push(name ? `${name}:${v}${stop < to || k < values.length - 1 ? "~" : ""}` : `r:${v}`));
+      tick = stop;
+    }
+  };
+  let done = 0;
+  for (const n of notes) {
+    write(done, n.from);
+    write(n.from, n.to, n.name);
+    done = n.to;
+  }
+  write(done, count * bar);
+  return cells.map((c) => c.join(" ")).join(" | ");
+}
+
 // ── Grille ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const QUALITIES: readonly (readonly [quality: string, pcs: readonly number[]])[] = [
@@ -298,23 +320,7 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
   // Une dernière note tenue jusqu'au bout se tient encore sur l'accord de fin : le sax et l'orchestre finissent ensemble.
   const held = notes.at(-1)!;
   if (held.to === (count - 1) * bar && held.to - held.from >= bar / 2) held.to = count * bar;
-  const cells = Array.from({ length: count }, (): string[] => []);
-  const write = (from: number, to: number, name?: string): void => {
-    for (let tick = from; tick < to;) {
-      const i = Math.floor(tick / bar);
-      const stop = Math.min(to, (i + 1) * bar);
-      const values = figures(tick - i * bar, stop - i * bar, bar, !name);
-      values.forEach((v, k) => cells[i]!.push(name ? `${name}:${v}${stop < to || k < values.length - 1 ? "~" : ""}` : `r:${v}`));
-      tick = stop;
-    }
-  };
-  let done = 0;
-  for (const n of notes) {
-    write(done, n.from);
-    write(n.from, n.to, n.name);
-    done = n.to;
-  }
-  write(done, count * bar);
+  const melody = layNotes(notes, count, bar);
 
   const tune = Math.ceil((lead + pickup) / bar - 1e-6);
   const concertFifths = fifths + fifthsUp(fifths, part.transpose);
@@ -332,7 +338,6 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
   };
   const arrangement = planOf(sections, tune, count, style, bpm, beats, empty);
   const { swing } = STYLES[style];
-  const melody = cells.map((c) => c.join(" ")).join(" | ");
   const song: SongSource = {
     id: idOf(style, choice.title + melody), title: choice.title.trim().slice(0, 60) || "Ma partition", credit: sheet.composer || "Partition ajoutée par toi", level: "Moyen", mood: "Ta partition",
     preview: { from: tune + 1, to: Math.min(count, tune + 8) }, reed: "2½", bpm, beats, beatUnit: 4,

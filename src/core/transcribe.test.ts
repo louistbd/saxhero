@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SONGS } from "../songs";
 import { compileScore, makeTimeline } from "./notation";
 import { firstChoice, songFromSheet } from "./sheetSong";
-import { Recorder, tuneSheet, writeDown, type Played, type TuneNote } from "./transcribe";
+import { liveSong, Recorder, tuneSheet, writeDown, type Played, type TuneNote } from "./transcribe";
 
 const SWING = { bpm: 120, swing: 0.62 };
 const STRAIGHT = { bpm: 120, swing: 0.5 };
@@ -128,5 +128,19 @@ describe("partition tirée de ce qu'on joue", () => {
       expect([song.beats, song.title, song.credit]).toEqual([beats, "Mon air", "Joué par toi"]);
       expect(compileScore(song).notes.length).toBeGreaterThanOrEqual(beats * 8);
     }
+  });
+});
+
+describe("partition qui s'écrit pendant qu'on joue", () => {
+  it("met une mesure de décompte devant, puis chaque note à sa place", () => {
+    const song = liveSong([{ midi: 67, tick: -24, ticks: 24 }, { midi: 70, tick: 0, ticks: 72 }, { midi: 73, tick: 200, ticks: 40 }], { beats: 4, bpm: 120, swing: 0.62, style: "swing" }, 3);
+    const score = compileScore(song);
+    expect(score.notes.map((n) => [n.midi, n.tick - 192, n.ticks])).toEqual([[67, -24, 24], [70, 0, 72], [73, 200, 40]]);
+    expect([score.measures.length, song.fifths, song.bpm, song.swing]).toEqual([4, 0, 120, 0.62]);
+  });
+  it("ne plante pas sans note, ni avec une note plus vieille que le décompte", () => {
+    const at = { beats: 5, bpm: 120, swing: 0.5, style: "swing" } as const;
+    expect(compileScore(liveSong([], at, 2)).measures).toHaveLength(3);
+    expect(compileScore(liveSong([{ midi: 67, tick: -300, ticks: 24 }, { midi: 67, tick: 468, ticks: 48 }], at, 2)).notes.map((n) => [n.tick - 240, n.ticks])).toEqual([[468, 12]]);
   });
 });

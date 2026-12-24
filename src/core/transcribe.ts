@@ -3,9 +3,9 @@
  * Les doigts tremblent, arrivent un peu tôt ou un peu tard : la partition, elle, doit rester lisible.
  */
 import type { Sheet } from "./musicxml";
-import { swingTick, TICKS } from "./notation";
-import { ALTO_TRANSPOSITION, parsePitch, pitchToMidi } from "./pitch";
-import { placeOfPc, spell } from "./sheetSong";
+import { swingTick, TICKS, type SongSource } from "./notation";
+import { ALTO_TRANSPOSITION, midiToPitch, parsePitch, pitchText, pitchToMidi } from "./pitch";
+import { layNotes, placeOfPc, spell } from "./sheetSong";
 
 /** Une note entendue, en secondes depuis le premier temps. Négatif : pendant le décompte. */
 export interface Played {
@@ -206,5 +206,18 @@ export function tuneSheet(notes: readonly TuneNote[], o: { readonly title: strin
       name: "Sax alto", transpose: ALTO_TRANSPOSITION, fifths, beats: o.beats, beatType: 4, notes: written, everything: written,
       chords: [], chordTranspose: ALTO_TRANSPOSITION, chordFifths: fifths, marks: [], pickup: from * bar - start, ticks: end - start,
     }],
+  };
+}
+
+/** Ce qui s'écrit pendant qu'on joue : une mesure de décompte, puis `bars` mesures. Rien d'autre que la mélodie : l'orchestre, c'est la batterie. */
+export function liveSong(notes: readonly TuneNote[], o: Tempo & { readonly beats: 3 | 4 | 5; readonly style: SongSource["style"] }, bars: number): SongSource {
+  const bar = o.beats * TICKS;
+  const count = bars + 1;
+  const written = notes.map((n) => ({ from: n.tick + bar, to: Math.min(count * bar, n.tick + n.ticks + bar), name: pitchText(midiToPitch(n.midi)) }))
+    .filter((n) => n.from >= 0 && n.to > n.from);
+  return {
+    id: "partition-en-cours", title: "Ton morceau", credit: "Joué par toi", level: "Facile", mood: "", preview: { from: 1, to: 1 }, reed: "2",
+    bpm: o.bpm, beats: o.beats, beatUnit: 4, swing: o.swing, fifths: 0, melody: layNotes(written, count, bar),
+    chords: Array.from({ length: count }, () => "C").join(" | "), sections: [{ name: "Thème", from: 1, to: count }], style: o.style,
   };
 }

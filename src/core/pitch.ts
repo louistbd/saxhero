@@ -41,6 +41,9 @@ export function parsePitch(text: string): Pitch {
   };
 }
 
+/** L'inverse de `parsePitch`. */
+export const pitchText = (p: Pitch): string => `${p.step}${p.alter === 1 ? "#" : p.alter === -1 ? "b" : ""}${p.octave}`;
+
 const SHARP_SPELLING: readonly (readonly [Step, Alter])[] = [
   ["C", 0], ["C", 1], ["D", 0], ["E", -1], ["E", 0], ["F", 0],
   ["F", 1], ["G", 0], ["G", 1], ["A", 0], ["B", -1], ["B", 0],
