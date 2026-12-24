@@ -247,6 +247,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Jimmy McHugh (paroles de Dorothy Fields, non utilisées), 1930. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## I Got Rhythm (difficile)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1930. Titre cité parmi les œuvres de 1930 devenues libres en 2026 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2026/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

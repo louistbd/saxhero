@@ -233,6 +233,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/o/on_the_sun
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Croches pointées devenues croches balancées ; le solo prend la place de la deuxième phrase. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### I Got Rhythm : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/i/i_got_rhythm.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain avec ses deux mesures de plus à la fin, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
