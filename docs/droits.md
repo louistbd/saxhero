@@ -739,6 +739,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1927. Partition publiée à New York par Harms en 1927 ([Morgan Library](https://www.themorgan.org/node/1252401), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## You Took Advantage of Me (moyen)
+
+Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1928. Partition publiée à New York par Harms en 1928 ([IMSLP](https://imslp.org/wiki/Present_Arms_(Rodgers,_Richard)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
