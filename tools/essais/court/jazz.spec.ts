@@ -59,6 +59,13 @@ test("« Chercher » trouve un titre, un musicien, un style, et se vide avec Éc
   await expect(choisi).toHaveText("Morceau 4");
   await chercher.fill("Bossa");
   await expect(visibles).toHaveText(["Morceau 3"]);
+  // Un filtre choisi avant ne cache pas la réponse.
+  await chercher.fill("");
+  await filtrer(page, "Parker", 1);
+  await expect(page.locator(".rien")).toContainText("encore protégés");
+  await chercher.fill("Morceau 1");
+  await expect(visibles).toHaveText(["Morceau 1"]);
+  await expect(page.locator(".rien")).toBeHidden();
   await chercher.fill("rien de tel");
   await expect(visibles).toHaveCount(0);
   await expect(page.locator(".rien")).toContainText("Aucun morceau ne correspond.");
@@ -81,4 +88,19 @@ test("sans morceau de jazz, le bouton n'est pas là", async ({ page }) => {
   await ouvrir(page);
   await expect(page.locator(".morceau")).toHaveCount(1);
   await expect(page.locator(".filtres")).toHaveCount(0);
+});
+
+test("l'accueil s'ouvre sur les grands classiques, du plus connu au moins connu", async ({ page }) => {
+  await ouvrir(page, { vraisMorceaux: true });
+  const visibles = page.locator(".morceau:visible .morceau-tete b");
+  const choisi = page.locator(".morceau.choisi .morceau-tete b");
+  await expect(page.getByRole("button", { name: /^Grands classiques/ })).toHaveAttribute("aria-current", "true");
+  await expect(choisi).toHaveText("Georgia on My Mind");
+  expect((await visibles.allInnerTexts()).slice(0, 3)).toEqual(["Georgia on My Mind", "When the Saints Go Marching In", "Tea for Two"]);
+  await page.keyboard.press("ArrowDown");
+  await expect(choisi).toHaveText("When the Saints Go Marching In");
+  // « Tous » retrouve l'ordre du plus facile au plus difficile, et garde le morceau choisi.
+  await page.getByRole("button", { name: /^Tous/ }).click();
+  await expect(visibles.first()).toHaveText("Lumière basse");
+  await expect(choisi).toHaveText("When the Saints Go Marching In");
 });

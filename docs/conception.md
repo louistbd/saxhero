@@ -104,8 +104,8 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
   **La difficulté des onze premiers est validée** : ne pas la changer, et s'en servir de repère pour les suivants.
   Les cinq suivants (joie, aurevoir, grace, glory, hongroise) plaisent aussi : les garder tels quels.
 - Jazz : les grands standards publiés avant 1931, les airs traditionnels et nos compositions. Le thème entier d'abord,
-  reconnaissable, puis un chœur écrit par nous. Les filtres de l'accueil montrent le jazz, et ce que Charlie Parker et
-  John Coltrane ont enregistré. Leurs propres thèmes, comme *Blue Bossa*, sont protégés : jamais dans le jeu.
+  reconnaissable, puis un chœur écrit par nous. L'accueil s'ouvre sur les **grands classiques**, du plus connu au moins connu
+  (`src/songs/famous.ts`) ; d'autres filtres montrent tout le jazz, et ce que Charlie Parker et John Coltrane ont enregistré. Leurs propres thèmes, comme *Blue Bossa*, sont protégés : jamais dans le jeu.
 - **Mes partitions** : pour ces morceaux-là, le joueur dépose son propre fichier MusicXML. Le jeu le transpose pour l'alto,
   lui invente un orchestre et des passages à travailler. L'orchestre suit le plan des classiques du jeu : début léger,
   silence avant le retour, final plus fort, fin nette. Un thème court se rejoue, de une à quatre fois. Le fichier reste dans son navigateur : rien n'est envoyé ni publié.

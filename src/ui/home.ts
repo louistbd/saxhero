@@ -3,6 +3,7 @@ import { goalOf, ownsHat } from "../core/hats";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { isMine } from "../core/sheetSong";
 import { loadScene } from "../render/scene";
+import { FAMOUS } from "../songs/famous";
 import type { App, Screen } from "./app";
 import { chartScreen } from "./chart";
 import { everyFrame, h } from "./dom";
@@ -21,12 +22,23 @@ import { themeOf, wear } from "./themes";
 import { wardrobeScreen } from "./wardrobe";
 
 let chosen = 0;
-interface Filter { readonly name: string; readonly what: string; readonly keep: (song: SongSource) => boolean }
+interface Filter {
+  readonly name: string;
+  readonly what: string;
+  readonly keep: (song: SongSource) => boolean;
+  /** Place dans la liste. Sans elle, du plus facile au plus difficile. */
+  readonly rank?: (song: SongSource) => number;
+  /** Ce qu'il faut savoir avant de chercher plus loin. */
+  readonly note?: string;
+}
+const own = (names: string): string => `Ses propres airs (${names}…) sont encore protégés. Ajoute-les toi-même avec « Mes partitions ».`;
+const ALL: Filter = { name: "Tous", what: "Tous les morceaux, du plus facile au plus difficile", keep: () => true };
 const FILTERS: readonly Filter[] = [
-  { name: "Tous", what: "Tous les morceaux, du plus facile au plus difficile", keep: () => true },
+  { name: "Grands classiques", what: "Les plus connus d'abord", keep: (s) => FAMOUS.includes(s.id), rank: (s) => FAMOUS.indexOf(s.id) },
+  ALL,
   { name: "Jazz", what: "Le jazz", keep: (s) => s.genre === "jazz" },
-  { name: "Parker", what: "Ce que Charlie Parker a enregistré", keep: (s) => s.playedBy?.includes("Charlie Parker") ?? false },
-  { name: "Coltrane", what: "Ce que John Coltrane a enregistré", keep: (s) => s.playedBy?.includes("John Coltrane") ?? false },
+  { name: "Parker", what: "Ce que Charlie Parker a enregistré", keep: (s) => s.playedBy?.includes("Charlie Parker") ?? false, note: own("Ornithology, Donna Lee") },
+  { name: "Coltrane", what: "Ce que John Coltrane a enregistré", keep: (s) => s.playedBy?.includes("John Coltrane") ?? false, note: own("Giant Steps, Blue Train") },
   { name: "À moi", what: "Tes partitions", keep: isMine },
 ];
 let filtered = FILTERS[0]!;
@@ -41,7 +53,7 @@ const matches = (words: string): boolean => plain(query).split(/\s+/).every((wor
 export function chooseSong(id: string): void {
   const songs = allSongs();
   chosen = Math.max(0, songs.findIndex((s) => s.id === id));
-  if (!filtered.keep(songs[chosen]!)) filtered = FILTERS[0]!;
+  if (!filtered.keep(songs[chosen]!)) filtered = ALL;
   if (!matches(wordsOf(songs[chosen]!))) query = "";
 }
 
@@ -62,7 +74,9 @@ export function homeScreen(app: App): Screen {
   const shown = (i: number): boolean => filtered.keep(songs[i]!) && matches(words[i]!);
   // La partition choisie a pu être retirée, et le filtre rester vide.
   if (chosen >= songs.length) chosen = 0;
-  if (!songs.some(filtered.keep)) filtered = FILTERS[0]!;
+  if (!songs.some(filtered.keep)) filtered = ALL;
+  /** Les morceaux dans l'ordre du filtre. */
+  let order: readonly number[] = songs.map((_, i) => i);
   const preview = createPreview(app);
   const lobby = createLobby(app);
   const status = h("p", { class: "etat", aria: { live: "polite" } });
@@ -94,7 +108,8 @@ export function homeScreen(app: App): Screen {
   }));
   const search = h("input", {
     type: "search", class: "cherche", placeholder: "Chercher", title: "Un titre, un auteur, un musicien ou un style", aria: { label: "Chercher un titre, un auteur ou un style" }, value: query,
-    oninput: () => { query = search.value; refresh(true); },
+    // On cherche dans tout le jeu, pas seulement dans le filtre du moment.
+    oninput: () => { query = search.value; if (query && filtered !== ALL) filter(ALL); refresh(true); },
     onkeydown: (e) => {
       const by = ({ ArrowDown: 1, ArrowUp: -1 } as const)[e.code as "ArrowDown" | "ArrowUp"];
       if (by) { e.preventDefault(); app.audio.effect("choix"); step(by); }
@@ -124,28 +139,29 @@ export function homeScreen(app: App): Screen {
 
   function filter(f: Filter): void {
     filtered = f;
+    const rank = (i: number): number => (f.keep(songs[i]!) ? f.rank?.(songs[i]!) ?? 0 : songs.length);
+    order = songs.map((_, i) => i).sort((a, b) => rank(a) - rank(b));
+    list.append(...order.map((i) => cards[i]!.el));
     filters.forEach(({ f: other, el: b }) => b.setAttribute("aria-current", String(other === f)));
     refresh();
   }
   /** Montre les morceaux du filtre et de la recherche. En tapant, on se place sur le titre le plus proche. */
   function refresh(typed = false): void {
-    const kept = songs.map((_, i) => i).filter(shown);
+    const kept = order.filter(shown);
     cards.forEach((c, i) => { c.el.hidden = !kept.includes(i); });
-    nothing.textContent = kept.length > 0 ? "" : "Aucun morceau ne correspond. Essaie « Gershwin », « bossa » ou « valse ».";
+    nothing.textContent = kept.length === 0 ? "Aucun morceau ne correspond. Les airs d'après 1930 sont presque tous protégés : ajoute-les toi-même avec « Mes partitions »." : query ? "" : filtered.note ?? "";
     if (kept.length === 0) return;
     const wanted = plain(query).trim();
     const best = typed && wanted ? (kept.find((i) => plain(songs[i]!.title).startsWith(wanted)) ?? kept.find((i) => plain(songs[i]!.title).includes(wanted)) ?? kept[0]!) : chosen;
-    if (!shown(best)) step(1); else if (best !== chosen) select(best); else center(false);
+    if (!shown(best)) select(kept[0]!); else if (best !== chosen) select(best); else center(false);
   }
   /** Le morceau suivant ou précédent dans la liste affichée. */
   function step(by: 1 | -1): void {
-    if (!songs.some((_, k) => shown(k))) return;
-    let i = chosen;
-    do i = (i + by + songs.length) % songs.length; while (!shown(i));
-    select(i);
+    const kept = order.filter(shown);
+    if (kept.length > 0) select(kept[(kept.indexOf(chosen) + by + kept.length) % kept.length]!);
   }
   function select(i: number): void {
-    chosen = (i + songs.length) % songs.length;
+    chosen = i;
     const song = songs[chosen]!;
     cards.forEach((c, k) => { c.head.setAttribute("aria-pressed", String(k === chosen)); c.el.classList.toggle("choisi", k === chosen); });
     const card = cards[chosen]!;
