@@ -53,11 +53,11 @@ export const royalgarden: SongSource = {
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
+    groove | groove+ | stop | stop |
+    stop | break+ | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove+ |
     stop | end`,
