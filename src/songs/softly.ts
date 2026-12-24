@@ -50,11 +50,11 @@ export const softly: SongSource = {
     Fm7 | Gm7b5 C7 | Fm7 | Gm7b5 C7 |
     Fm7 | Gm7b5 C7 | Fm7 | Gm7b5 C7 |
     Fm7 | Fm6`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
@@ -62,7 +62,7 @@ export const softly: SongSource = {
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | shout | shout |
+    shout | break | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
