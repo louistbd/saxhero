@@ -147,6 +147,12 @@ Comparé par un script à une sonnerie « GloryGlo » de [rtttl-hub](https://git
 couplet, qui suit le même air. Introduction et fin sont à nous.
 **Down by the Riverside**, prévu au départ, a été écarté : aucune source lisible depuis la session.
 
+### Danse hongroise n° 5 : contrôlée, **pas de partition publiée**
+
+Comparé par un script à une sonnerie « Brahms » de [rtttl-hub](https://github.com/explooosion/rtttl-hub) (révision
+`0c4a963`) : 74 notes sur 74, durées comprises, une fois les valeurs doublées. La partie lente du milieu et les
+changements de vitesse de l'original ne sont pas repris ; le tempo est fixe. Introduction et fin sont à nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

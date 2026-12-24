@@ -136,6 +136,13 @@ par Oliver Ditson en 1861 ([Hymnology Archive](https://www.hymnologyarchive.com/
 [Hymnary](https://hymnary.org/tune/battle_hymn_of_the_republic_american)). Libre en France et aux États-Unis. Pas de
 paroles. Accords, cuivres et orchestre sont écrits pour le jeu.
 
+## Danse hongroise n° 5 (difficile)
+
+Johannes Brahms, 1869, d'après une csárdás de Béla Kéler, « Bártfai emlék », éditée à Pest en 1859
+([Danses hongroises](https://en.wikipedia.org/wiki/Hungarian_Dances_(Brahms)),
+[IMSLP](https://imslp.org/wiki/B%C3%A1rtfai_Eml%C3%A9k_Cs%C3%A1rd%C3%A1s,_Op.31_(K%C3%A9ler,_B%C3%A9la))). Brahms est mort
+en 1897, Kéler en 1882 (cette date est de mémoire). Libre en France et aux États-Unis. L'orchestre électronique est à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

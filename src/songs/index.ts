@@ -6,6 +6,7 @@ import { entertainer } from "./entertainer";
 import { facettes } from "./facettes";
 import { glory } from "./glory";
 import { grace } from "./grace";
+import { hongroise } from "./hongroise";
 import { jingle } from "./jingle";
 import { joie } from "./joie";
 import { lac } from "./lac";
@@ -19,5 +20,5 @@ import { velours } from "./velours";
 export const SONGS: readonly SongSource[] = [
   lumiere, jingle, trottoir, saints, joie, aurevoir,
   facettes, velours, lac, carmen, grace, glory,
-  entertainer, montagne, cancan,
+  entertainer, montagne, cancan, hongroise,
 ];
