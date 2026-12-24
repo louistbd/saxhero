@@ -4,6 +4,9 @@ import { compileScore, makeTimeline, parseChords } from "../core/notation";
 import { HIGHEST_WRITTEN, LOWEST_WRITTEN } from "../core/pitch";
 import { SONGS } from "./index";
 
+/** Ces morceaux finissent dans un autre ton que celui de l'armure, ou dans un mode ancien. */
+const ELSEWHERE = new Set(["cancan", "grace", "royalgarden", "deuxfenetres", "trottoir"]);
+
 for (const song of SONGS)
   describe(song.title, () => {
     // compileScore échoue si une seule mesure n'a pas le bon nombre de temps.
@@ -19,6 +22,14 @@ for (const song of SONGS)
     });
     it("n'utilise que des accords connus", () => {
       for (const c of score.chords) expect(() => parseChords(c.symbol)).not.toThrow();
+    });
+    if (!ELSEWHERE.has(song.id)) it("finit sur l'accord de repos", () => {
+      // Ton majeur de l'armure ou son relatif mineur, en son réel.
+      const major = (((song.fifths * 7 + 3) % 12) + 12) % 12;
+      const from = score.measures.at(-1)!.tick;
+      const end = score.chords.filter((c) => c.tick >= from);
+      expect(end.length).toBeGreaterThan(0);
+      for (const c of end) expect([major, (major + 9) % 12], c.symbol).toContain(parseChords(c.symbol).root);
     });
     it("a des sections qui couvrent tout le morceau sans trou", () => {
       let next = 1;

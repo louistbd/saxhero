@@ -40,7 +40,7 @@ export const blueheaven: SongSource = {
     Ab | F7 | Bb7 | Eb7 |
     Ab Db | Ab Eb7 | Ab | Ab |
     Ab | F7 | Bb7 | Eb7 |
-    Ab Db | Ab Eb7`,
+    Ab Db | Ab`,
   arrangement: `light | light+ | light | light |
     light | light | light | light |
     light | light+ | groove | groove |

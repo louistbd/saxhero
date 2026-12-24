@@ -36,7 +36,7 @@ export const memoriesofyou: SongSource = {
     Fm | Bb9 | Ab Fm7 | Bb9 |
     Cm7 B7 | Bbm7 Eb7 | Ab Adim7 | Bbm7 Bdim7 |
     Ab/C Fm7 | Bb7 | Ab Fm7 | Cm7 F9 |
-    Bb7 Eb9 | Ab6 Eb6`,
+    Bb7 Eb9 | Ab6`,
   arrangement: `light | light+ | light | light |
     light | light | light | light |
     light | light+ | groove | groove |
