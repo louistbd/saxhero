@@ -456,6 +456,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Paul Denniker (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée par Triangle Music en 1929 ([IMSLP](https://imslp.org/wiki/S%27posin%27_(Denniker,_Paul)), lu en extrait). Le lieu d'édition, New York, est cité de mémoire. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Diane (facile)
+
+Erno Rapee et Lew Pollack, 1927. Partition publiée à San Francisco par Sherman, Clay & Co. en 1927 ([université du Wisconsin](https://popularmusic.library.wisc.edu/catalog/pop000231), lu en extrait). Rapee, né en Hongrie, vivait aux États-Unis ; mort en 1945 (date de mémoire), il est aussi libre en France par les 70 ans. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
