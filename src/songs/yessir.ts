@@ -41,13 +41,13 @@ export const yessir: SongSource = {
     Eb | Fm7/Bb Bb7 | Eb | Eb Edim7 |
     Bb7 | Bb7 | Bb7 | Bb7 |
     Eb | Eb`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
