@@ -215,7 +215,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
       streak.textContent = String(shownStreak);
       combo.hidden = shownStreak < 5;
       pips.forEach((p, i) => p.classList.toggle("plein", level === 4 || i < shownStreak % 10));
-      if (!combo.hidden && !app.calm) streak.animate([{ transform: "scale(1.35)" }, { transform: "none" }], { duration: 160, easing: "ease-out" });
+      if (!combo.hidden && !app.calm) streak.animate([{ transform: "translateY(-24%) scale(1.1)" }, { transform: "none" }], { duration: 160, easing: "ease-out" });
     }
     const { from, to } = run.passage ?? { from: 0, to: run.timeline.duration };
     progress.style.transform = `scaleX(${Math.min(1, Math.max(0, (run.time - from) / (to - from)))})`;
