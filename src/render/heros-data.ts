@@ -8,9 +8,9 @@ export const HERO = {
   file: "heros/planche.webp",
   width: 800, height: 800, columns: 6,
   /** Hauteur du canard dans sa case, des pattes au chapeau, et son bord droit quand il joue. */
-  tall: 559, right: 660,
+  tall: 584, right: 641,
   /** Milieu des pieds, et centre du pavillon quand il joue. */
-  footX: 327, footY: 738, bellX: 567, bellY: 496,
+  footX: 344, footY: 757, bellX: 567, bellY: 496,
   /** L'image 0 de chaque boucle tombe sur le temps. */
   acts: {
     attente: { first: 0, frames: 6, beats: 1 },

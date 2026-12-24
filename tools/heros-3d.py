@@ -681,14 +681,22 @@ def loops(work):
         sheet.paste(image, (k % COLUMNS * CELL, k // COLUMNS * CELL))
     sheet.save(HEROS / "planche.webp", quality=84, alpha_quality=90, method=6)
     first, count, _ = acts["joue"]
-    write_data(acts, np.mean(bells["joue"], axis=0), max(i.getbbox()[2] for i in frames[first:first + count]))
+    write_data(acts, np.mean(bells["joue"], axis=0), *measure(frames[first:first + count]))
 
 
-def write_data(acts, bell, right):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    stage(CELL, 1)
-    feet = sax3d.project([(6, -3, 0)])[0] * CELL
-    top = sax3d.project([(3, 0, 92)])[0] * CELL
+def measure(frames):
+    """Repères relevés sur les images, ombre exclue, en moyenne sur la boucle : milieu des pattes, bas, haut, bord droit."""
+    rows = []
+    for image in frames:
+        solid = np.asarray(image)[..., 3] > 200
+        ys, xs = np.nonzero(solid)
+        sole = np.nonzero(solid[ys.max() - 45:ys.max() - 5].any(axis=0))[0]
+        rows.append((sole[sole < CELL * 0.56].min(), sole[sole < CELL * 0.56].max(), ys.max(), ys.min(), xs.max()))
+    left, end, low, top, right = np.mean(rows, axis=0)
+    return (left + end) / 2, low, top, right
+
+
+def write_data(acts, bell, middle, sole, top, right):
     left, up, end, low = CHICK_BOX
     rows = [f"    {name}: {{ first: {first}, frames: {count}, beats: {beats} }}," for name, (first, count, beats) in acts.items()]
     places = [f'  {song}: "decors/{place}.webp",' for song, place in DECORS.items()]
@@ -698,8 +706,8 @@ def write_data(acts, bell, right):
         'export type HeroAct = "attente" | "joue" | "couac" | "fete";', "",
         "interface Act { readonly first: number; readonly frames: number; /** Durée d'un tour, en temps. */ readonly beats: number }", "",
         "export const HERO = {", '  file: "heros/planche.webp",', f"  width: {CELL}, height: {CELL}, columns: {COLUMNS},",
-        "  /** Hauteur du canard dans sa case, des pattes au chapeau, et son bord droit quand il joue. */", f"  tall: {feet[1] - top[1]:.0f}, right: {right},",
-        "  /** Milieu des pieds, et centre du pavillon quand il joue. */", f"  footX: {feet[0]:.0f}, footY: {feet[1]:.0f}, bellX: {bell[0]:.0f}, bellY: {bell[1]:.0f},",
+        "  /** Hauteur du canard dans sa case, des pattes au chapeau, et son bord droit quand il joue. */", f"  tall: {sole - top:.0f}, right: {right:.0f},",
+        "  /** Milieu des pieds, et centre du pavillon quand il joue. */", f"  footX: {middle:.0f}, footY: {sole - 12:.0f}, bellX: {bell[0]:.0f}, bellY: {bell[1]:.0f},",
         "  /** L'image 0 de chaque boucle tombe sur le temps. */", "  acts: {", *rows, "  } as Record<HeroAct, Act>,", "} as const;", "",
         "/** Canetons vus de dos : un modèle par ligne, une image de rebond par colonne ; l'image 0 tombe sur le temps. */",
         f'export const CROWD = {{ file: "heros/canetons.webp" as string, width: {end - left}, height: {low - up}, kinds: 3, frames: 4 }} as const;', "",
