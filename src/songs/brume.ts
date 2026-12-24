@@ -37,8 +37,8 @@ export const brume: SongSource = {
     light | light | light | light |
     light | light+ | light | light |
     light | light | light | light |
-    light | light+ | light | light |
-    light | light | light | light |
+    light | break+ | groove | groove |
+    groove | groove | groove | groove |
     light+ | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
