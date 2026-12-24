@@ -227,6 +227,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/s/sweet_geor
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### On the Sunny Side of the Street : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/o/on_the_sunny_side_of_the_street.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Croches pointées devenues croches balancées ; le solo prend la place de la deuxième phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

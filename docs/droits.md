@@ -242,6 +242,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Ben Bernie, Maceo Pinkard et Kenneth Casey, 1925. L'année est de mémoire, elle n'a pas été contrôlée. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## On the Sunny Side of the Street (facile)
+
+Jimmy McHugh (paroles de Dorothy Fields, non utilisées), 1930. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
