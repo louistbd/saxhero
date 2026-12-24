@@ -95,6 +95,7 @@ import { someone } from "./someone";
 import { sposin } from "./sposin";
 import { stardust } from "./stardust";
 import { stlouis } from "./stlouis";
+import { strikeup } from "./strikeup";
 import { sunnyside } from "./sunnyside";
 import { sweetgeorgia } from "./sweetgeorgia";
 import { sweetlorraine } from "./sweetlorraine";
@@ -119,7 +120,7 @@ import { zigzag } from "./zigzag";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
-  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering, myideal, dreamer, illgetby, diane, sweetsue, whydoilove, smiling, anythinglove, swonderful, blueheaven, always, whatllido, justyou, dosomething, manhattan, carelesslove, sheik, confessin, seeyoudreams, liza,
+  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering, myideal, dreamer, illgetby, diane, sweetsue, whydoilove, smiling, anythinglove, swonderful, blueheaven, always, whatllido, justyou, dosomething, manhattan, carelesslove, sheik, confessin, seeyoudreams, liza, strikeup,
   facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres, threewords, dinah, tigerrag, whyborn, sposin, melancholybaby, newbaby, paloma, coquette, hadtobeyou, olmanriver, exactlylikeyou, memoriesofyou, somebodylovesme, meantome, sweetlorraine, lovindatman, someofthesedays, morethan, timeonmyhands, blackandblue, roseroom, gethappy, themthere, drivingcrazy, chicago, birthblues, howlong, crush,
   entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome, troisportes, fascinating, royalgarden, nobodyknows, nagasaki,
 ];

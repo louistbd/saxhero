@@ -685,6 +685,11 @@ de passage, orchestre et solo éventuel sont à nous.
 George Gershwin (paroles d'Ira Gershwin et Gus Kahn, non utilisées), 1929. Partition publiée à New York par New World Music en 1929 ([IMSLP](https://imslp.org/wiki/Liza_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Strike Up the Band (facile)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1927. Partition publiée à New York par New World Music en 1927 ([IMSLP](https://imslp.org/wiki/Strike_Up_the_Band_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
