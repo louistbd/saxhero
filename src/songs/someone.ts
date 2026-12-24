@@ -40,10 +40,10 @@ export const someone: SongSource = {
     light | light | light | light |
     light | light+ | light | light |
     light | light | light | light |
-    light | light+ | groove | groove |
+    light | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
-    groove | groove | groove | groove+ |
+    groove | groove | light | light+ |
     light | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
