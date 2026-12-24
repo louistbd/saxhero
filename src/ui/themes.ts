@@ -79,6 +79,7 @@ const THEMES: readonly Theme[] = [
   { name: "ritz", teinte: "#E8D28F", sur: ENCRE },
   { name: "singinrain", teinte: "#8FC9EE", sur: ENCRE },
   { name: "teafortwo", teinte: "#CFE3A0", sur: ENCRE },
+  { name: "manilove", teinte: "#F2B0CB", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
