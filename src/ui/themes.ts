@@ -72,6 +72,7 @@ const THEMES: readonly Theme[] = [
   { name: "partition-soul", teinte: "#C9B2F2", sur: ENCRE },
   { name: "partition-funk", teinte: "#FF9EC0", sur: ENCRE },
   { name: "partition-house", teinte: "#8FD8F2", sur: ENCRE },
+  { name: "greensleeves", teinte: "#A9D9B5", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

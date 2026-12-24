@@ -337,6 +337,10 @@ Composition originale : pas de source.
 
 Composition originale : pas de source.
 
+### Greensleeves : air traditionnel, **pas d'édition ancienne**
+
+Air entier ; chaque demi-mesure à 6/8 devient une mesure à 3/4. Une seconde lecture par script donne les mêmes intervalles, sauf aux reprises, déroulées à la main. Source : `src/openbook/g/greensleeves.ly.tera` d'[openbook](https://github.com/veltzer/openbook). La transcription n'a pas été comparée à une édition ancienne.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

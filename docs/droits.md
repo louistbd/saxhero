@@ -341,6 +341,10 @@ existant n'a été repris ; la ressemblance avec un standard ou un solo de disqu
 Composition originale écrite pour le jeu en 2026, sur un anatole, une suite d'accords qui n'appartient à personne. Aucun thème
 existant n'a été repris ; la ressemblance avec un standard ou un solo de disque n'a pas pu être vérifiée à l'oreille.
 
+## Greensleeves (facile)
+
+Air anglais traditionnel, connu depuis la fin du XVIᵉ siècle (de mémoire). La version de John Coltrane n'est pas reprise. Libre en France et aux États-Unis. Orchestre, accords de passage et solo sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
