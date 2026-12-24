@@ -695,6 +695,15 @@ de passage, orchestre et solo éventuel sont à nous.
 Vincent Youmans (paroles de Billy Rose et Edward Eliscu, non utilisées), 1929. Partition publiée à New York en 1929 ([Morgan Library](https://themorgan.org/node/1211591), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Muskrat Ramble (moyen)
+
+Kid Ory, 1926. Enregistré à Chicago en 1926 ; partition imprimée avec un copyright de 1926 ([Morgan Library](https://themorgan.org/node/1249211), lu en extrait). Les paroles de Ray Gilbert, bien plus tardives, ne sont pas utilisées. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+**Écartés du même lot** : *Struttin' with Some Barbecue* et *Creole Love Call*, faute d'avoir trouvé une édition de
+l'époque ; *West End Blues* et *King Porter Stomp*, car les transcriptions semblent suivre un disque ou un arrangement ;
+*At the Jazz Band Ball*, dont plusieurs notes sont signalées comme douteuses ; *The Mooche* et *Beale Street Blues*, sans transcription.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
