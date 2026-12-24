@@ -461,6 +461,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Erno Rapee et Lew Pollack, 1927. Partition publiée à San Francisco par Sherman, Clay & Co. en 1927 ([université du Wisconsin](https://popularmusic.library.wisc.edu/catalog/pop000231), lu en extrait). Rapee, né en Hongrie, vivait aux États-Unis ; mort en 1945 (date de mémoire), il est aussi libre en France par les 70 ans. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Sweet Sue, Just You (facile)
+
+Victor Young (paroles de Will J. Harris, non utilisées), 1928. Partition publiée à New York par Shapiro, Bernstein & Co. en 1928 ([article](https://en.wikipedia.org/wiki/Sweet_Sue,_Just_You), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
