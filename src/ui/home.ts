@@ -34,7 +34,7 @@ let filtered = FILTERS[0]!;
 let query = "";
 /** Sans accents ni apostrophes, pour qu'on trouve « Misbehavin' » et « Tchaïkovski » en tapant au plus simple. */
 const plain = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase();
-const wordsOf = (s: SongSource): string => plain([s.title, s.credit, s.mood, s.level, ...(s.playedBy ?? [])].join(" "));
+const wordsOf = (s: SongSource): string => plain([s.title, s.credit, s.mood, s.level, s.style, s.beats === 3 ? "valse" : "", ...(s.playedBy ?? [])].join(" "));
 const matches = (words: string): boolean => plain(query).split(/\s+/).every((word) => words.includes(word));
 
 /** Le morceau sur lequel l'accueil s'ouvrira. */
@@ -93,7 +93,7 @@ export function homeScreen(app: App): Screen {
     f, el: h("button", { type: "button", class: "lien", title: f.what, onclick: (e) => { app.audio.effect("choix"); filter(f); (e.currentTarget as HTMLElement).blur(); } }, f.name, h("span", { class: "nombre" }, ` (${count})`)),
   }));
   const search = h("input", {
-    type: "search", class: "cherche", placeholder: "Chercher", aria: { label: "Chercher un titre ou un auteur" }, value: query,
+    type: "search", class: "cherche", placeholder: "Chercher", title: "Un titre, un auteur, un musicien ou un style", aria: { label: "Chercher un titre, un auteur ou un style" }, value: query,
     oninput: () => { query = search.value; refresh(true); },
     onkeydown: (e) => {
       const by = ({ ArrowDown: 1, ArrowUp: -1 } as const)[e.code as "ArrowDown" | "ArrowUp"];
@@ -131,7 +131,7 @@ export function homeScreen(app: App): Screen {
   function refresh(typed = false): void {
     const kept = songs.map((_, i) => i).filter(shown);
     cards.forEach((c, i) => { c.el.hidden = !kept.includes(i); });
-    nothing.textContent = kept.length > 0 ? "" : "Aucun morceau ne correspond.";
+    nothing.textContent = kept.length > 0 ? "" : "Aucun morceau ne correspond. Essaie « Gershwin », « bossa » ou « valse ».";
     if (kept.length === 0) return;
     const wanted = plain(query).trim();
     const best = typed && wanted ? (kept.find((i) => plain(songs[i]!.title).startsWith(wanted)) ?? kept.find((i) => plain(songs[i]!.title).includes(wanted)) ?? kept[0]!) : chosen;

@@ -2,8 +2,8 @@
 import type { Page } from "@playwright/test";
 import { MORCEAU, expect, ouvrir, test } from "../aides";
 
-/** Quatre morceaux d'essai, dont deux de jazz, et un seul que Parker a joué. */
-const QUATRE = [undefined, "jazz", undefined, "jazz"].map((genre, i) => ({ ...MORCEAU, id: `essai${i + 1}`, title: `Morceau ${i + 1}`, genre, ...(i === 3 && { playedBy: ["Charlie Parker"] }) }));
+/** Quatre morceaux d'essai, dont deux de jazz, une bossa, et un seul que Parker a joué. */
+const QUATRE = [undefined, "jazz", undefined, "jazz"].map((genre, i) => ({ ...MORCEAU, id: `essai${i + 1}`, title: `Morceau ${i + 1}`, genre, ...(i === 2 && { style: "bossa" }), ...(i === 3 && { playedBy: ["Charlie Parker"] }) }));
 
 /** Un bouton de filtre. Son nombre est toujours là, mais il ne se voit que sur un grand écran. */
 async function filtrer(page: Page, nom: string, nombre: number): Promise<void> {
@@ -45,7 +45,7 @@ test("« Jazz » ne montre que le jazz, au clic comme aux flèches", async ({ pa
   await expect(choisi).toHaveText("Morceau 4");
 });
 
-test("« Chercher » trouve un titre, un musicien, et se vide avec Échap", async ({ page }) => {
+test("« Chercher » trouve un titre, un musicien, un style, et se vide avec Échap", async ({ page }) => {
   await avecDuJazz(page);
   await ouvrir(page, { vraisMorceaux: true });
   const visibles = page.locator(".morceau:visible .morceau-tete b");
@@ -57,9 +57,11 @@ test("« Chercher » trouve un titre, un musicien, et se vide avec Échap", asyn
   await expect(choisi).toHaveText("Morceau 3");
   await chercher.fill("parker");
   await expect(choisi).toHaveText("Morceau 4");
+  await chercher.fill("Bossa");
+  await expect(visibles).toHaveText(["Morceau 3"]);
   await chercher.fill("rien de tel");
   await expect(visibles).toHaveCount(0);
-  await expect(page.locator(".rien")).toHaveText("Aucun morceau ne correspond.");
+  await expect(page.locator(".rien")).toContainText("Aucun morceau ne correspond.");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page.locator(".accueil")).toBeVisible();

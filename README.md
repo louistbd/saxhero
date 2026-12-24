@@ -2,7 +2,7 @@
 
 Un jeu de rythme pour saxophonistes, dans le navigateur. On joue du sax alto avec le clavier de
 l'ordinateur et les vrais doigtés, avec un orchestre : swing, bossa, manouche, blues, ragtime, soul ou funk.
-Des dizaines de morceaux : de grands standards de jazz comme Georgia on My Mind, I Got Rhythm ou Star Dust, nos compositions,
+Plus de cent morceaux : de grands standards de jazz comme Georgia on My Mind, I Got Rhythm ou Star Dust, nos compositions,
 et des airs célèbres comme Jingle Bells ou Le Lac des cygnes. On peut aussi y déposer ses propres partitions.
 
 ![Un canard saxophoniste, une partition géante et des notes qui arrivent](docs/images/partie.jpg)
