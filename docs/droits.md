@@ -471,6 +471,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Ernie Burnett (paroles de George A. Norton, non utilisées), 1912. Déposé en 1911 sous le titre « Melancholy », publié aux États-Unis par Theron C. Bennett en 1912 ([IMSLP](https://imslp.org/wiki/My_Melancholy_Baby_(Burnett,_Ernie)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## I've Found a New Baby (moyen)
+
+Jack Palmer et Spencer Williams, 1926. Partition publiée à New York par Clarence Williams en 1926 ([IMSLP](https://imslp.org/wiki/I%27ve_Found_a_New_Baby_(Various)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
