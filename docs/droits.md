@@ -709,6 +709,11 @@ l'époque ; *West End Blues* et *King Porter Stomp*, car les transcriptions semb
 Lew Pollack, 1914. Partition publiée à New York par Joe Morris en 1914 ([IMSLP](https://imslp.org/wiki/That%27s-a-Plenty_(Pollack,_Lew)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Way Down Yonder in New Orleans (moyen)
+
+Henry Creamer et Turner Layton, 1922. Partition publiée à New York par Shapiro, Bernstein & Co. en 1922 ([IMSLP](https://imslp.org/wiki/Way_Down_Yonder_in_New_Orleans_(Creamer,_Henry)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

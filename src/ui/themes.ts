@@ -143,6 +143,7 @@ const THEMES: readonly Theme[] = [
   { name: "withoutasong", teinte: "#96EEBB", sur: ENCRE },
   { name: "muskrat", teinte: "#96EEBA", sur: ENCRE },
   { name: "thatsaplenty", teinte: "#96EE9D", sur: ENCRE },
+  { name: "waydown", teinte: "#EE96CD", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
