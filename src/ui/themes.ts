@@ -162,6 +162,7 @@ const THEMES: readonly Theme[] = [
   { name: "fineanddandy", teinte: "#EEA196", sur: ENCRE },
   { name: "jada", teinte: "#CA96EE", sur: ENCRE },
   { name: "stjames", teinte: "#C196EE", sur: ENCRE },
+  { name: "blueroom", teinte: "#EE96BC", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

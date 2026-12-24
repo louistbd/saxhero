@@ -813,6 +813,11 @@ Libre aux États-Unis dans les deux cas (1930 ou avant). En France : L123-12, m�
 encore protégé dans l'Union européenne, mais son avis applique les seuls 70 ans après la mort. Il avait d'abord été écarté,
 avant que cette règle soit établie. Accords, solo et orchestre sont écrits pour le jeu.
 
+## Blue Room (moyen)
+
+Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1926. Partition publiée à New York par Harms en 1926 ([Morgan Library](https://themorgan.org/node/1252416), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

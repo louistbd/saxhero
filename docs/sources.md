@@ -869,6 +869,12 @@ La mélodie est lue par un script dans `src/openbook/s/st_james_infirmary_blues.
 lecture indépendante. Deux couplets, puis le dernier. La transcription ne donne les accords que du premier couplet ; nous les
 reprenons sous les autres. Le solo du milieu est à nous.
 
+### Blue Room : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/b/blue_room.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, avec sa reprise, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
