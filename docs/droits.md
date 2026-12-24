@@ -99,6 +99,12 @@ Georges Bizet, *Carmen*, créé le 3 mars 1875 à Paris ; mort trois mois plus t
 Pas de paroles. La gravure Mutopia lue pour le contrôle est sous licence CC BY-SA 4.0 : elle n'est pas copiée dans le
 projet, et l'air lui-même n'appartient à personne. Accords, cuivres et orchestre sont écrits pour le jeu.
 
+## Le Roi de la montagne (difficile)
+
+Edvard Grieg, musique de scène pour *Peer Gynt*, 1876, puis suite op. 46 publiée par Peters en 1888
+([IMSLP](https://imslp.org/wiki/Peer_Gynt_Suite_No.1,_Op.46_(Grieg,_Edvard))). Mort en 1907. Libre en France et aux
+États-Unis. La gravure lue (Mutopia n° 2013/12/07-1888) est sous licence CC0. L'orchestre électronique est à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

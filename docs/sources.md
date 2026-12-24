@@ -105,6 +105,14 @@ les 44 notes de l'air et les 35 du passage en mineur ont la bonne hauteur. Ce qu
 
 **La Habanera**, prévue au départ, a été écartée : aucune source lisible depuis la session ne permettait de la contrôler.
 
+### Le Roi de la montagne : contrôlé sur une gravure
+
+Source : version pour piano de Grieg, gravure Mutopia n° 2013/12/07-1888
+([dépôt](https://github.com/MutopiaProject/MutopiaProject), `ftp/GriegE/O46/`). Comparé par un script : thème et partie à
+la dominante ont les mêmes notes et les mêmes durées, en ré mineur écrit au lieu de si mineur. Ce qui change : la
+deuxième phrase reste à la même octave au lieu de monter, l'ordre et le nombre des reprises, un tempo fixe (l'original
+accélère), et une fin raccourcie, avec les coups de l'original simplifiés.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
