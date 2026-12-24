@@ -83,14 +83,15 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 - TypeScript strict, Vite, Vitest, Canvas et Web Audio, sans moteur de jeu.
 - `src/core` (doigtés, notation, jugement, score) ne touche jamais au navigateur et se teste seul.
 - L'horloge audio est la seule référence de temps. La latence est compensée et réglable.
-- Sons : `tonejs-instrument-saxophone-mp3` et `tonejs-instrument-piano-mp3` (CC BY 3.0), retravaillés.
-  Basse et batterie synthétisées.
+- Sons : échantillons libres retravaillés pour les sax et l'orchestre, le reste est calculé. La liste, les licences et
+  les modifications sont dans [CREDITS.md](../CREDITS.md). Seul le sax choisi se charge.
 
 ## Musique
 
 - Aucun morceau protégé, aucun enregistrement existant : tous les accompagnements sont les nôtres.
-- Facile : When the Saints Go Marching In. Moyen : un blues original de 12 mesures.
-  Difficile : The Entertainer (Scott Joplin, 1902).
+- Deux familles : des compositions à nous (soul, funk, disco, blues) et des airs célèbres libres de droits.
+  Rangés du plus facile au plus difficile ; la liste est dans `src/songs/index.ts`.
+- Durée : d'une minute à une minute trente, pour avoir envie de recommencer.
 - Chaque morceau note pourquoi il est libre en France et aux États-Unis ([droits.md](droits.md)).
 - Quatre saxophones au choix, à l'accueil et dans Jeu libre : alto chantant, soprano rêveur, ténor feutré et canard.
   **L'alto chantant est celui de départ** : choix validé, ne pas le changer.
