@@ -45,13 +45,13 @@ export const sometimeshappy: SongSource = {
     light | light | light | light |
     light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
-    groove | end`,
+    light | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },
