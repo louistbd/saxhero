@@ -665,6 +665,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/t/the_sheik_
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Them There Eyes : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/t/them_there_eyes.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La note finale dure une mesure de plus que dans la transcription, pour finir le refrain sur un nombre pair. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
