@@ -41,15 +41,15 @@ export const liza: SongSource = {
     Fm Bb7 | Eb Bb7 | Eb Bb7 | Cdim7 C7 |
     Abm6 Cdim7 | Bbm6 Eb9 | Ab Fm7 | Gm C9 |
     Fm Bb7 | Eb`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
