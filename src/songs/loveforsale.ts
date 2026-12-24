@@ -50,18 +50,18 @@ export const loveforsale: SongSource = {
     Dm | Dm7/C | Bm7b5 Bm7b5/A | G7 |
     Gm7 Gm7/F | Em7b5 | Dm | G7 |
     D | D`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | shout | shout |
-    shout | shout | shout | shout |
+    shout | shout+ | stop | stop |
+    stop | stop | shout | shout |
     shout | shout+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
