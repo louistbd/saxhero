@@ -66,7 +66,7 @@ export const russianlullaby: SongSource = {
     groove | groove | groove | groove |
     groove | groove | groove | groove |
     groove | groove | groove | groove |
-    groove | groove | groove | groove+ |
+    groove | groove | groove | break+ |
     shout | shout | shout | shout |
     shout | shout | shout | shout+ |
     groove | groove | groove | groove |
