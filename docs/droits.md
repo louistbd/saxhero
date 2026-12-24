@@ -112,6 +112,11 @@ Jacques Offenbach, « Galop infernal » d'*Orphée aux Enfers*, créé en octobr
 ([Universalis](https://www.universalis.fr/encyclopedie/jacques-offenbach/2-des-bouffes-parisiens-a-l-opera-comique/)).
 Libre en France et aux États-Unis. Seul le thème principal est repris ; pont, cuivres et orchestre sont à nous.
 
+## L'Hymne à la joie (facile)
+
+Ludwig van Beethoven, finale de la neuvième symphonie, 1824 ; mort en 1827. Libre en France et aux États-Unis. Pas de
+paroles. La gravure lue pour le contrôle est sous licence CC0. Accords, cuivres et orchestre funk sont écrits pour le jeu.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

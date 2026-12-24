@@ -120,6 +120,13 @@ Comparé par un script à deux sonneries « CanCan » de la collection PICAXE, r
 comprises. La sonnerie la plus complète a deux notes à la mauvaise octave, que l'autre donne comme nous. Le pont en mi
 mineur est écrit pour le jeu : ce n'est pas la suite du galop d'Offenbach.
 
+### L'Hymne à la joie : hauteurs contrôlées
+
+Sources : gravure Mutopia n° 2009/08/05-528 ([dépôt](https://github.com/MutopiaProject/MutopiaProject),
+`ftp/BeethovenLv/ode/`), lue à l'œil, et une sonnerie de [rtttl-hub](https://github.com/explooosion/rtttl-hub), comparée
+par un script : 62 notes sur 62, durées comprises, dans les deux passages. L'entrée en avance d'un temps au retour du
+thème, propre à Beethoven, n'est pas reprise ; la gravure ne l'a pas non plus. Introduction et fin sont à nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

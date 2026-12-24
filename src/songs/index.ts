@@ -4,6 +4,7 @@ import { carmen } from "./carmen";
 import { entertainer } from "./entertainer";
 import { facettes } from "./facettes";
 import { jingle } from "./jingle";
+import { joie } from "./joie";
 import { lac } from "./lac";
 import { lumiere } from "./lumiere";
 import { montagne } from "./montagne";
@@ -13,7 +14,7 @@ import { velours } from "./velours";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
-  lumiere, jingle, trottoir, saints,
+  lumiere, jingle, trottoir, saints, joie,
   facettes, velours, lac, carmen,
   entertainer, montagne, cancan,
 ];
