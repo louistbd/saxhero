@@ -45,10 +45,10 @@ export const withoutasong: SongSource = {
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove+ |
-    groove | end`,
+    groove | break | shout | shout |
+    shout | shout | shout | shout |
+    shout | shout | shout | shout+ |
+    stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },
