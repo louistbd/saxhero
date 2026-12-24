@@ -599,6 +599,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1925. Partition publiée à New York par Edward B. Marks en 1925 ([IMSLP](https://imslp.org/wiki/Manhattan_(Rodgers,_Richard)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Black and Blue (moyen)
+
+Fats Waller et Harry Brooks (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée aux États-Unis par Mills Music en 1929 ([IMSLP](https://imslp.org/wiki/Black_and_Blue_(Waller,_Fats)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
