@@ -106,6 +106,8 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
   John Coltrane ont enregistré. Leurs propres thèmes, comme *Blue Bossa*, sont protégés : jamais dans le jeu.
 - **Mes partitions** : pour ces morceaux-là, le joueur dépose son propre fichier MusicXML. Le jeu le transpose pour l'alto,
   lui invente un orchestre et des passages à travailler. Le fichier reste dans son navigateur : rien n'est envoyé ni publié.
+  Une page photographiée pour sax alto garde ses notes telles quelles. Un exemple est prêt pour essayer sans fichier.
+- Un champ « Chercher », à l'accueil, trouve un titre, un auteur ou un musicien.
 - Durée : d'une minute à une minute trente, pour avoir envie de recommencer.
 - Chaque morceau note pourquoi il est libre en France et aux États-Unis ([droits.md](droits.md)).
 - Quatre saxophones au choix, à l'accueil et dans Jeu libre : alto chantant, soprano rêveur, ténor feutré et canard.
