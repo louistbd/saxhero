@@ -551,6 +551,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Fred Ahlert (paroles de Roy Turk, non utilisées), 1929. Partition publiée à New York par De Sylva, Brown and Henderson en 1929 ([université York](https://yorkspace.library.yorku.ca/items/939a1537-4c17-4843-ae9b-6b51975b10e7), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Sweet Lorraine (moyen)
+
+Cliff Burwell (paroles de Mitchell Parish, non utilisées), 1928. Partition publiée à New York par Mills Music en 1928 ([IMSLP](https://imslp.org/wiki/Sweet_Lorraine_(Burwell,_Cliff)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
