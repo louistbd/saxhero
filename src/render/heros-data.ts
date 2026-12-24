@@ -43,4 +43,14 @@ export const DECORS: Readonly<Record<string, string>> = {
 export const HATS: Readonly<Record<string, { readonly file: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number }>> = {
   rose: { file: "heros/chapeaux/rose.webp", x: 84, y: 36, width: 370, height: 292 },
   jingle: { file: "heros/chapeaux/jingle.webp", x: 82, y: 11, width: 389, height: 318 },
+  lumiere: { file: "heros/chapeaux/lumiere.webp", x: 66, y: 16, width: 407, height: 300 },
+  trottoir: { file: "heros/chapeaux/trottoir.webp", x: 102, y: 23, width: 359, height: 342 },
+  saints: { file: "heros/chapeaux/saints.webp", x: 90, y: -45, width: 371, height: 362 },
+  velours: { file: "heros/chapeaux/velours.webp", x: 83, y: 13, width: 408, height: 309 },
+  lac: { file: "heros/chapeaux/lac.webp", x: 80, y: -45, width: 349, height: 339 },
+  carmen: { file: "heros/chapeaux/carmen.webp", x: 85, y: 27, width: 411, height: 307 },
+  montagne: { file: "heros/chapeaux/montagne.webp", x: 71, y: -23, width: 397, height: 343 },
+  entertainer: { file: "heros/chapeaux/entertainer.webp", x: 87, y: 26, width: 405, height: 307 },
+  cancan: { file: "heros/chapeaux/cancan.webp", x: 44, y: -14, width: 437, height: 337 },
+  facettes: { file: "heros/chapeaux/facettes.webp", x: 92, y: 29, width: 404, height: 349 },
 };

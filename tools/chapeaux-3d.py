@@ -131,7 +131,7 @@ class Hats(decors3d.Set):
             for j in range(m):
                 a = 2 * math.pi * j / m
                 low = 0.0
-                for t in np.linspace(0, 1.5, 70):
+                for t in np.linspace(0, 1.5, 900):
                     d = V(math.sin(t) * math.cos(a), math.sin(t) * math.sin(a), math.cos(t))
                     if d[2] >= limit(d) - 0.02:
                         low = t
