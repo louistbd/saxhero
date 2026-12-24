@@ -863,6 +863,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Donald Heywood (paroles de Will Marion Cook, non utilisées), 1927. Partition publiée à New York par Robbins Music en 1927 ([IMSLP](https://imslp.org/wiki/I%27m_Coming_Virginia_(Heywood,_Donald)), lu en extrait). Heywood, installé à New York, est né à Trinité, hors de l'Union européenne ([article](https://en.wikipedia.org/wiki/Donald_Heywood), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Black and Tan Fantasy (moyen)
+
+Duke Ellington et Bubber Miley, 1927. Partition publiée à New York par Gotham Music Service en 1927 ([Cooper Hewitt](https://collection.cooperhewitt.org/objects/907214043), lu en extrait). Les solos des disques ne sont pas repris. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
