@@ -173,6 +173,7 @@ const THEMES: readonly Theme[] = [
   { name: "squeezeme", teinte: "#EEB296", sur: ENCRE },
   { name: "virginia", teinte: "#EEBF96", sur: ENCRE },
   { name: "blackandtan", teinte: "#A596EE", sur: ENCRE },
+  { name: "lovedbyyou", teinte: "#9699EE", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

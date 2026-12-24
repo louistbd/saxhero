@@ -876,6 +876,11 @@ de passage, orchestre et solo éventuel sont à nous.
 - **Singin' the Blues** (1920) : la transcription disponible sous ce nom est une autre chanson, de Melvin Endsley.
 - **Rhapsody in Blue**, **An American in Paris**, **Beale Street Blues** : aucune source lisible pour contrôler l'air.
 
+## I Wanna Be Loved by You (moyen)
+
+Herbert Stothart et Harry Ruby (paroles de Bert Kalmar, non utilisées), 1928. Partition publiée à New York par Harms en 1928 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/150777), lu en extrait). Stothart est né à Milwaukee et Ruby à New York ([article](https://en.wikipedia.org/wiki/Harry_Ruby), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
