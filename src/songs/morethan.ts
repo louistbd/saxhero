@@ -41,11 +41,11 @@ export const morethan: SongSource = {
     light | light | light | light |
     light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
-    groove | groove | groove | groove+ |
-    groove | end`,
+    groove | groove | groove | light+ |
+    light | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },
