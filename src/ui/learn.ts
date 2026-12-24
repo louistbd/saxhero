@@ -14,7 +14,7 @@ import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
 import { gameScreen } from "./game";
 import { homeScreen } from "./home";
-import { choice, fingeringText, fixedPageToggle, keycap, keyName, overlay } from "./parts";
+import { choice, fingeringText, keycap, keyName, overlay } from "./parts";
 import { Run } from "./run";
 import { createStage } from "./stage";
 import { learntSteps, saveStep } from "./store";
@@ -187,7 +187,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
     if (run.phase === "joue") {
       run.pause();
       pauseButton.textContent = "Reprendre";
-      panel.open("Pause", h("div", { class: "modes" }, choice("Reprendre", togglePause, true), choice("Refaire l'étape", () => restart(demo)), choice("Quitter", leave)), fixedPageToggle(app));
+      panel.open("Pause", h("div", { class: "modes" }, choice("Reprendre", togglePause, true), choice("Refaire l'étape", () => restart(demo)), choice("Quitter", leave)));
     } else if (run.phase === "pause") {
       panel.close();
       pauseButton.textContent = "Pause";

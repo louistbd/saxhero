@@ -20,7 +20,7 @@ export interface Settings {
   readonly hat: string;
   readonly showNames: boolean;
   /** Partition fixe : c'est la barre qui avance, pas les notes. */
-  readonly fixedPage: boolean;
+  readonly stillPage: boolean;
   /** Décor, canard et textes qui bougent avec la musique. Éteint d'origine : ça fatigue les yeux. */
   readonly motion: boolean;
   readonly showFingerings: boolean;
@@ -38,7 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: "alto",
   hat: FIRST_HAT,
   showNames: true,
-  fixedPage: false,
+  stillPage: false,
   motion: false,
   showFingerings: true,
   welcomed: false,
@@ -93,7 +93,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     voice: typeof raw["voice"] === "string" ? raw["voice"] : d.voice,
     hat: typeof raw["hat"] === "string" ? raw["hat"] : d.hat,
     showNames: bool(raw["showNames"], d.showNames),
-    fixedPage: bool(raw["fixedPage"], d.fixedPage),
+    stillPage: bool(raw["stillPage"], d.stillPage),
     showFingerings: bool(raw["showFingerings"], d.showFingerings),
     motion: bool(raw["motion"], d.motion),
     welcomed: bool(raw["welcomed"], d.welcomed),

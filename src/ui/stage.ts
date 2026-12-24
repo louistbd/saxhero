@@ -62,7 +62,7 @@ export function createStage(app: App, song: SongSource): Stage {
       const { hands, timeline, time, results, sounding } = run;
       const level = options.multiplier ?? 1;
       const target = timeline.notes[run.target];
-      const l = stageLayout(width, height, app.settings.fixedPage);
+      const l = stageLayout(width, height, app.settings.stillPage);
       const beat = run.beat;
       const right = hands.state.pitch === target?.midi;
       const clean = run.options.mode !== "apprendre" && run.options.autoBreath ? !sounding.wrong : right;
@@ -75,7 +75,7 @@ export function createStage(app: App, song: SongSource): Stage {
         timeline, time, results, next: run.next,
         player: { midi: run.blowing ? sounding.pitch : hands.state.pitch, blowing: run.blowing, right: run.options.demo || clean },
         loop: run.passage, fingeringsHiddenFrom: options.fingeringsHiddenFrom,
-        fixed: app.settings.fixedPage, showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, labels: app.labels,
+        fixed: app.settings.stillPage, showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, labels: app.labels,
       });
 
       const quack = run.couacs.reduce((age, at) => (time - at >= 0 && time - at < age ? time - at : age), Infinity);

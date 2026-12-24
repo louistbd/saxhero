@@ -8,7 +8,7 @@ for (const morceau of SONGS)
     test(`${morceau.id} : ${morceau.title}, ${autoBreath ? "souffle automatique" : "vrai souffle"}`, async ({ page }) => {
       const duree = makeTimeline(compileScore(morceau), 1).duration * 1000;
       test.setTimeout(duree + 90_000);
-      await ouvrir(page, { vraisMorceaux: true, reglages: { autoBreath, fixedPage: process.env["PARTITION"] === "fixe" } });
+      await ouvrir(page, { vraisMorceaux: true, reglages: { autoBreath, stillPage: process.env["PARTITION"] === "fixe" } });
       await lancer(page, "jouer", morceau.title);
       await page.evaluate(() => {
         const images: number[] = [];
