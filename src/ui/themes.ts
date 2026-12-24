@@ -146,6 +146,7 @@ const THEMES: readonly Theme[] = [
   { name: "waydown", teinte: "#EE96CD", sur: ENCRE },
   { name: "darktown", teinte: "#EE96BF", sur: ENCRE },
   { name: "babywontyou", teinte: "#EED196", sur: ENCRE },
+  { name: "everybodyloves", teinte: "#EE96BE", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

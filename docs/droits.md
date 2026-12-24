@@ -724,6 +724,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Charles Warfield et Clarence Williams, 1919. Copyright de 1919 ([catalogue de Santa Cruz](https://sheetmusic.santacruzpl.org/items/show/37499), lu en extrait), partition publiée par Clarence Williams en 1923 ([Jazz Standards](https://jazzstandards.com/compositions-2/babywontyoupleasecomehome.htm), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Everybody Loves My Baby (facile)
+
+Jack Palmer et Spencer Williams, 1924. Partition publiée à New York par Clarence Williams en 1924 ([université York](https://yorkspace.library.yorku.ca/items/83d480d4-bf2e-4b30-a03f-ca82125add39/full), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
