@@ -281,6 +281,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/m/makin_whoo
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Ain't Misbehavin' : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/a/aint_misbehavin.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis ses dernières mesures. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

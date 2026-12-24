@@ -288,6 +288,11 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Walter Donaldson (paroles de Gus Kahn, non utilisées), 1928. Titre cité parmi les œuvres de 1928 devenues libres en 2024 ([liste](https://www.wikiwand.com/en/articles/2024_in_American_public_domain), lue en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Ain't Misbehavin' (moyen)
+
+Fats Waller et Harry Brooks (paroles d'Andy Razaf, non utilisées), 1929. Titre cité parmi les œuvres de 1929 devenues libres en 2025 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2025/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
