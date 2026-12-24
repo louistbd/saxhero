@@ -39,7 +39,7 @@ export const DECORS: Readonly<Record<string, string>> = {
   joie: "decors/disco.webp",
   aurevoir: "decors/toit.webp",
   grace: "decors/club.webp",
-  riverside: "decors/parade.webp",
+  glory: "decors/parade.webp",
   hongroise: "decors/saloon.webp",
 };
 
