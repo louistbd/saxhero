@@ -53,6 +53,7 @@ export function homeScreen(app: App): Screen {
     return { el, head };
   });
 
+  const list = h("section", { class: "morceaux", aria: { label: "Morceaux" } }, ...cards.map((c) => c.el));
   const voice = voicePicker(app);
 
   const go = (to: (a: App) => Screen) => (): void => { app.audio.effect("valider"); app.show(to); };
@@ -62,7 +63,7 @@ export function homeScreen(app: App): Screen {
         h("button", { type: "button", class: "lien", onclick: go(freePlayScreen) }, "Jeu libre"),
         h("button", { type: "button", class: "lien", onclick: go(chartScreen) }, "Tablature"),
         h("button", { type: "button", class: "lien", onclick: go(settingsScreen) }, "Réglages"))),
-    h("section", { class: "morceaux", aria: { label: "Morceaux" } }, ...cards.map((c) => c.el)),
+    list,
     voice.el,
     h("p", { class: "aide-touches" }, h("kbd", {}, "X"), h("kbd", {}, "C"), " sax ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
     status);
@@ -73,11 +74,16 @@ export function homeScreen(app: App): Screen {
     cards.forEach((c, k) => { c.head.setAttribute("aria-pressed", String(k === chosen)); c.el.classList.toggle("choisi", k === chosen); });
     const card = cards[chosen]!;
     card.el.append(modes, what);
-    card.el.scrollIntoView({ block: "nearest" });
+    center(!app.calm);
     wear(el, themeOf(song));
     void loadScene(song.id);
     if (!app.calm) card.el.animate([{ transform: "scale(.94)" }, { transform: "scale(1.025)", offset: 0.45 }, { transform: "none" }], { duration: 260, easing: "ease-out" });
     preview.play(song);
+  }
+  /** La liste défile sous le morceau choisi, qui reste au milieu tant qu'il y en a au-dessus et en dessous. */
+  function center(smooth: boolean): void {
+    const card = cards[chosen]!.el;
+    list.scrollTo({ top: card.offsetTop + card.offsetHeight / 2 - list.clientHeight / 2, behavior: smooth ? "smooth" : "auto" });
   }
   function pick(i: number): void {
     mode = (i + MODES.length) % MODES.length;
@@ -122,7 +128,10 @@ export function homeScreen(app: App): Screen {
   select(chosen);
   pick(0);
 
+  // Au retour d'une partie, la liste s'ouvre directement sur le morceau qu'on vient de jouer.
+  let placed = false;
   const stop = everyFrame(() => {
+    if (!placed) { placed = true; center(false); }
     const song = SONGS[chosen]!;
     lobby.draw({ song: song.id, bpm: song.bpm, at: 0.21, size: 0.72 });
     status.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis choisis un mode pour réessayer."
