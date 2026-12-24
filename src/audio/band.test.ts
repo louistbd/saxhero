@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compileScore, makeTimeline, parseChords, type SongSource } from "../core/notation";
-import { arrange, colours, parsePart, voice, walk, type NoteEvent } from "./band";
+import { arrange, colours, modern, parsePart, voice, walk, type NoteEvent } from "./band";
 import { modelNotes, nearestSound } from "./studio";
 import { SAX_SOUNDS } from "./sax";
 import { PIANO_SOUNDS } from "./sounds";
@@ -121,5 +121,12 @@ describe("mélodie modèle", () => {
     expect(notes.slice(0, 4).map((n) => n.attack)).toEqual([true, false, true, true]);
     expect(notes[1]!.end).toBeLessThan(notes[2]!.start);
     expect(notes[0]!.end).toBe(notes[1]!.start);
+  });
+
+  it("trouve toujours une main pour un accord, même sans place pour la tierce en bas", () => {
+    for (const root of ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"])
+      for (const kind of ["", "m", "6", "m6", "7", "m7", "maj7", "m7b5", "dim7", "aug", "9", "13"])
+        for (const [low, high] of [[50, 71], [52, 73], [53, 74], [57, 76], [60, 81]] as const)
+          expect(voice(parseChords(root + kind), modern(parseChords(root + kind)), low, high, [], true).length, `${root}${kind} ${low}`).toBeGreaterThanOrEqual(3);
   });
 });

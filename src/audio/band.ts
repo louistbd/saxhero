@@ -144,7 +144,8 @@ export function voice(chord: Chord, notes: readonly number[], low: number, high:
       : Math.abs(centre - (low + high) / 2);
     if (move < cost) [best, cost] = [v, move];
   }
-  return best;
+  // Pas la place avec la tierce ou la septième en bas : n'importe quelle note de l'accord fait la basse de la main.
+  return best.length || !rootless ? best : voice(chord, notes, low, high, previous);
 }
 
 const BASS_LOW = 28;

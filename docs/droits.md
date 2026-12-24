@@ -695,6 +695,45 @@ de passage, orchestre et solo éventuel sont à nous.
 Vincent Youmans (paroles de Billy Rose et Edward Eliscu, non utilisées), 1929. Partition publiée à New York en 1929 ([Morgan Library](https://themorgan.org/node/1211591), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Muskrat Ramble (moyen)
+
+Kid Ory, 1926. Enregistré à Chicago en 1926 ; partition imprimée avec un copyright de 1926 ([Morgan Library](https://themorgan.org/node/1249211), lu en extrait). Les paroles de Ray Gilbert, bien plus tardives, ne sont pas utilisées. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+**Écartés du même lot** : *Struttin' with Some Barbecue* et *Creole Love Call*, faute d'avoir trouvé une édition de
+l'époque ; *West End Blues* et *King Porter Stomp*, car les transcriptions semblent suivre un disque ou un arrangement ;
+*At the Jazz Band Ball*, dont plusieurs notes sont signalées comme douteuses ; *The Mooche* et *Beale Street Blues*, sans transcription.
+
+## That's a Plenty (difficile)
+
+Lew Pollack, 1914. Partition publiée à New York par Joe Morris en 1914 ([IMSLP](https://imslp.org/wiki/That%27s-a-Plenty_(Pollack,_Lew)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Way Down Yonder in New Orleans (moyen)
+
+Henry Creamer et Turner Layton, 1922. Partition publiée à New York par Shapiro, Bernstein & Co. en 1922 ([IMSLP](https://imslp.org/wiki/Way_Down_Yonder_in_New_Orleans_(Creamer,_Henry)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Darktown Strutters' Ball (moyen)
+
+Shelton Brooks, 1917. Partition publiée à Chicago par Will Rossiter en 1917 ([Morgan Library](https://themorgan.org/node/1282351), lu en extrait). Brooks est né au Canada, pas dans l'Union européenne. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Baby Won't You Please Come Home (moyen)
+
+Charles Warfield et Clarence Williams, 1919. Copyright de 1919 ([catalogue de Santa Cruz](https://sheetmusic.santacruzpl.org/items/show/37499), lu en extrait), partition publiée par Clarence Williams en 1923 ([Jazz Standards](https://jazzstandards.com/compositions-2/babywontyoupleasecomehome.htm), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Everybody Loves My Baby (facile)
+
+Jack Palmer et Spencer Williams, 1924. Partition publiée à New York par Clarence Williams en 1924 ([université York](https://yorkspace.library.yorku.ca/items/83d480d4-bf2e-4b30-a03f-ca82125add39/full), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Runnin' Wild (facile)
+
+A. Harrington Gibbs (paroles de Joe Grey et Leo Wood, non utilisées), 1922. Partition publiée à New York par Leo Feist en 1922 ([IMSLP](https://imslp.org/wiki/Runnin'_Wild!_(Gibbs,_A._Harrington)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

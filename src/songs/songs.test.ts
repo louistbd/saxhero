@@ -33,6 +33,8 @@ for (const song of SONGS)
       expect(makeTimeline(score, 1).duration).toBeLessThan(101);
       const events = arrange(score);
       expect(events.at(-1)!.tick).toBeGreaterThanOrEqual(score.measures.at(-1)!.tick);
+      // Une hauteur absente arrête tout le son du jeu.
+      for (const e of events) if (e.part !== "drums") expect(Number.isInteger(e.midi), `${e.part}, tic ${e.tick}`).toBe(true);
       for (const parts of [["bass", "ebass"], ["piano", "keys"], ["drums"]]) expect(events.filter((e) => parts.includes(e.part)).length).toBeGreaterThan(40);
     });
   });
