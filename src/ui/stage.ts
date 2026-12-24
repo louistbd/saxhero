@@ -35,12 +35,12 @@ const QUACK_SECONDS = 0.7;
 /** Au bilan, le chapeau gagné tombe après la lettre et le score. */
 export const HAT_DELAY = 1.3;
 
-/** Partage de la fenêtre : la bande de papier, et le canard qui déborde dessus. */
-export function stageLayout(width: number, height: number): { top: number; band: number; hero: number; heroX: number; feet: number } {
+/** Partage de la fenêtre : la bande de papier, et le canard qui déborde dessus, sauf si la partition est fixe : il cacherait des notes. */
+export function stageLayout(width: number, height: number, fixed: boolean): { top: number; band: number; hero: number; heroX: number; feet: number } {
   const top = Math.max(64, height * 0.118);
   const band = Math.min(height * 0.52, width * 0.34);
   const under = height - top - band;
-  const hero = Math.min(under + band * 0.4, width * 0.33);
+  const hero = Math.min(fixed ? under * 0.94 : under + band * 0.4, width * 0.33);
   return { top, band, hero, heroX: Math.max(hero * 0.46, width * 0.13), feet: height * 0.975 };
 }
 
@@ -62,7 +62,7 @@ export function createStage(app: App, song: SongSource): Stage {
       const { hands, timeline, time, results, sounding } = run;
       const level = options.multiplier ?? 1;
       const target = timeline.notes[run.target];
-      const l = stageLayout(width, height);
+      const l = stageLayout(width, height, app.settings.fixedPage);
       const beat = run.beat;
       const right = hands.state.pitch === target?.midi;
       const clean = run.options.mode !== "apprendre" && run.options.autoBreath ? !sounding.wrong : right;
@@ -75,7 +75,7 @@ export function createStage(app: App, song: SongSource): Stage {
         timeline, time, results, next: run.next,
         player: { midi: run.blowing ? sounding.pitch : hands.state.pitch, blowing: run.blowing, right: run.options.demo || clean },
         loop: run.passage, fingeringsHiddenFrom: options.fingeringsHiddenFrom,
-        showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, labels: app.labels,
+        fixed: app.settings.fixedPage, showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, labels: app.labels,
       });
 
       const quack = run.couacs.reduce((age, at) => (time - at >= 0 && time - at < age ? time - at : age), Infinity);
@@ -84,7 +84,7 @@ export function createStage(app: App, song: SongSource): Stage {
       const act = options.finale ?? (calm ? "joue" : upset ? "couac" : run.blowing ? "joue" : "attente");
       drawHero(ctx, l.heroX, l.feet, l.hero, { act, beat, blowing: run.blowing, calm, hat: dress(options.finale ? HAT_DELAY : 0), ...(upset && !calm && !options.finale ? { since: quack } : {}) });
       if (upset && !options.finale) drawQuack(ctx, bellOf(l.heroX, l.feet, l.hero), quack, l.hero * 0.13, run.couacs.length, calm);
-      drawHits(ctx, results, time, (note) => ({ x: places.playX, y: places.noteY(note) }), places.gap, [width * 0.87, l.top * 0.5], calm);
+      drawHits(ctx, results, time, (note) => ({ x: places.noteX(note), y: places.noteY(note) }), places.gap, [width * 0.87, l.top * 0.5], calm);
 
       const now = `${width}|${height}|${places.playX}`;
       if (now !== placed) {

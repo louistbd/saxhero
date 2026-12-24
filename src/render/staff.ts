@@ -1,4 +1,7 @@
-/** La partition : de l'encre noire sur une page blanche, qui avance vers la ligne de jeu. Le vert et le rouge ne servent qu'à ce qui est joué. */
+/**
+ * La partition : de l'encre noire sur une page blanche, qui avance vers la ligne de jeu, ou qui reste fixe
+ * pendant que la ligne de jeu avance. Le vert et le rouge ne servent qu'à ce qui est joué.
+ */
 import { primaryFingering } from "../core/fingerings";
 import type { SaxKey } from "../core/keys";
 import { frenchName, midiToPitch, staffDegree, type Pitch } from "../core/pitch";
@@ -10,6 +13,7 @@ import {
   degreeY, extraKey, layoutStaff, ledgerDegrees, staffMetrics, staffReach,
   type BeamGroup, type Glyph, type StaffLayout, type StaffMetrics, type Tie, type Triplet,
 } from "./staff-layout";
+import { pageAt, pageFor, twoBars, type PageCell } from "./staff-page";
 import type { Box, StaffRenderer, StaffView } from "./types";
 
 type Ctx = CanvasRenderingContext2D;
@@ -39,6 +43,9 @@ const SLOWEST = 11;
 const FASTEST = 27;
 /** Écart voulu entre deux notes voisines, en interlignes. */
 const MIN_GAP = 2.3;
+/** Partition fixe, en interlignes : de l'armure à la première note, et ce qui reste à droite. */
+const LINE_MARGIN = 3;
+const PAGE_MARGIN = 0.9;
 
 type NoteState = "à venir" | "réussie" | "ratée";
 
@@ -60,7 +67,13 @@ interface Frame {
   /** Abscisse à l'écran d'une position du morceau. */
   readonly toX: (x: number) => number;
   readonly right: number;
+  /** Partition fixe : début et fin de la ligne, en pixels depuis le début du morceau. */
+  readonly span?: { readonly from: number; readonly to: number };
 }
+/** Une note voisine, sur une autre ligne de la partition fixe, ne se dessine pas en marge de celle-ci. */
+const onLine = ({ span }: Frame, x: number): boolean => !span || (x > span.from - 1 && x < span.to - 1);
+/** Une ligne de la partition fixe : elle commence à `start`, en pixels depuis le début du morceau. */
+type Strip = (line: number) => Frame;
 
 export function createStaffRenderer(): StaffRenderer {
   let e: Engraved | undefined;
@@ -69,34 +82,66 @@ export function createStaffRenderer(): StaffRenderer {
   return {
     draw(ctx, box, view) {
       const { timeline } = view;
-      const m = staffMetrics(box, staffReach(timeline), view.showNames, view.showFingerings);
-      if (!e || e.timeline !== timeline || e.gap !== m.gap) {
-        const { notes, speed } = timeline;
-        const tight = notes.reduce((g, n, i) => (i ? Math.min(g, (n.start - notes[i - 1]!.start) * speed) : g), 1);
-        const pps = Math.min(FASTEST, Math.max(SLOWEST, MIN_GAP / tight)) * speed * m.gap;
+      const { song } = timeline.score;
+      const signature = 1.2 + 3.1 + Math.abs(song.fifths) + (song.fifths ? 0.6 : 0) + 2.4;
+      let m = staffMetrics(box, staffReach(timeline), view.showNames, view.showFingerings);
+      if (view.fixed) {
+        // Des notes un peu plus petites, s'il le faut pour tenir deux mesures par ligne.
+        const most = box.width / (signature + LINE_MARGIN + PAGE_MARGIN + twoBars(timeline));
+        if (most < m.gap && most > m.gap * 0.72) m = staffMetrics(box, staffReach(timeline), view.showNames, view.showFingerings, most);
+      }
+      const fixedWidth = m.gap * signature;
+      const right = box.x + box.width;
+      /** Première note de chaque ligne, quand la page est fixe. */
+      const lineX = Math.round(box.x + fixedWidth + m.gap * LINE_MARGIN);
+      const page = view.fixed ? pageFor(timeline, right - lineX - m.gap * PAGE_MARGIN, m.gap) : undefined;
+      const pps = page?.pixelsPerSecond ?? scrollSpeed(timeline) * m.gap;
+      if (!e || e.timeline !== timeline || e.gap !== m.gap || e.pps !== pps) {
         e = {
           timeline, gap: m.gap, pps, layout: layoutStaff(timeline, pps, m.gap),
           spelling: new Map(timeline.score.notes.map((n) => [n.midi, n.pitch])), columns: new Map(),
         };
       }
-      const engraved = e;
-      const { song } = timeline.score;
-      const fixedWidth = m.gap * (1.2 + 3.1 + Math.abs(song.fifths) + (song.fifths ? 0.6 : 0) + 2.4);
       const playX = Math.round(Math.max(box.x + box.width * 0.27, box.x + fixedWidth + m.gap * 3.4));
-      const f: Frame = { ctx, box, view, m, e, playX, right: box.x + box.width, toX: (x) => playX + x - view.time * engraved.pps };
+      const f: Frame = { ctx, box, view, m, e, playX, right, toX: (x) => playX + x - view.time * pps };
+      const noteY = (index: number): number => m.bottom + degreeY(staffDegree(timeline.score.notes[index]!.pitch), m.gap);
 
       ctx.save();
       drawPaper(f);
       ctx.beginPath();
       ctx.rect(box.x, box.y, box.width, box.height);
       ctx.clip();
+      if (page) {
+        // Un passage à travailler commence sa première ligne à sa première mesure.
+        const origin = Math.floor((view.loop?.from ?? 0) / page.bar + 1e-6) * page.bar;
+        const last = Math.max(0, Math.ceil(((view.loop?.to ?? timeline.duration) - origin) / page.line - 1e-6) - 1);
+        const strip: Strip = (line) => {
+          const from = (origin + line * page.line) * pps;
+          const toX = (x: number): number => lineX + x - from;
+          return { ...f, toX, playX: toX(view.time * pps), span: { from, to: from + page.line * pps } };
+        };
+        const { line, near, cells } = pageAt(page, view.time - origin, last);
+        // La barre attend la première note pendant le décompte ; au dernier temps d'une ligne, on la voit venir sur la suivante.
+        const cursor = { ...strip(line), playX: Math.max(lineX, strip(line).playX) };
+        drawPlayLine(cursor);
+        if (near) drawPlayLine({ ...f, playX: lineX }, near);
+        for (let i = 0; i < cells.length;) {
+          let to = i + 1;
+          while (cells[to]?.line === cells[i]!.line) to++;
+          drawLine(strip, cells, i, to, (l, cell) => origin + l * page.line + cell * page.cell);
+          i = to;
+        }
+        drawSignature(f);
+        markerY = drawMarker(cursor, e.spelling, markerY);
+        ctx.restore();
+        return { playX, gap: m.gap, noteY, noteX: (index) => {
+          const { start } = timeline.notes[index]!;
+          return strip(Math.min(last, Math.max(0, Math.floor((start - origin) / page.line + 1e-6)))).toX(start * pps);
+        } };
+      }
       drawPlayLine(f);
-      drawStaffLines(f, box.x, f.right);
-      drawBarlines(f);
-      drawTails(f);
-      drawNotes(f);
-      drawLabels(f);
-      if (view.loop) drawLoop(f, view.loop);
+      drawStaffLines(f, box.x, right);
+      drawMusic(f);
       // Ce qui est passé s'efface sous la clé et l'armure, qui ne bougent pas.
       const fade = ctx.createLinearGradient(box.x + fixedWidth, 0, playX - m.gap * 1.2, 0);
       fade.addColorStop(0, PAPER);
@@ -105,14 +150,64 @@ export function createStaffRenderer(): StaffRenderer {
       ctx.fillRect(box.x, box.y, playX - m.gap * 1.2 - box.x, box.height);
       drawStaffLines(f, box.x, box.x + fixedWidth + m.gap);
       drawSignature(f);
-      markerY = drawMarker(f, engraved.spelling, markerY);
+      markerY = drawMarker(f, e.spelling, markerY);
       ctx.restore();
-      return {
-        playX, gap: m.gap,
-        noteY: (index) => m.bottom + degreeY(staffDegree(timeline.score.notes[index]!.pitch), m.gap),
-      };
+      return { playX, gap: m.gap, noteY, noteX: () => playX };
     },
   };
+}
+
+/** Vitesse de défilement d'un morceau, en interlignes par seconde. */
+function scrollSpeed({ notes, speed }: Timeline): number {
+  const tight = notes.reduce((g, n, i) => (i ? Math.min(g, (n.start - notes[i - 1]!.start) * speed) : g), 1);
+  return Math.min(FASTEST, Math.max(SLOWEST, MIN_GAP / tight)) * speed;
+}
+
+function drawMusic(f: Frame): void {
+  drawBarlines(f);
+  drawTails(f);
+  drawNotes(f);
+  drawLabels(f);
+  if (f.view.loop) drawLoop(f, f.view.loop);
+}
+
+/** Les parts `from` à `to` d'une ligne de la partition fixe, entre leurs barres, avec leur voile. */
+function drawLine(strip: Strip, cells: readonly PageCell[], from: number, to: number, at: (line: number, cell: number) => number): void {
+  const { line } = cells[from]!;
+  const f = strip(line);
+  const { ctx, box, m, e } = f;
+  const { barlines, glyphs } = e.layout;
+  /** Bord gauche d'une part : sa barre de mesure, ou un peu avant sa première note. */
+  const edge = (cell: number, of = line): number => {
+    const time = at(of, cell);
+    const x = time * e.pps;
+    const barline = time > e.timeline.duration - 1e-6 ? barlines.at(-1)! : barlines.find((b) => x - b.x > 0 && x - b.x < m.gap * 2.6);
+    if (barline) return strip(of).toX(barline.x);
+    return strip(of).toX(x) - m.gap * (glyphs.some((g) => g.accidental && Math.abs(g.x - x) < 1) ? 2.2 : 1.1);
+  };
+  const after = cells[to];
+  const left = from ? edge(from) - m.gap * 0.15 : f.toX(f.span!.from) - m.gap * 2.8;
+  const end = f.toX(barlines.at(-1)!.x) + m.gap * 0.55;
+  const right = Math.min(end, after ? Math.min(edge(to), edge(to, after.line)) - m.gap * 0.15 : edge(to) + m.gap * 0.2);
+  if (right <= left) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, box.y, right - left, box.height);
+  ctx.clip();
+  drawMusic(f);
+  const inset = m.gap * 0.17;
+  for (let i = from; i < to; i++) {
+    const { veil } = cells[i]!;
+    if (!veil) continue;
+    const x = i === from ? left : edge(i);
+    ctx.fillStyle = withAlpha(PAPER, veil);
+    ctx.fillRect(x, box.y + inset, (i === to - 1 ? right : edge(i + 1)) - x, box.height - inset * 2);
+  }
+  ctx.restore();
+  // La portée passe après le voile : elle ne pâlit pas, seules les notes à venir sont grises.
+  ctx.globalCompositeOperation = "multiply";
+  drawStaffLines(f, from ? left : box.x, right);
+  ctx.globalCompositeOperation = "source-over";
 }
 
 /** Le papier, son ombre et ses deux gros traits. */
@@ -160,10 +255,10 @@ function drawSignature(f: Frame): void {
   }
 }
 
-/** Là où il faut jouer : une colonne jaune pâle, immobile. */
-function drawPlayLine({ ctx, box, m, playX }: Frame): void {
+/** Là où il faut jouer : une colonne jaune pâle. */
+function drawPlayLine({ ctx, box, m, playX }: Frame, strength = 1): void {
   const half = m.gap * 1.15;
-  ctx.fillStyle = withAlpha(PALETTE.or, 0.4);
+  ctx.fillStyle = withAlpha(PALETTE.or, 0.4 * strength);
   ctx.fillRect(playX - half, box.y, half * 2, box.height);
 }
 
@@ -174,12 +269,13 @@ const stateOf = (view: StaffView, note: number | undefined): NoteState => {
 const inkOf = (view: StaffView, note: number | undefined): string => ({ "à venir": INK, réussie: GOOD, ratée: BAD })[stateOf(view, note)];
 
 /** Durée à tenir : un trait gris derrière la note. Il se consume pendant qu'on la joue. */
-function drawTails({ ctx, box, view, m, e, playX, toX, right }: Frame): void {
+function drawTails({ ctx, box, view, m, e, playX, toX, right, span }: Frame): void {
   const height = m.gap * 0.42;
   for (const n of view.timeline.notes) {
     const start = toX(n.start * e.pps);
     const end = toX(n.end * e.pps) - m.gap * 0.45;
     if (end < box.x || start > right || end - start < m.gap * 1.1) continue;
+    if (span && (n.end * e.pps < span.from + 1 || n.start * e.pps > span.to - 1)) continue;
     const state = stateOf(view, n.index);
     const from = state === "réussie" ? Math.max(start, playX) : start;
     if (end <= from) continue;
@@ -198,12 +294,15 @@ function drawBarlines(f: Frame): void {
   for (const b of e.layout.barlines) {
     const x = f.toX(b.x);
     if (x < box.x - 20 || x > right + 20) continue;
+    // Une ligne de la partition fixe ne commence pas par une barre ; son numéro de mesure y reste.
+    const opens = f.span && !b.final && b.x < f.span.from;
+    if (opens && b.x < f.span!.from - m.gap * 2.6) continue;
     ctx.fillStyle = INK;
-    ctx.fillRect(x, top, Math.max(2, m.gap * (b.final ? 0.5 : 0.15)), 4 * m.gap);
+    if (!opens) ctx.fillRect(x, top, Math.max(2, m.gap * (b.final ? 0.5 : 0.15)), 4 * m.gap);
     if (b.final) ctx.fillRect(x - m.gap * 0.45, top, m.gap * 0.15, 4 * m.gap);
     if (b.final || (view.loop && view.timeline.seconds(view.timeline.score.measures[b.measure]!.tick) < view.loop.from - 0.01)) continue;
     ctx.fillStyle = withAlpha(INK, 0.4);
-    drawLettering(ctx, String(b.measure + 1), x + m.gap * 0.1, box.y + m.gap * 1.05, m.gap * 0.72, "center");
+    drawLettering(ctx, String(b.measure + 1), x + m.gap * (f.span ? 0.4 : 0.1), box.y + m.gap * 1.05, m.gap * 0.72, f.span ? "left" : "center");
   }
 }
 
@@ -212,10 +311,10 @@ function drawNotes(f: Frame): void {
   const { layout } = f.e;
   const seen = (from: number, to: number): boolean => f.toX(to) > box.x - 60 && f.toX(from) < right + 60;
   for (const t of layout.ties) if (seen(t.from.x, t.to.x)) drawTie(f, t);
-  for (const g of layout.glyphs) if (seen(g.x, g.x)) drawStem(f, g);
-  for (const g of layout.groups) if (seen(g.glyphs[0]!.x, g.glyphs.at(-1)!.x)) drawBeams(f, g);
-  for (const g of layout.glyphs) if (seen(g.x, g.x)) drawHead(f, g);
-  for (const t of layout.triplets) if (seen(t.x1, t.x2)) drawTriplet(f, t);
+  for (const g of layout.glyphs) if (seen(g.x, g.x) && onLine(f, g.x)) drawStem(f, g);
+  for (const g of layout.groups) if (seen(g.glyphs[0]!.x, g.glyphs.at(-1)!.x) && onLine(f, g.glyphs[0]!.x)) drawBeams(f, g);
+  for (const g of layout.glyphs) if (seen(g.x, g.x) && onLine(f, g.x)) drawHead(f, g);
+  for (const t of layout.triplets) if (seen(t.x1, t.x2) && onLine(f, (t.x1 + t.x2) / 2)) drawTriplet(f, t);
 }
 
 function drawStem(f: Frame, g: Glyph): void {
@@ -349,7 +448,7 @@ function drawLabels(f: Frame): void {
   if (!m.nameSize && !m.row) return;
   for (const n of view.timeline.notes) {
     const x = toX(n.start * e.pps);
-    if (x < box.x - 40 || x > right + 40) continue;
+    if (x < box.x - 40 || x > right + 40 || !onLine(f, n.start * e.pps)) continue;
     const slot = e.layout.slots[n.index]!;
     const state = stateOf(view, n.index);
     const next = n.index === view.next && state === "à venir";
@@ -473,17 +572,19 @@ function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: nu
   ctx.lineWidth = gap * 0.24;
   ctx.stroke();
 
-  // Ce que donnent les doigts, dans une étiquette à gauche.
+  // Ce que donnent les doigts, dans une étiquette.
   const name = frenchName(pitch);
   const size = Math.max(15, gap * 1.05);
   const width = letteringWidth(ctx, name, size) + size * 0.9;
   const height = size * 1.45;
-  const left = playX - r - gap * 0.5 - width;
+  // Sur la partition fixe, l'étiquette monte en haut de la barre : à gauche, elle cacherait la note qu'on vient de jouer.
+  const left = f.span ? playX - width / 2 : playX - r - gap * 0.5 - width;
+  const middle = f.span ? f.box.y + gap * 0.17 + height / 2 : y;
   ctx.beginPath();
-  ctx.roundRect(left, y - height / 2, width, height, height * 0.3);
+  ctx.roundRect(left, middle - height / 2, width, height, height * 0.3);
   ctx.fillStyle = color;
   ctx.fill();
   ctx.fillStyle = PALETTE.nacre;
-  drawLettering(ctx, name, left + width / 2, y + size * 0.36, size);
+  drawLettering(ctx, name, left + width / 2, middle + size * 0.36, size);
   return rel;
 }

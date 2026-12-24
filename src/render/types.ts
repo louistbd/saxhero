@@ -31,6 +31,8 @@ export interface StaffView {
   readonly player: { readonly midi: number; readonly blowing: boolean; readonly right: boolean };
   /** Passage en boucle, en secondes. */
   readonly loop?: { readonly from: number; readonly to: number } | undefined;
+  /** Partition fixe : les notes ne bougent pas, la barre avance. Sinon, les notes défilent vers la barre. */
+  readonly fixed: boolean;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
   /** Lettre du clavier de chaque clé. */
@@ -41,9 +43,11 @@ export interface StaffView {
 
 /** Où tombent les choses, pour ce qui se dessine autour de la partition. */
 export interface StaffPlaces {
+  /** Abscisse de la ligne de jeu quand les notes défilent : les textes s'y alignent. */
   readonly playX: number;
   readonly gap: number;
-  /** Ordonnée d'une note du morceau. */
+  /** Là où une note du morceau se joue. */
+  readonly noteX: (index: number) => number;
   readonly noteY: (index: number) => number;
 }
 

@@ -27,6 +27,10 @@ export function toggle(label: string, checked: boolean, onChange: (on: boolean) 
   return h("label", { class: "bascule" }, input, h("span", { class: "bascule-rail" }), h("span", {}, label, help && h("small", {}, help)));
 }
 
+/** Aux réglages et en pause : on compare les deux partitions sans quitter le morceau. */
+export const fixedPageToggle = (app: App): HTMLElement =>
+  toggle("Partition fixe", app.settings.fixedPage, (on) => app.update({ fixedPage: on }), "Les notes ne bougent plus : c'est la barre jaune qui avance.");
+
 export function slider(label: string, value: number, range: { min: number; max: number; step: number }, format: (v: number) => string, onInput: (v: number) => void): HTMLElement {
   const out = h("output", {}, format(value));
   const input = h("input", {

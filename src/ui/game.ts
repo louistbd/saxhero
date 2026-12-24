@@ -5,7 +5,7 @@ import type { Screen } from "./app";
 import type { App } from "./app";
 import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
-import { choice as button, hatIcon, medal, overlay, slider, toggle } from "./parts";
+import { choice as button, fixedPageToggle, hatIcon, medal, overlay, slider, toggle } from "./parts";
 import { Run, type Mode } from "./run";
 import { HAT_LANDING } from "../render/scene";
 import { createStage, HAT_DELAY } from "./stage";
@@ -116,7 +116,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
   const leave = (): void => { app.audio.effect("retour"); app.show(homeScreen); };
 
   function showPause(): void {
-    panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true), button("Recommencer", () => restart(demo)), mode === "jouer" && button(demo ? "À moi de jouer" : "Écouter", () => restart(!demo)), button("Quitter", leave)));
+    panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true), button("Recommencer", () => restart(demo)), mode === "jouer" && button(demo ? "À moi de jouer" : "Écouter", () => restart(!demo)), button("Quitter", leave)),
+      fixedPageToggle(app));
   }
 
   function onFinish(): void {

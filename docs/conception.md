@@ -126,6 +126,8 @@ et `src/ui/themes.ts`, seules sources.
   canetons a été retiré : ne pas le remettre. « Animations », dans les réglages, rend le mouvement à qui le veut.
 - **Une vraie partition**, noire sur blanc : les notes arrivent vers la ligne de jeu, avec leur nom et les touches à poser.
   La prochaine est en noir, les suivantes en gris. Vert : juste. Rouge : raté. Pas d'autre couleur sur la portée.
+- **Partition fixe**, au choix dans les réglages et en pause : les notes ne bougent plus, c'est la barre jaune qui avance.
+  Au moins deux mesures par ligne ; derrière la barre, la ligne d'après s'écrit en gris, pour lire en avance.
 - Un anneau monte et descend avec les doigts. Une fausse note fait « Couac ! ».
 - Écran titre, puis choix du morceau : les flèches et Entrée suffisent. Le canard joue l'extrait.
 - Bilan : une lettre de E à S, comme dans les jeux de rythme.

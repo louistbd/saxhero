@@ -6,7 +6,7 @@ import { h } from "./dom";
 import { homeScreen } from "./home";
 import { keyboardTestScreen } from "./keyboardTestScreen";
 import { latencyScreen } from "./latency";
-import { keycap, slider, toggle } from "./parts";
+import { fixedPageToggle, keycap, slider, toggle } from "./parts";
 import { backdrop, themeNamed, wear } from "./themes";
 
 const GROUPS: readonly { title: string; actions: readonly Action[] }[] = [
@@ -57,6 +57,7 @@ export function settingsScreen(app: App): Screen {
     h("div", { class: "colonnes" },
       h("section", { class: "fiche" }, h("h2", {}, "Souffle et lecture"),
         toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on }), "Pour débuter : tu ne t'occupes que des doigts."),
+        fixedPageToggle(app),
         toggle("Nom des notes", app.settings.showNames, (on) => app.update({ showNames: on })),
         toggle("Touches sous la partition", app.settings.showFingerings, (on) => app.update({ showFingerings: on })),
         toggle("Animations", app.settings.motion, (on) => app.update({ motion: on }), "Le canard danse et le décor bouge avec la musique."),
