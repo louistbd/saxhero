@@ -50,21 +50,21 @@ export const lovercome: SongSource = {
     Bb Ebm6 | Bb D7 | Bb | D7 |
     Gm Gm7 | Abdim7 G7 | Cm Cm7 | Bb F7 |
     Bb Ebm6 | Bb6`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break | shout | shout |
     shout | shout | shout | shout |
     shout | shout+ | shout | shout |
     shout | shout | shout | shout |
-    shout+ | end`,
+    stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },
