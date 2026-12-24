@@ -78,6 +78,13 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 - Tenir la note compte pour la moitié des points.
 - Un souffle sans note correspondante est un couac : il casse la série.
 
+## Récompenses
+
+- Chaque morceau a son chapeau. Le rang B le fait gagner, le rang S le fait briller. Rien ne se perd ensuite.
+- Au bilan, le chapeau gagné tombe sur la tête du canard. Sinon, le bilan dit quel rang viser.
+- Tous se choisissent au vestiaire ; ceux qui restent à gagner n'y sont que des ombres.
+- Aucun achat, aucun compte à rebours, rien à faire chaque jour : on rejoue parce qu'on en a envie.
+
 ## Technique
 
 - TypeScript strict, Vite, Vitest, Canvas et Web Audio, sans moteur de jeu.
