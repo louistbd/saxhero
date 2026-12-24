@@ -625,6 +625,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Harold Arlen (paroles de Ted Koehler, non utilisées), 1930. Partition publiée à New York par Remick en 1930 ([IMSLP](https://imslp.org/wiki/Get_Happy_(Various)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## The Sheik of Araby (facile)
+
+Ted Snyder (paroles de Harry B. Smith et Francis Wheeler, non utilisées), 1921. Partition publiée à New York par Waterson, Berlin & Snyder en 1921 ([IMSLP](https://imslp.org/wiki/The_Sheik_of_Araby_(Snyder,_Ted)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

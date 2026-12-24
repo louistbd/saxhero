@@ -127,6 +127,7 @@ const THEMES: readonly Theme[] = [
   { name: "carelesslove", teinte: "#96ABEE", sur: ENCRE },
   { name: "roseroom", teinte: "#EE9696", sur: ENCRE },
   { name: "gethappy", teinte: "#96EECF", sur: ENCRE },
+  { name: "sheik", teinte: "#96EECF", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
