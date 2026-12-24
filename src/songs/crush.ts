@@ -39,13 +39,13 @@ export const crush: SongSource = {
     Dm7 Dbdim7 | Cm7 F13 | Dm7 Dbdim7 | Cm7 Cm7b5 |
     Bb/F Gm7 | C13 | Bb/F Gm7 | C9 F13 |
     Bb Edim7 | Bb/F Bb`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | groove+ | groove | break |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove+ |
-    shout | shout | shout | shout |
-    shout | shout | shout | shout |
+    groove | groove | groove | groove+ |
     shout | shout | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
