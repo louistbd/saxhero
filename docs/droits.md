@@ -308,6 +308,11 @@ de passage, orchestre et solo éventuel sont à nous.
 James P. Johnson (paroles de Cecil Mack, non utilisées), 1923. Partition publiée à New York par Harms, déposée en septembre 1923 ([Copyright Office](https://www.copyright.gov/history/lore/pdfs/201901%20CLore_January2019.pdf), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## St. Louis Blues (moyen)
+
+W. C. Handy, 1914. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

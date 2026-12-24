@@ -66,6 +66,7 @@ export const DECORS: Readonly<Record<string, string>> = {
   loveme: "decors/club.webp",
   stardust: "decors/toit.webp",
   charleston: "decors/parade.webp",
+  stlouis: "decors/fleuve.webp",
 };
 
 /** Chapeaux du canard, par identifiant : mêmes images et même ordre que la planche du héros, 6 par ligne.
