@@ -185,6 +185,8 @@ select { border: .16rem solid var(--encre); border-radius: .5rem; background: #f
 .lecon:empty, .conseil:empty { display: none; }
 .lecon h2, .lecon strong { font: 400 1.8rem/1.1 var(--titre); }
 .apprendre .conseil { padding: .5rem .9rem; border-radius: 1rem; background: var(--or); border: var(--trait) solid var(--encre); font-weight: 700; }
+/* À l'entraînement, l'atelier occupe la place du verdict : il va en haut à droite, où il n'y a pas de score. */
+.entrainer .verdict:not(.decompte) { left: auto; right: 1.8rem; top: calc(var(--haut, 5.6rem) / 2); translate: 0 -50%; font-size: 2.3rem; }
 .apprendre .verdict { left: 50%; top: calc(var(--haut, 0px) + var(--bande, 0px) * .5); translate: -50% -50%; }
 .doigte { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; }
 .main { display: inline-flex; align-items: center; gap: .35rem; }
