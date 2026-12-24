@@ -10,7 +10,7 @@ const enPlace = (page: Page): Promise<void> => expect.poll(() => page.evaluate((
   return { visible: choisi.top >= liste.top && choisi.bottom <= liste.bottom, deborde: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight };
 })).toEqual({ visible: true, deborde: false });
 
-for (const [width, height] of [[1280, 720], [1440, 810]] as const)
+for (const [width, height] of [[1024, 600], [1280, 720], [1440, 810]] as const)
   test(`l'accueil avec tous les morceaux, en ${width} × ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await ouvrir(page, { vraisMorceaux: true });
