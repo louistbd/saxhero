@@ -127,6 +127,13 @@ Sources : gravure Mutopia n° 2009/08/05-528 ([dépôt](https://github.com/Mutop
 par un script : 62 notes sur 62, durées comprises, dans les deux passages. L'entrée en avance d'un temps au retour du
 thème, propre à Beethoven, n'est pas reprise ; la gravure ne l'a pas non plus. Introduction et fin sont à nous.
 
+### Ce n'est qu'un au revoir : contrôlé, **pas de partition publiée**
+
+Comparé par un script à la plus longue sonnerie « AuldLang » de
+[rtttl-hub](https://github.com/explooosion/rtttl-hub) (révision `0c4a963`) : 55 notes sur 56 concordent. Seule la
+dernière levée du refrain diffère : la sonnerie monte plus haut, nous gardons la même note que la fois d'avant.
+Le premier couplet concorde aussi, à la lecture, avec les sonneries courtes. Introduction et fin sont à nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

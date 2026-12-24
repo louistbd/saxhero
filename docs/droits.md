@@ -117,6 +117,12 @@ Libre en France et aux États-Unis. Seul le thème principal est repris ; pont, 
 Ludwig van Beethoven, finale de la neuvième symphonie, 1824 ; mort en 1827. Libre en France et aux États-Unis. Pas de
 paroles. La gravure lue pour le contrôle est sous licence CC0. Accords, cuivres et orchestre funk sont écrits pour le jeu.
 
+## Ce n'est qu'un au revoir (facile)
+
+« Auld Lang Syne », air écossais ancien, publié avec cette mélodie en 1799 par George Thomson
+([Morgan Library](https://www.themorgan.org/book/export/html/2775)). Libre en France et aux États-Unis. Pas de paroles :
+le texte français est plus récent et n'est pas utilisé, seul son titre courant l'est. Accords et orchestre disco sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
