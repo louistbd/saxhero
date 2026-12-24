@@ -283,6 +283,11 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Sigmund Romberg (paroles d'Oscar Hammerstein II, non utilisées), 1928. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Romberg, né en Hongrie, vivait aux États-Unis ; il est mort en 1951, donc il est aussi libre en France par les 70 ans (date de mémoire). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
+## Makin' Whoopee (facile)
+
+Walter Donaldson (paroles de Gus Kahn, non utilisées), 1928. Titre cité parmi les œuvres de 1928 devenues libres en 2024 ([liste](https://www.wikiwand.com/en/articles/2024_in_American_public_domain), lue en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
