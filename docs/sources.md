@@ -317,6 +317,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/a/after_youv
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa seconde moitié. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Love for Sale : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/l/love_for_sale.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. La deuxième phrase, le pont, la dernière phrase et sa fin. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

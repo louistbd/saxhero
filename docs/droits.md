@@ -318,6 +318,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Turner Layton (paroles de Henry Creamer, non utilisées), 1918. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
+## Love for Sale (moyen)
+
+Cole Porter, 1930. Partition publiée à New York par Harms en 1930 ([IMSLP](https://imslp.org/wiki/Love_for_Sale_(Porter,_Cole)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
