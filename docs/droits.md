@@ -774,6 +774,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Hoagy Carmichael, 1929. Enregistrée en 1929 ; partition publiée à New York par Southern Music en 1930 ([IMSLP](https://imslp.org/wiki/Rockin%27_Chair_(Carmichael,_Hoagy)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Alexander's Ragtime Band (moyen)
+
+Irving Berlin, 1911. Partition publiée à New York par Ted Snyder en 1911 ([IMSLP](https://imslp.org/wiki/Alexander's_Ragtime_Band_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
