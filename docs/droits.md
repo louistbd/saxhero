@@ -818,6 +818,11 @@ avant que cette règle soit établie. Accords, solo et orchestre sont écrits po
 Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1926. Partition publiée à New York par Harms en 1926 ([Morgan Library](https://themorgan.org/node/1252416), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Let's Do It (moyen)
+
+Cole Porter, 1928. Partition publiée à New York par Harms en 1928 ([Morgan Library](https://www.themorgan.org/node/1209266), lu en extrait). Une édition de Londres (Chappell) porte la même année ; nous n'avons pas pu savoir si elle a paru dans les 30 jours (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

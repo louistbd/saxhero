@@ -875,6 +875,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/b/blue_room.
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, avec sa reprise, puis sa dernière phrase. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Let's Do It : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/l/lets_do_it_lets_fall_in_love.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La note finale est posée par nous sur deux mesures. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
