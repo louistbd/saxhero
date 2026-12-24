@@ -18,6 +18,7 @@ export const glory: SongSource = {
   swing: 0.66,
   fifths: 0,
   style: "nouvelle-orleans",
+  genre: "jazz",
   melody: `r:1 | r:1 | r:1 | r:1 |
     G4:4 G4:8 F4:8 E4:8 G4:8 C5:8 D5:8 | E5:4 E5:8 D5:8 C5:4 C5:8 B4:8 | A4:4 A4:8 B4:8 C5:8 B4:8 C5:8 A4:8 | G4:4 A4:8 G4:8 E4:4. r:8 |
     G4:4 G4:8 F4:8 E4:8 G4:8 C5:8 D5:8 | E5:4 E5:8 D5:8 C5:4 r:8 C5:8 | D5:4 D5:4 C5:4 B4:4 | C5:2. r:4 |
