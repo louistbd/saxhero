@@ -576,6 +576,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Vincent Youmans (paroles de Billy Rose et Edward Eliscu, non utilisées), 1929. Partition publiée à New York par Vincent Youmans en 1929 ([IMSLP](https://imslp.org/wiki/More_than_You_Know_(Youmans,_Vincent)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Just You, Just Me (facile)
+
+Jesse Greer (paroles de Raymond Klages, non utilisées), 1929. Partition publiée à New York par Robbins en 1929 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/150892), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
