@@ -44,12 +44,12 @@ export const afteryouvegone: SongSource = {
     Gm7 | C7 | Fm C7 | Fm7 Db9 |
     Eb G7 | Cm D7 | Gm7 Cm7 | Fm7 Bb7 |
     Eb Abm6 | Eb6`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove+ |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
