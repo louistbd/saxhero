@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { staffDegree } from "../core/pitch";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { SONGS } from "../songs";
 import { degreeY, labelSlots, layoutStaff, ledgerDegrees, staffMetrics, staffReach } from "./staff-layout";
@@ -136,6 +137,18 @@ describe("noms et schémas", () => {
         // Assez gros pour lire en jouant, même sur un petit portable.
         if (height >= 300) expect(m.gap, s.title).toBeGreaterThanOrEqual(12);
       }
+    }
+  });
+
+  it("laisse la place d'une étiquette au-dessus de la note la plus aiguë, sans trop rapetisser", () => {
+    for (const s of SONGS) {
+      const timeline = makeTimeline(compileScore(s), 1);
+      const reach = staffReach(timeline);
+      const m = staffMetrics({ x: 0, y: 0, width: 1024, height: 333 }, { ...reach, above: reach.aboveWithLabel }, true, true);
+      const highest = Math.min(...timeline.score.notes.map((n) => m.bottom + degreeY(staffDegree(n.pitch), m.gap)));
+      const label = m.gap * 0.17 + Math.max(15, m.gap * 1.05) * 1.45;
+      expect(highest - m.gap * 0.52, s.title).toBeGreaterThan(label);
+      expect(m.gap, s.title).toBeGreaterThanOrEqual(12);
     }
   });
 });

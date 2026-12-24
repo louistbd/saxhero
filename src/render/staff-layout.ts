@@ -234,6 +234,8 @@ const NAME_AIR = 0.35;
 /** Ce que demande un morceau : la place autour de la portée, en interlignes, et les rangées de ses colonnes de doigts. */
 export interface StaffReach {
   readonly above: number;
+  /** Au-dessus, avec une étiquette en haut de la page qui ne couvre jamais la note la plus aiguë. */
+  readonly aboveWithLabel: number;
   readonly below: number;
   /** Rangée de l'octave, rangée des clés en plus : 1 si le morceau s'en sert. */
   readonly octave: 0 | 1;
@@ -252,8 +254,10 @@ export function staffReach(timeline: Timeline): StaffReach {
   // Hampes, ligatures et chiffres de triolet, en interlignes sous la ligne du bas, à une vitesse de défilement ordinaire.
   const { glyphs, triplets } = layoutStaff(timeline, 14, 1);
   const marks = [...glyphs.flatMap(({ stem }) => (stem ? [stem.y1, stem.y2] : [])), ...triplets.flatMap((t) => [t.y - 0.65, t.y + 0.65])];
+  const highest = (Math.max(...degrees) - BOTTOM_LINE - 8) / 2;
+  const above = Math.max(1.6, highest + 1.3, -4 - Math.min(...marks) + 0.15);
   const reach: StaffReach = {
-    above: Math.max(1.6, (Math.max(...degrees) - BOTTOM_LINE - 8) / 2 + 1.3, -4 - Math.min(...marks) + 0.15),
+    above, aboveWithLabel: Math.max(above, highest + 2.55),
     below: Math.max(1.3, (BOTTOM_LINE - Math.min(...degrees)) / 2 + 1.1, Math.max(...marks) - NAME_AIR + 0.15),
     octave: timeline.notes.some((n) => primaryFingering(n.midi).has("octave")) ? 1 : 0,
     extra: timeline.notes.some((n) => extraKey(primaryFingering(n.midi))) ? 1 : 0,

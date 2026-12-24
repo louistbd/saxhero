@@ -84,11 +84,14 @@ export function createStaffRenderer(): StaffRenderer {
       const { timeline } = view;
       const { song } = timeline.score;
       const signature = 1.2 + 3.1 + Math.abs(song.fifths) + (song.fifths ? 0.6 : 0) + 2.4;
-      let m = staffMetrics(box, staffReach(timeline), view.showNames, view.showFingerings);
+      // Partition fixe : l'étiquette des doigts est en haut de la barre, au-dessus de la note à jouer.
+      const reach = staffReach(timeline);
+      const room = view.fixed ? { ...reach, above: reach.aboveWithLabel } : reach;
+      let m = staffMetrics(box, room, view.showNames, view.showFingerings);
       if (view.fixed) {
         // Des notes un peu plus petites, s'il le faut pour tenir deux mesures par ligne.
         const most = box.width / (signature + LINE_MARGIN + PAGE_MARGIN + twoBars(timeline));
-        if (most < m.gap && most > m.gap * 0.72) m = staffMetrics(box, staffReach(timeline), view.showNames, view.showFingerings, most);
+        if (most < m.gap && most > m.gap * 0.72) m = staffMetrics(box, room, view.showNames, view.showFingerings, most);
       }
       const fixedWidth = m.gap * signature;
       const right = box.x + box.width;
