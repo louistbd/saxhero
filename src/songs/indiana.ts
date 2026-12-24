@@ -19,6 +19,7 @@ export const indiana: SongSource = {
   fifths: -1,
   style: "swing",
   genre: "jazz",
+  playedBy: ["Charlie Parker"],
   melody: `r:1 | r:4 C4:4 F4:4 A4:4 | C5:1~ | C5:4 D5:4 C5:4 A4:4 |
     G4:2 D4:2~ | D4:2 E4:4 F4:4 | A4:2. E4:4 | A4:2 G4:2 |
     F4:1~ | F4:4 F4:4 E4:4 Eb4:4 | D4:4 F4:4 Bb4:2~ | Bb4:2 D4:2 |

@@ -18,6 +18,7 @@ export const stardust: SongSource = {
   fifths: 0,
   style: "swing",
   genre: "jazz",
+  playedBy: ["John Coltrane"],
   melody: `r:1 | r:2 r:8 B4:8 C5:8 C#5:8 | D5:4 C5:4 A4:4 F4:4 | D4:4 F4:4 A4:4 E5:4 |
     E5:1 | D5:8 C5:8 G#4:8 F4:8 D4:4. D5:8 | C5:4 G4:4 C5:2 | B4:8 E5:8 B4:8 G4:8 E4:2 |
     r:8 A4:8 C5:8 A4:8 F4:8 G4:8 E4:8 F4:8 | D4:2~ D4:8 E4:4 D4:8 | G4:4 G4:4 G4:2 | r:8 D4:4 E4:8 G4:8 D4:8 D#4:8 G4:8 |
