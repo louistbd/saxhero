@@ -743,27 +743,7 @@ def concert(s):
     s.box((4.6, 10.9, 4.35), (17.6, 2.4, 0.4), gold, 0.12)
     for x in np.arange(-2.6, 12.5, 2.4):
         s.box((x, 10.15, 3.2), (1.9, 0.2, 1.5), "#B45A34", 0.1)
-    # Piano à queue, couvercle ouvert.
-    x, y, black = 14.2, 3.4, "#2B2352|0.1"
-    curve = [tuple(p[:2]) for p in sax3d.spline([V(3.4, 2.4, 0), V(4.7, 1.7, 0), V(4.6, 0.3, 0), V(3.0, -0.5, 0), V(1.2, -1.2, 0), V(-0.4, -2.3, 0), V(-2.0, -2.6, 0)], 40)]
-    shape = [(-4.4, -2.6), (-4.4, 2.4), *curve]
-    s.plate(shape, V(x, y, 3.0), UP, V(0, 1, 0), 1.35, black, bevel=0.12)
-    s.plate([(p * 0.94, q * 0.92) for p, q in shape], V(x, y, 4.32), UP, V(0, 1, 0), 0.08, gold, bevel=0.02)
-    c_, s_ = math.cos(rad(38)), math.sin(rad(38))
-    up = V(0, c_, -s_)
-    s.plate(shape, V(x, y + 2.4, 4.6) - up * 2.4, V(0, s_, c_), up, 0.24, black, bevel=0.08)
-    s.tube([(x + 1.6, y - 0.4, 4.3), (x + 1.4, y - 0.7, 6.3)], 0.1, gold)
-    s.box((x - 5.0, y - 0.1, 3.45), (1.7, 4.6, 0.7), black, 0.15)
-    s.box((x - 5.1, y - 0.1, 3.86), (1.2, 4.2, 0.16), "#FFF9EE|0.2", 0.04)
-    for k in range(12):
-        if k % 7 not in (2, 6):
-            s.box((x - 4.85, y - 2.0 + k * 0.35, 3.98), (0.7, 0.18, 0.16), "#231A33|0.2", 0.03)
-    for dx, dy in ((-3.7, -1.9), (-3.7, 1.7), (3.4, 1.2)):
-        s.drum((x + dx, y + dy, 0.3), 0.24, 2.8, black, 0.4)
-        s.ball(V(x + dx, y + dy, 0.26), 0.26, gold)
-    s.box((x - 7.6, y - 0.4, 1.9), (1.7, 3.0, 0.6), "#E8344E|0.6", 0.25)
-    for dy in (-1.1, 1.1):
-        s.drum((x - 7.6, y - 0.4 + dy, 0), 0.16, 1.7, black)
+    grand(s, 14.2, 3.4)
     # Lustres.
     for lx, lz in ((-10.2, 12.2), (9.0, 13.4)):
         s.tube([(lx, 6, lz + 1.4), (lx, 6, 24)], 0.09, gold)
@@ -1101,10 +1081,314 @@ def auberge(s):
     return ("#FFF0D8", 9500, "#FFB0C8", 4500, 0.75)
 
 
+# ---- instruments et meubles partagés
+
+BASS = [(0, 0), (0.15, 0.006), (0.262, 0.065), (0.305, 0.18), (0.290, 0.30), (0.222, 0.385), (0.176, 0.45), (0.168, 0.52), (0.186, 0.585), (0.222, 0.635),
+        (0.235, 0.70), (0.220, 0.78), (0.168, 0.865), (0.098, 0.935), (0.05, 0.985), (0.04, 1.0)]
+GUITAR = [(0, 0), (0.14, 0.004), (0.30, 0.05), (0.385, 0.17), (0.385, 0.29), (0.33, 0.41), (0.268, 0.50), (0.252, 0.57), (0.272, 0.66), (0.300, 0.76), (0.285, 0.87), (0.21, 0.955), (0.10, 0.99), (0.04, 1.0)]
+CUTAWAY = [*GUITAR[:9], (0.292, 0.73), (0.272, 0.80), (0.205, 0.838), (0.128, 0.865), (0.085, 0.925), (0.066, 1.0)]
+
+
+def strings(s, foot, lean, face, size, right, left, paint, trim, neck, deep, guitar):
+    """Contrebasse ou guitare debout. foot : bas de la caisse ; lean : direction du manche ; face : direction de la table.
+    right, left : moitiés du contour, du bas vers le haut, pour une caisse de hauteur 1 ; size : sa vraie hauteur."""
+    dark, brass, ivory = "#33243A|0.35", "#D9A84E|0.3|0|1", "#F4E4C4|0.4"
+    up = unit(V(*lean))
+    n = unit(V(*face) - up * np.dot(V(*face), up))
+    side, foot, end, dome = np.cross(up, n), V(*foot), 1 + neck, 0.05
+    smooth = lambda half: [tuple(p[:2]) for p in sax3d.spline([V(x, z, 0) for x, z in half], 60)]
+    line = np.array(smooth(right) + [(-x, z) for x, z in reversed(smooth(left)[1:])])
+    pts = sax3d.resample(line, 72)
+    mid = pts.mean(axis=0)
+    reach = np.abs(pts - mid).max()
+    put = lambda x, z, h: foot + (side * x + up * z + n * h) * size                                                      # h : hauteur au-dessus du fond
+    on = lambda x, z, h=0.0: put(x, z, deep - dome * (math.hypot(x - mid[0], z - mid[1]) / reach) ** 2 + h)               # posé sur la table
+    shape = lambda points: [(x * size, z * size) for x, z in points]
+    s.plate(line * size, foot, n, up, deep * size, paint, dome=dome * size, bevel=0.02 * size)
+    s.sweep([on(x, z, -0.004) for x, z in pts], 0.013 * size, trim, 12, closed=True)
+    s.sweep([put(0, 0.92, deep * 0.45), put(0, 1.02, deep * 0.70), put(0, end, deep * 0.78)], np.array([0.055, 0.036, 0.03]) * size, paint, 18)
+    s.plate(shape([(-0.045, 0.62), (0.045, 0.62), (0.029, end), (-0.029, end)]), put(0, 0, deep + 0.004), n, up, 0.026 * size, dark, bevel=0.007 * size)
+    high = deep + (0.05 if guitar else 0.105)
+    if guitar:
+        oval = lambda a, b: [(a * math.cos(t), 0.70 + b * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 40, endpoint=False)]
+        s.plate(shape(oval(0.092, 0.062)), put(0, 0, deep - 0.004), n, up, 0.004 * size, dark, bevel=0.001)
+        s.sweep([put(x, z, deep + 0.001) for x, z in oval(0.104, 0.074)], 0.009 * size, ivory, 10, closed=True)
+        s.sweep(sax3d.spline([on(x, z, 0.006) for x, z in ((-0.19, 0.275), (-0.11, 0.305), (0, 0.31), (0.11, 0.305), (0.19, 0.275))], 24), np.interp(np.linspace(0, 1, 24), [0, 0.3, 0.5, 0.7, 1], [0.008, 0.02, 0.022, 0.02, 0.008]) * size, dark, 14)
+        s.plate(shape([(-0.02, 0.0), (0.02, 0.0), (0.036, 0.11), (-0.036, 0.11)]), put(0, 0, deep - 0.012), n, up, 0.012 * size, brass, bevel=0.004)
+        s.plate(shape([(-0.034, end - 0.01), (0.034, end - 0.01), (0.056, end + 0.06), (0.05, end + 0.21), (-0.05, end + 0.21), (-0.056, end + 0.06)]), put(0, 0, deep * 0.72), n, up, 0.03 * size, dark, bevel=0.008 * size)
+        for q in (-1, 1):
+            for k in range(3):
+                s.sweep([put(q * 0.05, end + 0.055 + 0.055 * k, deep * 0.72 + 0.012), put(q * 0.085, end + 0.055 + 0.055 * k, deep * 0.72 + 0.012)], 0.006 * size, brass, 8)
+                s.ball(put(q * 0.094, end + 0.055 + 0.055 * k, deep * 0.72 + 0.012), 0.016 * size, ivory)
+        for k in range(9):
+            z = end - (end - 0.80) * (1 - 0.86 ** (k + 1)) * 1.1
+            s.sweep([put(-0.034, z, deep + 0.031), put(0.034, z, deep + 0.031)], 0.0032 * size, brass, 6)
+    else:
+        s.plate([(x * size, z * size) for x, z in ((-0.09, 0), (-0.055, 0), (-0.03, 0.035), (0.03, 0.035), (0.055, 0), (0.09, 0), (0.062, 0.07), (0.045, 0.10), (-0.045, 0.10), (-0.062, 0.07))], on(0, 0.35), up, n, 0.02 * size, "#EDC38C|0.5", bevel=0.004 * size)
+        s.plate(shape([(-0.022, 0.05), (0.022, 0.05), (0.052, 0.25), (-0.052, 0.25)]), put(0, 0, deep + 0.03), n, up, 0.016 * size, dark, bevel=0.005 * size)
+        for q in (-1, 1):
+            hole = sax3d.spline([on(q * x, z, 0.0) for x, z in ((0.150, 0.335), (0.160, 0.365), (0.138, 0.415), (0.122, 0.465), (0.100, 0.515), (0.110, 0.545))], 22)
+            s.sweep(hole, np.interp(np.linspace(0, 1, 22), [0, 0.5, 1], [0.007, 0.013, 0.007]) * size, dark, 10, flat=0.35, flat_dir=n)
+            for tip in (hole[0], hole[-1]):
+                s.ball(tip, 0.014 * size, dark)
+        head = sax3d.spline([put(0, end + a, deep * b) for a, b in ((-0.03, 0.78), (0.06, 0.78), (0.13, 0.62), (0.155, 0.25), (0.115, -0.02), (0.075, 0.18), (0.10, 0.36))], 34)
+        s.sweep(head, np.interp(np.linspace(0, 1, 34), [0, 0.3, 1], [0.032, 0.036, 0.017]) * size, paint, 18)
+        for q in (-1, 1):
+            for k in range(2):
+                a, b = put(q * 0.02, end + 0.025 + 0.05 * k, deep * 0.78), put(q * 0.10, end + 0.03 + 0.05 * k, deep * 0.78)
+                s.sweep([a, b], 0.009 * size, brass, 10)
+                s.ball(b, 0.019 * size, brass)
+        s.sweep([put(0, 0.02, deep * 0.5), put(0, -0.13, deep * 0.5)], 0.013 * size, brass, 14)
+    for k in range(4):
+        q = (k - 1.5) / 1.5
+        start = put(q * 0.03, 0.10, deep + 0.004) if guitar else put(q * 0.036, 0.24, deep + 0.046)
+        s.sweep([start, put(q * 0.036, 0.31 if guitar else 0.36, high), put(q * 0.019, end + 0.01, deep + 0.038)], 0.0042 * size, ivory, 6)
+
+
+def grand(s, x, y, k=1.0, black="#2B2352|0.1", seat="#E8344E|0.6"):
+    """Piano à queue, clavier à gauche, couvercle ouvert vers nous ; k : échelle."""
+    gold = "#FFC53D|0.28|0|1"
+    at = lambda dx, dy, z: (x + dx * k, y + dy * k, z * k)
+    of = lambda *size: tuple(v * k for v in size)
+    curve = [tuple(p[:2]) for p in sax3d.spline([V(3.4, 2.4, 0), V(4.7, 1.7, 0), V(4.6, 0.3, 0), V(3.0, -0.5, 0), V(1.2, -1.2, 0), V(-0.4, -2.3, 0), V(-2.0, -2.6, 0)], 40)]
+    shape = [(-4.4, -2.6), (-4.4, 2.4), *curve]
+    big = lambda f=1.0, g=1.0: [(a * f * k, b * g * k) for a, b in shape]
+    s.plate(big(), V(x, y, 3.0 * k), UP, V(0, 1, 0), 1.35 * k, black, bevel=0.12 * k)
+    s.plate(big(0.94, 0.92), V(x, y, 4.32 * k), UP, V(0, 1, 0), 0.08 * k, gold, bevel=0.02 * k)
+    c_, s_ = math.cos(rad(38)), math.sin(rad(38))
+    up = V(0, c_, -s_)
+    s.plate(big(), V(x, y + 2.4 * k, 4.6 * k) - up * 2.4 * k, V(0, s_, c_), up, 0.24 * k, black, bevel=0.08 * k)
+    s.tube([at(1.6, -0.4, 4.3), at(1.4, -0.7, 6.3)], 0.1 * k, gold)
+    s.box(at(-5.0, -0.1, 3.45), of(1.7, 4.6, 0.7), black, 0.15 * k)
+    s.box(at(-5.1, -0.1, 3.86), of(1.2, 4.2, 0.16), "#FFF9EE|0.2", 0.04 * k)
+    for j in range(12):
+        if j % 7 not in (2, 6):
+            s.box(at(-4.85, -2.0 + j * 0.35, 3.98), of(0.7, 0.18, 0.16), "#231A33|0.2", 0.03 * k)
+    for dx, dy in ((-3.7, -1.9), (-3.7, 1.7), (3.4, 1.2)):
+        s.drum(at(dx, dy, 0.3), 0.24 * k, 2.8 * k, black, 0.4 * k)
+        s.ball(V(*at(dx, dy, 0.26)), 0.26 * k, gold)
+    s.box(at(-7.6, -0.4, 1.9), of(1.7, 3.0, 0.6), seat, 0.25 * k)
+    for dy in (-1.1, 1.1):
+        s.drum(at(-7.6, -0.4 + dy, 0), 0.16 * k, 1.7 * k, black)
+
+
+def chair(s, x, y, wood, seat, turn=0.0):
+    """Chaise de bistrot en bois courbé ; turn : angle, 0 quand elle nous fait face."""
+    c, q = math.cos(rad(turn)), math.sin(rad(turn))
+    p = lambda a, b, z: (x + a * c - b * q, y + a * q + b * c, z)
+    s.drum(p(0, 0, 2.5), 1.32, 0.22, wood, soft=0.1)
+    s.drum(p(0, 0, 2.68), 1.12, 0.14, seat, soft=0.06)
+    for a, b in ((-0.85, -0.8), (0.85, -0.8), (-0.8, 0.85), (0.8, 0.85)):
+        s.tube([p(a * 0.95, b * 0.95, 2.6), p(a, b, 1.3), p(a * 1.2, b * 1.25, 0)], 0.13, wood)
+    s.lathe([(0.98, -0.07), (1.1, -0.05), (1.1, 0.05), (0.98, 0.07)], V(*p(0, 0, 1.2)), UP, wood, 40)
+    s.tube([p(-1.05, 0.95, 2.6), p(-1.15, 1.15, 4.3), p(-0.78, 1.3, 5.6), p(0, 1.36, 6.0), p(0.78, 1.3, 5.6), p(1.15, 1.15, 4.3), p(1.05, 0.95, 2.6)], 0.15, wood)
+    s.tube([p(-0.6, 1.05, 2.6), p(-0.62, 1.15, 3.9), p(-0.36, 1.22, 4.8), p(0, 1.25, 5.0), p(0.36, 1.22, 4.8), p(0.62, 1.15, 3.9), p(0.6, 1.05, 2.6)], 0.1, wood)
+
+
+# ---- trois lieux de jazz, sobres. À l'écran, la liste des morceaux puis les touches cachent la droite, et le papier le milieu :
+# l'objet principal est donc à gauche du centre (x de -5 à 2), posé assez près pour que sa base dépasse sous la partition.
+
+def cave(s):
+    """Jazz : une cave voûtée, brique douce, petite scène, contrebasse et une seule lampe."""
+    s.backdrop("#544038", "#443430", "#342A2C")
+    s.tiles(["#8A7672", "#84706C", "#907C77"], -28, 28, -14, 11, 4.6, 3.1, 0.65, 0.1, 0.12, 0.5)
+    niches, ring, spring = (-19.7, -4.6, 10.5), (5.2, 6.4), 4.2
+    w, h = 2.4, 1.0
+
+    def half(z, q):
+        return q if z < spring else math.sqrt(max(0.0, q * q - (z - spring) ** 2))
+    for j in range(18):
+        z = (j + 0.5) * h
+        for x0 in np.arange(-26 - (w / 2 if j % 2 else 0), 26, w):
+            pieces = [(x0, x0 + w)]
+            for c in niches:
+                d = half(z, 5.8)
+                if d > 0:
+                    pieces = [piece for a, b in pieces for piece in ((a, min(b, c - d)), (max(a, c + d), b)) if piece[1] - piece[0] > 0.12]
+            for a, b in pieces:
+                s.box(((a + b) / 2, 12.0, z), (b - a, 1.4, h), "#826A5C|0.9", 0.02)
+                s.box(((a + b) / 2, 11.9, z), (b - a - 0.13, 1.5, h - 0.13), ("#9A7664", "#94705F", "#A07C69", "#8F6B5B")[s.rng.integers(4)] + "|0.85", 0.1)
+            for c in niches:
+                d = half(z, 5.9)
+                a, b = max(x0, c - d), min(x0 + w, c + d)
+                if b - a > 0.12:
+                    s.box(((a + b) / 2, 14.0, z), (b - a - 0.1, 0.6, h - 0.1), ("#7C6052", "#775B4E", "#816556")[s.rng.integers(3)] + "|0.9", 0.08)
+    s.box((0, 14.8, 8), (70, 0.6, 20), "#6E584B|0.9")
+    for c in niches:
+        angles = np.linspace(0, math.pi, 20)
+        for k, (a0, a1) in enumerate(zip(angles, angles[1:])):
+            a0, a1 = a0 + 0.008, a1 - 0.008
+            s.plate([(q * math.cos(a), q * math.sin(a)) for q, a in ((ring[0], a0), (ring[1], a0), (ring[1], a1), (ring[0], a1))], V(c, 12.0, spring), V(0, -1, 0), UP, 1.0, ("#AE8B77", "#A68370")[k % 2] + "|0.85", bevel=0.08)
+        for q in (-1, 1):
+            for k in range(4):
+                s.box((c + q * 5.8, 11.5, 0.52 + 1.05 * k), (1.2, 1.0, 1.0), ("#A68370", "#AE8B77")[k % 2] + "|0.85", 0.1)
+    # Nervures de la voûte, qui viennent vers nous.
+    for x in (-12.15, 2.95):
+        s.sweep(sax3d.spline([V(x, 11.0, 0), V(x, 11.0, 6), V(x, 10.6, 10), V(x, 8.4, 13.6), V(x, 3.5, 16.4), V(x, -4, 17.6)], 40), 0.85, "#A17E6B|0.85", 20)
+    # Petite scène et son tapis.
+    cx, cy, wide, deep = -3.4, 2.4, 14.4, 8.4
+    s.plate(sax3d.rounded(wide, deep, 1.3), V(cx, cy, 0), UP, V(0, 1, 0), 0.75, "#6E5044|0.6", bevel=0.12)
+    for k, dy in enumerate(np.arange(-deep / 2 + 0.6, deep / 2 - 0.3, 1.05)):
+        out = max(0.0, abs(dy) + 0.42 - (deep / 2 - 1.3))          # suit l'arrondi des coins
+        reach = wide / 2 - 1.42 + math.sqrt(max(0.0, 1.3 ** 2 - out ** 2))
+        s.box((cx, cy + dy, 0.8), (2 * reach, 1.0, 0.16), ("#AC8468", "#A67E62", "#B28A6E")[k % 3] + "|0.55", 0.05)
+    oval = lambda a, b: [(a * math.cos(t), b * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 60, endpoint=False)]
+    s.plate(oval(5.0, 2.7), V(cx + 0.4, cy - 0.9, 0.88), UP, V(0, 1, 0), 0.08, "#86404E|0.95", bevel=0.03)
+    s.sweep([V(cx + 0.4 + a, cy - 0.9 + b, 0.97) for a, b in oval(4.5, 2.3)], 0.09, "#CFA06A|0.8", 10, closed=True)
+    # Contrebasse, appuyée sur un haut tabouret.
+    lean = unit(V(0.10, 0.20, 1))
+    size, tip = 5.0, V(-3.55, 0.6, 0.98)
+    strings(s, tip + lean * 0.13 * size - V(0, -0.35, 0), lean, (-0.16, -1, 0.15), size, BASS, BASS, "#C9743A|0.25", "#8A4526|0.4", 0.60, 0.19, False)
+    bx, by = -2.2, 3.2
+    s.drum((bx, by, 4.2), 1.05, 0.35, "#86404E|0.8", soft=0.15)
+    for a in (45, 135, 225, 315):
+        s.tube([(bx + 0.55 * math.cos(rad(a)), by + 0.55 * math.sin(rad(a)), 4.2), (bx + 1.0 * math.cos(rad(a)), by + 1.0 * math.sin(rad(a)), 1.0)], 0.13, "#5E3A34")
+    # La lampe : un globe opalin pendu à la voûte.
+    lx, ly, lz = -7.0, 3.2, 9.7
+    s.tube([(lx, ly, lz + 1.0), (lx, ly, 22)], 0.06, "#3A2E30")
+    s.drum((lx, ly, lz + 0.85), 0.5, 0.5, "#C9A468|0.35|0|1", 0.3, soft=0.08)
+    s.ball(V(lx, ly, lz), 1.1, "#FFD9A0|0.5|1.5")
+    s.spot((lx, ly, lz - 0.3), (lx + 2.4, ly - 1.0, 0), 7000, "#FFD3A0", 100, 0.9)
+    s.bulb((lx, ly - 1.4, lz - 0.6), 330, "#FFD3A0", 1.0)
+    # Le reste, discret : un ampli à gauche, une table à droite.
+    s.speaker(-17.4, 6.4, 4.4, 4.8, "#7A6052|0.7", "#4A3C3E|0.6")
+    s.table(11.4, 3.4, "#86404E|0.8", "#FFC98A")
+    for x, y in ((8.8, 3.0), (14.0, 4.4)):
+        s.drum((x, y, 1.9), 0.95, 0.35, "#A67356", soft=0.12)
+        for a in (30, 150, 270):
+            s.tube([(x + 0.4 * math.cos(rad(a)), y + 0.4 * math.sin(rad(a)), 1.9), (x + 0.85 * math.cos(rad(a)), y + 0.85 * math.sin(rad(a)), 0)], 0.12, "#5E3A34")
+    return ("#FFECD8", 4400, "#C0B4F0", 2600, 0.55)
+
+
+def terrasse(s):
+    """Jazz manouche : une guinguette au bord de l'eau, le soir, une guitare contre une chaise."""
+    s.backdrop("#F0B79E", "#9A8FC2", "#46548E")
+    s.materials["eau"] = sax3d.material("eau", tuple(srgb("#5C78A2")), 0, 0.16, 0.4, bump=0.03)
+    s.add([(-140, 10, -1.7), (140, 10, -1.7), (140, 60, -1.7), (-140, 60, -1.7)], [(0, 1, 2, 3)], "eau", smooth=False)
+    for k, (x, wide, h) in enumerate(((-38, 16, 9), (-19, 15, 6), (0, 16, 7.5), (20, 16, 6), (39, 15, 9))):
+        s.blob((x, 55, -5), (wide, 4, h + 4), ("#7682B0", "#7F8AB6")[k % 2] + "|0.9")
+    for k, x in enumerate(np.arange(-42, 44, 3.9)):
+        s.blob((x, 48 + k % 3, 0.6), (2.7, 2.2, 3.0 + 1.1 * math.sin(k * 1.7)), ("#5E7396", "#667B9C", "#596D91")[k % 3] + "|0.9")
+    wood, beam = "#7C6478|0.7", "#6E586C|0.7"
+    s.tiles(["#A98578", "#A27E72", "#B08C7F"], -28, 28, -14, 10, 7, 1.7, 0.55, 0.06, 0.05, 0.5)
+    s.box((0, 10.2, -1.0), (64, 0.5, 1.9), beam)
+    for x in np.arange(-27.5, 28, 5.0):
+        s.drum((x, 9.6, 0), 0.26, 2.8, wood, soft=0.08)
+        s.ball(V(x, 9.6, 2.95), 0.36, wood)
+    for z in (1.2, 2.45):
+        s.tube([(-30, 9.6, z), (30, 9.6, z)], 0.14, wood)
+    # Tonnelle et feuillage.
+    for x in (-13.6, 14.6):
+        s.box((x, 8.2, 6.3), (0.95, 0.95, 12.6), beam, 0.15)
+    s.box((0, 8.2, 12.9), (64, 1.0, 0.9), beam, 0.15)
+    for x in np.arange(-27, 28, 3.6):
+        s.box((x, 5.0, 13.6), (0.45, 8.0, 0.5), beam, 0.1)
+    greens = ("#6A9080", "#5F8576", "#769C8A", "#587C70")
+    for k in range(230):
+        x = s.rng.uniform(-27, 27)
+        o = s.blob((x, 7.6 + s.rng.uniform(-0.9, 0.7), 13.2 + s.rng.uniform(-0.9, 1.5) - 0.9 * max(0.0, math.sin(x * 0.9)) ** 3), (0.8, 0.55, 0.42), greens[k % 4] + "|0.8")
+        o.rotation_euler = (s.rng.uniform(-0.7, 0.7), s.rng.uniform(-0.7, 0.7), s.rng.uniform(0, 3))
+    # Guirlandes d'ampoules, toutes de la même couleur chaude.
+    for a, b, sag, count in (((-28, 7.0, 12.2), (-13.6, 7.4, 12.0), 1.9, 11), ((-13.6, 7.4, 12.0), (0.6, 7.0, 12.2), 2.5, 12), ((0.6, 7.0, 12.2), (14.6, 7.4, 12.0), 2.5, 12), ((14.6, 7.4, 12.0), (28, 7.0, 12.2), 1.9, 11)):
+        s.garland(a, b, sag, count, ("#FFC874",), 2.6, 0.27, "#54465E")
+    for x in (-17, -7, 3, 13):
+        s.bulb((x, 5.0, 9.4), 330, "#FFC98E", 1.5)
+    # La guitare, posée contre une chaise de bistrot.
+    chair(s, -2.75, 3.3, "#7A4A3C|0.45", "#D8B684|0.8", -14)
+    strings(s, (-3.75, 0.95, 0.06), (0.10, 0.36, 1), (-0.14, -1, 0.3), 3.6, CUTAWAY, GUITAR, "#E0A052|0.22", "#6E3B26|0.4", 0.78, 0.15, True)
+    # Une petite table et son photophore.
+    for x, y in ((2.0, 3.4), (13.2, 4.6)):
+        s.drum((x, y, 0), 1.0, 0.18, "#5E4C60", soft=0.07)
+        s.drum((x, y, 0), 0.18, 3.0, "#5E4C60")
+        s.drum((x, y, 3.0), 1.7, 0.24, "#E8D8C4|0.6", soft=0.1)
+        s.drum((x, y, 3.24), 0.5, 0.14, "#D9A84E|0.3|0|1", soft=0.05)
+        s.lathe([(0.42, 0), (0.62, 0.4), (0.62, 0.9), (0.44, 1.25), (0.38, 1.25), (0.55, 0.88), (0.55, 0.42), (0.36, 0.05)], V(x, y, 3.38), UP, "#FFC27A|0.3|0.55", 32)
+        s.bulb((x, y - 0.4, 4.9), 110, "#FFC98E", 0.5)
+    chair(s, 16.4, 5.6, "#7A4A3C|0.45", "#D8B684|0.8", 30)
+    # À gauche, un laurier en pot.
+    x, y = -17.4, 5.6
+    s.drum((x, y, 0), 1.25, 2.2, "#8C7A96|0.6", 1.6)
+    s.drum((x, y, 2.0), 0.24, 2.4, "#7A5A50")
+    for k in range(60):
+        d = unit(s.rng.normal(0, 1, 3))
+        o = s.blob(tuple(V(x, y, 5.6) + d * 1.75), (0.75, 0.6, 0.45), greens[k % 4] + "|0.8")
+        o.rotation_euler = tuple(s.rng.uniform(-1, 1, 3))
+    s.ball(V(x, y, 5.6), 1.8, "#587C70|0.8")
+    return ("#FFE0C8", 4600, "#9FB0FF", 4600, 0.62)
+
+
+def salon(s):
+    """Jazz : le bar feutré d'un grand hôtel, un piano à queue, la ville la nuit derrière la vitre."""
+    s.backdrop("#7780BC", "#4A5798", "#2B3670")
+    for k in range(26):
+        x, y, h = -37 + 3.0 * k, 34 + 4 * (k % 3), 4.6 + 2.6 * math.sin(k * 2.1) + 1.6 * math.sin(k * 0.7)
+        s.box((x, y, h - 14), (3.2, 3, 28), ("#4A5796", "#525F9E", "#44508C")[k % 3] + "|0.9", 0.15)
+        for i in range(3):
+            for j in range(6):
+                if s.rng.random() < 0.34:
+                    s.box((x - 0.95 + 0.95 * i, y - 1.55, h - 1.1 - 1.35 * j), (0.4, 0.1, 0.62), "#FFDDAA|0.5|0.75", 0.04)
+    wall, panel, brass = "#3F6070|0.8", "#476A7A|0.8", "#C9A468|0.4|0|1"
+    x0, x1, z0, z1 = -11.4, 8.6, 2.4, 13.4
+    s.wall((-32, -0.2), (x0, 20), 11, wall)
+    s.wall((x1, -0.2), (32, 20), 11, wall)
+    s.wall((x0, z1), (x1, 20), 11, wall)
+    s.wall((x0, -0.2), (x1, z0), 11, wall)
+    for x, wide in ((-19.6, 5.4), (-26.4, 5.4), (24.6, 5.4)):
+        s.box((x, 10.95, 8.2), (wide, 0.2, 10.4), brass, 0.05)
+        s.box((x, 10.85, 8.2), (wide - 0.26, 0.24, 10.14), panel, 0.08)
+    s.box((0, 10.8, 1.1), (64, 0.5, 2.2), "#35525F|0.8", 0.1)
+    s.box((0, 10.6, 2.3), (64, 0.9, 0.22), brass, 0.06)
+    # Cadre de la grande fenêtre.
+    for x in np.linspace(x0, x1, 5):
+        s.box((x, 10.9, (z0 + z1) / 2), (0.5 if x in (x0, x1) else 0.26, 0.6, z1 - z0), "#5C5668|0.5", 0.08)
+    for z, t in ((z0, 0.5), (9.9, 0.26), (z1, 0.5)):
+        s.box(((x0 + x1) / 2, 10.9, z), (x1 - x0, 0.6, t), "#5C5668|0.5", 0.08)
+    for side, edge in ((-1, x0), (1, x1)):
+        for k in range(5):
+            s.drum((edge + side * (0.2 + 0.95 * k), 10.0 - 0.25 * (k % 2), 0.1), 0.66, 16.4, ("#72506C", "#6A4964")[k % 2] + "|0.9", soft=0.1, segments=28)
+    s.box(((x0 + x1) / 2, 9.7, 14.7), (x1 - x0 + 10.6, 1.6, 1.7), "#644460|0.9", 0.35)
+    # Parquet sombre et grand tapis.
+    s.tiles(["#7A6068", "#745A63", "#80666E"], -28, 28, -14, 11, 5.4, 1.5, 0.42, 0.05, 0.05, 0.5)
+    cx, cy = -0.9, -2.0
+    s.plate(sax3d.rounded(17.6, 8.6, 2.2), V(cx, cy, 0.0), UP, V(0, 1, 0), 0.08, "#56628E|0.95", bevel=0.03)
+    for inset, t in ((0.7, 0.09), (1.2, 0.05)):
+        s.sweep([V(cx + a, cy + b, 0.09) for a, b in sax3d.rounded(17.6 - 2 * inset, 8.6 - 2 * inset, 2.2 - inset * 0.7, 12)], t, "#C9A880|0.8", 8, closed=True)
+    grand(s, cx, -2.1, 0.84, "#362C50|0.16", "#72506C|0.8")
+    # Lampadaire, entre le canard et la fenêtre.
+    lx, ly = -6.7, 4.4
+    s.drum((lx, ly, 0), 1.0, 0.24, brass, soft=0.1)
+    s.drum((lx, ly, 0.2), 0.12, 7.4, brass, soft=0.05)
+    s.lathe([(1.55, 0), (1.6, 0.05), (0.95, 1.9), (0.9, 1.9), (1.5, 0.08)], V(lx, ly, 7.0), UP, "#FFDDAE|0.6|1.5", 48)
+    s.bulb((lx, ly - 0.2, 6.6), 420, "#FFCF98", 1.2)
+    s.bulb((lx, ly, 9.6), 260, "#FFCF98", 1.0)
+    # Fauteuil à gauche, bar à droite.
+    x, y, velvet = -17.4, 4.6, "#4F7F86|0.9"
+    s.box((x, y, 1.45), (4.4, 3.8, 1.3), velvet, 0.4)
+    s.box((x, y - 0.2, 2.3), (3.0, 3.2, 0.7), "#5A8C92|0.9", 0.32)
+    s.box((x, y + 1.6, 3.2), (4.6, 1.2, 4.4), velvet, 0.5)
+    for q in (-1, 1):
+        s.box((x + q * 2.0, y - 0.1, 2.2), (1.0, 3.8, 2.6), velvet, 0.45)
+        s.drum((x + q * 1.7, y - 1.5, 0), 0.16, 0.9, brass)
+    s.box((17.2, 7.4, 2.3), (12.4, 2.4, 4.6), "#6A4E58|0.6", 0.2)
+    s.box((17.2, 7.2, 4.75), (13.0, 3.0, 0.32), "#9A7466|0.3", 0.12)
+    s.tube([(11.0, 5.7, 1.0), (23.4, 5.7, 1.0)], 0.12, brass)
+    for z in (7.0, 9.6):
+        s.box((17.6, 10.3, z), (8.6, 0.9, 0.22), brass, 0.06)
+        for k in range(9):
+            s.drum((13.9 + 0.92 * k, 10.2, z + 0.1), 0.3, 1.1, ("#7FA8A0", "#B98A78", "#8C86B4", "#C2A878")[(k * 3 + int(z)) % 4] + "|0.25", soft=0.08, segments=24)
+            s.drum((13.9 + 0.92 * k, 10.2, z + 1.1), 0.11, 0.55, "#D8CDBE", soft=0.04, segments=16)
+    for x in (12.4, 15.8):
+        s.drum((x, 4.4, 0), 0.7, 0.16, brass, soft=0.06)
+        s.drum((x, 4.4, 0), 0.13, 3.0, brass)
+        s.drum((x, 4.4, 3.0), 1.0, 0.5, "#72506C|0.9", soft=0.2)
+    return ("#FFE6D0", 4300, "#A8B4FF", 4600, 0.6)
+
+
 #: Lieu, et part de calme donnée à la moitié haute (flou et couleur d'ensemble).
 PLACES = {"toit": (toit, 0.25), "rue": (rue, 0.35), "disco": (disco, 0.35), "parade": (parade, 0.35), "club": (club, 0.3), "saloon": (saloon, 0.35),
           "village": (village, 0.3), "lac": (lac, 0.25), "place": (place, 0.35), "grotte": (grotte, 0.3), "cabaret": (cabaret, 0.35),
-          "concert": (concert, 0.35), "minuit": (minuit, 0.3), "chapelle": (chapelle, 0.35), "fleuve": (fleuve, 0.3), "auberge": (auberge, 0.35)}
+          "concert": (concert, 0.35), "minuit": (minuit, 0.3), "chapelle": (chapelle, 0.35), "fleuve": (fleuve, 0.3), "auberge": (auberge, 0.35),
+          "cave": (cave, 0.18), "terrasse": (terrasse, 0.18), "salon": (salon, 0.18)}
 
 
 # --------------------------------------------------------------------- prise de vue
