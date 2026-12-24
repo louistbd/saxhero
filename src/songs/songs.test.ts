@@ -31,6 +31,18 @@ for (const song of SONGS)
       expect(end.length).toBeGreaterThan(0);
       for (const c of end) expect([major, (major + 9) % 12], c.symbol).toContain(parseChords(c.symbol).root);
     });
+    it("ne se tait jamais plus d'une seconde une fois que le sax est entré", () => {
+      // Un sax qui se tait pendant une cassure : sans rien d'autre, on croit à une panne.
+      const time = makeTimeline(score, 1);
+      const heard = [...arrange(score), ...score.notes]
+        .map((e) => ({ from: time.seconds(e.tick), to: time.seconds(e.tick + ("ticks" in e ? e.ticks : 0)) }))
+        .filter((e) => e.to >= time.seconds(score.notes[0]!.tick)).sort((a, b) => a.from - b.from);
+      let until = heard[0]!.to;
+      for (const { from, to } of heard) {
+        expect(from - until, `à ${until.toFixed(1)} s`).toBeLessThan(1.15);
+        until = Math.max(until, to);
+      }
+    });
     it("a des sections qui couvrent tout le morceau sans trou", () => {
       let next = 1;
       for (const s of song.sections) {
