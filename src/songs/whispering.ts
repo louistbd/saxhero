@@ -53,11 +53,11 @@ export const whispering: SongSource = {
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove+ |
-    groove | end`,
+    groove | groove+ | shout | shout |
+    stop | stop+ | shout | shout+ |
+    stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },
