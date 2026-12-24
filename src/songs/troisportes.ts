@@ -45,19 +45,19 @@ export const troisportes: SongSource = {
     Dmaj7 | Cm7 F7 | Bbmaj7 | Bbmaj7 |
     Abm7 Db7 | F#maj7 | F#maj7 | Em7 A7 |
     Dmaj7 | Cm7 F7 | Bbmaj7`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
     shout | shout+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | end`,
+    groove | groove+ | shout | shout |
+    shout | shout | shout | shout |
+    shout | stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Thème", from: 3, to: 18 },
