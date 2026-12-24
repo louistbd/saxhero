@@ -213,8 +213,8 @@ export function arrange(score: Score): BandEvent[] {
   const measureTicks = score.measures[0]!.ticks;
   const jazz = song.style === "swing" || song.style === "manouche" || song.style === "bossa";
 
-  /** La soul lente a peu de notes : chacune se joue un peu plus fort. */
-  const lift = song.style === "soul" ? 1.3 : 1;
+  /** Soul et ballades lentes ont peu de notes : chacune se joue un peu plus fort. */
+  const lift = song.style === "soul" || (song.style === "swing" && song.bpm < 80) ? 1.3 : 1;
   const note = (part: Part, tick: number, ticks: number, midi: number, gain: number, delay = 0): void => {
     // Micro-écarts de force : 6 % au plus, toujours les mêmes.
     events.push({ part, tick, ticks, midi, gain: gain * lift * (0.94 + 0.12 * pick(tick, midi)), delay });
