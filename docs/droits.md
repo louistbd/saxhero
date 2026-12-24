@@ -112,6 +112,37 @@ Jacques Offenbach, « Galop infernal » d'*Orphée aux Enfers*, créé en octobr
 ([Universalis](https://www.universalis.fr/encyclopedie/jacques-offenbach/2-des-bouffes-parisiens-a-l-opera-comique/)).
 Libre en France et aux États-Unis. Seul le thème principal est repris ; pont, cuivres et orchestre sont à nous.
 
+## L'Hymne à la joie (facile)
+
+Ludwig van Beethoven, finale de la neuvième symphonie, 1824 ; mort en 1827. Libre en France et aux États-Unis. Pas de
+paroles. La gravure lue pour le contrôle est sous licence CC0. Accords, cuivres et orchestre funk sont écrits pour le jeu.
+
+## Ce n'est qu'un au revoir (facile)
+
+« Auld Lang Syne », air écossais ancien, publié avec cette mélodie en 1799 par George Thomson
+([Morgan Library](https://www.themorgan.org/book/export/html/2775)). Libre en France et aux États-Unis. Pas de paroles :
+le texte français est plus récent et n'est pas utilisé, seul son titre courant l'est. Accords et orchestre disco sont à nous.
+
+## Amazing Grace (moyen)
+
+Air « New Britain », anonyme, imprimé en 1829 dans *Columbian Harmony*, puis avec ce texte en 1835 dans *Southern Harmony*
+([New Britain](https://en.wikipedia.org/wiki/New_Britain_(tune))). Libre en France et aux États-Unis. Pas de paroles. La
+gravure lue est sous licence CC0. Passage à quatre temps, ornements, accords et orchestre sont écrits pour le jeu.
+
+## Glory Hallelujah (moyen)
+
+Air de camp américain des années 1850, d'auteur discuté (souvent attribué à William Steffe, mort vers 1890), publié
+par Oliver Ditson en 1861 ([Hymnology Archive](https://www.hymnologyarchive.com/battle-hymn),
+[Hymnary](https://hymnary.org/tune/battle_hymn_of_the_republic_american)). Libre en France et aux États-Unis. Pas de
+paroles. Accords, cuivres et orchestre sont écrits pour le jeu.
+
+## Danse hongroise n° 5 (difficile)
+
+Johannes Brahms, 1869, d'après une csárdás de Béla Kéler, « Bártfai emlék », éditée à Pest en 1859
+([Danses hongroises](https://en.wikipedia.org/wiki/Hungarian_Dances_(Brahms)),
+[IMSLP](https://imslp.org/wiki/B%C3%A1rtfai_Eml%C3%A9k_Cs%C3%A1rd%C3%A1s,_Op.31_(K%C3%A9ler,_B%C3%A9la))). Brahms est mort
+en 1897, Kéler en 1882 (cette date est de mémoire). Libre en France et aux États-Unis. L'orchestre électronique est à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

@@ -28,7 +28,7 @@ const THEMES: readonly Theme[] = [
   { name: "joie", teinte: "#FFE16B", sur: ENCRE },
   { name: "aurevoir", teinte: "#8FA8FF", sur: ENCRE },
   { name: "grace", teinte: "#FFC9A8", sur: ENCRE },
-  { name: "riverside", teinte: "#8CD6A6", sur: ENCRE },
+  { name: "glory", teinte: "#8CD6A6", sur: ENCRE },
   { name: "hongroise", teinte: "#FF8E8E", sur: ENCRE },
 ];
 

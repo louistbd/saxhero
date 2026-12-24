@@ -120,6 +120,39 @@ Comparé par un script à deux sonneries « CanCan » de la collection PICAXE, r
 comprises. La sonnerie la plus complète a deux notes à la mauvaise octave, que l'autre donne comme nous. Le pont en mi
 mineur est écrit pour le jeu : ce n'est pas la suite du galop d'Offenbach.
 
+### L'Hymne à la joie : hauteurs contrôlées
+
+Sources : gravure Mutopia n° 2009/08/05-528 ([dépôt](https://github.com/MutopiaProject/MutopiaProject),
+`ftp/BeethovenLv/ode/`), lue à l'œil, et une sonnerie de [rtttl-hub](https://github.com/explooosion/rtttl-hub), comparée
+par un script : 62 notes sur 62, durées comprises, dans les deux passages. L'entrée en avance d'un temps au retour du
+thème, propre à Beethoven, n'est pas reprise ; la gravure ne l'a pas non plus. Introduction et fin sont à nous.
+
+### Ce n'est qu'un au revoir : contrôlé, **pas de partition publiée**
+
+Comparé par un script à la plus longue sonnerie « AuldLang » de
+[rtttl-hub](https://github.com/explooosion/rtttl-hub) (révision `0c4a963`) : 55 notes sur 56 concordent. Seule la
+dernière levée du refrain diffère : la sonnerie monte plus haut, nous gardons la même note que la fois d'avant.
+Le premier couplet concorde aussi, à la lecture, avec les sonneries courtes. Introduction et fin sont à nous.
+
+### Amazing Grace : premier couplet contrôlé sur une gravure
+
+Source : gravure Mutopia n° 2008/02/19-1283 ([dépôt](https://github.com/MutopiaProject/MutopiaProject),
+`ftp/Anonymous/new_britain/`). Comparé par un script : les 35 notes du premier couplet ont les mêmes hauteurs. Les durées
+changent, car l'air passe de trois à quatre temps. Le second couplet, une quarte plus haut, est orné par nous.
+
+### Glory Hallelujah : refrain contrôlé, **pas de partition publiée**
+
+Comparé par un script à une sonnerie « GloryGlo » de [rtttl-hub](https://github.com/explooosion/rtttl-hub) (révision
+`0c4a963`) : les 30 hauteurs du refrain concordent. Les durées viennent de la mémoire, comme les notes répétées du
+couplet, qui suit le même air. Introduction et fin sont à nous.
+**Down by the Riverside**, prévu au départ, a été écarté : aucune source lisible depuis la session.
+
+### Danse hongroise n° 5 : contrôlée, **pas de partition publiée**
+
+Comparé par un script à une sonnerie « Brahms » de [rtttl-hub](https://github.com/explooosion/rtttl-hub) (révision
+`0c4a963`) : 74 notes sur 74, durées comprises, une fois les valeurs doublées. La partie lente du milieu et les
+changements de vitesse de l'original ne sont pas repris ; le tempo est fixe. Introduction et fin sont à nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
