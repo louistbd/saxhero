@@ -32,7 +32,7 @@ export const blueskies: SongSource = {
     G4:2. B4:4 | D5:2 r:2 | E4:2 B4:2 | r:2 A4:8 G4:8 A4:4 |
     B4:1 | r:2 A4:8 G4:8 A4:4 | B4:2 D4:2 | r:2 D4:4 E4:4 |
     G4:1~ | G4:1`,
-  chords: `Gm | D7 | Gm | D7/F# |
+  chords: `Gm D7/F# | Bb/F D7 | Gm | D7/F# |
     Bb/F | C9/E Ebm | Bb/F | Eb9 F7 |
     Bb | Bb | Gm | D7/F# |
     Bb/F | C9/E Ebm | Bb/F | Eb9 F7 |
@@ -47,17 +47,17 @@ export const blueskies: SongSource = {
     Bb Ebm6 | Bb6`,
   arrangement: `light | light+ | light | light |
     light | light | light | light |
-    light | light+ | light | light |
-    light | light | light | light |
     light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove+ |
-    groove | end`,
+    groove | break+ | groove | groove |
+    groove | groove | groove | groove |
+    groove | break+ | shout | shout |
+    shout | shout | shout | shout+ |
+    stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },
