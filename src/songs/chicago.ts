@@ -41,13 +41,13 @@ export const chicago: SongSource = {
     Ab Abdim7 | Bbm7 Eb7 | Bbm | Dbm |
     Ab | Ab Bdim7 | Bbm7 Eb7 | Bbm7 Eb7 |
     Ab Abdim7 | Ab`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    stop | stop+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
