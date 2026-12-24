@@ -62,6 +62,25 @@ describe("accompagnement", () => {
     expect(Math.abs(first[0]! - second[0]!)).toBeLessThanOrEqual(4);
   });
 
+  it("ne joue jamais la voisine d'un demi-ton d'une note tenue par le sax", () => {
+    const comping = ["piano", "keys", "guitar", "banjo", "strings"];
+    const classes = (extra: Partial<SongSource>): Set<number> =>
+      new Set(arrange(compileScore(song(extra))).flatMap((e) => (e.part !== "drums" && comping.includes(e.part) ? [e.midi % 12] : [])));
+    const all = (chord: string): string => Array(4).fill(chord).join(" | ");
+    const held = (written: string): string => Array(4).fill(`${written}:1`).join(" | ");
+    for (const style of ["swing", "manouche", "bossa", "nouvelle-orleans", "soul", "funk", "house"] as const) {
+      // Si♭7 : le sax tient mi♭, la quarte. Le ré laisse sa place au mi♭ ; il revient quand le sax tient fa.
+      const fourth = classes({ style, chords: all("Bb7"), melody: held("C5") });
+      expect([fourth.has(2), fourth.has(3)], style).toEqual([false, true]);
+      expect(classes({ style, chords: all("Bb7"), melody: held("D5") }).has(2), style).toBe(true);
+      // La♭m7 : le sax tient sol, comme dans « Star Dust ». Plus de sol♭.
+      expect(classes({ style, chords: all("Abm7"), melody: held("E5") }).has(6), style).toBe(false);
+    }
+    // Une note bleue, ré♭ sur si♭7, garde sa tierce majeure ; une note brève ne change rien.
+    expect(classes({ chords: all("Bb7"), melody: held("Bb4") }).has(2)).toBe(true);
+    expect(classes({ chords: all("Bb7"), melody: Array(4).fill("C5:8 C5:8 C5:8 C5:8 C5:8 C5:8 C5:8 C5:8").join(" | ") }).has(2)).toBe(true);
+  });
+
   it("se tait pendant un break et signe la fin", () => {
     const events = arrange(compileScore(song({ arrangement: "groove+ | break | tacet | end" })));
     expect(events.filter((e) => e.tick > 192 && e.tick < 576)).toEqual([]);

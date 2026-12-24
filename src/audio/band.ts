@@ -13,7 +13,7 @@
  * Un « + » à la fin ajoute une relance de batterie (« groove+ »).
  */
 import { parseChords, TICKS, type Chord, type Score } from "../core/notation";
-import { parsePitch, pitchToMidi } from "../core/pitch";
+import { ALTO_TRANSPOSITION, parsePitch, pitchToMidi } from "../core/pitch";
 import type { Drum } from "./orchestra";
 
 export type Part = "bass" | "ebass" | "piano" | "keys" | "guitar" | "banjo" | "strings" | "horn";
@@ -189,6 +189,9 @@ export function walk(chord: Chord, beats: number, next: Chord, from: number, see
   return best;
 }
 
+/** Durée, en secondes, à partir de laquelle une note du sax est « tenue » : l'accord s'écarte alors devant elle. */
+const HELD = 0.55;
+
 type Hit = readonly [tick: number, ticks: number];
 /** Rythmes de piano sur quatre temps. Un coup après 160 annonce l'accord suivant. */
 const COMPING: readonly (readonly Hit[])[] = [
@@ -222,7 +225,8 @@ export function arrange(score: Score): BandEvent[] {
   const hit = (drum: Drum, tick: number, gain: number, delay = 0): void => {
     events.push({ part: "drums", drum, tick, gain: gain * lift * (0.92 + 0.16 * pick(tick, drum.length * 7)), delay });
   };
-  const strum = (part: Part, tick: number, ticks: number, midis: readonly number[], gain: number, spread = 0): void =>
+  /** Des notes écrites, jouées telles quelles. */
+  const written = (part: Part, tick: number, ticks: number, midis: readonly number[], gain: number, spread = 0): void =>
     midis.forEach((m, i) => note(part, tick, ticks, m, gain, i * spread));
 
   /** Accord joué à un tic donné, et celui d'après. */
@@ -230,6 +234,30 @@ export function arrange(score: Score): BandEvent[] {
   const chordAt = (tick: number): { chord: Chord; next: Chord } => {
     const i = Math.max(0, flat.findLastIndex((c) => c.tick <= tick));
     return { chord: flat[i]!.chord, next: (flat[i + 1] ?? flat[i]!).chord };
+  };
+
+  const held = score.notes.filter((n) => (n.ticks / TICKS) * (60 / song.bpm) >= HELD).map((n) => ({ from: n.tick, to: n.tick + n.ticks, midi: n.midi + ALTO_TRANSPOSITION }));
+  /** Un accord qui laisse la place au sax : la voisine d'un demi-ton d'une note tenue devient cette note, ou se tait. */
+  const strum = (part: Part, tick: number, ticks: number, midis: readonly number[], gain: number, spread = 0): void => {
+    const end = tick + ticks;
+    const { chord } = chordAt(end - 1);
+    const sung = held.filter((n) => Math.min(end, n.to) - Math.max(tick, n.from) >= Math.min(ticks, TICKS / 2));
+    const above = (n: number, m: number): number => (((n - m) % 12) + 12) % 12;
+    const rubs = (n: number, m: number): boolean => {
+      const [degree, neighbour] = [above(n, chord.root), above(m, chord.root)];
+      // La tierce majeure reste sous une note bleue : c'est le son du blues.
+      if (degree === 3 && neighbour === 4) return false;
+      // Une note de l'accord supporte ses couleurs (neuvième, treizième), sauf collées à elle.
+      if (chord.intervals.some((i) => i % 12 === degree)) return [1, 13].includes(Math.abs(n - m));
+      return [1, 11].includes(above(n, m));
+    };
+    const moved = midis.flatMap((m) => {
+      const rub = sung.find((n) => rubs(n.midi, m));
+      if (!rub) return [m];
+      const to = above(rub.midi, m) === 1 ? m + 1 : m - 1;
+      return sung.some((n) => rubs(n.midi, to)) ? [] : [to];
+    });
+    written(part, tick, ticks, [...new Set(moved)], gain, spread);
   };
   let pianoHand: number[] = [];
   const pianoAt = (tick: number, low = jazz ? 52 : 58, high = jazz ? 71 : 77): number[] => {
@@ -424,7 +452,7 @@ export function arrange(score: Score): BandEvent[] {
         if (e % 2) strum("piano", at, 20, voice(chord, colours(chord, undefined, false), 50, 66, []), 0.42);
         else {
           const low = nearest(e % 4 ? (chord.root + chord.intervals[2]!) % 12 : chord.bass, 36, 31, 46);
-          strum("piano", at, 22, [low, low + 12], 0.5);
+          written("piano", at, 22, [low, low + 12], 0.5);
         }
       }
     const g = bar.mode === "light" ? 0.7 : 1;
@@ -475,8 +503,8 @@ export function arrange(score: Score): BandEvent[] {
       if (full) bass(c.tick + 168, 22, goal > bassFrom ? goal - 2 : goal + 2, 0.6);
       // Le Rhodes répond tout en haut, pas à chaque fois.
       const hand = hands.get("keys")!;
-      if (pick(bar.index, 41) > 0.45) [[108, 2], [132, 3]].forEach(([at, k]) => note("keys", c.tick + at!, 40, hand[k!]! + 12, 0.24));
-      else note("keys", c.tick + 120, 60, hand[3]!, 0.3);
+      if (pick(bar.index, 41) > 0.45) [[108, 2], [132, 3]].forEach(([at, k]) => strum("keys", c.tick + at!, 40, [hand[k!]! + 12], 0.24));
+      else strum("keys", c.tick + 120, 60, [hand[3]!], 0.3);
     }
     if (bar.index < 2 && !full) { hit("hat", t + 48, 0.2); hit("hat", t + 144, 0.2); return; }
     hit("kick", t, 0.62);
@@ -605,7 +633,7 @@ export function arrange(score: Score): BandEvent[] {
       tutti(t, measureTicks, 0.95);
       pad(bar, 0.4);
       hit("crash", t, song.style === "soul" ? 0.14 : 0.3);
-      note("keys", t + 96, 90, handAt("keys", t, 52, 73)[3]! + 12, 0.26);
+      strum("keys", t + 96, 90, [handAt("keys", t, 52, 73)[3]! + 12], 0.26);
       return;
     }
     if (song.style === "ragtime") {
@@ -680,11 +708,11 @@ export function arrange(score: Score): BandEvent[] {
       // Basse : note seule, octave, ou accord posé dans le grave.
       const low = second === undefined || second - first! === 12 || first! < 47;
       // Les basses résonnent un peu, les accords du contretemps restent courts.
-      strum("piano", n.tick, n.ticks * (low ? 0.95 : 0.8), n.midis, low ? 0.66 : 0.5, 0.002);
+      written("piano", n.tick, n.ticks * (low ? 0.95 : 0.8), n.midis, low ? 0.66 : 0.5, 0.002);
       if (low && n.ticks >= 24) note("bass", n.tick, n.ticks * 0.9, nearest(first! % 12, 36), 0.62);
     }
   if (song.horns)
-    for (const n of parsePart(song.horns, measureTicks)) strum("horn", n.tick, n.ticks * 0.94, n.midis, 0.5);
+    for (const n of parsePart(song.horns, measureTicks)) written("horn", n.tick, n.ticks * 0.94, n.midis, 0.5);
 
   return events.sort((a, b) => a.tick - b.tick);
 }
