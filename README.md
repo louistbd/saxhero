@@ -1,8 +1,9 @@
 # Sax Hero
 
 Un jeu de rythme pour saxophonistes, dans le navigateur. On joue du sax alto avec le clavier de
-l'ordinateur et les vrais doigtés, avec un orchestre : soul, funk, disco, fanfare, blues ou ragtime.
-Seize morceaux : nos compositions, et des airs célèbres comme Jingle Bells, Le Lac des cygnes ou le French Cancan.
+l'ordinateur et les vrais doigtés, avec un orchestre : swing, bossa, manouche, blues, ragtime, soul ou funk.
+Une cinquantaine de morceaux : de grands standards de jazz comme Georgia on My Mind, I Got Rhythm ou Star Dust, nos compositions,
+et des airs célèbres comme Jingle Bells ou Le Lac des cygnes. On peut aussi y déposer ses propres partitions.
 
 ![Un canard saxophoniste, une partition géante et des notes qui arrivent](docs/images/partie.jpg)
 
@@ -31,6 +32,12 @@ npm run dev
 
 Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox.
 Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui retarde le son.
+
+## Jouer ses propres partitions
+
+À l'accueil, « Mes partitions » ouvre un fichier MusicXML (`.musicxml`, `.mxl` ou `.xml`), le format qu'exportent
+[MuseScore](https://musescore.org) et les autres logiciels de partition. Le jeu transpose la mélodie pour l'alto, lit les accords
+et invente l'orchestre. Le fichier reste dans le navigateur : rien n'est envoyé.
 
 ## Les touches
 
