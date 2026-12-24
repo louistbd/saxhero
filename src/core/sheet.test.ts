@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { arrange } from "../audio/band";
 import { playOrder, readMusicXml, SheetError } from "./musicxml";
 import { compileScore, parseChords, type SongSource } from "./notation";
-import { firstChoice, isMine, songFromSheet } from "./sheetSong";
+import { firstChoice, isMine, onlyBand, songFromSheet } from "./sheetSong";
 import { child, parseXml, textAt } from "./xml";
 
 /** « G4:2 » : sol de deux divisions (croches). « r:8 » silence, « ~ » liaison vers la suivante, « + » avec la précédente. */
@@ -126,7 +126,7 @@ describe("partition lue", () => {
   it("devine la mesure quand le fichier ne la donne pas", () => {
     const untimed = (measures: readonly string[]): string => sheet(measures).replace(/<time>[\s\S]*?<\/time>/, "");
     const beats = (measures: readonly string[]): number => readMusicXml(untimed(measures)).parts[0]!.beats;
-    expect([beats([PLAIN, "G4:8", PLAIN]), beats(["G4:2 A4:2 B4:2", "C5:6", "G4:6", "G4:5"])]).toEqual([4, 3]);
+    expect([beats([PLAIN, "G4:8", PLAIN]), beats(["G4:2 A4:2 B4:2", "C5:6", "G4:6", "G4:5"]), beats(["G4:6 A4:4", "C5:10", PLAIN])]).toEqual([4, 3, 5]);
   });
   it("explique ce qui ne va pas", () => {
     expect(() => readMusicXml("Bonjour")).toThrow(SheetError);
@@ -183,6 +183,19 @@ describe("morceau tiré d'une partition", () => {
     // À trois temps, l'orchestre joue toujours la valse jazz.
     const three = song(sheet(["G4:2 A4:2 B4:2"], { time: [3, 4], transpose: -9 }), { style: "funk" });
     expect([three.beats, three.style, bars(three.melody)[2]]).toEqual([3, "swing", "G4:4 A4:4 B4:4"]);
+  });
+  it("lit une mesure à cinq temps : trois temps, puis deux", () => {
+    const change = chord("A", "minor") + notes("G4:6") + chord("D", "minor-seventh") + notes("A4:4");
+    const xml = sheet(["G4:2 A4:2 B4:2 C5:2 D5:2", "G4:10", change, "G4:2 A4:6 r:2", "r:10", "r:2 A4:2 r:6"], { time: [5, 4], transpose: -9 });
+    const five = song(xml, { style: "funk" });
+    expect([five.beats, five.style]).toEqual([5, "swing"]);
+    expect(bars(five.melody).slice(0, 8)).toEqual(["r:2. r:2", "r:2. r:2", "G4:4 A4:4 B4:4 C5:4 D5:4", "G4:2.~ G4:2", "G4:2. A4:2", "G4:4 A4:2~ A4:4 r:4", "r:2. r:2", "r:4 A4:4 r:4 r:2"]);
+    expect(compileScore(five).chords.filter((c) => c.tick >= 4 * 240 && c.tick < 5 * 240).map((c) => [c.symbol, c.tick - 4 * 240, c.ticks])).toEqual([["Cm", 0, 144], ["Fm7", 144, 96]]);
+    expect([onlyBand(readMusicXml(xml)), onlyBand(readMusicXml(sheet([PLAIN])))]).toEqual(["Jazz à cinq temps", undefined]);
+    expect(arrange(compileScore(five)).length).toBeGreaterThan(20);
+    // Un 5/8 se lit pareil, deux fois plus vite.
+    const eighths = song(sheet(["G4:1 A4:1 B4:1 C5:1 D5:1"], { time: [5, 8], transpose: -9, extra: '<sound tempo="100"/>' }));
+    expect([eighths.beats, eighths.bpm, bars(eighths.melody)[2]]).toEqual([5, 200, "G4:4 A4:4 B4:4 C5:4 D5:4"]);
   });
   it("ramène dans l'étendue de l'alto ce qui en sort", () => {
     const low = compileScore(song(sheet(["C2:2 D2:2 E2:2 F2:2"]))).notes.map((n) => n.midi);

@@ -72,12 +72,12 @@ function octavesFor(midis: readonly number[], alto: boolean): number {
 
 // ── Rythme ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Nos mesures ont trois ou quatre noires. Les mesures composées (6/8, 12/8) deviennent des triolets. */
-function meterOf(part: SheetPart): { scale: number; beats: 3 | 4 } {
+/** Nos mesures ont trois, quatre ou cinq noires. Les mesures composées (6/8, 12/8) deviennent des triolets. */
+function meterOf(part: SheetPart): { scale: number; beats: 3 | 4 | 5 } {
   const { beats, beatType } = part;
-  const scale = beatType === 8 && beats % 3 === 0 ? (beats === 3 ? 2 : 2 / 3) : 1;
+  const scale = beatType !== 8 ? 1 : beats === 3 || beats === 5 ? 2 : beats % 3 === 0 ? 2 / 3 : 1;
   const quarters = Math.round(((beats * 4) / beatType) * scale * 4) / 4;
-  return { scale, beats: quarters % 3 === 0 ? 3 : 4 };
+  return { scale, beats: quarters % 3 === 0 ? 3 : quarters % 5 === 0 ? 5 : 4 };
 }
 
 /**
@@ -119,8 +119,10 @@ function replayed(sheet: Sheet, index: number, times: number): Sheet {
   }) };
 }
 
-/** Une partition à trois temps : l'orchestre ne sait y jouer que la valse jazz. */
-export const isWaltz = (sheet: Sheet): boolean => meterOf(sheet.parts[0]!).beats === 3;
+/** À trois ou cinq temps, l'orchestre n'a qu'une façon de jouer. Sinon, rien : le joueur choisit. */
+export function onlyBand(sheet: Sheet): string | undefined {
+  return { 3: "Valse jazz", 5: "Jazz à cinq temps", 4: undefined }[meterOf(sheet.parts[0]!).beats];
+}
 
 /** Cale les instants sur des doubles croches, des triolets ou des triples : le découpage le plus simple de chaque temps. */
 function snapper(points: readonly number[]): (tick: number) => number {
@@ -144,17 +146,21 @@ const FIGURES: readonly (readonly [ticks: number, text: string])[] = [
 /** Découpe une durée en figures lisibles, à l'intérieur d'une mesure : on voit chaque temps, sauf dans les syncopes courantes. */
 function figures(from: number, to: number, bar: number, silence: boolean): string[] {
   const out: string[] = [];
+  /** Cinq temps se lisent trois plus deux : rien ne passe par-dessus le quatrième. */
+  const fourth = bar === 5 * TICKS ? 3 * TICKS : 0;
   for (let at = from; at < to;) {
     const left = to - at;
     const inside = at % TICKS;
+    const half = at < fourth ? at : at - fourth;
     const fits = (ticks: number): boolean => {
       if (ticks > left) return false;
       if (ticks <= TICKS - inside) return ticks !== 24 || inside % 12 === 0;
+      if (at < fourth && at + ticks > fourth) return false;
       // Un silence laisse toujours voir le milieu de la mesure.
-      if (silence) return ticks === bar || (inside === 0 && (ticks === 48 || (ticks === 96 && at % 96 === 0)));
+      if (silence) return ticks === bar || (inside === 0 && (ticks === 48 || (ticks === 96 && half % 96 === 0 && at + 96 !== fourth) || (ticks === fourth && at === 0)));
       if (inside === 0) return ticks === 96 || ticks === 48 || (ticks === 144 && at <= 48) || (ticks === 192 && bar === 192) || (ticks === 72 && left % 12 === 0);
       // Croche, noire, croche : la noire passe par-dessus le temps.
-      return at % 96 === 24 && ticks === left && (ticks === 48 || ticks === 72);
+      return half % 96 === 24 && ticks === left && (ticks === 48 || ticks === 72);
     };
     // Ce qui ne tient pas en une figure se partage : 30 = 24 + 6, 40 = 32 + 8.
     const [ticks, text] = FIGURES.find(([t]) => fits(t) && (t >= TICKS || t === left || t === TICKS - inside || (Math.min(left, TICKS - inside) - t) % (t % 8 === 0 && t !== 24 ? 8 : 6) === 0)) ?? FIGURES.at(-1)!;
@@ -260,7 +266,7 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
   const sheet = replayed(once, choice.part, choice.times);
   const part = sheet.parts[choice.part]!;
   const { scale, beats } = meterOf(part);
-  const style = beats === 3 ? "swing" : choice.style;
+  const style = beats === 4 ? choice.style : "swing";
   const bar = beats * TICKS;
   const pickup = part.pickup * scale;
   const written = part.notes[0]!.tick * scale;

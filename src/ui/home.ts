@@ -46,7 +46,7 @@ let filtered = FILTERS[0]!;
 let query = "";
 /** Sans accents ni apostrophes, pour qu'on trouve « Misbehavin' » et « Tchaïkovski » en tapant au plus simple. */
 const plain = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase();
-const wordsOf = (s: SongSource): string => plain([s.title, s.credit, s.mood, s.level, s.style, s.beats === 3 ? "valse" : "", ...(s.playedBy ?? [])].join(" "));
+const wordsOf = (s: SongSource): string => plain([s.title, s.credit, s.mood, s.level, s.style, { 3: "valse", 5: "cinq temps" }[s.beats] ?? "", ...(s.playedBy ?? [])].join(" "));
 const matches = (words: string): boolean => plain(query).split(/\s+/).every((word) => words.includes(word));
 
 /** Le morceau sur lequel l'accueil s'ouvrira. */

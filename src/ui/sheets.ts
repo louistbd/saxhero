@@ -1,7 +1,7 @@
 /** « Mes partitions » : ouvrir un fichier MusicXML, choisir le style et la vitesse, écouter, puis l'ajouter aux morceaux. */
 import { readMusicXml, SheetError, type Sheet } from "../core/musicxml";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
-import { firstChoice, isWaltz, MOST_TIMES, saysNothing, songFromSheet, type SheetChoice, type Style, type Written } from "../core/sheetSong";
+import { firstChoice, MOST_TIMES, onlyBand, saysNothing, songFromSheet, type SheetChoice, type Style, type Written } from "../core/sheetSong";
 import type { App, Screen } from "./app";
 import { h } from "./dom";
 import { exampleSheet } from "./exampleSheet";
@@ -94,7 +94,7 @@ export function sheetsScreen(app: App): Screen {
       h("label", { class: "ligne" }, h("span", {}, "Titre"), title),
       ...(sheet.parts.length > 1 ? [h("label", { class: "ligne" }, h("span", {}, "Partie à jouer"), parts)] : []),
       writtenRow,
-      isWaltz(sheet) ? h("div", { class: "disposition" }, h("span", {}, "Orchestre"), h("b", {}, "Valse jazz")) : pick("Orchestre", "style", STYLES),
+      onlyBand(sheet) ? h("div", { class: "disposition" }, h("span", {}, "Orchestre"), h("b", {}, onlyBand(sheet))) : pick("Orchestre", "style", STYLES),
       pick("Thème", "times", Array.from({ length: MOST_TIMES }, (_, i) => [i + 1, `${i + 1} fois`] as const)),
       slider("Vitesse", now.bpm, { min: 40, max: 320, step: 1 }, (v) => `♩\u00a0=\u00a0${v}`, (bpm) => change({ bpm })),
       summary,

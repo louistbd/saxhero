@@ -292,9 +292,9 @@ const lengthOf = (m: Meter): number => (m.beats * TICKS * 4) / m.beatType;
 
 /** Sans chiffrage dans le fichier, la durée la plus courante des mesures le donne. */
 function usualMeter(filled: readonly number[]): Meter {
-  const beats = filled.map((f) => Math.round(f / TICKS)).filter((b) => b >= 2 && b <= 4);
+  const beats = filled.map((f) => Math.round(f / TICKS)).filter((b) => b >= 2 && b <= 5);
   const count = (b: number): number => beats.filter((x) => x === b).length;
-  return { beats: [4, 3, 2].reduce((best, b) => (count(b) > count(best) ? b : best)), beatType: 4 };
+  return { beats: [4, 3, 2, 5].reduce((best, b) => (count(b) > count(best) ? b : best)), beatType: 4 };
 }
 
 /** Une mesure telle qu'on la joue : son début et sa durée. `over` : une levée, posée sur la fin de ce qui précède. */
