@@ -49,15 +49,15 @@ export const avalon: SongSource = {
     light | light | light | light |
     light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove+ |
-    groove | end`,
+    groove | break+ | shout | shout |
+    shout | shout | shout | shout+ |
+    stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 1 },
     { name: "Refrain", from: 2, to: 18 },
