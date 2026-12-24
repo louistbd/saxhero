@@ -37,3 +37,6 @@ export const DECORS: Readonly<Record<string, string>> = {
   montagne: "decors/grotte.webp",
   cancan: "decors/cabaret.webp",
 };
+
+/** Chapeaux, par identifiant : mêmes images et mêmes colonnes que le canard, recadrées à partir de (x, y). */
+export const HATS: Readonly<Record<string, { readonly file: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number }>> = {};
