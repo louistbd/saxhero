@@ -491,6 +491,11 @@ lu en extrait). Libre en France et aux États-Unis. Pas de paroles. L'orchestre 
 Johnny Green et Carmen Lombardo (paroles de Gus Kahn, non utilisées), 1928. Partition publiée à New York par Leo Feist en 1928 ([IMSLP](https://imslp.org/wiki/Coquette_(Various)), lu en extrait). Une édition de Toronto porte la même année ; nous n'avons pas pu savoir si elle a paru dans les 30 jours (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## When You're Smiling (facile)
+
+Larry Shay, Mark Fisher et Joe Goodwin, 1928. Partition publiée à Chicago par Harold Rossiter en 1928 ([université York](https://yorkspace.library.yorku.ca/items/686f1b2a-68b3-43c1-ae11-62a3f49396fb/full), lu en extrait). Une édition anglaise porte la même année ; nous n'avons pas pu savoir si elle a paru dans les 30 jours (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
