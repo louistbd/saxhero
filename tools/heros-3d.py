@@ -653,7 +653,8 @@ CHICK, CHICK_FRAME = 320, 92.0
 CHICK_BOX = (46, 6, 276, 306) # partie gardée de l'image d'un caneton, sur 320
 #: Décor de chaque morceau (tools/decors-3d.py).
 DECORS = {"lumiere": "toit", "trottoir": "rue", "facettes": "disco", "saints": "parade", "velours": "club", "entertainer": "saloon",
-          "jingle": "village", "lac": "lac", "carmen": "place", "montagne": "grotte", "cancan": "cabaret"}
+          "jingle": "village", "lac": "lac", "carmen": "place", "montagne": "grotte", "cancan": "cabaret",
+          "joie": "concert", "aurevoir": "minuit", "grace": "chapelle", "riverside": "fleuve", "hongroise": "auberge"}
 
 
 def clean(path):

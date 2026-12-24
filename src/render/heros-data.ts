@@ -36,8 +36,8 @@ export const DECORS: Readonly<Record<string, string>> = {
   carmen: "decors/place.webp",
   montagne: "decors/grotte.webp",
   cancan: "decors/cabaret.webp",
-  joie: "decors/disco.webp",
-  aurevoir: "decors/toit.webp",
+  joie: "decors/concert.webp",
+  aurevoir: "decors/minuit.webp",
   grace: "decors/club.webp",
   riverside: "decors/parade.webp",
   hongroise: "decors/saloon.webp",
@@ -58,4 +58,6 @@ export const HATS: Readonly<Record<string, { readonly file: string; readonly x: 
   entertainer: { file: "heros/chapeaux/entertainer.webp", x: 87, y: 26, width: 405, height: 307 },
   cancan: { file: "heros/chapeaux/cancan.webp", x: 44, y: -14, width: 437, height: 337 },
   facettes: { file: "heros/chapeaux/facettes.webp", x: 92, y: 29, width: 404, height: 349 },
+  aurevoir: { file: "heros/chapeaux/aurevoir.webp", x: 105, y: -19, width: 342, height: 328 },
+  joie: { file: "heros/chapeaux/joie.webp", x: 30, y: -18, width: 494, height: 494 },
 };
