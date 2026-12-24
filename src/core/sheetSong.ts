@@ -318,7 +318,13 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
   const sections = sectionsOf(part, at, tune, count, bar, {
     from: Math.round(at(loop.from) / bar), bars: Math.round(loop.long / loop.bar), times: choice.times,
   }, groupOf(chords.slice(tune, count - 1)));
-  const arrangement = planOf(sections, tune, count, style, bpm, beats);
+  /** Le sax se tait longtemps dans cette mesure : si l'orchestre s'arrêtait aussi, on croirait à une panne. */
+  const empty = (i: number): boolean => {
+    const inside = notes.filter((n) => n.to > i * bar && n.from < (i + 1) * bar);
+    const rests = [...inside.map((n) => n.from), (i + 1) * bar].map((from, k) => from - (inside[k - 1]?.to ?? i * bar));
+    return (Math.max(...rests) / TICKS) * (60 / bpm) > 1.2;
+  };
+  const arrangement = planOf(sections, tune, count, style, bpm, beats, empty);
   const { swing } = STYLES[style];
   const melody = cells.map((c) => c.join(" ")).join(" | ");
   const song: SongSource = {
@@ -434,7 +440,7 @@ function sectionsOf(
  * Le plan de l'orchestre, sur le modèle des classiques du jeu : un début léger, un seul coup puis le sax tout seul avant le retour,
  * un final plus fort, et deux coups secs avant l'accord de fin. Une ballade ou une soul ne s'arrête jamais.
  */
-function planOf(sections: readonly Section[], tune: number, count: number, style: Style, bpm: number, beats: number): string[] {
+function planOf(sections: readonly Section[], tune: number, count: number, style: Style, bpm: number, beats: number, empty: (bar: number) => boolean): string[] {
   const parts = sections.filter((s) => s.from > tune);
   const last = parts.length - 1;
   const ballad = bpm < 100 && !["soul", "ragtime", "funk", "house"].includes(style);
@@ -446,7 +452,7 @@ function planOf(sections: readonly Section[], tune: number, count: number, style
   return Array.from({ length: count }, (_, i) => {
     if (i === count - 1) return "end";
     if (i === count - 2 && close) return close;
-    if (breaks.has(i + 1)) return "break+";
+    if (breaks.has(i + 1) && !empty(i)) return "break+";
     const k = parts.findIndex((s) => i + 1 <= s.to);
     const mode = i < tune || (k === 0 && last > 0) ? "light" : k === last && last >= 2 && !ballad ? "shout" : "groove";
     const relaunch = i + 1 === (i < tune ? tune : k === last ? count - (close ? 2 : 1) : parts[k]!.to);

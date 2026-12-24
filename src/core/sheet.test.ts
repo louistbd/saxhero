@@ -81,6 +81,48 @@ describe("partition lue", () => {
     // Ce qui dépasse est coupé à la barre.
     expect(part!.notes.filter((n) => n.tick >= 192 && n.tick < 384).map((n) => [n.pitch.step, n.tick - 192, n.ticks])).toEqual([["G", 0, 48], ["A", 48, 48], ["B", 96, 48], ["C", 144, 48]]);
   });
+  it("compte une seule mesure quand un logiciel y écrit deux fois le même silence", () => {
+    expect(readMusicXml(sheet([PLAIN, "r:8 r:8", PLAIN])).parts[0]!.ticks).toBe(3 * 192);
+    // À plusieurs, celui qui remplit juste la mesure a raison.
+    const other = `</part><part id="P2"><measure><attributes><divisions>2</divisions></attributes>${notes(PLAIN)}</measure><measure>${notes("C4:8 C4:8")}</measure></part></score-partwise>`;
+    expect(readMusicXml(sheet([PLAIN, PLAIN]).replace("</part></score-partwise>", other)).parts.map((p) => p.ticks)).toEqual([2 * 192, 2 * 192]);
+  });
+  it("cale une levée au milieu du morceau sur la fin de la mesure d'avant, ou après un silence si la place est prise", () => {
+    const from = (before: string): unknown[] => readMusicXml(sheet([PLAIN, `${notes(before)}<barline location="right"><bar-style>light-light</bar-style></barline>`, "E4:2", "F4:8"]))
+      .parts[0]!.notes.slice(4).map((n) => [n.pitch.step, n.tick, n.ticks]);
+    expect(from("G4:8")).toEqual([["G", 192, 144], ["E", 336, 48], ["F", 384, 192]]);
+    expect(from("G4:4 r:4")).toEqual([["G", 192, 96], ["E", 336, 48], ["F", 384, 192]]);
+    expect(from("G4:4 A4:4")).toEqual([["G", 192, 96], ["A", 288, 48], ["E", 336, 48], ["F", 384, 192]]);
+    expect(from("G4:4 A4:2 B4:2").slice(3)).toEqual([["E", 528, 48], ["F", 576, 192]]);
+  });
+  it("retourne au début avec sa levée sans décaler les barres", () => {
+    const again = (bar: string): string => `${notes(bar)}<barline location="right"><repeat direction="backward"/></barline>`;
+    const downbeats = (measures: readonly string[]): number[] => {
+      const [part] = readMusicXml(sheet(measures)).parts;
+      return part!.notes.filter((n) => n.pitch.step === "C").map((n) => (n.tick - part!.pickup) / 192);
+    };
+    expect(downbeats(["E4:2", "C5:2 D5:6", again("C5:8"), "C5:8"])).toEqual([0, 1, 2, 3, 4]);
+    expect(downbeats(["E4:2", "C5:2 D5:6", again("C5:6"), "C5:8"])).toEqual([0, 1, 2, 3, 4]);
+    expect(downbeats(["E4:2", "C5:2 D5:6", `${notes("C5:6")}<direction><sound dacapo="yes"/></direction>`])).toEqual([0, 1, 2, 3]);
+  });
+  it("suit les renvois écrits en toutes lettres, et les signes de coda sans explication", () => {
+    const say = (words: string): string => `<direction><direction-type><words>${words}</words></direction-type></direction>`;
+    const sign = (name: string): string => `<direction><direction-type><${name}/></direction-type></direction>`;
+    const count = (...signs: readonly [string, string, string, string, string]): number => readMusicXml(sheet(signs.map((x) => x + notes(PLAIN)))).parts[0]!.ticks / 192;
+    expect(count("", say("Fine"), "", "", say("Menuetto da capo"))).toBe(7);
+    expect(count("", say("Fine"), "", "", say("D.C.\n al Fine"))).toBe(7);
+    expect(count("", sign("segno"), sign("coda"), say("Dal Segno al Coda"), sign("coda"))).toBe(7);
+    expect(count("", "", say("To Coda"), say("D.C. al Coda"), say("Coda"))).toBe(8);
+    expect(count(sign("segno"), sign("coda"), "", say("DS to Coda"), sign("coda"))).toBe(7);
+    // Des mots qui n'en sont pas.
+    expect(count("", say("decrescendo"), say("dolce"), say("Finesse"), say("gli dc"))).toBe(5);
+  });
+  it("garde la tierce d'un accord au nom inconnu", () => {
+    const quality = (kind: string): string => readMusicXml(sheet([chord("D", kind) + notes(PLAIN)])).parts[0]!.chords[0]!.quality;
+    expect(["minor-major", "major-minor", "minor-major-ninth", "power"].map(quality)).toEqual(["m6", "m6", "m", ""]);
+    const named = sheet([`${chord("D", "other").replace("<kind>", '<kind text="m7">')}${notes(PLAIN)}`, `${chord("D", "other").replace("<kind>", '<kind text="maj7">')}${notes(PLAIN)}`]);
+    expect(readMusicXml(named).parts[0]!.chords.map((c) => c.quality)).toEqual(["m", ""]);
+  });
   it("devine la mesure quand le fichier ne la donne pas", () => {
     const untimed = (measures: readonly string[]): string => sheet(measures).replace(/<time>[\s\S]*?<\/time>/, "");
     const beats = (measures: readonly string[]): number => readMusicXml(untimed(measures)).parts[0]!.beats;
@@ -215,6 +257,11 @@ describe("morceau tiré d'une partition", () => {
     expect(plan(32, { bpm: 72 })).toBe(`ll+${eight("l")}${eight("g")}${eight("g")}${final("g", "l")}`);
     const waltz = plan(24, {}, { time: [3, 4] });
     expect([waltz.includes("B+"), waltz.includes("P"), waltz.endsWith("S+E")]).toEqual([true, false, true]);
+  });
+  it("n'arrête pas l'orchestre dans une mesure où le sax se tait aussi", () => {
+    const eighth = (bar: string): string => bars(song(sheet([...Array<string>(7).fill(PLAIN), bar, ...Array<string>(8).fill(PLAIN)]), { bpm: 120 }).arrangement!)[9]!;
+    // La même mesure avec le sax, avec une levée après un court silence, puis vide.
+    expect([PLAIN, "r:4 A4:2 B4:2", "r:8", "G4:1 r:1 r:6"].map(eighth)).toEqual(["break+", "break+", "light+", "light+"]);
   });
   it("s'accompagne dans tous les styles, et garde son identifiant", () => {
     const xml = sheet([chord("D", "minor-seventh") + notes(PLAIN), chord("G", "dominant-13th") + notes(PLAIN), chord("C", "major-sixth") + notes("C5:8")]);

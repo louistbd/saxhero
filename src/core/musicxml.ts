@@ -61,14 +61,16 @@ export interface Sheet {
 export const SUS = "sus";
 const KINDS: Record<string, string> = {
   major: "", minor: "m", augmented: "aug", diminished: "dim", dominant: "7", "major-seventh": "maj7", "minor-seventh": "m7",
-  "diminished-seventh": "dim7", "augmented-seventh": "aug", "half-diminished": "m7b5", "major-minor": "m6", "major-sixth": "6",
+  "diminished-seventh": "dim7", "augmented-seventh": "aug", "half-diminished": "m7b5", "major-minor": "m6", "minor-major": "m6", "major-sixth": "6",
   "minor-sixth": "m6", "dominant-ninth": "9", "major-ninth": "maj7", "minor-ninth": "m7", "dominant-11th": "9", "major-11th": "maj7",
   "minor-11th": "m7", "dominant-13th": "13", "major-13th": "maj7", "minor-13th": "m7", "suspended-second": "", "suspended-fourth": SUS,
 };
 
 /** L'accord connu le plus proche : les couleurs que l'orchestre ne sait pas jouer sont laissées de côté. */
 function qualityOf(harmony: XmlNode): string {
-  const quality = KINDS[textAt(harmony, "kind")] ?? "";
+  // Un nom inconnu garde au moins sa tierce.
+  const kind = textAt(harmony, "kind");
+  const quality = KINDS[kind] ?? (/minor/.test(kind) || /^(m(?!a)|-)/.test(child(harmony, "kind")?.attributes.get("text") ?? "") ? "m" : "");
   const altered = (value: number, alter: number): boolean =>
     all(harmony, "degree").some((d) => Number(textAt(d, "degree-value")) === value && Number(textAt(d, "degree-alter")) === alter);
   if (quality === "m7" && altered(5, -1)) return "m7b5";
@@ -85,7 +87,12 @@ interface Flow {
   repeatEnd?: number;
   /** Numéros de la case (1, 2…) où se trouve la mesure. */
   endings?: readonly number[];
+  /** Une partie commence ici, ou finit ici : double barre, reprise. */
+  begins?: boolean;
+  ends?: boolean;
   segno?: boolean;
+  /** Le signe de coda, qui veut dire « vas-y » la première fois et « c'est ici » la seconde. */
+  sign?: boolean;
   coda?: boolean;
   toCoda?: boolean;
   daCapo?: boolean;
@@ -245,13 +252,15 @@ function readPart(part: XmlNode, name: string, found: Found): RawPart {
         readSound(child(e, "sound"), flow);
         for (const type of all(e, "direction-type")) {
           if (child(type, "segno")) flow.segno = true;
+          if (child(type, "coda")) flow.sign = true;
           for (const r of all(type, "rehearsal")) if (r.text.trim()) bar.marks.push(r.text.trim());
           const words = all(type, "words").map((w) => w.text.trim()).join(" ").trim();
           if (words) found.words.push(words.toLowerCase());
-          if (/^d\.?\s?c\.?\b/i.test(words)) flow.daCapo = true;
-          if (/^d\.?\s?s\.?\b/i.test(words)) flow.dalSegno = true;
-          if (/^to coda/i.test(words)) flow.toCoda = true;
-          if (/^fine$/i.test(words)) flow.fine = true;
+          const back = /^dc\b|\bd\. ?c\b|\bda\s+capo\b/i.test(words) ? "daCapo" : /^ds\b|\bd\. ?s\b|\bdal\s+segno\b/i.test(words) ? "dalSegno" : undefined;
+          if (back) flow[back] = true;
+          else if (/\bto coda\b/i.test(words)) flow.toCoda = true;
+          if (/^fine\W*$/i.test(words)) flow.fine = true;
+          if ([words, ...all(type, "rehearsal").map((r) => r.text)].some((w) => /^\W*coda\W*$/i.test(w))) flow.coda = true;
           const metronome = child(type, "metronome");
           const perMinute = Number(/[\d.]+/.exec(textAt(metronome, "per-minute"))?.[0]);
           const unit = { whole: 4, half: 2, quarter: 1, eighth: 0.5 }[textAt(metronome, "beat-unit")];
@@ -262,6 +271,7 @@ function readPart(part: XmlNode, name: string, found: Found): RawPart {
         const type = mark?.attributes.get("type");
         if (type === "start") ending = (mark!.attributes.get("number") ?? "1").split(/[\s,]+/).map(Number).filter((n) => n > 0);
         else if (type) closing = true;
+        if (/light-|heavy-/.test(textAt(e, "bar-style"))) flow[e.attributes.get("location") === "left" ? "begins" : "ends"] = true;
         const repeat = child(e, "repeat")?.attributes;
         if (repeat?.get("direction") === "forward") flow.repeatStart = true;
         if (repeat?.get("direction") === "backward") flow.repeatEnd = Number(repeat.get("times")) || 2;
@@ -287,18 +297,54 @@ function usualMeter(filled: readonly number[]): Meter {
   return { beats: [4, 3, 2].reduce((best, b) => (count(b) > count(best) ? b : best)), beatType: 4 };
 }
 
-/** Déroule une partie dans l'ordre joué. `lengths` : durée de chaque mesure du fichier. */
-function unroll(raw: RawPart, order: readonly number[], lengths: readonly number[]): Pick<SheetPart, "notes" | "everything" | "chords" | "marks"> {
+/** Une mesure telle qu'on la joue : son début et sa durée. `over` : une levée, posée sur la fin de ce qui précède. */
+interface Step { readonly index: number; readonly at: number; readonly length: number; readonly over: boolean }
+
+/**
+ * Place chaque mesure jouée sans jamais décaler les barres. Une mesure trop courte se complète avec sa voisine si elles font la paire,
+ * sinon avec du silence : une note mal lue sur une photo ne doit pas décaler tout le reste. Une levée au début d'une partie prend la fin
+ * de la mesure d'avant, ou la fin d'une mesure de plus si la place est prise.
+ */
+function layOut(order: readonly number[], raws: readonly RawPart[], flow: readonly Flow[], filled: readonly number[], whole: readonly number[]): { steps: Step[]; pickup: number; ticks: number } {
+  const steps: Step[] = [];
+  const notesOf = (r: RawPart, index: number): Bar["notes"] => r.bars[index]?.notes ?? [];
+  let pickup = 0;
+  let now = 0;
+  /** Première moitié d'une mesure écrite en deux fois, par exemple coupée par une reprise. */
+  let half = 0;
+  order.forEach((index, k) => {
+    const [f, w] = [filled[index]!, whole[index]!];
+    const put = (length: number, at = now, over = false): void => { steps.push({ index, at, length, over }); };
+    const pair = (a: number): boolean => a > 0 && Math.abs(a + f - w) < 1e-6;
+    const next = order[k + 1];
+    if (f <= 0 || f > w - 1e-6) { put(Math.max(1, Math.round(f / w)) * w); now += steps.at(-1)!.length; half = 0; return; }
+    if (pair(half)) { put(f); now += f; half = 0; return; }
+    if (next !== undefined && pair(filled[next]!)) { put(f); now += f; half = f; return; }
+    half = 0;
+    if (k === 0) { put(f); now = pickup = f; return; }
+    const { begins, repeatStart, segno, endings } = flow[index]!;
+    const starts = begins || repeatStart || segno || flow[index - 1]?.ends || flow[index - 1]?.repeatEnd || raws.some((r) => r.bars[index]?.partial || r.bars[index]?.marks.length);
+    const players = raws.filter((r) => notesOf(r, index).length > 0);
+    if (players.length === 0 || (index > 0 && (f > w / 2 || endings || !starts))) { put(f); now += w; return; }
+    const taken = steps.slice(-3).some((s) => players.some((r) => notesOf(r, s.index).some((n) => n.tick < s.length - 1e-6 && s.at + n.tick > now - f - 1e-6)));
+    put(f, taken ? now + w - f : now - f, !taken);
+    if (taken) now += w;
+  });
+  return { steps, pickup, ticks: now };
+}
+
+/** Déroule une partie dans l'ordre joué. */
+function unroll(raw: RawPart, steps: readonly Step[]): Pick<SheetPart, "notes" | "everything" | "chords" | "marks"> {
   type Played = Bar["notes"][number];
   const notes: Played[] = [];
   const chords: SheetChord[] = [];
   const marks: { tick: number; name: string }[] = [];
-  let at = 0;
   /** Début de la mesure précédente. */
   let before = 0;
-  for (const index of order) {
+  for (const { index, at, length, over } of steps) {
     const bar = raw.bars[index];
-    const length = lengths[index]!;
+    // La note tenue jusque-là laisse la place à la levée.
+    if (over && bar?.notes.length) notes.forEach((n, i) => { if (n.tick + n.ticks > at) notes[i] = { ...n, ticks: at - n.tick }; });
     for (const x of [...(bar?.notes ?? [])].sort((a, b) => a.tick - b.tick)) {
       if (x.tick > length - 1e-6) continue;
       const n = { ...x, ticks: Math.min(x.ticks, length - x.tick) };
@@ -312,7 +358,6 @@ function unroll(raw: RawPart, order: readonly number[], lengths: readonly number
     for (const c of bar?.chords ?? []) chords.push({ ...c, tick: at + c.tick });
     for (const m of bar?.marks ?? []) marks.push({ tick: at, name: m });
     before = at;
-    at += length;
   }
   const voice = notes.length > 0 ? leadVoice(notes) : "";
   return { notes: topLine(notes.filter((n) => n.voice === voice)), everything: notes, chords: chords.sort((a, b) => a.tick - b.tick), marks };
@@ -330,25 +375,25 @@ export function readMusicXml(text: string): Sheet {
   // Reprises et renvois ne sont parfois écrits que sur une partie : ils valent pour toutes.
   const longest = raws.reduce((best, r) => (r.bars.length > best.bars.length ? r : best));
   const flow = longest.bars.map((_, i) => raws.reduce<Flow>((f, r) => ({ ...f, ...r.bars[i]?.flow }), {}));
-  const filled = longest.bars.map((_, i) => Math.max(...raws.map((r) => r.bars[i]?.filled ?? 0)));
-  const meters = raws.some((r) => r.timed) ? longest.meters : filled.map(() => usualMeter(filled));
-  const whole = meters.map(lengthOf);
-  /** Une mesure coupée en deux, par exemple par une reprise : 3 temps ici, 1 là. */
-  const halves = (i: number, j: number): boolean => filled[i]! > 0 && filled[j]! > 0 && Math.abs(filled[i]! + filled[j]! - whole[i]!) < 1e-6;
-  const jumps = (i: number): boolean => flow[i]!.repeatEnd !== undefined && filled.some((_, j) => (j === 0 || flow[j]!.repeatStart) && halves(i, j));
-  // Une levée ou une mesure coupée garde sa vraie longueur. Les autres sont complétées par du silence, ou coupées si elles
-  // dépassent : une note mal lue sur une photo ne doit pas décaler tout le reste du morceau.
-  const lengths = filled.map((f, i) => {
-    const cut = i === 0 || raws.some((r) => r.bars[i]?.partial) || jumps(i) || halves(i, i + 1) || halves(i - 1, i);
-    return f > 0 && f < whole[i]! && cut ? f : Math.max(1, Math.round(f / whole[i]!)) * whole[i]!;
+  const signs = flow.flatMap((f, i) => (f.sign ? [i] : []));
+  if (signs.length > 1 && !flow.some((f) => f.coda)) flow[signs.at(-1)!]!.coda = true;
+  if (signs.length > 0 && !flow.some((f) => f.toCoda) && signs[0]! < flow.findIndex((f) => f.coda)) flow[signs[0]!]!.toCoda = true;
+
+  /** Ce que remplissent les parties qui jouent. Celles qui se taisent ont parfois une pause trop longue, ou écrite deux fois. */
+  const written = longest.bars.map((_, i) => {
+    const here = raws.flatMap((r) => r.bars[i] ?? []);
+    const playing = here.filter((b) => b.notes.length > 0);
+    return { silent: playing.length === 0, lengths: (playing.length > 0 ? playing : here).map((b) => b.filled) };
   });
-  const order = playOrder(flow);
+  const most = written.map((x) => Math.max(0, ...x.lengths));
+  const meters = raws.some((r) => r.timed) ? longest.meters : most.map(() => usualMeter(most));
+  const whole = meters.map(lengthOf);
+  const filled = most.map((f, i) => (f > whole[i]! && (written[i]!.silent || written[i]!.lengths.some((x) => Math.abs(x - whole[i]!) < 1e-6)) ? whole[i]! : f));
+  const { steps, pickup, ticks } = layOut(playOrder(flow), raws, flow, filled, whole);
   const count = (m: Meter): number => meters.filter((x) => x.beats === m.beats && x.beatType === m.beatType).length;
   const main = meters.reduce((best, m) => (count(m) > count(best) ? m : best));
-  const pickup = lengths[0]! < whole[0]! - 1e-6 ? lengths[0]! : 0;
-  const ticks = order.reduce((sum, i) => sum + lengths[i]!, 0);
 
-  const played = raws.map((r) => ({ r, ...unroll(r, order, lengths) }));
+  const played = raws.map((r) => ({ r, ...unroll(r, steps) }));
   // De même, les accords sont souvent au-dessus d'une seule partie.
   const grid = played.reduce((best, p) => (p.chords.length > best.chords.length ? p : best));
   const marks = played.map((p) => p.marks).reduce((best, m) => (m.length > best.length ? m : best));
