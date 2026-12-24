@@ -276,13 +276,20 @@ export function arrange(score: Score): BandEvent[] {
     note("bass", tick, ticks, midi, gain);
     bassFrom = midi;
   };
+  /** Une mesure sur deux, quand les mêmes accords reviennent d'une mesure à l'autre : la basse doit alors changer. */
+  const again = (bar: Bar): boolean => {
+    const before = bars[bar.index - 1];
+    return bar.index % 2 === 1 && bar.chords.length > 1 && before?.chords.length === bar.chords.length
+      && bar.chords.every((c, i) => c.chord.root === before.chords[i]!.chord.root && c.chord.bass === before.chords[i]!.chord.bass);
+  };
   const walking = (bar: Bar, gain: number): void => {
+    const other = again(bar);
     for (const c of bar.chords) {
       const { next } = chordAt(c.tick);
       const before = flat[flat.findIndex((x) => x.tick === c.tick) - 1]?.chord;
       const beats = Math.round(c.ticks / beat);
       const same = before !== undefined && before.root === c.chord.root && before.bass === c.chord.bass && c.chord.bass === c.chord.root;
-      const line = walk(c.chord, beats, next, bassFrom, c.tick, same && beats > 2 && previous === bar.mode);
+      const line = walk(c.chord, beats, next, bassFrom, c.tick, (same && beats > 2 && previous === bar.mode) || (other && c.chord.bass === c.chord.root));
       line.forEach((m, i) => bass(c.tick + i * beat, beat * 0.95, m, gain * (i % 2 ? 1 : 0.94)));
       // De temps en temps, un rebond avant le temps : la basse danse.
       if (beats > 2 && pick(c.tick, 99) > 0.7) note("bass", c.tick + beat * 1.5, beat * 0.3, line[1]!, gain * 0.4);
@@ -290,7 +297,8 @@ export function arrange(score: Score): BandEvent[] {
   };
   const twoFeel = (bar: Bar, gain: number): void => {
     for (const c of bar.chords) {
-      const root = nearest(c.chord.bass, bassFrom);
+      const near = nearest(c.chord.bass, bassFrom);
+      const root = !again(bar) ? near : near + 12 <= BASS_HIGH ? near + 12 : near - 12 >= BASS_LOW ? near - 12 : near;
       const { next } = chordAt(c.tick);
       bass(c.tick, beat * 1.6, root, gain);
       if (c.ticks < beat * 4) continue;
@@ -363,7 +371,12 @@ export function arrange(score: Score): BandEvent[] {
       const root = nearest(chord.bass, 36, 29, 45);
       const other = at && bar.chords.length === 1 ? nearest((chord.root + chord.intervals[2]!) % 12, root) : root;
       bass(t + at, beat * 1.4, other, at ? 0.78 : 0.88);
-      bass(t + at + 72, 20, bar.chords.length === 1 && !at ? nearest((chord.root + chord.intervals[2]!) % 12, root) : other, 0.52);
+      if (at) {
+        // La dernière croche annonce l'accord suivant ; quand l'accord dure, la basse répond à l'octave ou à la quinte.
+        const goal = nearest(chordAt(t + measureTicks).chord.bass, other, 29, 45);
+        const octave = other + 12 <= 45 ? other + 12 : other - 12 >= 29 ? other - 12 : root;
+        bass(t + 168, 20, goal !== root ? goal : pick(bar.index, 13) > 0.5 ? octave : other, 0.52);
+      } else bass(t + 72, 20, bar.chords.length === 1 ? nearest((chord.root + chord.intervals[2]!) % 12, root) : other, 0.52);
     }
     for (const [at, long] of odd ? ([[24, 20], [72, 20], [120, 60]] as const) : ([[0, 20], [48, 20], [96, 20], [120, 20], [168, 40]] as const)) {
       const from = at >= 168 ? t + measureTicks : t + at;
@@ -371,6 +384,8 @@ export function arrange(score: Score): BandEvent[] {
     }
     for (const [at, long] of odd ? ([[72, 90]] as const) : ([[0, 60], [120, 60]] as const)) strum("piano", t + at, long, pianoAt(t + at), full ? 0.42 : 0.34, 0.006);
     for (const at of odd ? [48, 96] : [0, 72, 144]) hit("rim", t + at, full ? 0.4 : 0.28);
+    // Un coup léger de plus, pas à chaque fois ni au même endroit.
+    if (full && pick(bar.index, 17) > 0.45) hit("rim", t + (odd ? (pick(bar.index, 19) > 0.5 ? 168 : 144) : 120), 0.2);
     for (const [at, g] of [[0, 0.32], [72, 0.2], [96, 0.3], [168, 0.2]] as const) hit("kick", t + at, g);
     for (let e = 0; e < 8; e++) hit(full ? "hat" : "shaker", t + e * 24, e % 2 ? 0.14 : 0.24);
     if (bar.mode === "shout") {
