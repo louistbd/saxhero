@@ -45,19 +45,19 @@ export const deuxfenetres: SongSource = {
     Abm7 | Abm7 | Fm7 | Fm7 |
     Fm7 | Fm7 | Fm7 | Fm7 |
     Fm7 | Fm7 | Fm7`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | end`,
+    shout | shout+ | shout | shout |
+    shout | shout | shout | shout |
+    shout | stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Thème", from: 3, to: 18 },
