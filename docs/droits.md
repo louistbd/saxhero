@@ -355,6 +355,10 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Irving Berlin, 1927. Partition publiée à New York par Irving Berlin Inc. en 1927 ([IMSLP](https://imslp.org/wiki/Russian_Lullaby_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
+## La Cucaracha (facile)
+
+Chanson mexicaine traditionnelle, d'auteur inconnu. La version de Charlie Parker n'est pas reprise. Libre en France et aux États-Unis. Orchestre, accords de passage et solo sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

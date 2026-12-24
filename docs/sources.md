@@ -353,6 +353,10 @@ La mélodie et la grille sont lues par un script dans `src/openbook/r/russian_lu
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa seconde moitié. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### La Cucaracha : air traditionnel, **pas d'édition ancienne**
+
+Refrain et couplet lus par un script, dans l'ordre refrain, couplet, refrain. Les accords de la transcription étaient décalés d'une mesure : les nôtres sont remis sous la mélodie. Source : `src/folk/la_cucaracha.ly.tera` d'[openbook](https://github.com/veltzer/openbook). La transcription n'a pas été comparée à une édition ancienne.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
