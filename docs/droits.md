@@ -531,6 +531,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Irving Berlin, 1924. Partition publiée à New York par Irving Berlin Inc. en 1923 ou 1924 selon les catalogues ([Morgan Library](https://themorgan.org/node/1254636), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Exactly Like You (moyen)
+
+Jimmy McHugh (paroles de Dorothy Fields, non utilisées), 1930. Partition publiée à New York par Shapiro, Bernstein & Co. en 1930 ([IMSLP](https://imslp.org/wiki/Exactly_Like_You_(McHugh,_Jimmy)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
