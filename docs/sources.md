@@ -176,6 +176,12 @@ Composition originale : pas de source.
 Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : couplet et refrain, 89 notes, mêmes hauteurs, mêmes places. Accords,
 solo et fin sont à nous.
 
+### Swing Low, Sweet Chariot : hauteurs contrôlées, **pas d'édition ancienne**
+
+Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : refrain et couplet, 71 notes, mêmes hauteurs. Les doubles croches y
+sont inégales ; ici elles deviennent des croches, plus faciles, donc 46 notes tombent un peu ailleurs dans le temps. Le
+dernier refrain a quelques ornements à nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

@@ -180,6 +180,12 @@ Melodies* de Rodeheaver ([article](https://en.wikipedia.org/wiki/Down_by_the_Riv
 
 **Joshua Fit the Battle of Jericho**, prévu à cette place, a été écarté : aucune source lisible pour contrôler l'air.
 
+## Swing Low, Sweet Chariot (facile)
+
+Chant traditionnel afro-américain, souvent attribué à Wallace Willis, imprimé en 1872 dans *Jubilee Songs* des Fisk Jubilee
+Singers ([Hymnology Archive](https://hymnologyarchive.com/swing-low-sweet-chariot)). Libre en France et aux États-Unis. Pas de
+paroles. Accords et orchestre sont écrits pour le jeu.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
