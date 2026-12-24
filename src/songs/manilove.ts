@@ -42,9 +42,9 @@ export const manilove: SongSource = {
     light | light | light | light |
     light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | end`,
+    light | light+ | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Thème", from: 3, to: 18 },
