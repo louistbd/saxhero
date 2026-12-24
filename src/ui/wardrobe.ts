@@ -10,7 +10,7 @@ import { choice, hatIcon, medal } from "./parts";
 import { rankOf } from "./store";
 import { themeNamed, themeOf, wear } from "./themes";
 
-const COLUMNS = 4;
+const COLUMNS = 6;
 const capital = (text: string): string => text[0]!.toLocaleUpperCase("fr") + text.slice(1);
 
 export function wardrobeScreen(app: App): Screen {

@@ -105,7 +105,7 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 
 /* Vestiaire */
 .chapeaux { position: absolute; right: 1.8rem; top: 5.6rem; bottom: 1.6rem; width: min(47.8rem, 58%); display: flex; flex-direction: column; gap: 1rem; }
-.chapeaux-grille { flex: 1; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: .9rem; }
+.chapeaux-grille { flex: 1; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr)); gap: .75rem; }
 .chapeau-case { position: relative; min-height: 0; display: grid; place-items: center; padding: .4rem; border-radius: 1.3rem; border: var(--trait) solid var(--encre); background: var(--teinte); box-shadow: 0 .4rem 0 var(--encre); }
 .chapeau-case .chapeau { width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; object-fit: contain; }
 .chapeau-case.a-gagner { background: #CFC3DD; border-style: dashed; }
