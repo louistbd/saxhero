@@ -428,6 +428,11 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Original Dixieland Jazz Band, 1917. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
+## My Ideal (facile)
+
+Richard Whiting et Newell Chase (paroles de Leo Robin, non utilisées), 1930. Partition publiée à New York par Famous Music en 1930 ([IMSLP](https://imslp.org/wiki/Playboy_of_Paris_(Whiting,_Richard_Armstrong)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

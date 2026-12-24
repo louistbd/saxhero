@@ -431,6 +431,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/t/tiger_rag.
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. La dernière partie seulement, puis sa fin. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### My Ideal : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/m/my_ideal.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Le couplet, le refrain, puis sa fin prolongée. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
@@ -454,6 +460,13 @@ Le champ `playedBy` d'un morceau dit seulement que l'un d'eux l'a enregistré. R
   [Soultrane](https://www.wikipedia.org/wiki/Soultrane). *Star Dust* (1958) et *Lover, Come Back to Me* :
   [disques Prestige](https://librarycatalog.ecu.edu/catalog/4851789) (le second titre est coupé dans l'extrait lu).
   *But Not for Me* (Atlantic, 1960) : [fiche](https://www.allsolos.com/recording/379/but-not-for-me).
+- Coltrane, suite : *My Ideal* et *I'm a Dreamer, Aren't We All* (1958) : [Bahia](https://en.wikipedia.com/wiki/Bahia_(album)).
+  *Why Was I Born?* (mars 1958) : [Kenny Burrell & John Coltrane](https://www.wikipedia.org/wiki/Kenny_Burrell_%26_John_Coltrane).
+  *Three Little Words* (15 janvier 1959) : [Bags & Trane](https://en.wikipedia.org/wiki/Bags_%26_Trane). *I'll Get By* (11 juillet
+  1958) : [Standard Coltrane](https://en.wikipedia.org/wiki/Standard_Coltrane). Avec Miles Davis : *S'posin'* (16 novembre 1955),
+  [Miles](https://www.wikipedia.com/wiki/The_Original_Quintet) ; *Diane* (1956),
+  [article](https://stevefutterman.substack.com/p/and-speaking-of-diane) ; *Sweet Sue, Just You* (1956),
+  [discographie](https://cannonball-adderley.com/miles/miles01.htm).
 
 ## Mesures du son
 
