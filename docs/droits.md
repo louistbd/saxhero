@@ -526,6 +526,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Irving Berlin, 1925. Partition publiée à New York par Irving Berlin Inc. en 1925 ([IMSLP](https://imslp.org/wiki/Always_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## What'll I Do (facile)
+
+Irving Berlin, 1924. Partition publiée à New York par Irving Berlin Inc. en 1923 ou 1924 selon les catalogues ([Morgan Library](https://themorgan.org/node/1254636), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

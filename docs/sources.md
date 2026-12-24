@@ -545,6 +545,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/a/always.ly.
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa seconde moitié. Les accords, à trois temps, sont recopiés à la main. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### What'll I Do : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/w/whatll_i_do.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa seconde moitié. Le couplet n'est pas joué. Les accords, à trois temps, sont recopiés à la main. Les triolets ne sont lus que par le premier script. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
