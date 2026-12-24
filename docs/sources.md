@@ -134,6 +134,12 @@ Comparé par un script à la plus longue sonnerie « AuldLang » de
 dernière levée du refrain diffère : la sonnerie monte plus haut, nous gardons la même note que la fois d'avant.
 Le premier couplet concorde aussi, à la lecture, avec les sonneries courtes. Introduction et fin sont à nous.
 
+### Amazing Grace : premier couplet contrôlé sur une gravure
+
+Source : gravure Mutopia n° 2008/02/19-1283 ([dépôt](https://github.com/MutopiaProject/MutopiaProject),
+`ftp/Anonymous/new_britain/`). Comparé par un script : les 35 notes du premier couplet ont les mêmes hauteurs. Les durées
+changent, car l'air passe de trois à quatre temps. Le second couplet, une quarte plus haut, est orné par nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

@@ -123,6 +123,12 @@ paroles. La gravure lue pour le contrôle est sous licence CC0. Accords, cuivres
 ([Morgan Library](https://www.themorgan.org/book/export/html/2775)). Libre en France et aux États-Unis. Pas de paroles :
 le texte français est plus récent et n'est pas utilisé, seul son titre courant l'est. Accords et orchestre disco sont à nous.
 
+## Amazing Grace (moyen)
+
+Air « New Britain », anonyme, imprimé en 1829 dans *Columbian Harmony*, puis avec ce texte en 1835 dans *Southern Harmony*
+([New Britain](https://en.wikipedia.org/wiki/New_Britain_(tune))). Libre en France et aux États-Unis. Pas de paroles. La
+gravure lue est sous licence CC0. Passage à quatre temps, ornements, accords et orchestre sont écrits pour le jeu.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
