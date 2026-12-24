@@ -41,15 +41,15 @@ export const alexander: SongSource = {
     Eb7 | Ab | Ab | Ab7 |
     Db | Ab7 | Ab | Ab |
     Eb7 | Ab`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
