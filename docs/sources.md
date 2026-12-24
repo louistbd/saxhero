@@ -163,6 +163,10 @@ est la reprise). Le rythme est passé à quatre temps par nous. Le solo est à n
 Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : les 34 premières notes sont les mêmes, durées comprises. La fin du
 couplet est raccourcie de quatre mesures. Le solo est à nous.
 
+### Bill Bailey : refrain contrôlé, **pas d'édition ancienne**
+
+Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : 73 notes, mêmes hauteurs, mêmes places. Le solo est à nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

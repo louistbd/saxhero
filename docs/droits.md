@@ -161,6 +161,12 @@ Pas de paroles ; l'arrangement de Burleigh (1918) n'est pas repris. Accords, sol
 **St. James Infirmary** a été écarté : chant ancien sans doute anonyme, mais déposé en 1929 par Irving Mills sous le nom
 de Joe Primrose. Libre aux États-Unis, douteux en France.
 
+## Bill Bailey (moyen)
+
+« Bill Bailey, Won't You Please Come Home », Hughie Cannon, New York, Howley, Haviland & Dresser, 1902
+([article](https://en.wikipedia.org/wiki/(Won%27t_You_Come_Home)_Bill_Bailey)). Cannon est mort en 1912
+([DAHR](https://adp.library.ucsb.edu/names/100320)). Libre en France et aux États-Unis. Pas de paroles. Accords, solo et orchestre sont écrits pour le jeu.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

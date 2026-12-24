@@ -1,5 +1,6 @@
 import type { SongSource } from "../core/notation";
 import { aurevoir } from "./aurevoir";
+import { bailey } from "./bailey";
 import { cancan } from "./cancan";
 import { carmen } from "./carmen";
 import { entertainer } from "./entertainer";
@@ -21,6 +22,6 @@ import { yeuxnoirs } from "./yeuxnoirs";
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
   lumiere, jingle, trottoir, saints, joie, aurevoir, motherless,
-  facettes, velours, lac, carmen, grace, glory, yeuxnoirs,
+  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey,
   entertainer, montagne, cancan, hongroise,
 ];
