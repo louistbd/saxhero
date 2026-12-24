@@ -38,7 +38,7 @@ test("une partition déposée se règle, s'ajoute, se joue et se retire", async 
   expect([garde!.fifths, garde!.style, garde!.melody.split(" | ")[2]]).toEqual([0, "bossa", "C5:4 D5:4 E5:4 G5:4"]);
   const choisi = page.locator(".morceau.choisi .morceau-tete b");
   await expect(choisi).toHaveText("Sax du quai");
-  await page.getByRole("button", { name: "À moi (1)" }).click();
+  await page.getByRole("button", { name: /^À moi/ }).click();
   await expect(page.locator(".morceau:visible")).toHaveCount(1);
 
   // Elle est toujours là après rechargement, et se joue.

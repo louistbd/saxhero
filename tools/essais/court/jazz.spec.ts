@@ -5,6 +5,12 @@ import { MORCEAU, expect, ouvrir, test } from "../aides";
 /** Quatre morceaux d'essai, dont deux de jazz, et un seul que Parker a joué. */
 const QUATRE = [undefined, "jazz", undefined, "jazz"].map((genre, i) => ({ ...MORCEAU, id: `essai${i + 1}`, title: `Morceau ${i + 1}`, genre, ...(i === 3 && { playedBy: ["Charlie Parker"] }) }));
 
+/** Un bouton de filtre. Son nombre est toujours là, mais il ne se voit que sur un grand écran. */
+async function filtrer(page: Page, nom: string, nombre: number): Promise<void> {
+  const bouton = page.getByRole("button", { name: new RegExp(`^${nom}`) });
+  await expect(bouton).toHaveText(`${nom} (${nombre})`);
+  await bouton.click();
+}
 const avecDuJazz = (page: Page): Promise<unknown> =>
   page.route(/\/src\/songs\/index\.ts/, (route) => route.fulfill({ contentType: "text/javascript", body: `export const SONGS = ${JSON.stringify(QUATRE)};` }));
 
@@ -17,7 +23,7 @@ test("« Jazz » ne montre que le jazz, au clic comme aux flèches", async ({ pa
   await expect(choisi).toHaveText("Morceau 1");
 
   // Le morceau choisi n'est pas du jazz : on passe au premier qui en est.
-  await page.getByRole("button", { name: "Jazz (2)" }).click();
+  await filtrer(page, "Jazz", 2);
   await expect(visibles).toHaveText(["Morceau 2", "Morceau 4"]);
   await expect(choisi).toHaveText("Morceau 2");
   await page.keyboard.press("ArrowDown");
@@ -28,13 +34,13 @@ test("« Jazz » ne montre que le jazz, au clic comme aux flèches", async ({ pa
   await expect(choisi).toHaveText("Morceau 4");
 
   // Seul le quatrième est de Parker ; personne n'est de Coltrane, donc pas de bouton.
-  await page.getByRole("button", { name: "Parker (1)" }).click();
+  await filtrer(page, "Parker", 1);
   await expect(visibles).toHaveText(["Morceau 4"]);
   await page.keyboard.press("ArrowDown");
   await expect(choisi).toHaveText("Morceau 4");
   await expect(page.getByRole("button", { name: /Coltrane/ })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Tous (4)" }).click();
+  await filtrer(page, "Tous", 4);
   await expect(visibles).toHaveCount(4);
   await expect(choisi).toHaveText("Morceau 4");
 });
