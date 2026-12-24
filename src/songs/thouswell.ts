@@ -41,13 +41,13 @@ export const thouswell: SongSource = {
     Bb6 | Bb6 | Dm7 G7 | Cm7 F7 |
     Dm7b5 | G7 | Cm7 | F7 |
     Bb6 | Bb6`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
