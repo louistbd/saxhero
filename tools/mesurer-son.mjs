@@ -3,7 +3,7 @@
  *
  *   node tools/mesurer-son.mjs [dossier où écrire des mp3 d'écoute]
  *
- * VOIX=alto mesure ce sax-là (le ténor sinon). MORCEAUX=lumiere,saints ne mesure que ceux-là. COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
+ * VOIX=alto mesure ce sax-là (l'alto sinon). MORCEAUX=lumiere,saints ne mesure que ceux-là. COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
  * Il faut Playwright (installé globalement ou non) et ffmpeg pour les mp3.
  */
 import { execFileSync } from "node:child_process";

@@ -87,7 +87,7 @@ const CANARD: SaxVoice = {
   bright: { low: 6000, high: 6000, partials: 1 },
 };
 
-export const SAX_VOICES: readonly SaxVoice[] = [TENOR, ALTO, SOPRANO, CANARD];
+export const SAX_VOICES: readonly SaxVoice[] = [ALTO, TENOR, SOPRANO, CANARD];
 
 /** Où s'ouvre le filtre d'une note : le grave garde son grain, l'aigu ne perce pas. */
 export function brightness(voice: SaxVoice, concert: number): number {
