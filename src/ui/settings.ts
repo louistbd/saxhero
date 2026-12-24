@@ -59,6 +59,7 @@ export function settingsScreen(app: App): Screen {
         toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on }), "Pour débuter : tu ne t'occupes que des doigts."),
         toggle("Nom des notes", app.settings.showNames, (on) => app.update({ showNames: on })),
         toggle("Touches sous la partition", app.settings.showFingerings, (on) => app.update({ showFingerings: on })),
+        toggle("Animations", app.settings.motion, (on) => app.update({ motion: on }), "Le canard danse et le décor bouge avec la musique."),
         toggle("Extrait au choix du morceau", app.settings.previews, (on) => app.update({ previews: on })),
         h("div", { class: "disposition", role: "group", aria: { label: "Lettres du clavier" } }, h("span", {}, "Lettres du clavier"),
           ...(["qwerty", "azerty"] as const).map((l: Layout) => {

@@ -1,6 +1,6 @@
 /** Le décor vivant autour de la partition : la scène, le canard, le public, et tout ce qui saute aux yeux. */
 import { publicFile } from "../files";
-import { CROWD, DECORS, HATS, HERO, type HeroAct } from "./heros-data";
+import { DECORS, HATS, HERO, type HeroAct } from "./heros-data";
 import { seeded } from "./layers";
 import { drawLettering } from "./lettering";
 import { PALETTE, withAlpha } from "./palette";
@@ -30,7 +30,7 @@ function settled(path: string): boolean {
 }
 /** Prépare les images d'un morceau et le chapeau porté avant de jouer. */
 export async function loadScene(song: string, hat = ""): Promise<void> {
-  const paths = [DECORS[song] ?? "", HERO.file, CROWD.file, HATS[hat]?.file ?? ""].filter(Boolean);
+  const paths = [DECORS[song] ?? "", HERO.file, HATS[hat]?.file ?? ""].filter(Boolean);
   await Promise.all(paths.map(async (path) => {
     picture(path);
     await images.get(path)!.decode().catch(() => undefined);
@@ -85,11 +85,11 @@ export function drawBackdrop(ctx: Ctx, box: Box, view: SceneView): void {
     ctx.fillRect(x, y, width, height);
   }
   if (SNOWY.has(view.song) && !view.calm) drawSnow(ctx, box, view.beat);
-  if (view.level < 2) return;
+  if (view.level < 2 || view.calm) return;
   // Des rayons de fête tournent derrière le canard.
   const [cx, cy] = [x + width * 0.14, y + height * 0.72];
   const reach = Math.hypot(width, height);
-  const turn = view.calm ? 0 : view.beat * 0.045;
+  const turn = view.beat * 0.045;
   ctx.fillStyle = withAlpha(view.level === 4 ? PALETTE.or : PALETTE.nacre, [0, 0, 0.09, 0.15, 0.3][view.level]!);
   ctx.beginPath();
   for (let i = 0; i < 14; i++) {
@@ -212,7 +212,7 @@ export function drawHero(ctx: Ctx, x: number, y: number, height: number, view: H
   ctx.drawImage(img, sx, sy, HERO.width, HERO.height, -HERO.footX * scale, -HERO.footY * scale, HERO.width * scale, HERO.height * scale);
   if (view.hat) {
     const { id, shiny, change } = view.hat;
-    const since = change && !view.calm ? change.since : Infinity;
+    const since = change ? change.since : Infinity;
     if (since < 0) drawHat(ctx, change!.from, frame, scale, height, undefined);
     else {
       // L'ancien s'envole en tournant, le nouveau tombe et rebondit un peu.
@@ -239,42 +239,17 @@ export const bellOf = (x: number, y: number, height: number): readonly [number, 
   x + (HERO.bellX - HERO.footX) * (height / HERO.tall), y + (HERO.bellY - HERO.footY) * (height / HERO.tall),
 ];
 
-/** Le public : une rangée de canetons qui rebondissent, chacun à sa façon. */
-export function drawCrowd(ctx: Ctx, box: Box, view: SceneView): void {
-  const img = picture(CROWD.file);
-  if (!img) return;
-  const height = box.height;
-  const scale = height / CROWD.height;
-  const width = CROWD.width * scale;
-  const step = width * 0.86;
-  const random = seeded(41);
-  const count = Math.ceil(box.width / step) + 1;
-  for (let i = 0; i < count; i++) {
-    const kind = Math.floor(random() * CROWD.kinds);
-    const lag = random() * 0.22;
-    const tall = 0.84 + random() * 0.22;
-    const x = box.x + i * step - width * 0.3 + random() * step * 0.2;
-    // En feu, ils sautent sur tous les temps ; sinon ils se balancent un temps sur deux.
-    const pace = view.level >= 3 ? 1 : 0.5;
-    const swing = view.calm ? 0 : Math.abs(Math.sin((view.beat * pace + lag) * Math.PI));
-    const jump = swing * height * [0, 0.07, 0.11, 0.2, 0.34][view.level]!;
-    const frame = view.calm ? 0 : Math.floor(((view.beat + lag * 2) % 1) * CROWD.frames);
-    ctx.drawImage(img, frame * CROWD.width, kind * CROWD.height, CROWD.width, CROWD.height,
-      x, box.y + box.height - height * tall - jump + height * 0.12, width * tall, height * tall);
-  }
-}
-
 const BURST = 0.5;
 const FLY = 0.55;
 const CONFETTI = ["#FF5A3D", "#1698F5", "#FFC727", "#22C46E", "#A143F0", "#FFFFFF"] as const;
 
 /** Une note réussie éclate et s'envole vers le compteur. */
-export function drawHits(ctx: Ctx, results: ReadonlyMap<number, NoteResult>, time: number, place: (note: number) => { x: number; y: number; color: string }, gap: number, goal: readonly [number, number], calm: boolean): void {
+export function drawHits(ctx: Ctx, results: ReadonlyMap<number, NoteResult>, time: number, place: (note: number) => { x: number; y: number }, gap: number, goal: readonly [number, number], calm: boolean): void {
   if (calm) return;
   for (const [note, r] of results) {
     const age = time - r.at;
     if (r.outcome === "raté" || age < 0 || age > Math.max(BURST, FLY)) continue;
-    const { x, y, color } = place(note);
+    const { x, y } = place(note);
     const perfect = r.outcome === "parfait";
     if (age < BURST) {
       const t = age / BURST;
@@ -289,7 +264,7 @@ export function drawHits(ctx: Ctx, results: ReadonlyMap<number, NoteResult>, tim
       for (let i = 0; i < count; i++) {
         const a = ((i + random() * 0.8) / count) * TAU;
         const d = gap * (2.2 + random() * 3) * ease;
-        star(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d + gap * 2.4 * t * t, gap * (perfect ? 0.52 : 0.36) * (1 - t * 0.8), a + t * 4, i % 3 ? PALETTE.or : color);
+        star(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d + gap * 2.4 * t * t, gap * (perfect ? 0.52 : 0.36) * (1 - t * 0.8), a + t * 4, PALETTE.or);
       }
     }
     if (age < FLY) {
@@ -298,7 +273,7 @@ export function drawHits(ctx: Ctx, results: ReadonlyMap<number, NoteResult>, tim
       const [gx, gy] = goal;
       const fx = x + (gx - x) * k;
       const fy = y + (gy - y) * k - Math.sin(k * Math.PI) * gap * 5;
-      drawNoteHead(ctx, fx, fy, gap * (1.5 - 0.8 * k), color, 4);
+      drawNoteHead(ctx, fx, fy, gap * (1.5 - 0.8 * k), PALETTE.or, 4);
     }
   }
 }

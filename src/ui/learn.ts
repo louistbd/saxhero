@@ -127,7 +127,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
     verdict.textContent = text;
     verdict.className = `verdict ${kind}`;
     verdict.getAnimations().forEach((a) => a.cancel());
-    if (!app.calm) verdict.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 1500, fill: "forwards" });
+    verdict.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 1500, fill: "forwards" });
   }
 
   function onEvent(e: JudgeEvent): void {

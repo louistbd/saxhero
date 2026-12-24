@@ -37,12 +37,6 @@ export interface StaffView {
   readonly labels: ReadonlyMap<SaxKey, string>;
   /** À partir de cette note, pas de doigts : le joueur doigte de mémoire (mode Apprendre). */
   readonly fingeringsHiddenFrom?: number | undefined;
-  /** Élan du temps, de 1 (sur le temps) à 0. */
-  readonly pulse: number;
-  /** Multiplicateur, de 1 à 4 : la partition s'embrase. */
-  readonly level: number;
-  /** Respecter « réduire les animations ». */
-  readonly calm: boolean;
 }
 
 /** Où tombent les choses, pour ce qui se dessine autour de la partition. */

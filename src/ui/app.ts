@@ -21,7 +21,8 @@ export type KeyListener = (e: KeyboardEvent, down: boolean) => boolean;
 export class App {
   readonly audio: AudioEngine;
   readonly fingers: Fingers;
-  readonly calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** L'ordinateur demande de réduire les animations : même les gestes brefs s'arrêtent. */
+  readonly reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   settings: Settings;
   /** Le chapeau que porte le canard. */
   hat: { readonly id: string; readonly shiny: boolean };
@@ -66,6 +67,11 @@ export class App {
     return this.loading;
   }
 
+  /** Rien ne bouge tout seul, sauf si le joueur le demande dans les réglages. */
+  get calm(): boolean {
+    return this.reduced || !this.settings.motion;
+  }
+
   get hands(): Hands {
     return { state: this.fingers.state, keys: this.fingers.keys };
   }
@@ -75,6 +81,7 @@ export class App {
     this.#hands.clear();
     this.#keys.length = 0;
     this.audio.play({ breath: 0, pitch: this.fingers.pitch });
+    document.documentElement.classList.toggle("calme", this.calm);
     this.#screen = screen(this);
     this.#root.replaceChildren(this.#screen.el);
     // Fermeture à l'iris, comme dans un vieux dessin animé.

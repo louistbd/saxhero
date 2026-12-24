@@ -19,6 +19,8 @@ export interface Settings {
   /** Chapeau du canard : un `id` de HATS */
   readonly hat: string;
   readonly showNames: boolean;
+  /** Décor, canard et textes qui bougent avec la musique. Éteint d'origine : ça fatigue les yeux. */
+  readonly motion: boolean;
   readonly showFingerings: boolean;
   /** L'accueil de première visite a été vu. */
   readonly welcomed: boolean;
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: "alto",
   hat: FIRST_HAT,
   showNames: true,
+  motion: false,
   showFingerings: true,
   welcomed: false,
 };
@@ -88,6 +91,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     hat: typeof raw["hat"] === "string" ? raw["hat"] : d.hat,
     showNames: bool(raw["showNames"], d.showNames),
     showFingerings: bool(raw["showFingerings"], d.showFingerings),
+    motion: bool(raw["motion"], d.motion),
     welcomed: bool(raw["welcomed"], d.welcomed),
   };
 }

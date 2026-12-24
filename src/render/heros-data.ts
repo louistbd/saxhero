@@ -20,9 +20,6 @@ export const HERO = {
   } as Record<HeroAct, Act>,
 } as const;
 
-/** Canetons vus de dos : un modèle par ligne, une image de rebond par colonne ; l'image 0 tombe sur le temps. */
-export const CROWD = { file: "heros/canetons.webp" as string, width: 230, height: 300, kinds: 3, frames: 4 } as const;
-
 /** Décor de chaque morceau, par identifiant. */
 export const DECORS: Readonly<Record<string, string>> = {
   lumiere: "decors/toit.webp",

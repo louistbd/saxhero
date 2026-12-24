@@ -1,9 +1,9 @@
-/** La scène d'une partie : décor, canard, public et partition géante, dessinés d'après la partie en cours. */
+/** La scène d'une partie : décor, canard et partition, dessinés d'après la partie en cours. */
 import { primaryFingering } from "../core/fingerings";
 import type { SongSource } from "../core/notation";
 import { HERO } from "../render/heros-data";
-import { bellOf, drawBackdrop, drawConfetti, drawCrowd, drawHero, drawHits, drawQuack, pulseOf } from "../render/scene";
-import { createStaffRenderer, noteColor } from "../render/staff";
+import { bellOf, drawBackdrop, drawConfetti, drawHero, drawHits, drawQuack } from "../render/scene";
+import { createStaffRenderer } from "../render/staff";
 import type { App } from "./app";
 import { surface } from "./dom";
 import { createConsole } from "./keyboard";
@@ -36,12 +36,12 @@ const QUACK_SECONDS = 0.7;
 export const HAT_DELAY = 1.3;
 
 /** Partage de la fenêtre : la bande de papier, et le canard qui déborde dessus. */
-export function stageLayout(width: number, height: number): { top: number; band: number; hero: number; heroX: number; feet: number; crowd: number } {
+export function stageLayout(width: number, height: number): { top: number; band: number; hero: number; heroX: number; feet: number } {
   const top = Math.max(64, height * 0.118);
   const band = Math.min(height * 0.52, width * 0.34);
   const under = height - top - band;
   const hero = Math.min(under + band * 0.4, width * 0.33);
-  return { top, band, hero, heroX: Math.max(hero * 0.46, width * 0.13), feet: height * 0.975, crowd: Math.min(height * 0.15, width * 0.09) };
+  return { top, band, hero, heroX: Math.max(hero * 0.46, width * 0.13), feet: height * 0.975 };
 }
 
 export function createStage(app: App, song: SongSource): Stage {
@@ -72,7 +72,7 @@ export function createStage(app: App, song: SongSource): Stage {
       drawBackdrop(ctx, { x: 0, y: 0, width, height }, scene);
       if (level === 4 && !calm) drawConfetti(ctx, { x: 0, y: 0, width, height }, beat, 46);
       const places = staff.draw(ctx, { x: 0, y: l.top, width, height: l.band }, {
-        timeline, time, results, next: run.next, level, calm, pulse: calm ? 0 : pulseOf(beat),
+        timeline, time, results, next: run.next,
         player: { midi: run.blowing ? sounding.pitch : hands.state.pitch, blowing: run.blowing, right: run.options.demo || clean },
         loop: run.passage, fingeringsHiddenFrom: options.fingeringsHiddenFrom,
         showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, labels: app.labels,
@@ -80,17 +80,17 @@ export function createStage(app: App, song: SongSource): Stage {
 
       const quack = run.couacs.reduce((age, at) => (time - at >= 0 && time - at < age ? time - at : age), Infinity);
       const upset = quack < QUACK_SECONDS;
-      const act = options.finale ?? (upset ? "couac" : run.blowing ? "joue" : "attente");
-      drawHero(ctx, l.heroX, l.feet, l.hero, { act, beat, blowing: run.blowing, calm, hat: dress(options.finale ? HAT_DELAY : 0), ...(upset && !options.finale ? { since: quack } : {}) });
+      // Au calme, il garde la pose : changer à chaque note le ferait gigoter.
+      const act = options.finale ?? (calm ? "joue" : upset ? "couac" : run.blowing ? "joue" : "attente");
+      drawHero(ctx, l.heroX, l.feet, l.hero, { act, beat, blowing: run.blowing, calm, hat: dress(options.finale ? HAT_DELAY : 0), ...(upset && !calm && !options.finale ? { since: quack } : {}) });
       if (upset && !options.finale) drawQuack(ctx, bellOf(l.heroX, l.feet, l.hero), quack, l.hero * 0.13, run.couacs.length, calm);
-      drawCrowd(ctx, { x: 0, y: height - l.crowd, width, height: l.crowd }, scene);
-      drawHits(ctx, results, time, (note) => ({ x: places.playX, y: places.noteY(note), color: noteColor(timeline.notes[note]!.midi) }), places.gap, [width * 0.87, l.top * 0.5], calm);
+      drawHits(ctx, results, time, (note) => ({ x: places.playX, y: places.noteY(note) }), places.gap, [width * 0.87, l.top * 0.5], calm);
 
       const now = `${width}|${height}|${places.playX}`;
       if (now !== placed) {
         placed = now;
         const root = view.canvas.parentElement!;
-        for (const [name, value] of Object.entries({ haut: l.top, bande: l.band, jeu: places.playX, public: l.crowd, pavillon: l.heroX + ((HERO.right - HERO.footX) / HERO.tall) * l.hero })) root.style.setProperty(`--${name}`, `${Math.round(value)}px`);
+        for (const [name, value] of Object.entries({ haut: l.top, bande: l.band, jeu: places.playX, pavillon: l.heroX + ((HERO.right - HERO.footX) / HERO.tall) * l.hero })) root.style.setProperty(`--${name}`, `${Math.round(value)}px`);
       }
       const expected = target && !options.hideExpected ? primaryFingering(target.midi) : undefined;
       keys.draw({ pressed: hands.keys, expected, blowing: hands.state.breath > 0, right });

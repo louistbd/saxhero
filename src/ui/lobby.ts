@@ -1,6 +1,6 @@
-/** Le fond vivant des menus : le décor du morceau, le canard qui bat la mesure, et le public. */
+/** Le fond vivant des menus : le décor du morceau, et le canard qui joue. */
 import type { HeroAct } from "../render/heros-data";
-import { drawBackdrop, drawConfetti, drawCrowd, drawHero, hatReady, type HatView } from "../render/scene";
+import { drawBackdrop, drawConfetti, drawHero, hatReady, type HatView } from "../render/scene";
 import type { App } from "./app";
 import { surface } from "./dom";
 
@@ -31,12 +31,12 @@ export function createDresser(app: App): (delay?: number) => HatView {
       worn = app.hat;
       if (from !== worn.id) at = now + delay;
     }
-    return now - at < 2 ? { ...worn, change: { from, since: now - at } } : worn;
+    return now - at < 2 && !app.reduced ? { ...worn, change: { from, since: now - at } } : worn;
   };
 }
 
 export function createLobby(app: App): Lobby {
-  const view = surface("decor", "Un canard joue du saxophone devant son public");
+  const view = surface("decor", "Un canard joue du saxophone");
   const dress = createDresser(app);
   let beat = 0;
   let last = performance.now();
@@ -54,8 +54,6 @@ export function createLobby(app: App): Lobby {
       drawBackdrop(ctx, { x: 0, y: 0, width, height }, scene);
       if (level >= 4 && !calm) drawConfetti(ctx, { x: 0, y: 0, width, height }, beat, 60);
       drawHero(ctx, width * at, height * 0.955, Math.min(height * size, width * 0.5), { act, beat, blowing: act === "joue", calm, hat: dress() });
-      const crowd = Math.min(height * 0.17, width * 0.1);
-      drawCrowd(ctx, { x: 0, y: height - crowd, width, height: crowd }, scene);
     },
     destroy: () => view.destroy(),
   };

@@ -1,4 +1,4 @@
-/** La partition géante : une bande de papier où les notes arrivent vers la ligne de jeu. */
+/** La partition : de l'encre noire sur une page blanche, qui avance vers la ligne de jeu. Le vert et le rouge ne servent qu'à ce qui est joué. */
 import { primaryFingering } from "../core/fingerings";
 import type { SaxKey } from "../core/keys";
 import { frenchName, midiToPitch, staffDegree, type Pitch } from "../core/pitch";
@@ -14,7 +14,11 @@ import type { Box, StaffRenderer, StaffView } from "./types";
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
-const { encre: INK, papier: PAPER } = PALETTE;
+const { encre: INK } = PALETTE;
+const PAPER = "#FFFEFA";
+/** Note jouée juste, note manquée. */
+const GOOD = "#1B9E57";
+const BAD = "#D8432F";
 
 const G_CLEF = "\uE050";
 const RESTS: Record<number, string> = { 1: "\uE4E3", 2: "\uE4E4", 4: "\uE4E5", 8: "\uE4E6", 16: "\uE4E7", 32: "\uE4E8" };
@@ -31,15 +35,12 @@ const SHARP_DEGREES = [38, 35, 39, 36, 33, 37, 34];
 const FLAT_DEGREES = [34, 37, 33, 36, 32, 35, 31];
 
 /** Vitesse de défilement, en interlignes par seconde : assez lente pour lire, assez large pour les notes serrées. */
-const SLOWEST = 15;
+const SLOWEST = 11;
 const FASTEST = 27;
 /** Écart voulu entre deux notes voisines, en interlignes. */
 const MIN_GAP = 2.3;
-/** Traîne de ce qui vient d'être joué, en secondes. */
-const TRAIL = 0.9;
 
 type NoteState = "à venir" | "réussie" | "ratée";
-type Trace = { readonly t: number; readonly y: number; readonly right: boolean };
 
 interface Engraved {
   readonly timeline: Timeline;
@@ -61,13 +62,9 @@ interface Frame {
   readonly right: number;
 }
 
-/** La couleur dit s'il faut la barre d'octave. */
-export const noteColor = (midi: number): string => (primaryFingering(midi).has("octave") ? PALETTE.aigu : PALETTE.grave);
-
 export function createStaffRenderer(): StaffRenderer {
   let e: Engraved | undefined;
   let markerY: number | undefined;
-  let trail: Trace[] = [];
 
   return {
     draw(ctx, box, view) {
@@ -81,7 +78,6 @@ export function createStaffRenderer(): StaffRenderer {
           timeline, gap: m.gap, pps, layout: layoutStaff(timeline, pps, m.gap),
           spelling: new Map(timeline.score.notes.map((n) => [n.midi, n.pitch])), columns: new Map(),
         };
-        trail = [];
       }
       const engraved = e;
       const { song } = timeline.score;
@@ -109,7 +105,7 @@ export function createStaffRenderer(): StaffRenderer {
       ctx.fillRect(box.x, box.y, playX - m.gap * 1.2 - box.x, box.height);
       drawStaffLines(f, box.x, box.x + fixedWidth + m.gap);
       drawSignature(f);
-      markerY = drawMarker(f, engraved.spelling, markerY, trail);
+      markerY = drawMarker(f, engraved.spelling, markerY);
       ctx.restore();
       return {
         playX, gap: m.gap,
@@ -119,19 +115,13 @@ export function createStaffRenderer(): StaffRenderer {
   };
 }
 
-/** Le papier, son ombre et ses deux gros traits. En feu, la bordure passe à l'or. */
-function drawPaper({ ctx, box, view, m }: Frame): void {
+/** Le papier, son ombre et ses deux gros traits. */
+function drawPaper({ ctx, box, m }: Frame): void {
   const edge = m.gap * 0.34;
   ctx.fillStyle = withAlpha(INK, 0.35);
   ctx.fillRect(box.x, box.y + box.height, box.width, m.gap * 0.85);
   ctx.fillStyle = PAPER;
   ctx.fillRect(box.x, box.y, box.width, box.height);
-  if (view.level > 1) {
-    ctx.fillStyle = PALETTE.or;
-    const glow = edge * (view.level * 0.5 + (view.calm ? 0 : view.pulse * 0.5));
-    ctx.fillRect(box.x, box.y, box.width, glow + edge / 2);
-    ctx.fillRect(box.x, box.y + box.height - glow - edge / 2, box.width, glow + edge / 2);
-  }
   ctx.fillStyle = INK;
   ctx.fillRect(box.x, box.y - edge / 2, box.width, edge);
   ctx.fillRect(box.x, box.y + box.height - edge / 2, box.width, edge);
@@ -170,27 +160,22 @@ function drawSignature(f: Frame): void {
   }
 }
 
-/** Là où il faut jouer : une colonne de lumière qui bat avec le morceau. */
-function drawPlayLine({ ctx, box, view, m, playX }: Frame): void {
-  const half = m.gap * (1.15 + (view.calm ? 0 : view.pulse * 0.18));
-  ctx.fillStyle = withAlpha(PALETTE.or, 0.45 + (view.calm ? 0 : view.pulse * 0.25));
+/** Là où il faut jouer : une colonne jaune pâle, immobile. */
+function drawPlayLine({ ctx, box, m, playX }: Frame): void {
+  const half = m.gap * 1.15;
+  ctx.fillStyle = withAlpha(PALETTE.or, 0.4);
   ctx.fillRect(playX - half, box.y, half * 2, box.height);
-  ctx.fillStyle = INK;
-  const w = Math.max(2, m.gap * 0.13);
-  ctx.fillRect(playX - half - w / 2, box.y, w, box.height);
-  ctx.fillRect(playX + half - w / 2, box.y, w, box.height);
 }
 
 const stateOf = (view: StaffView, note: number | undefined): NoteState => {
   const outcome = note === undefined ? undefined : view.results.get(note)?.outcome;
   return outcome === undefined ? "à venir" : outcome === "raté" ? "ratée" : "réussie";
 };
-const SPENT = mix(PAPER, INK, 0.28);
+const inkOf = (view: StaffView, note: number | undefined): string => ({ "à venir": INK, réussie: GOOD, ratée: BAD })[stateOf(view, note)];
 
-/** Durée à tenir : une queue colorée derrière la note. Elle se consume pendant qu'on la joue. */
+/** Durée à tenir : un trait gris derrière la note. Il se consume pendant qu'on la joue. */
 function drawTails({ ctx, box, view, m, e, playX, toX, right }: Frame): void {
-  const height = m.gap * 0.66;
-  const line = Math.max(1.5, m.gap * 0.12);
+  const height = m.gap * 0.42;
   for (const n of view.timeline.notes) {
     const start = toX(n.start * e.pps);
     const end = toX(n.end * e.pps) - m.gap * 0.45;
@@ -202,11 +187,8 @@ function drawTails({ ctx, box, view, m, e, playX, toX, right }: Frame): void {
     const playing = state === "réussie" && start < playX && view.player.blowing && view.player.right;
     ctx.beginPath();
     ctx.roundRect(from, y - height / 2, end - from, height, height / 2);
-    ctx.fillStyle = state === "ratée" ? SPENT : playing ? PALETTE.or : mix(PAPER, noteColor(n.midi), 0.55);
+    ctx.fillStyle = playing ? GOOD : mix(PAPER, INK, 0.2);
     ctx.fill();
-    ctx.strokeStyle = state === "ratée" ? SPENT : INK;
-    ctx.lineWidth = line;
-    ctx.stroke();
   }
 }
 
@@ -235,8 +217,6 @@ function drawNotes(f: Frame): void {
   for (const g of layout.glyphs) if (seen(g.x, g.x)) drawHead(f, g);
   for (const t of layout.triplets) if (seen(t.x1, t.x2)) drawTriplet(f, t);
 }
-
-const inkOf = (view: StaffView, note: number | undefined): string => (stateOf(view, note) === "à venir" ? INK : SPENT);
 
 function drawStem(f: Frame, g: Glyph): void {
   const { ctx, m, view } = f;
@@ -275,20 +255,14 @@ function dot(ctx: Ctx, x: number, y: number, r: number): void {
   ctx.fill();
 }
 
-/** Tête ronde et brillante, au trait épais. La prochaine grossit un peu. */
+/** Tête de note gravée : noire tant qu'elle est à jouer. */
 function drawHead(f: Frame, g: Glyph): void {
   const { ctx, m, view } = f;
   const { symbol } = g;
   if (symbol.kind === "rest" || symbol.note === undefined) return;
   const x = f.toX(g.x);
   const y = m.bottom + g.y;
-  const state = stateOf(view, symbol.note);
-  const { midi } = view.timeline.notes[symbol.note]!;
-  const next = symbol.note === view.next;
-  const size = m.gap * (next && !view.calm ? 1.12 + view.pulse * 0.1 : next ? 1.12 : 1);
-  drawNoteHead(ctx, x, y, size, state === "à venir" ? noteColor(midi) : SPENT, symbol.value, state === "à venir" ? INK : mix(SPENT, INK, 0.25));
-  const line = inkOf(view, symbol.note);
-  ctx.fillStyle = line;
+  drawNoteHead(ctx, x, y, m.gap, inkOf(view, symbol.note), symbol.value);
   if (symbol.dotted) dot(ctx, x + m.gap * 1.15, g.degree % 2 === 0 ? y - m.gap / 2 : y, m.gap * 0.21);
   if (g.accidental) {
     const [glyph, width] = ACCIDENTALS[g.accidental];
@@ -296,39 +270,23 @@ function drawHead(f: Frame, g: Glyph): void {
   }
 }
 
-/** Une tête de note, seule : la même sert quand elle s'envole. `value` : 1 ronde, 2 blanche, 4 et plus noire. */
-export function drawNoteHead(ctx: Ctx, x: number, y: number, gap: number, color: string, value: number, line: string = INK): void {
-  const rx = gap * (value === 1 ? 0.95 : 0.8);
-  const ry = gap * 0.61;
+/** Une tête de note. `value` : 1 ronde, 2 blanche, 4 et plus noire. */
+export function drawNoteHead(ctx: Ctx, x: number, y: number, gap: number, color: string, value: number): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(value === 1 ? 0 : -0.35);
   ctx.beginPath();
-  ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
+  ctx.ellipse(0, 0, gap * (value === 1 ? 0.92 : 0.72), gap * 0.52, 0, 0, TAU);
+  // Le creux des blanches et des rondes laisse voir la portée, comme sur une vraie page.
+  if (value <= 2) ctx.ellipse(0, 0, gap * (value === 1 ? 0.42 : 0.56), gap * (value === 1 ? 0.36 : 0.26), value === 1 ? 0.9 : 0, 0, TAU);
   ctx.fillStyle = color;
-  ctx.fill();
-  ctx.strokeStyle = line;
-  ctx.lineWidth = gap * 0.2;
-  ctx.stroke();
-  if (value <= 2) {
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx * 0.5, ry * 0.42, 0, 0, TAU);
-    ctx.fillStyle = PAPER;
-    ctx.fill();
-    ctx.lineWidth = gap * 0.12;
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.ellipse(-rx * 0.28, -ry * 0.38, rx * 0.34, ry * 0.17, 0, 0, TAU);
-    ctx.fillStyle = "rgba(255,255,255,.6)";
-    ctx.fill();
-  }
+  ctx.fill("evenodd");
   ctx.restore();
 }
 
 function drawBeams({ ctx, m, view, toX }: Frame, group: BeamGroup): void {
   const spent = group.glyphs.every((g) => stateOf(view, g.symbol.note) !== "à venir");
-  ctx.fillStyle = spent ? SPENT : INK;
+  ctx.fillStyle = spent ? mix(PAPER, INK, 0.45) : INK;
   const thick = m.gap * 0.56 * (group.up ? 1 : -1);
   const overlap = m.gap * 0.1;
   for (const b of group.beams) {
@@ -395,19 +353,18 @@ function drawLabels(f: Frame): void {
     const slot = e.layout.slots[n.index]!;
     const state = stateOf(view, n.index);
     const next = n.index === view.next && state === "à venir";
-    const color = noteColor(n.midi);
-    ctx.globalAlpha = state === "à venir" ? 1 : 0.25;
+    // La prochaine se lit d'abord ; les autres attendent en gris.
+    ctx.globalAlpha = next ? 1 : state === "à venir" ? 0.55 : 0.2;
     if (m.nameSize) {
       const name = frenchName(view.timeline.score.notes[n.index]!.pitch);
       const size = Math.min(m.nameSize * (next ? 1.2 : 1), (slot - 4) / letteringWidth(ctx, name, 1));
-      ctx.fillStyle = state === "à venir" ? color : INK;
-      ctx.strokeStyle = INK;
-      if (size > 5) drawLettering(ctx, name, x, m.nameY, size, "center", next ? size * 0.09 : 0);
+      ctx.fillStyle = INK;
+      if (size > 5) drawLettering(ctx, name, x, m.nameY, size, "center");
     }
     if (m.row && n.index < (view.fingeringsHiddenFrom ?? Infinity)) {
       const width = Math.min(m.row * 1.05, slot - 3);
       if (width > 5) {
-        const column = fingerColumn(f, n.midi, color, width);
+        const column = fingerColumn(f, n.midi, width);
         ctx.drawImage(column, x - width / 2 - 2, m.fingersY - 2, width + 4, m.row * m.rows + 4);
       }
     }
@@ -416,7 +373,7 @@ function drawLabels(f: Frame): void {
 }
 
 /** Colonne de doigts, gardée en image : barre d'octave, deux fois trois doigts, puis la clé en plus. */
-function fingerColumn({ e, m, view }: Frame, midi: number, color: string, width: number): HTMLCanvasElement {
+function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLCanvasElement {
   const id = `${midi}:${Math.round(width)}`;
   const known = e.columns.get(id);
   if (known) return known;
@@ -457,7 +414,7 @@ function fingerColumn({ e, m, view }: Frame, midi: number, color: string, width:
     const down = keys.has(shown);
     ctx.beginPath();
     ctx.arc(mid, y, down ? r : r * 0.42, 0, TAU);
-    ctx.fillStyle = down ? color : withAlpha(INK, 0.12);
+    ctx.fillStyle = down ? INK : withAlpha(INK, 0.14);
     ctx.fill();
     if (!down) return;
     ctx.stroke();
@@ -498,63 +455,35 @@ function spell(midi: number, spelling: ReadonlyMap<number, Pitch>, fifths: numbe
   return usual;
 }
 
-/** Le repère du joueur : il monte et descend avec ses doigts, et laisse une traîne quand le sax sonne. */
-function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: number | undefined, trail: Trace[]): number {
-  const { ctx, view, m, e, playX } = f;
+/** Le repère du joueur : un anneau fin qui monte et descend avec ses doigts. Vert quand c'est juste, rouge sinon. */
+function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: number | undefined): number {
+  const { ctx, view, m, playX } = f;
   const { gap } = m;
   const { midi, blowing, right } = view.player;
   const pitch = spell(midi, spelling, view.timeline.score.song.fifths);
   const target = degreeY(staffDegree(pitch), gap);
   // La moitié du chemin à chaque image : arrivé en 4 images, sans lire d'horloge.
-  const rel = previous === undefined || view.calm || Math.abs(target - previous) < 0.5 ? target : previous + (target - previous) * 0.55;
+  const rel = previous === undefined || Math.abs(target - previous) < 0.5 ? target : previous + (target - previous) * 0.55;
   const y = m.bottom + rel;
-
-  if (trail.length && (view.time < trail.at(-1)!.t || !blowing && view.time - trail.at(-1)!.t > TRAIL)) trail.length = 0;
-  if (blowing) trail.push({ t: view.time, y: rel, right });
-  while (trail.length && view.time - trail[0]!.t > TRAIL) trail.shift();
-  ctx.lineCap = "round";
-  for (let i = 1; i < trail.length; i++) {
-    const [a, b] = [trail[i - 1]!, trail[i]!];
-    if (b.t - a.t > 0.12) continue;
-    ctx.strokeStyle = withAlpha(b.right ? PALETTE.or : PALETTE.canard, 1 - (view.time - b.t) / TRAIL);
-    ctx.lineWidth = gap * 0.62;
-    ctx.beginPath();
-    ctx.moveTo(playX - (view.time - a.t) * e.pps, m.bottom + a.y);
-    ctx.lineTo(playX - (view.time - b.t) * e.pps, m.bottom + b.y);
-    ctx.stroke();
-  }
-  ctx.lineCap = "butt";
-
-  // Anneau creux, pour laisser voir la note qui arrive dedans.
-  const color = !blowing ? PALETTE.nacre : right ? PALETTE.or : PALETTE.canard;
-  const r = gap * (1.02 + (blowing && !view.calm ? 0.1 + view.pulse * 0.06 : 0));
+  const color = !blowing ? mix(PAPER, INK, 0.55) : right ? GOOD : BAD;
+  const r = gap * 1.05;
   ctx.beginPath();
   ctx.arc(playX, y, r, 0, TAU);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = gap * 0.56;
-  ctx.stroke();
   ctx.strokeStyle = color;
-  ctx.lineWidth = gap * 0.28;
+  ctx.lineWidth = gap * 0.24;
   ctx.stroke();
 
-  // Ce que donnent les doigts, dans une bulle à gauche.
+  // Ce que donnent les doigts, dans une étiquette à gauche.
   const name = frenchName(pitch);
-  const size = Math.max(15, gap * 1.15);
+  const size = Math.max(15, gap * 1.05);
   const width = letteringWidth(ctx, name, size) + size * 0.9;
   const height = size * 1.45;
-  const left = playX - r - gap * 0.75 - width;
+  const left = playX - r - gap * 0.5 - width;
   ctx.beginPath();
-  ctx.moveTo(left + width - 1, y - height * 0.2);
-  ctx.lineTo(left + width + gap * 0.42, y);
-  ctx.lineTo(left + width - 1, y + height * 0.2);
-  ctx.roundRect(left, y - height / 2, width, height, height * 0.4);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = gap * 0.3;
-  ctx.lineJoin = "round";
-  ctx.stroke();
+  ctx.roundRect(left, y - height / 2, width, height, height * 0.3);
   ctx.fillStyle = color;
   ctx.fill();
-  ctx.fillStyle = blowing && !right ? PALETTE.nacre : INK;
+  ctx.fillStyle = PALETTE.nacre;
   drawLettering(ctx, name, left + width / 2, y + size * 0.36, size);
   return rel;
 }

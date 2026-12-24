@@ -148,8 +148,8 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .pouces { display: flex; gap: .8rem; }
 .bouton.barre { flex: 1; font-size: 1.3rem; height: 3rem; }
 .bouton.en-plus, .bouton.souffle { height: 3rem; font-size: 1.2rem; grid-auto-flow: column; gap: .4rem; padding: 0 .8rem; }
-.bouton.attendue { background: var(--grave); color: #fff; animation: touche .5s ease-in-out infinite alternate; }
-.bouton.barre.attendue, .bouton.en-plus.attendue { background: var(--or); color: var(--encre); }
+.bouton.attendue { background: var(--or); color: var(--encre); animation: touche .5s ease-in-out infinite alternate; }
+.calme .titre .logo b, .calme .gros-bouton, .calme .bouton.attendue { animation: none; }
 @keyframes touche { to { transform: translateY(-.28rem); box-shadow: 0 .68rem 0 #0D0620; } }
 .bouton.enfoncee { background: var(--juste); color: var(--encre); transform: translateY(.3rem); box-shadow: 0 .1rem 0 #0D0620; }
 .bouton.trop { background: var(--canard); color: #fff; }

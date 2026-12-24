@@ -721,8 +721,6 @@ def write_data(acts, bell, middle, sole, right):
         "  /** Hauteur du canard dans sa case, des pattes au haut du chapeau rose, et son bord droit quand il joue. */", f"  tall: {TALL}, right: {right:.0f},",
         "  /** Milieu des pieds, et centre du pavillon quand il joue. */", f"  footX: {middle:.0f}, footY: {sole - 12:.0f}, bellX: {bell[0]:.0f}, bellY: {bell[1]:.0f},",
         "  /** L'image 0 de chaque boucle tombe sur le temps. */", "  acts: {", *rows, "  } as Record<HeroAct, Act>,", "} as const;", "",
-        "/** Canetons vus de dos : un modèle par ligne, une image de rebond par colonne ; l'image 0 tombe sur le temps. */",
-        f'export const CROWD = {{ file: "heros/canetons.webp" as string, width: {end - left}, height: {low - up}, kinds: 3, frames: 4 }} as const;', "",
         "/** Décor de chaque morceau, par identifiant. */", "export const DECORS: Readonly<Record<string, string>> = {", *places, "};", ""]) + hats)
 
 

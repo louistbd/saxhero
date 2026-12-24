@@ -87,8 +87,9 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
   function say(text: string, kind: string): void {
     verdict.textContent = text;
     verdict.className = `verdict ${kind}`;
-    if (!app.calm) {
-      verdict.getAnimations().forEach((a) => a.cancel());
+    verdict.getAnimations().forEach((a) => a.cancel());
+    if (app.calm) verdict.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 900, fill: "forwards" });
+    else {
       verdict.animate([{ transform: "scale(.5)", opacity: 0 }, { transform: "scale(1.18)", opacity: 1, offset: 0.1 }, { transform: "none", offset: 0.2 }, { transform: "none", opacity: 1, offset: 0.7 }, { transform: "translateY(-14px)", opacity: 0 }], { duration: 760, easing: "ease-out", fill: "forwards" });
     }
   }
