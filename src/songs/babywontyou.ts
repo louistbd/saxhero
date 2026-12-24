@@ -8,7 +8,7 @@ export const babywontyou: SongSource = {
   id: "babywontyou",
   title: "Baby Won't You Please Come Home",
   credit: "Charles Warfield et Clarence Williams, 1919",
-  level: "Moyen",
+  level: "Facile",
   mood: "Soul du retour",
   preview: { from: 3, to: 10 },
   reed: "2½",

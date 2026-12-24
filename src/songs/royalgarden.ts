@@ -8,7 +8,7 @@ export const royalgarden: SongSource = {
   id: "royalgarden",
   title: "Royal Garden Blues",
   credit: "Clarence Williams et Spencer Williams, 1919",
-  level: "Difficile",
+  level: "Moyen",
   mood: "Blues de jardin",
   preview: { from: 3, to: 10 },
   reed: "3",

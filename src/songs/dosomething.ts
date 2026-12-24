@@ -8,7 +8,7 @@ export const dosomething: SongSource = {
   id: "dosomething",
   title: "You Do Something to Me",
   credit: "Cole Porter, 1929",
-  level: "Facile",
+  level: "Moyen",
   mood: "Manouche envoûté",
   preview: { from: 3, to: 10 },
   reed: "2",

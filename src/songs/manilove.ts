@@ -7,7 +7,7 @@ export const manilove: SongSource = {
   id: "manilove",
   title: "The Man I Love",
   credit: "George Gershwin, 1924",
-  level: "Moyen",
+  level: "Facile",
   mood: "Ballade rêveuse",
   preview: { from: 3, to: 10 },
   reed: "2½",

@@ -7,7 +7,7 @@ export const whoopee: SongSource = {
   id: "whoopee",
   title: "Makin' Whoopee",
   credit: "Walter Donaldson, 1928",
-  level: "Facile",
+  level: "Moyen",
   mood: "Swing malicieux",
   preview: { from: 3, to: 10 },
   reed: "2",

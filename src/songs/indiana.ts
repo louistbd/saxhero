@@ -8,7 +8,7 @@ export const indiana: SongSource = {
   id: "indiana",
   title: "Indiana",
   credit: "James F. Hanley, 1917",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Swing du grand voyage",
   preview: { from: 2, to: 10 },
   reed: "2½",

@@ -8,7 +8,7 @@ export const butterfly: SongSource = {
   id: "butterfly",
   title: "Poor Butterfly",
   credit: "Raymond Hubbell, 1916",
-  level: "Moyen",
+  level: "Facile",
   mood: "Bossa du papillon",
   preview: { from: 3, to: 10 },
   reed: "2½",

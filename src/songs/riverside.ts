@@ -8,7 +8,7 @@ export const riverside: SongSource = {
   id: "riverside",
   title: "Down by the Riverside",
   credit: "Negro spiritual, imprimé en 1918",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Hard bop",
   preview: { from: 19, to: 26 },
   reed: "2½",

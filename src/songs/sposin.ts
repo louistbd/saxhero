@@ -8,7 +8,7 @@ export const sposin: SongSource = {
   id: "sposin",
   title: "S'posin'",
   credit: "Paul Denniker, 1929",
-  level: "Moyen",
+  level: "Facile",
   mood: "Swing taquin",
   preview: { from: 3, to: 10 },
   reed: "2½",

@@ -7,7 +7,7 @@ export const charleston: SongSource = {
   id: "charleston",
   title: "Charleston",
   credit: "James P. Johnson, 1923",
-  level: "Difficile",
+  level: "Moyen",
   mood: "Danse endiablée",
   preview: { from: 3, to: 10 },
   reed: "3",

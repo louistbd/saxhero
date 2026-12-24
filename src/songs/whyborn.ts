@@ -8,7 +8,7 @@ export const whyborn: SongSource = {
   id: "whyborn",
   title: "Why Was I Born?",
   credit: "Jerome Kern, 1929",
-  level: "Moyen",
+  level: "Facile",
   mood: "Hard bop inquiet",
   preview: { from: 3, to: 10 },
   reed: "2½",

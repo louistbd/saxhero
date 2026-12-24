@@ -8,7 +8,7 @@ export const timeonmyhands: SongSource = {
   id: "timeonmyhands",
   title: "Time on My Hands",
   credit: "Vincent Youmans, 1930",
-  level: "Moyen",
+  level: "Facile",
   mood: "Bossa sans montre",
   preview: { from: 3, to: 10 },
   reed: "2½",

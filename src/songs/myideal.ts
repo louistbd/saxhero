@@ -8,7 +8,7 @@ export const myideal: SongSource = {
   id: "myideal",
   title: "My Ideal",
   credit: "Richard Whiting et Newell Chase, 1930",
-  level: "Facile",
+  level: "Moyen",
   mood: "Ballade rêveuse",
   preview: { from: 15, to: 22 },
   reed: "2",

@@ -1,6 +1,7 @@
 /** Les morceaux du jeu, puis les partitions ajoutées par le joueur. Elles restent dans ce navigateur. */
 import { arrange } from "../audio/band";
-import { compileScore, type SongSource } from "../core/notation";
+import { effortOf } from "../core/effort";
+import { compileScore, type Level, type SongSource } from "../core/notation";
 import { isMine } from "../core/sheetSong";
 import { SONGS } from "../songs";
 
@@ -22,7 +23,14 @@ export function mySongs(): readonly SongSource[] {
     return [];
   }
 }
-export const allSongs = (): readonly SongSource[] => [...SONGS, ...mySongs()];
+
+const LEVELS: readonly Level[] = ["Facile", "Moyen", "Difficile"];
+let ranked: readonly SongSource[] | undefined;
+/** Du plus facile au plus difficile, puis les partitions du joueur, dans l'ordre où il les a ajoutées. */
+export function allSongs(): readonly SongSource[] {
+  ranked ??= SONGS.map((song) => ({ song, rank: LEVELS.indexOf(song.level) * 1000 + effortOf(song) })).sort((a, b) => a.rank - b.rank).map(({ song }) => song);
+  return [...ranked, ...mySongs()];
+}
 
 function keep(list: readonly SongSource[]): boolean {
   try {

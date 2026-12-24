@@ -8,7 +8,7 @@ export const lovindatman: SongSource = {
   id: "lovindatman",
   title: "Can't Help Lovin' Dat Man",
   credit: "Jerome Kern, 1927",
-  level: "Moyen",
+  level: "Facile",
   mood: "Soul amoureuse",
   preview: { from: 3, to: 10 },
   reed: "2½",

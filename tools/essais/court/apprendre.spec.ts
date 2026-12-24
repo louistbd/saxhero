@@ -45,6 +45,7 @@ async function eleve(page: Page): Promise<void> {
 declare global {
   interface Window {
     eleve: { poser(cles: readonly SaxKey[]): void; voulu(): SaxKey[]; jouer(): void; arreter(): void };
+    /** Noms des étapes vues. */
     etapes: string[];
   }
 }
@@ -58,18 +59,21 @@ for (const autoBreath of [true, false])
     await page.waitForTimeout(800);
     expect(await page.evaluate(() => window.saxhero.run().next)).toBe(0);
     await eleve(page);
-    // L'élève passe une phrase en moins d'une seconde : la page note elle-même chaque étape, pour n'en manquer aucune.
+    // Le robot finit une phrase en moins d'une seconde : on note les étapes au passage, plutôt que de les guetter.
     await page.evaluate(() => {
-      const nom = document.querySelector(".etape-nom")!;
-      window.etapes = [nom.textContent!];
-      new MutationObserver(() => { if (nom.textContent !== window.etapes.at(-1)) window.etapes.push(nom.textContent!); }).observe(nom, { childList: true, characterData: true, subtree: true });
+      const lire = (): string => document.querySelector(".etape-nom")?.textContent ?? "";
+      window.etapes = [lire()];
+      new MutationObserver(() => {
+        const nom = lire();
+        if (nom && nom !== window.etapes.at(-1)) window.etapes.push(nom);
+      }).observe(document, { subtree: true, childList: true, characterData: true });
       window.eleve.jouer();
     });
-    await expect(page.locator(".etape-nom")).toHaveText(/^Tout enchaîner/, { timeout: 60_000 });
+    await expect(page.getByRole("heading", { name: "Ça s'enchaîne" })).toBeVisible({ timeout: 90_000 });
     expect(await page.evaluate(() => window.etapes)).toEqual([
-      "Notes nouvelles : fa, la", "Notes nouvelles : si♭, sol", "Phrase 1 sur 2", "Notes nouvelles : do, do♯, ré", "Phrase 2 sur 2", "Tout enchaîner, au ralenti",
+      "Notes nouvelles : fa, la", "Notes nouvelles : si♭, sol", "Phrase 1 sur 2",
+      "Notes nouvelles : do, do♯, ré", "Phrase 2 sur 2", "Tout enchaîner, au ralenti",
     ]);
-    await expect(page.getByRole("heading", { name: "Ça s'enchaîne" })).toBeVisible({ timeout: 25_000 });
     await page.getByRole("button", { name: "Continuer" }).click();
     await expect(page.getByRole("heading", { name: "Tu connais le morceau" })).toBeVisible();
   });
@@ -155,9 +159,10 @@ test("La fiche à relire montre les 33 notes, et rend sa couleur au jeu en parta
 test("Apprendre tient sur un petit écran avec chaque vrai morceau", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 600 });
   await ouvrir(page, { vraisMorceaux: true });
-  for (let i = 0; i < 3; i++) {
-    await lancer(page, "apprendre", i);
-    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `morceau ${i}`).toBeLessThanOrEqual(0);
+  const titres = await page.locator(".morceau-tete b").allInnerTexts();
+  for (const [i, titre] of [titres[0]!, titres[titres.length >> 1]!, titres.at(-1)!].entries()) {
+    await lancer(page, "apprendre", titre);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), titre).toBeLessThanOrEqual(0);
     expect((await page.locator("canvas").last().boundingBox())!.height).toBeGreaterThan(150);
     await page.screenshot({ path: `captures/apprendre-petit-${i}.png` });
     await page.getByRole("button", { name: "Quitter" }).click();

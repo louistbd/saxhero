@@ -23,7 +23,7 @@ import { wardrobeScreen } from "./wardrobe";
 let chosen = 0;
 interface Filter { readonly name: string; readonly what: string; readonly keep: (song: SongSource) => boolean }
 const FILTERS: readonly Filter[] = [
-  { name: "Tous", what: "Tous les morceaux", keep: () => true },
+  { name: "Tous", what: "Tous les morceaux, du plus facile au plus difficile", keep: () => true },
   { name: "Jazz", what: "Le jazz", keep: (s) => s.genre === "jazz" },
   { name: "Parker", what: "Ce que Charlie Parker a enregistré", keep: (s) => s.playedBy?.includes("Charlie Parker") ?? false },
   { name: "Coltrane", what: "Ce que John Coltrane a enregistré", keep: (s) => s.playedBy?.includes("John Coltrane") ?? false },

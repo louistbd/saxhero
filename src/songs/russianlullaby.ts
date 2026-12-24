@@ -8,7 +8,7 @@ export const russianlullaby: SongSource = {
   id: "russianlullaby",
   title: "Russian Lullaby",
   credit: "Irving Berlin, 1927",
-  level: "Facile",
+  level: "Moyen",
   mood: "Berceuse en valse",
   preview: { from: 5, to: 20 },
   reed: "2",

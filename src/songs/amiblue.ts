@@ -8,7 +8,7 @@ export const amiblue: SongSource = {
   id: "amiblue",
   title: "Am I Blue?",
   credit: "Harry Akst, 1929",
-  level: "Moyen",
+  level: "Facile",
   mood: "Soul au cœur bleu",
   preview: { from: 3, to: 10 },
   reed: "2½",

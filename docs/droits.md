@@ -67,7 +67,7 @@ mort ; il serait libre en France seulement par l'article L123-12, puisqu'il l'es
 dépendons pas : nous n'avons ni vu ni copié ce recueil. Nous prenons l'air traditionnel ; accords,
 introduction, variation, contre-chant et orchestre sont écrits pour le jeu.
 
-## Le Blues du velours bleu (moyen)
+## Le Blues du velours bleu (difficile)
 
 Composition originale écrite pour Sax Hero en 2026. La grille est un blues de 12 mesures, forme commune qui
 n'appartient à personne. Aucune mélodie existante n'a été reprise volontairement ; la ressemblance avec un
@@ -136,7 +136,7 @@ paroles. La gravure lue pour le contrôle est sous licence CC0. Accords, cuivres
 ([Morgan Library](https://www.themorgan.org/book/export/html/2775)). Libre en France et aux États-Unis. Pas de paroles :
 le texte français est plus récent et n'est pas utilisé, seul son titre courant l'est. Accords et orchestre disco sont à nous.
 
-## Amazing Grace (moyen)
+## Amazing Grace (facile)
 
 Air « New Britain », anonyme, imprimé en 1829 dans *Columbian Harmony*, puis avec ce texte en 1835 dans *Southern Harmony*
 ([New Britain](https://en.wikipedia.org/wiki/New_Britain_(tune))). Libre en France et aux États-Unis. Pas de paroles. La
@@ -149,7 +149,7 @@ par Oliver Ditson en 1861 ([Hymnology Archive](https://www.hymnologyarchive.com/
 [Hymnary](https://hymnary.org/tune/battle_hymn_of_the_republic_american)). Libre en France et aux États-Unis. Pas de
 paroles. Accords, cuivres et orchestre sont écrits pour le jeu.
 
-## Danse hongroise n° 5 (difficile)
+## Danse hongroise n° 5 (moyen)
 
 Johannes Brahms, 1869, d'après une csárdás de Béla Kéler, « Bártfai emlék », éditée à Pest en 1859
 ([Danses hongroises](https://en.wikipedia.org/wiki/Hungarian_Dances_(Brahms)),
@@ -180,12 +180,12 @@ de Joe Primrose. Libre aux États-Unis, douteux en France.
 ([article](https://en.wikipedia.org/wiki/(Won%27t_You_Come_Home)_Bill_Bailey)). Cannon est mort en 1912
 ([DAHR](https://adp.library.ucsb.edu/names/100320)). Libre en France et aux États-Unis. Pas de paroles. Accords, solo et orchestre sont écrits pour le jeu.
 
-## Minuit bleu (facile)
+## Minuit bleu (moyen)
 
 Composition originale écrite pour le jeu en 2026, sur les accords du blues de douze mesures, qui n'appartiennent à
 personne. Aucun thème existant n'a été repris ; la ressemblance avec un standard n'a pas pu être vérifiée à l'oreille.
 
-## Down by the Riverside (moyen)
+## Down by the Riverside (difficile)
 
 Chant traditionnel afro-américain, d'auteur inconnu, antérieur à la guerre de Sécession, imprimé en 1918 dans *Plantation
 Melodies* de Rodeheaver ([article](https://en.wikipedia.org/wiki/Down_by_the_Riverside),
@@ -215,14 +215,14 @@ Sa grille est faite d'enchaînements communs à beaucoup de morceaux de be-bop, 
 Scott Joplin, publié par John Stark en 1899 ; Joplin est mort en 1917. Libre en France et aux États-Unis. La gravure lue
 (Mutopia n° 2011/11/13-23, d'après l'édition d'origine) est sous licence CC0. Les paroles ajoutées en 1950 ne sont pas utilisées.
 
-## Frankie and Johnny (facile)
+## Frankie and Johnny (moyen)
 
 Ballade traditionnelle américaine, sur un fait divers de Saint-Louis en 1899. Première version imprimée de l'air en 1904,
 signée Hughie Cannon, mort en 1912 ([article](https://en.wikipedia.org/wiki/Frankie_and_Johnny_(song))). Une variante des
 frères Leighton date de 1908 et 1912. Libre aux États-Unis. En France, l'air traditionnel est libre ; nous n'utilisons ni
 les paroles ni l'arrangement des Leighton, dont les dates de mort n'ont pas été vérifiées. Accords, solo et orchestre sont écrits pour le jeu.
 
-## Valse du petit matin (moyen)
+## Valse du petit matin (difficile)
 
 Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
 n'a pas pu être vérifiée à l'oreille.
@@ -243,12 +243,12 @@ Ni le piano ni la basse de la version de Nina Simone ne sont repris.
 Hoagy Carmichael (paroles de Stuart Gorrell, non utilisées), 1930. Titre cité parmi les œuvres de 1930 devenues libres en 2026 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2026/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Sweet Georgia Brown (moyen)
+## Sweet Georgia Brown (difficile)
 
 Ben Bernie, Maceo Pinkard et Kenneth Casey, 1925. Partition publiée à New York par Jerome H. Remick en mars 1925 ([IMSLP](https://imslp.org/wiki/Sweet_Georgia_Brown_(Bernie,_Ben)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## On the Sunny Side of the Street (facile)
+## On the Sunny Side of the Street (moyen)
 
 Jimmy McHugh (paroles de Dorothy Fields, non utilisées), 1930. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -268,7 +268,7 @@ de passage, orchestre et solo éventuel sont à nous.
 George Gershwin (paroles d'Ira Gershwin, non utilisées), 1924. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
-## Indiana (moyen)
+## Indiana (difficile)
 
 James F. Hanley (paroles de Ballard MacDonald, non utilisées), 1917. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
@@ -279,7 +279,7 @@ Le thème be-bop « Donna Lee », bâti sur la même grille, est protégé et n'
 Ray Henderson (paroles de Mort Dixon, non utilisées), 1926. Partition publiée à New York par Jerome H. Remick en 1926 ([IMSLP](https://imslp.org/wiki/Bye_Bye_Blackbird_(Henderson,_Ray)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Honeysuckle Rose (moyen)
+## Honeysuckle Rose (difficile)
 
 Fats Waller (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée à New York par Santly Bros. en 1929 ([IMSLP](https://imslp.org/wiki/Honeysuckle_Rose_(Waller,_Fats)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
@@ -289,7 +289,7 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Sigmund Romberg (paroles d'Oscar Hammerstein II, non utilisées), 1928. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Romberg, né en Hongrie, est devenu citoyen américain ([Encyclopedia.com](https://www.encyclopedia.com/people/literature-and-arts/music-history-composers-and-performers-biographies/sigmund-romberg), lu en extrait) : c'est ce qui permet L123-12. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
-## Makin' Whoopee (facile)
+## Makin' Whoopee (moyen)
 
 Walter Donaldson (paroles de Gus Kahn, non utilisées), 1928. Titre cité parmi les œuvres de 1928 devenues libres en 2024 ([liste](https://www.wikiwand.com/en/articles/2024_in_American_public_domain), lue en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -299,7 +299,7 @@ de passage, orchestre et solo éventuel sont à nous.
 Fats Waller et Harry Brooks (paroles d'Andy Razaf, non utilisées), 1929. Titre cité parmi les œuvres de 1929 devenues libres en 2025 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2025/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Love Me or Leave Me (moyen)
+## Love Me or Leave Me (difficile)
 
 Walter Donaldson (paroles de Gus Kahn, non utilisées), 1928. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
@@ -309,7 +309,7 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Hoagy Carmichael (paroles de Mitchell Parish, non utilisées), composée en 1927. Partition publiée par Mills Music en 1929, manuscrit déposé en janvier 1928 ([IMSLP](https://imslp.org/wiki/Star_Dust_(Carmichael,_Hoagy)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Charleston (difficile)
+## Charleston (moyen)
 
 James P. Johnson (paroles de Cecil Mack, non utilisées), 1923. Partition publiée à New York par Harms, déposée en septembre 1923 ([Copyright Office](https://www.copyright.gov/history/lore/pdfs/201901%20CLore_January2019.pdf), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -329,22 +329,22 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Cole Porter, 1930. Partition publiée à New York par Harms en 1930 ([IMSLP](https://imslp.org/wiki/Love_for_Sale_(Porter,_Cole)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Blue Skies (facile)
+## Blue Skies (moyen)
 
 Irving Berlin, 1927. Partition publiée à New York par Irving Berlin Inc. en 1927 ([IMSLP](https://imslp.org/wiki/Blue_Skies_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Quart de tour (moyen)
+## Quart de tour (difficile)
 
 Composition originale écrite pour le jeu en 2026, sur les accords du blues de douze mesures, une suite d'accords qui n'appartient à personne. Aucun thème
 existant n'a été repris ; la ressemblance avec un standard ou un solo de disque n'a pas pu être vérifiée à l'oreille.
 
-## Anatole prend le train (moyen)
+## Anatole prend le train (difficile)
 
 Composition originale écrite pour le jeu en 2026, sur un anatole, une suite d'accords qui n'appartient à personne. Aucun thème
 existant n'a été repris ; la ressemblance avec un standard ou un solo de disque n'a pas pu être vérifiée à l'oreille.
 
-## Greensleeves (facile)
+## Greensleeves (moyen)
 
 Air anglais traditionnel, connu depuis la fin du XVIᵉ siècle (de mémoire). La version de John Coltrane n'est pas reprise. Libre en France et aux États-Unis. Orchestre, accords de passage et solo sont à nous.
 
@@ -353,12 +353,12 @@ Air anglais traditionnel, connu depuis la fin du XVIᵉ siècle (de mémoire). L
 George Gershwin (paroles d'Ira Gershwin, non utilisées), 1930. Titre cité parmi les œuvres de 1930 devenues libres en 2026 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2026/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
-## Russian Lullaby (facile)
+## Russian Lullaby (moyen)
 
 Irving Berlin, 1927. Partition publiée à New York par Irving Berlin Inc. en 1927 ([IMSLP](https://imslp.org/wiki/Russian_Lullaby_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
-## La Cucaracha (facile)
+## La Cucaracha (moyen)
 
 Chanson mexicaine traditionnelle, d'auteur inconnu. La version de Charlie Parker n'est pas reprise. Libre en France et aux États-Unis. Orchestre, accords de passage et solo sont à nous.
 
@@ -367,17 +367,17 @@ Chanson mexicaine traditionnelle, d'auteur inconnu. La version de Charlie Parker
 Irving Berlin, 1929. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
-## Singin' in the Rain (facile)
+## Singin' in the Rain (moyen)
 
 Nacio Herb Brown (paroles d'Arthur Freed, non utilisées), 1929. Titre cité parmi les œuvres de 1929 devenues libres en 2025 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2025/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Tea for Two (facile)
+## Tea for Two (moyen)
 
 Vincent Youmans (paroles d'Irving Caesar, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([IMSLP](https://imslp.org/wiki/Tea_for_Two_(Youmans,_Vincent)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## The Man I Love (moyen)
+## The Man I Love (facile)
 
 George Gershwin (paroles d'Ira Gershwin, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([IMSLP](https://imslp.org/wiki/The_Man_I_Love_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -410,12 +410,12 @@ Composition originale écrite pour le jeu en 2026, sur deux accords mineurs à u
 Aucun thème existant n'a été repris ; la ressemblance avec un thème ou un solo de disque n'a pas pu être vérifiée à
 l'oreille.
 
-## Three Little Words (moyen)
+## Three Little Words (difficile)
 
 Harry Ruby (paroles de Bert Kalmar, non utilisées), 1930. Partition publiée à New York par Harms en 1930 ([IMSLP](https://imslp.org/wiki/Three_Little_Words_(Ruby,_Harry)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
-## Whispering (facile)
+## Whispering (moyen)
 
 John Schonberger et Vincent Rose, citoyen américain (voir Avalon ; paroles de Richard Coburn, non utilisées), 1920. Partition publiée à San Francisco par Sherman, Clay & Co. en 1920 ([IMSLP](https://imslp.org/wiki/Whispering_(Schonberger,_John)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
@@ -431,7 +431,7 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Original Dixieland Jazz Band, 1917. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
-## My Ideal (facile)
+## My Ideal (moyen)
 
 Richard Whiting et Newell Chase (paroles de Leo Robin, non utilisées), 1930. Partition publiée à New York par Famous Music en 1930 ([IMSLP](https://imslp.org/wiki/Playboy_of_Paris_(Whiting,_Richard_Armstrong)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -441,7 +441,7 @@ de passage, orchestre et solo éventuel sont à nous.
 Ray Henderson (paroles de B. G. DeSylva et Lew Brown, non utilisées), 1929. Partition publiée à New York par DeSylva, Brown and Henderson en 1929 ([Morgan Library](https://www.themorgan.org/node/1210526), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Why Was I Born? (moyen)
+## Why Was I Born? (facile)
 
 Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1929. Partition publiée à New York par T. B. Harms en 1929 ([Morgan Library](https://themorgan.org/node/1208231), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -454,12 +454,12 @@ un compositeur mort en 1948 ; *How Am I to Know* (1929), car la transcription co
 Fred Ahlert (paroles de Roy Turk, non utilisées), 1928. Partition publiée à New York par Irving Berlin Inc. en 1928 ([Morgan Library](https://themorgan.org/node/1248726), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## S'posin' (moyen)
+## S'posin' (facile)
 
 Paul Denniker (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée par Triangle Music en 1929 ([IMSLP](https://imslp.org/wiki/S%27posin%27_(Denniker,_Paul)), lu en extrait). Le lieu d'édition, New York, est cité de mémoire. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Diane (facile)
+## Diane (moyen)
 
 Erno Rapee et Lew Pollack, 1927. Partition publiée à San Francisco par Sherman, Clay & Co. en 1927 ([université du Wisconsin](https://popularmusic.library.wisc.edu/catalog/pop000231), lu en extrait). Rapee, né en Hongrie, vivait aux États-Unis ; mort en 1945 (date de mémoire), il est aussi libre en France, prorogations de guerre comprises. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -499,7 +499,7 @@ de passage, orchestre et solo éventuel sont à nous.
 Larry Shay, Mark Fisher et Joe Goodwin, 1928. Partition publiée à Chicago par Harold Rossiter en 1928 ([université York](https://yorkspace.library.yorku.ca/items/686f1b2a-68b3-43c1-ae11-62a3f49396fb/full), lu en extrait). Une édition anglaise porte la même année ; nous n'avons pas pu savoir si elle a paru dans les 30 jours (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## I Can't Give You Anything but Love (facile)
+## I Can't Give You Anything but Love (moyen)
 
 Jimmy McHugh (paroles de Dorothy Fields, non utilisées), 1928. Partition publiée à New York par Jack Mills en 1928 ([Morgan Library](https://themorgan.org/node/1248631), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -519,12 +519,12 @@ de passage, orchestre et solo éventuel sont à nous.
 Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Partition publiée à New York par T. B. Harms en 1927 ([article](https://en.wikipedia.org/wiki/Ol%27_Man_River), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## My Blue Heaven (facile)
+## My Blue Heaven (moyen)
 
 Walter Donaldson (paroles de George Whiting, non utilisées), 1927. Partition publiée à New York par Leo Feist en 1927 ([IMSLP](https://imslp.org/wiki/My_Blue_Heaven_(Donaldson,_Walter)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Always (facile)
+## Always (moyen)
 
 Irving Berlin, 1925. Partition publiée à New York par Irving Berlin Inc. en 1925 ([IMSLP](https://imslp.org/wiki/Always_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -539,12 +539,12 @@ de passage, orchestre et solo éventuel sont à nous.
 Jimmy McHugh (paroles de Dorothy Fields, non utilisées), 1930. Partition publiée à New York par Shapiro, Bernstein & Co. en 1930 ([IMSLP](https://imslp.org/wiki/Exactly_Like_You_(McHugh,_Jimmy)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Memories of You (moyen)
+## Memories of You (facile)
 
 Eubie Blake (paroles d'Andy Razaf, non utilisées), 1930. Partition publiée à New York par Shapiro, Bernstein & Co. en 1930 ([Morgan Library](https://themorgan.org/node/1282886), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Somebody Loves Me (moyen)
+## Somebody Loves Me (facile)
 
 George Gershwin (paroles de Ballard MacDonald et B. G. DeSylva, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([IMSLP](https://imslp.org/wiki/Somebody_Loves_Me_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -559,7 +559,7 @@ de passage, orchestre et solo éventuel sont à nous.
 Cliff Burwell (paroles de Mitchell Parish, non utilisées), 1928. Partition publiée à New York par Mills Music en 1928 ([IMSLP](https://imslp.org/wiki/Sweet_Lorraine_(Burwell,_Cliff)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Can't Help Lovin' Dat Man (moyen)
+## Can't Help Lovin' Dat Man (facile)
 
 Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Partition publiée à New York par T. B. Harms en 1927 ([Morgan Library](https://www.themorgan.org/node/1207871), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -574,7 +574,7 @@ de passage, orchestre et solo éventuel sont à nous.
 George Gershwin (paroles d'Ira Gershwin, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([IMSLP](https://imslp.org/wiki/Fascinating_Rhythm_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## More Than You Know (moyen)
+## More Than You Know (facile)
 
 Vincent Youmans (paroles de Billy Rose et Edward Eliscu, non utilisées), 1929. Partition publiée à New York par Vincent Youmans en 1929 ([IMSLP](https://imslp.org/wiki/More_than_You_Know_(Youmans,_Vincent)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -584,27 +584,27 @@ de passage, orchestre et solo éventuel sont à nous.
 Jesse Greer (paroles de Raymond Klages, non utilisées), 1929. Partition publiée à New York par Robbins en 1929 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/150892), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Time on My Hands (moyen)
+## Time on My Hands (facile)
 
 Vincent Youmans (paroles de Harold Adamson et Mack Gordon, non utilisées), 1930. Partition publiée à New York par Miller Music en 1930 ([IMSLP](https://imslp.org/wiki/Time_On_My_Hands_(Youmans,_Vincent)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## You Do Something to Me (facile)
+## You Do Something to Me (moyen)
 
 Cole Porter, 1929. Partition publiée à New York par Harms en 1929 ([Morgan Library](https://themorgan.org/node/1208691), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Manhattan (facile)
+## Manhattan (moyen)
 
 Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1925. Partition publiée à New York par Edward B. Marks en 1925 ([IMSLP](https://imslp.org/wiki/Manhattan_(Rodgers,_Richard)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Black and Blue (moyen)
+## Black and Blue (facile)
 
 Fats Waller et Harry Brooks (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée aux États-Unis par Mills Music en 1929 ([IMSLP](https://imslp.org/wiki/Black_and_Blue_(Waller,_Fats)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Royal Garden Blues (difficile)
+## Royal Garden Blues (moyen)
 
 Clarence Williams et Spencer Williams, 1919. Partition publiée par Shapiro, Bernstein & Co., de New York, en 1919 ou 1920 selon les sources ([Rag Piano](https://ragpiano.com/covers/rgblues.htm), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -650,17 +650,17 @@ de passage, orchestre et solo éventuel sont à nous.
 Isham Jones (paroles de Gus Kahn, non utilisées), 1924. Partition publiée à New York par Leo Feist en 1924 ([IMSLP](https://imslp.org/wiki/I%27ll_See_You_in_My_Dreams_(Jones,_Isham)), lu en extrait). Une édition de Toronto porte la même année (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Nobody Knows You When You're Down and Out (difficile)
+## Nobody Knows You When You're Down and Out (moyen)
 
 Jimmie Cox, 1923. Déposé aux États-Unis le 17 décembre 1923, n° 24658 ([article](https://en.wikipedia.org/wiki/Nobody_Knows_You_When_You%27re_Down_and_Out), lu en extrait) ; la date de la première édition imprimée n'a pas été trouvée. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Chicago (moyen)
+## Chicago (difficile)
 
 Fred Fisher, 1922. Partition publiée à New York par Fred Fisher en 1922 ([IMSLP](https://imslp.org/wiki/Chicago_(Fisher,_Fred)), lu en extrait). Fisher, né à Cologne, est mort en 1942 ([Morgan Library](https://themorgan.org/node/1273606), lu en extrait) : son œuvre est donc aussi libre en France par la durée, prorogations de guerre comprises. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Nagasaki (difficile)
+## Nagasaki (moyen)
 
 Harry Warren (paroles de Mort Dixon, non utilisées), 1928. Partition publiée à New York par Remick en 1928 ([Morgan Library](https://www.themorgan.org/node/1249286), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -670,7 +670,7 @@ de passage, orchestre et solo éventuel sont à nous.
 Ray Henderson (paroles de B. G. DeSylva et Lew Brown, non utilisées), 1926. Partition publiée à New York par Harms en 1926 ([IMSLP](https://imslp.org/wiki/The_Birth_of_the_Blues_(Henderson,_Ray)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## How Long Has This Been Going On? (moyen)
+## How Long Has This Been Going On? (facile)
 
 George Gershwin (paroles d'Ira Gershwin, non utilisées), 1927. Partition publiée à New York par New World Music en 1927 ([IMSLP](https://imslp.org/wiki/How_Long_Has_This_Been_Going_On%3F_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -719,7 +719,7 @@ de passage, orchestre et solo éventuel sont à nous.
 Shelton Brooks, 1917. Partition publiée à Chicago par Will Rossiter en 1917 ([Morgan Library](https://themorgan.org/node/1282351), lu en extrait). Brooks est né au Canada, pas dans l'Union européenne. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Baby Won't You Please Come Home (moyen)
+## Baby Won't You Please Come Home (facile)
 
 Charles Warfield et Clarence Williams, 1919. Copyright de 1919 ([catalogue de Santa Cruz](https://sheetmusic.santacruzpl.org/items/show/37499), lu en extrait), partition publiée par Clarence Williams en 1923 ([Jazz Standards](https://jazzstandards.com/compositions-2/babywontyoupleasecomehome.htm), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -759,22 +759,22 @@ de passage, orchestre et solo éventuel sont à nous.
 Vincent Youmans (paroles d'Irving Caesar, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([Morgan Library](https://themorgan.org/node/1211646), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Sometimes I'm Happy (moyen)
+## Sometimes I'm Happy (facile)
 
 Vincent Youmans (paroles d'Irving Caesar, ou Clifford Grey et Leo Robin selon les catalogues, non utilisées), 1927. Partition publiée à New York par Harms en 1927 ([Morgan Library](https://www.themorgan.org/node/1211626), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Am I Blue? (moyen)
+## Am I Blue? (facile)
 
 Harry Akst (paroles de Grant Clarke, non utilisées), 1929. Partition publiée à New York par M. Witmark & Sons en 1929 ([Morgan Library](https://themorgan.org/music-manuscripts-and-printed-music/213285), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Rockin' Chair (moyen)
+## Rockin' Chair (facile)
 
 Hoagy Carmichael, 1929. Enregistrée en 1929 ; partition publiée à New York par Southern Music en 1930 ([IMSLP](https://imslp.org/wiki/Rockin%27_Chair_(Carmichael,_Hoagy)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Alexander's Ragtime Band (moyen)
+## Alexander's Ragtime Band (difficile)
 
 Irving Berlin, 1911. Partition publiée à New York par Ted Snyder en 1911 ([IMSLP](https://imslp.org/wiki/Alexander's_Ragtime_Band_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -784,7 +784,7 @@ de passage, orchestre et solo éventuel sont à nous.
 Walter Donaldson (paroles de Gus Kahn, non utilisées), 1925. Partition publiée à New York par Irving Berlin Inc. en 1925 ([Morgan Library](https://themorgan.org/node/1250201), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Poor Butterfly (moyen)
+## Poor Butterfly (facile)
 
 Raymond Hubbell (paroles de John L. Golden, non utilisées), 1916. Partition publiée à New York par T. B. Harms en 1916 ([Morgan Library](https://themorgan.org/node/1247996), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -794,7 +794,7 @@ de passage, orchestre et solo éventuel sont à nous.
 Gus Arnheim et Abe Lyman (paroles d'Arthur Freed, non utilisées), 1923. Partition publiée à New York par Miller Music, copyright de 1923 ([université York](https://yorkspace.library.yorku.ca/items/1b2c0fe9-1869-444e-8ac4-f41206737b56/full), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Fine and Dandy (moyen)
+## Fine and Dandy (facile)
 
 Kay Swift (paroles de Paul James, non utilisées), 1930. Partition publiée à New York par Harms en 1930 ([Morgan Library](https://themorgan.org/node/1274361), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.

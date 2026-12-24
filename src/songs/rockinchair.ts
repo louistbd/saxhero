@@ -8,7 +8,7 @@ export const rockinchair: SongSource = {
   id: "rockinchair",
   title: "Rockin' Chair",
   credit: "Hoagy Carmichael, 1929",
-  level: "Moyen",
+  level: "Facile",
   mood: "Ballade à bascule",
   preview: { from: 3, to: 10 },
   reed: "2½",

@@ -2,8 +2,9 @@
  * Fait d'une partition lue un morceau du jeu : notes écrites pour l'alto, grille réelle, introduction,
  * fin et passages à travailler. L'orchestre, lui, s'invente dans `src/audio/band.ts`.
  */
+import { effortOf, levelFor } from "./effort";
 import { SheetError, SUS, type Sheet, type SheetChord, type SheetPart } from "./musicxml";
-import { compileScore, makeTimeline, parseChords, TICKS, type Level, type Section, type SongSource } from "./notation";
+import { parseChords, TICKS, type Section, type SongSource } from "./notation";
 import { ALTO_TRANSPOSITION, HIGHEST_WRITTEN, LOWEST_WRITTEN, parsePitch, pitchToMidi } from "./pitch";
 
 export type Style = SongSource["style"];
@@ -281,7 +282,7 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
     swing: style === "swing" && bpm > 200 ? 0.56 : swing,
     fifths: fifths + shift, melody, chords: chords.join(" | "), sections, style, arrangement: arrangement.join(" | "),
   };
-  const level = levelOf(song);
+  const level = levelFor(effortOf(song));
   return { ...song, level, reed: { Facile: "2", Moyen: "2½", Difficile: "3" }[level] as SongSource["reed"] };
 }
 
@@ -369,11 +370,4 @@ function sectionsOf(part: SheetPart, at: (tick: number) => number, tune: number,
     }
   });
   return sections;
-}
-
-/** Même échelle que les morceaux du jeu : le nombre de notes par seconde, à la vraie vitesse. */
-function levelOf(song: SongSource): Level {
-  const { notes } = makeTimeline(compileScore(song), 1);
-  const rate = notes.length / Math.max(1, notes.at(-1)!.end - notes[0]!.start);
-  return rate < 1.75 ? "Facile" : rate < 2.8 ? "Moyen" : "Difficile";
 }

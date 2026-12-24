@@ -7,7 +7,7 @@ export const valse: SongSource = {
   id: "valse",
   title: "Valse du petit matin",
   credit: "Composition originale, 2026",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Valse jazz",
   preview: { from: 5, to: 20 },
   reed: "2½",

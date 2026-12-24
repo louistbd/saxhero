@@ -8,7 +8,7 @@ export const blackandblue: SongSource = {
   id: "blackandblue",
   title: "Black and Blue",
   credit: "Fats Waller et Harry Brooks, 1929",
-  level: "Moyen",
+  level: "Facile",
   mood: "Blues digne et grave",
   preview: { from: 3, to: 10 },
   reed: "2½",

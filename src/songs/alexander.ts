@@ -8,7 +8,7 @@ export const alexander: SongSource = {
   id: "alexander",
   title: "Alexander's Ragtime Band",
   credit: "Irving Berlin, 1911",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Ragtime de fanfare",
   preview: { from: 3, to: 10 },
   reed: "2½",

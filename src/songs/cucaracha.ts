@@ -8,7 +8,7 @@ export const cucaracha: SongSource = {
   id: "cucaracha",
   title: "La Cucaracha",
   credit: "Chanson mexicaine traditionnelle",
-  level: "Facile",
+  level: "Moyen",
   mood: "Fête mexicaine",
   preview: { from: 3, to: 10 },
   reed: "2",

@@ -8,7 +8,7 @@ export const quartdetour: SongSource = {
   id: "quartdetour",
   title: "Quart de tour",
   credit: "Composition originale",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Blues be-bop",
   preview: { from: 3, to: 10 },
   reed: "2½",
