@@ -41,13 +41,13 @@ export const icried: SongSource = {
     Bb9 | Eb7 | Ab Db9 | Ab |
     F7 | F7 | Bb9 | Bb9 |
     Bb9 | Eb7 | Ab Db9 | Ab`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove+ |
     shout | shout | shout | shout |
