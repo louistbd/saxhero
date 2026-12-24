@@ -401,6 +401,12 @@ personne ; sa grille à lui (« Giant Steps ») n'est pas reprise, la nôtre res
 Aucun thème existant n'a été repris ; la ressemblance avec un thème ou un solo de disque n'a pas pu être vérifiée à
 l'oreille.
 
+## Deux fenêtres (moyen)
+
+Composition originale écrite pour le jeu en 2026, sur deux accords mineurs à une tierce mineure l'un de l'autre.
+Aucun thème existant n'a été repris ; la ressemblance avec un thème ou un solo de disque n'a pas pu être vérifiée à
+l'oreille.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
