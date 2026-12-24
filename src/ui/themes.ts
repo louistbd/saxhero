@@ -170,6 +170,7 @@ const THEMES: readonly Theme[] = [
   { name: "chinaboy", teinte: "#EE96B4", sur: ENCRE },
   { name: "bill", teinte: "#96EEBC", sur: ENCRE },
   { name: "makebelieve", teinte: "#EED596", sur: ENCRE },
+  { name: "squeezeme", teinte: "#EEB296", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

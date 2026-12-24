@@ -853,6 +853,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Partition publiée à New York par T. B. Harms en 1927 ([université du Wisconsin](https://popularmusic.library.wisc.edu/catalog/pop002358), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Squeeze Me (moyen)
+
+Fats Waller et Clarence Williams, 1925. Copyright de 1925 ([catalogue de Santa Cruz](https://sheetmusic.santacruzpl.org/items/show/43933), lu en extrait) ; IMSLP date la première édition de 1926 ([IMSLP](https://imslp.org/wiki/Squeeze_Me_(Various)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
