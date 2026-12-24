@@ -172,6 +172,14 @@ de Joe Primrose. Libre aux États-Unis, douteux en France.
 Composition originale écrite pour le jeu en 2026, sur les accords du blues de douze mesures, qui n'appartiennent à
 personne. Aucun thème existant n'a été repris ; la ressemblance avec un standard n'a pas pu être vérifiée à l'oreille.
 
+## Down by the Riverside (moyen)
+
+Chant traditionnel afro-américain, d'auteur inconnu, antérieur à la guerre de Sécession, imprimé en 1918 dans *Plantation
+Melodies* de Rodeheaver ([article](https://en.wikipedia.org/wiki/Down_by_the_Riverside),
+[Ballad Index](https://balladindex.org/Ballads/San480.html)). Libre en France et aux États-Unis. Pas de paroles. Accords, solo et orchestre sont écrits pour le jeu.
+
+**Joshua Fit the Battle of Jericho**, prévu à cette place, a été écarté : aucune source lisible pour contrôler l'air.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

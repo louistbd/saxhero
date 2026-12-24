@@ -171,6 +171,11 @@ Comparé par un script à la transcription d'[openbook](https://github.com/veltz
 
 Composition originale : pas de source.
 
+### Down by the Riverside : contrôlé, **pas d'édition ancienne**
+
+Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : couplet et refrain, 89 notes, mêmes hauteurs, mêmes places. Accords,
+solo et fin sont à nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
