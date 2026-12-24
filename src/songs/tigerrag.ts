@@ -49,19 +49,19 @@ export const tigerrag: SongSource = {
     Bb | F7 | Edim7 | Edim7 |
     Bb | G7 | C7 | F7 Faug |
     Bb F7 | Bb`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
+    groove | groove+ | stop | groove |
+    stop | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | shout | shout |
+    shout | break | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
