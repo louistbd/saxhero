@@ -106,8 +106,16 @@ test("un air joué au clavier est écrit, se corrige, se garde, se partage et se
   await page.locator(".ecran.titre").waitFor();
   await page.keyboard.press("Space");
 
-  // Partagé, retiré, puis rouvert comme chez un ami.
+  // Retouché : la nouvelle version prend la place de l'ancienne.
   await page.getByRole("button", { name: "Mes partitions" }).click();
+  await page.getByRole("button", { name: "Retoucher" }).click();
+  await page.keyboard.press("ArrowUp");
+  await expect(choisie).toContainText("la♭");
+  await page.getByRole("button", { name: "Garder" }).click();
+  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await expect(page.locator(".partitions .ligne")).toHaveCount(1);
+
+  // Partagé, retiré, puis rouvert comme chez un ami.
   const attente = page.waitForEvent("download");
   await page.getByRole("button", { name: "Partager" }).click();
   const fichier = await attente;
@@ -121,6 +129,7 @@ test("un air joué au clavier est écrit, se corrige, se garde, se partage et se
   await depot.setInputFiles({ name: "sax-du-quai.saxhero", mimeType: "application/json", buffer: contenu });
   await expect(page.locator(".titre-jeu h1")).toHaveText("Sax du quai");
   await expect(page.locator(".titre-jeu")).toContainText("note 1 sur 11");
+  await expect(choisie).toContainText("la♭");
   await page.getByRole("button", { name: "Garder" }).click();
   await page.locator(".morceau.choisi .mode.jouer").click();
   await expect(page.locator(".jeu.jouer .titre-jeu h1")).toHaveText("Sax du quai");

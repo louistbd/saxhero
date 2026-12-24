@@ -361,6 +361,8 @@ function drawStem(f: Frame, g: Glyph): void {
   const x = f.toX(g.x);
   const { symbol } = g;
   if (symbol.kind === "rest") {
+    // En écrivant, un silence attend d'être fini : la note qui commence peut encore prendre sa place.
+    if (view.writing && f.e.timeline.seconds(symbol.tick + symbol.ticks) > view.time) return;
     ctx.fillStyle = withAlpha(INK, 0.55);
     const width = symbol.value <= 2 ? 1.13 : 1;
     const y = m.bottom + g.y;

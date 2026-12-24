@@ -265,10 +265,10 @@ input[type="range"]::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-ra
 .depot input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .depot:hover, .depot.vise { background: var(--or); }
 .depot:focus-within { outline: .22rem solid var(--aigu); outline-offset: .15rem; }
-.partitions .ligne { display: flex; align-items: center; gap: .8rem; font-weight: 700; }
-.partitions .ligne > span { flex: 1; }
+.partitions .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; font-weight: 700; }
+.partitions .ligne > span { flex: 1 1 12rem; }
 .partitions .ligne > span:first-child:not(:has(b)) { flex: 0 0 9rem; }
-.partitions .ligne b { font: 400 1.4rem/1.15 var(--titre); }
+.partitions .ligne b { font: 400 1.4rem/1.15 var(--titre); overflow-wrap: anywhere; }
 .partitions .ligne .mode b { font-size: 1rem; }
 .partitions .curseur { grid-template-columns: 9rem minmax(6rem, 14rem) auto; gap: .8rem; }
 .partitions .disposition { flex-wrap: nowrap; }

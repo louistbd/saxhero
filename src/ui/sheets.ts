@@ -134,8 +134,8 @@ export function sheetsScreen(app: App): Screen {
         showList();
       });
       return h("div", { class: "ligne" }, h("span", {}, h("b", {}, song.title), h("small", {}, ` ${about(song)}`)),
-        button("Jouer", () => { app.audio.effect("valider"); chooseSong(song.id); app.show(homeScreen); }, true),
-        ...(tune ? [button("Retoucher", () => app.show((a) => editScreen(a, tune, { replaces: song.id }))), button("Partager", () => share(tune))] : []), remove);
+        h("div", { class: "modes" }, button("Jouer", () => { app.audio.effect("valider"); chooseSong(song.id); app.show(homeScreen); }, true),
+          ...(tune ? [button("Retoucher", () => app.show((a) => editScreen(a, tune, { replaces: song.id }))), button("Partager", () => share(tune))] : []), remove));
     })));
   }
 
@@ -152,6 +152,7 @@ export function sheetsScreen(app: App): Screen {
   h("div", { class: "colonnes" },
     h("section", { class: "fiche" }, h("h2", {}, "Ajouter une partition"), drop, message,
       h("h2", {}, "Comment avoir le fichier"),
+      h("p", {}, h("b", {}, "Tu connais l'air."), " Pas besoin de fichier : joue-le, et le jeu écrit les notes. ", h("button", { type: "button", class: "lien", onclick: () => app.show(createScreen) }, "Créer")),
       h("p", {}, h("b", {}, "Elle est dans MuseScore"), " (gratuit). Fichier, Exporter, MusicXML."),
       h("p", {}, h("b", {}, "Elle est sur papier ou en PDF."), " Photographie-la avec une application comme PlayScore 2 (payante), puis exporte-la en MusicXML."),
       h("p", { class: "credit" }, "Elle reste dans ce navigateur : rien n'est envoyé sur internet.")),
