@@ -23,6 +23,9 @@ publiée dans les 30 jours au Royaume-Uni ou au Canada, un ayant droit pourrait 
 les États-Unis. Nous n'avons pas pu le contrôler titre par titre. Rien de 1931 ou après n'est ajouté avant le
 1ᵉʳ janvier de l'année où il devient libre. Ni paroles, ni solo ou arrangement de disque.
 
+**« Mes partitions ».** Le joueur peut ouvrir un fichier MusicXML à lui. Il est lu dans son navigateur et y reste : le jeu
+n'envoie, ne publie et ne partage rien, et le dépôt n'en contient aucun. Au joueur d'avoir le droit de s'en servir.
+
 ## Lumière basse, Trottoir mouillé, Boule à facettes
 
 Trois compositions originales écrites note à note pour Sax Hero en 2026 : mélodies, accords, cuivres et orchestre. Aucun
@@ -337,6 +340,93 @@ existant n'a été repris ; la ressemblance avec un standard ou un solo de disqu
 
 Composition originale écrite pour le jeu en 2026, sur un anatole, une suite d'accords qui n'appartient à personne. Aucun thème
 existant n'a été repris ; la ressemblance avec un standard ou un solo de disque n'a pas pu être vérifiée à l'oreille.
+
+## Greensleeves (facile)
+
+Air anglais traditionnel, connu depuis la fin du XVIᵉ siècle (de mémoire). La version de John Coltrane n'est pas reprise. Libre en France et aux États-Unis. Orchestre, accords de passage et solo sont à nous.
+
+## But Not for Me (moyen)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1930. Titre cité parmi les œuvres de 1930 devenues libres en 2026 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2026/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Russian Lullaby (facile)
+
+Irving Berlin, 1927. Partition publiée à New York par Irving Berlin Inc. en 1927 ([IMSLP](https://imslp.org/wiki/Russian_Lullaby_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## La Cucaracha (facile)
+
+Chanson mexicaine traditionnelle, d'auteur inconnu. La version de Charlie Parker n'est pas reprise. Libre en France et aux États-Unis. Orchestre, accords de passage et solo sont à nous.
+
+## Puttin' On the Ritz (difficile)
+
+Irving Berlin, 1929. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Singin' in the Rain (facile)
+
+Nacio Herb Brown (paroles d'Arthur Freed, non utilisées), 1929. Titre cité parmi les œuvres de 1929 devenues libres en 2025 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2025/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Tea for Two (facile)
+
+Vincent Youmans (paroles d'Irving Caesar, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([IMSLP](https://imslp.org/wiki/Tea_for_Two_(Youmans,_Vincent)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## The Man I Love (moyen)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([IMSLP](https://imslp.org/wiki/The_Man_I_Love_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Lover, Come Back to Me (difficile)
+
+Sigmund Romberg (paroles d'Oscar Hammerstein II, non utilisées), 1928. Partition publiée à New York par Harms en 1928 ([IMSLP](https://imslp.org/wiki/The_New_Moon_(Romberg,_Sigmund)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Avalon (facile)
+
+Vincent Rose (paroles d'Al Jolson et Buddy DeSylva, non utilisées), 1920. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Son début ressemble à un air de « Tosca » de Puccini, mort en 1924, donc libre aussi. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Someone to Watch Over Me (facile)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1926. Partition publiée à New York par Harms en 1926 ([IMSLP](https://imslp.org/wiki/Someone_to_Watch_Over_Me_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Trois portes (difficile)
+
+Composition originale écrite pour le jeu en 2026, sur trois tonalités à une tierce majeure l'une de l'autre. L'idée de ce cycle, connue par John Coltrane, n'appartient à
+personne ; sa grille à lui (« Giant Steps ») n'est pas reprise, la nôtre reste deux mesures ou plus par tonalité.
+Aucun thème existant n'a été repris ; la ressemblance avec un thème ou un solo de disque n'a pas pu être vérifiée à
+l'oreille.
+
+## Deux fenêtres (moyen)
+
+Composition originale écrite pour le jeu en 2026, sur deux accords mineurs à une tierce mineure l'un de l'autre.
+Aucun thème existant n'a été repris ; la ressemblance avec un thème ou un solo de disque n'a pas pu être vérifiée à
+l'oreille.
+
+## Three Little Words (moyen)
+
+Harry Ruby (paroles de Bert Kalmar, non utilisées), 1930. Partition publiée à New York par Harms en 1930 ([IMSLP](https://imslp.org/wiki/Three_Little_Words_(Ruby,_Harry)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Whispering (facile)
+
+John Schonberger et Vincent Rose (paroles de Richard Coburn, non utilisées), 1920. Partition publiée à San Francisco par Sherman, Clay & Co. en 1920 ([IMSLP](https://imslp.org/wiki/Whispering_(Schonberger,_John)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+Le thème be-bop « Groovin' High », bâti sur la même grille, est protégé et n'est pas repris.
+
+## Dinah (moyen)
+
+Harry Akst (paroles de Sam Lewis et Joe Young, non utilisées), 1925. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Tiger Rag (moyen)
+
+Original Dixieland Jazz Band, 1917. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
 ## Les sons
 

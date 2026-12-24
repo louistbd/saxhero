@@ -337,9 +337,123 @@ Composition originale : pas de source.
 
 Composition originale : pas de source.
 
+### Greensleeves : air traditionnel, **pas d'édition ancienne**
+
+Air entier ; chaque demi-mesure à 6/8 devient une mesure à 3/4. Une seconde lecture par script donne les mêmes intervalles, sauf aux reprises, déroulées à la main. Source : `src/openbook/g/greensleeves.ly.tera` d'[openbook](https://github.com/veltzer/openbook). La transcription n'a pas été comparée à une édition ancienne.
+
+### But Not for Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/b/but_not_for_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Russian Lullaby : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/r/russian_lullaby.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa seconde moitié. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### La Cucaracha : air traditionnel, **pas d'édition ancienne**
+
+Refrain et couplet lus par un script, dans l'ordre refrain, couplet, refrain. Les accords de la transcription étaient décalés d'une mesure : les nôtres sont remis sous la mélodie. Source : `src/folk/la_cucaracha.ly.tera` d'[openbook](https://github.com/veltzer/openbook). La transcription n'a pas été comparée à une édition ancienne.
+
+### Puttin' On the Ritz : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/p/puttin_on_the_ritz.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain seul, sans le couplet du début, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Singin' in the Rain : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/s/singing_in_the_rain.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. Croches pointées devenues croches balancées. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Tea for Two : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/t/tea_for_two.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### The Man I Love : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/t/the_man_i_love.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier ; pas de solo, la ballade remplit déjà la durée. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Lover, Come Back to Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/l/lover_come_back_to_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Avalon : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/a/avalon.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Someone to Watch Over Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/s/someone_to_watch_over_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier ; pas de solo, la ballade remplit déjà la durée. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Trois portes
+
+Composition originale : pas de source.
+
+### Deux fenêtres
+
+Composition originale : pas de source.
+
+### Three Little Words : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/t/three_little_words.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Whispering : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/w/whispering.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Dinah : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/d/dinah.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. Croches pointées devenues croches balancées. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Tiger Rag : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/t/tiger_rag.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. La dernière partie seulement, puis sa fin. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
+
+## Enregistrements de Charlie Parker et de John Coltrane
+
+Le champ `playedBy` d'un morceau dit seulement que l'un d'eux l'a enregistré. Rien de leurs solos n'est repris.
+
+- Parker : *Lady Be Good* et *Honeysuckle Rose* (Wichita, 1940), *Lady Be Good* et *After You've Gone* (Jazz at the
+  Philharmonic, 28 janvier 1946), *I Got Rhythm* (même tournée, 22 avril 1946) :
+  [catalogue Frémeaux](https://www.fremeaux.com/fr/6528-integrale-charlie-parker-intcp.html). *Sweet Georgia Brown* :
+  [disque Verve de 1977](https://search.library.wisc.edu/catalog/999816536402121). *Embraceable You* (Dial, 28 octobre 1947) :
+  [séances Savoy et Dial](https://www.wikipedia.org/wiki/Charlie_Parker%27s_Savoy_and_Dial_Sessions).
+  *Indiana* (avec Dizzy Gillespie et Don Byas, 1943) : même catalogue Frémeaux, lu en extrait. *Love for Sale* (Verve, 1954) :
+  [article](https://en.wikipedia.com/wiki/The_Cole_Porter_Songbook). *La Cucaracha* (23 janvier 1952) :
+  [article](https://en.wikipedia.com/wiki/South_of_the_Border_(Charlie_Parker_album)).
+- Coltrane : *Softly, as in a Morning Sunrise* (Village Vanguard, 2 novembre 1961) :
+  [fiche de l'enregistrement](https://musicfactsdb.com/Recording/Index/424837). *Bye Bye Blackbird* (Helsinki, 20 novembre 1962) :
+  [fiche du concert](https://www.last.fm/music/John+Coltrane/Live+At+Kulttuuritalo,+Helsinki,+Finland,+November+20,+1962).
+  *Greensleeves* (23 mai 1961) : [Africa/Brass](https://wikipedia.com/wiki/Africa/Brass). *Russian Lullaby* (7 février 1958) :
+  [Soultrane](https://www.wikipedia.org/wiki/Soultrane). *Star Dust* (1958) et *Lover, Come Back to Me* :
+  [disques Prestige](https://librarycatalog.ecu.edu/catalog/4851789) (le second titre est coupé dans l'extrait lu).
+  *But Not for Me* (Atlantic, 1960) : [fiche](https://www.allsolos.com/recording/379/but-not-for-me).
 
 ## Mesures du son
 

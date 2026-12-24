@@ -19,6 +19,7 @@ export const ladybegood: SongSource = {
   fifths: 1,
   style: "swing",
   genre: "jazz",
+  playedBy: ["Charlie Parker"],
   melody: `r:1 | r:1 | D5:2 C5:4 B4:4 | D5:2 D5:2 |
     D5:4t B4:4t G4:4t D4:2~ | D4:2 D5:2 | D5:4t C5:4t A4:4t D4:2~ | D4:2 B4:2 |
     G4:1~ | G4:2. r:4 | D5:2 C5:4 B4:4 | D5:2 D5:2 |

@@ -18,8 +18,7 @@ apprendre les notes, s'entraîner, ou juste s'amuser.
 - Trois modes : **Apprendre** (note par note, le jeu attend), **S'entraîner** (ralenti, passage en boucle),
   **Jouer** (score, série).
 - Le jeu note la justesse et le rythme.
-- Trois morceaux très soignés d'abord, puis trois compositions soul, funk et disco après les premières parties de Louis,
-  qui trouvait le choix trop maigre. Six en tout ; on vérifie que c'est amusant avant d'en ajouter.
+- Beaucoup de morceaux, et surtout beaucoup de **classiques de jazz** : c'est la demande la plus répétée de Louis.
 
 ## Le clavier
 
@@ -102,6 +101,13 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
   Rangés du plus facile au plus difficile ; la liste est dans `src/songs/index.ts`.
   **La difficulté des onze premiers est validée** : ne pas la changer, et s'en servir de repère pour les suivants.
   Les cinq suivants (joie, aurevoir, grace, glory, hongroise) plaisent aussi : les garder tels quels.
+- Jazz : les grands standards publiés avant 1931, les airs traditionnels et nos compositions. Le thème entier d'abord,
+  reconnaissable, puis un chœur écrit par nous. Les filtres de l'accueil montrent le jazz, et ce que Charlie Parker et
+  John Coltrane ont enregistré. Leurs propres thèmes, comme *Blue Bossa*, sont protégés : jamais dans le jeu.
+- **Mes partitions** : pour ces morceaux-là, le joueur dépose son propre fichier MusicXML. Le jeu le transpose pour l'alto,
+  lui invente un orchestre et des passages à travailler. Le fichier reste dans son navigateur : rien n'est envoyé ni publié.
+  Une page photographiée pour sax alto garde ses notes telles quelles. Un exemple est prêt pour essayer sans fichier.
+- Un champ « Chercher », à l'accueil, trouve un titre, un auteur ou un musicien.
 - Durée : d'une minute à une minute trente, pour avoir envie de recommencer.
 - Chaque morceau note pourquoi il est libre en France et aux États-Unis ([droits.md](droits.md)).
 - Quatre saxophones au choix, à l'accueil et dans Jeu libre : alto chantant, soprano rêveur, ténor feutré et canard.
@@ -109,15 +115,15 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 
 ## Visuel
 
-Un jeu vidéo, en dessin animé : couleurs franches, gros contours, tout bouge avec la musique. Le héros est un canard
-saxophoniste, parce qu'une fausse note de sax s'appelle un canard. Les couleurs sont dans `src/render/palette.ts`
+Un jeu vidéo, en dessin animé : couleurs franches et gros contours. Le héros est un canard saxophoniste, parce qu'une
+fausse note de sax s'appelle un canard. Les couleurs sont dans `src/render/palette.ts`
 et `src/ui/themes.ts`, seules sources.
 
-- Une partition géante traverse l'écran : de vraies notes de musique arrivent vers la ligne de jeu, avec leur nom et
-  les touches à poser. Rouge : sans la barre d'octave. Bleu : avec.
-- Un repère monte et descend avec les doigts et laisse une traîne : dorée si c'est juste, violette sinon.
-- Une note réussie éclate et s'envole vers le score ; une fausse note fait « Couac ! ».
-- La salle s'enflamme avec la série : rayons, bordure d'or, puis confettis à ×4.
+- **Rien ne bouge tout seul** : Louis avait mal à la tête. Le canard garde sa pose, le décor est immobile, et le public de
+  canetons a été retiré : ne pas le remettre. « Animations », dans les réglages, rend le mouvement à qui le veut.
+- **Une vraie partition**, noire sur blanc : les notes arrivent vers la ligne de jeu, avec leur nom et les touches à poser.
+  La prochaine est en noir, les suivantes en gris. Vert : juste. Rouge : raté. Pas d'autre couleur sur la portée.
+- Un anneau monte et descend avec les doigts. Une fausse note fait « Couac ! ».
 - Écran titre, puis choix du morceau : les flèches et Entrée suffisent. Le canard joue l'extrait.
 - Bilan : une lettre de E à S, comme dans les jeux de rythme.
 - Première visite : quatre notes à jouer avec S, D et F, puis le premier morceau. Pas de texte à lire.

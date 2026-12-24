@@ -19,6 +19,7 @@ export const blackbird: SongSource = {
   fifths: -1,
   style: "swing",
   genre: "jazz",
+  playedBy: ["John Coltrane"],
   melody: `r:1 | r:1 | A4:4 A4:4 A4:4 A4:4 | Bb4:4 A4:4 A4:2 |
     A4:4 G4:4 G4:2 | G4:4 F4:4 F4:2 | F4:1 | G4:1 |
     F4:2 E4:2~ | E4:1 | Bb4:4 Bb4:4 Bb4:4 Bb4:4 | C5:4 Bb4:4 Bb4:2 |

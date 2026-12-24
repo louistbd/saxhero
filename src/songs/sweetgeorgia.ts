@@ -19,6 +19,7 @@ export const sweetgeorgia: SongSource = {
   fifths: 1,
   style: "swing",
   genre: "jazz",
+  playedBy: ["Charlie Parker"],
   melody: `r:1 | r:1 | E4:4 F#4:4 G#4:4 E4:4 | B4:4 G#4:4 C#5:4 B4:4 |
     E5:2 B4:8 G#4:4 E4:8~ | E4:1 | E4:4 F#4:4 G4:4 E4:4 | B4:4 G4:4 C#5:4 B4:4 |
     E5:2 C#5:8 B4:4 A4:8~ | A4:1 | D4:4 E4:4 F#4:4 D4:4 | A4:4 F#4:4 B4:4 A4:4 |

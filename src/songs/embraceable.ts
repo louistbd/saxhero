@@ -18,6 +18,7 @@ export const embraceable: SongSource = {
   fifths: 1,
   style: "swing",
   genre: "jazz",
+  playedBy: ["Charlie Parker"],
   melody: `r:1 | r:1 | r:4 E4:4 F#4:4 G4:4 | r:4 E4:4 F#4:4 G4:4 |
     A4:8 r:4 D4:8 D4:4 D4:4~ | D4:1 | r:4 A4:4 B4:4 C5:4 | r:4 A4:4 B4:4 C5:4 |
     D5:8 r:4 G4:8 G4:4 G4:4~ | G4:1 | B4:4 G4:4 A4:4 G4:4 | B4:4 G4:4 A4:4 G4:4 |

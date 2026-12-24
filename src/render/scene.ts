@@ -12,6 +12,9 @@ const TAU = Math.PI * 2;
 const { encre: INK } = PALETTE;
 
 const images = new Map<string, HTMLImageElement>();
+/** Le décor d'un morceau. Une partition ajoutée, « partition-bossa-1x2y3z », prend celui de son style. */
+export const decorOf = (song: string): string | undefined => DECORS[song] ?? DECORS[song.replace(/-[^-]*$/, "")];
+
 /** Une image de `public`, prête ou en route. */
 function picture(path: string): HTMLImageElement | undefined {
   if (!path) return undefined;
@@ -30,7 +33,7 @@ function settled(path: string): boolean {
 }
 /** Prépare les images d'un morceau et le chapeau porté avant de jouer. */
 export async function loadScene(song: string, hat = ""): Promise<void> {
-  const paths = [DECORS[song] ?? "", HERO.file, HATS[hat]?.file ?? ""].filter(Boolean);
+  const paths = [decorOf(song) ?? "", HERO.file, HATS[hat]?.file ?? ""].filter(Boolean);
   await Promise.all(paths.map(async (path) => {
     picture(path);
     await images.get(path)!.decode().catch(() => undefined);
@@ -75,7 +78,7 @@ function drawSnow(ctx: Ctx, box: Box, beat: number): void {
 /** La scène, et sa lumière qui monte avec la série. */
 export function drawBackdrop(ctx: Ctx, box: Box, view: SceneView): void {
   const { x, y, width, height } = box;
-  const img = picture(DECORS[view.song] ?? "");
+  const img = picture(decorOf(view.song) ?? "");
   if (img) {
     const zoom = Math.max(width / img.naturalWidth, height / img.naturalHeight) * (view.calm ? 1 : 1.015 + pulseOf(view.beat) * 0.006);
     const [w, h] = [img.naturalWidth * zoom, img.naturalHeight * zoom];

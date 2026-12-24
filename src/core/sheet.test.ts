@@ -69,6 +69,23 @@ describe("partition lue", () => {
     const [part] = readMusicXml(sheet(["G4:2", PLAIN, "G4:4 A4:2", "B4:2", PLAIN])).parts;
     expect([part!.pickup, part!.ticks]).toEqual([48, 48 + 3 * 192]);
   });
+  it("garde les barres en place quand une mesure est mal lue : trop courte, trop longue, même à la reprise", () => {
+    const again = '<barline location="right"><repeat direction="backward"/></barline>';
+    const [part] = readMusicXml(sheet([PLAIN, "G4:2 A4:2 B4:2 C5:3 D5:2", PLAIN, "G4:2 A4:2 B4:1", `${notes("G4:2 A4:2 B4:2 C5:1")}${again}`, "E4:8"])).parts;
+    expect(part!.ticks).toBe(11 * 192);
+    const starts = part!.notes.map((n) => n.tick);
+    for (const bar of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) expect(starts).toContain(bar * 192);
+    // Une liaison passe par-dessus une mesure trop courte.
+    const tied = [PLAIN, notes("G4:4 A4:3~"), notes("A4:4 G4:4").replace("</note>", '<tie type="stop"/></note>')];
+    expect(readMusicXml(sheet(tied)).parts[0]!.notes.slice(4).map((n) => [n.pitch.step, n.tick, n.ticks])).toEqual([["G", 192, 96], ["A", 288, 192], ["G", 480, 96]]);
+    // Ce qui dépasse est coupé à la barre.
+    expect(part!.notes.filter((n) => n.tick >= 192 && n.tick < 384).map((n) => [n.pitch.step, n.tick - 192, n.ticks])).toEqual([["G", 0, 48], ["A", 48, 48], ["B", 96, 48], ["C", 144, 48]]);
+  });
+  it("devine la mesure quand le fichier ne la donne pas", () => {
+    const untimed = (measures: readonly string[]): string => sheet(measures).replace(/<time>[\s\S]*?<\/time>/, "");
+    const beats = (measures: readonly string[]): number => readMusicXml(untimed(measures)).parts[0]!.beats;
+    expect([beats([PLAIN, "G4:8", PLAIN]), beats(["G4:2 A4:2 B4:2", "C5:6", "G4:6", "G4:5"])]).toEqual([4, 3]);
+  });
   it("explique ce qui ne va pas", () => {
     expect(() => readMusicXml("Bonjour")).toThrow(SheetError);
     expect(() => readMusicXml("<html></html>")).toThrow("Ce fichier n'est pas une partition MusicXML.");
@@ -90,6 +107,23 @@ describe("morceau tiré d'une partition", () => {
     const s = song(sheet([chord("G", "major") + notes(PLAIN)], { fifths: 1, transpose: -9 }));
     expect([s.fifths, bars(s.melody)[2], bars(s.chords)[2]]).toEqual([1, "G4:4 A4:4 B4:4 C5:4", "Bb"]);
   });
+  it("croit le joueur quand le fichier ne dit pas pour qui il est écrit, comme une page photographiée", () => {
+    const page = (name: string): string => sheet([chord("A", "minor-seventh") + notes(PLAIN), notes(PLAIN)], { name, fifths: 1 });
+    const as = (name: string, change = {}): unknown[] => { const s = song(page(name), change); return [bars(s.melody)[2], bars(s.chords)[2], s.fifths]; };
+    // Sax alto : les notes de la page, telles quelles, et l'orchestre une sixte plus bas.
+    expect(as("Alto Sax")).toEqual(["G4:4 A4:4 B4:4 C5:4", "Cm7", 1]);
+    expect(as("Flûte", { written: "mib" })).toEqual(as("E♭ part"));
+    expect(as("Flûte")).toEqual(["E5:4 F#5:4 G#5:4 A5:4", "Am7", 4]);
+    expect(as("Tenor Sax")).toEqual(["D5:4 E5:4 F#5:4 G5:4", "Gm7", 2]);
+    // Une page de sax et piano : les deux armures suffisent, et le piano garde la sienne.
+    const duo = sheet([chord("A", "minor-seventh") + notes(PLAIN), notes(PLAIN)], { name: "Partie 1", fifths: 3 })
+      .replace("</part-list>", '<score-part id="P2"><part-name>Partie 2</part-name></score-part></part-list>')
+      .replace("</score-partwise>", `<part id="P2"><measure number="1"><attributes><divisions>2</divisions><key><fifths>0</fifths></key></attributes>${notes("C3:8")}</measure></part></score-partwise>`);
+    expect([firstChoice(readMusicXml(duo)).written, bars(song(duo).melody)[2], bars(song(duo).chords)[2]]).toEqual(["mib", "G4:4 A4:4 B4:4 C5:4", "Cm7"]);
+    expect(firstChoice(readMusicXml(duo.replace("<fifths>3</fifths>", "<fifths>0</fifths>"))).written).toBe("do");
+    // Un fichier qui le dit est toujours cru.
+    expect(song(sheet([PLAIN], { transpose: -9 }), { written: "do" }).melody).toBe(song(sheet([PLAIN], { transpose: -9 })).melody);
+  });
   it("met la levée à la fin de l'introduction", () => {
     const s = song(sheet(["G4:2", PLAIN], { transpose: -9 }));
     expect(bars(s.melody).slice(0, 3)).toEqual(["r:1", "r:2 r:4 G4:4", "G4:4 A4:4 B4:4 C5:4"]);
@@ -104,7 +138,9 @@ describe("morceau tiré d'une partition", () => {
     expect([six.beats, six.bpm, bars(six.melody)[2]]).toEqual([4, 80, "G4:8t A4:8t B4:8t C5:4 C5:2"]);
     const two = song(sheet(["G4:2 A4:2", "B4:2 C5:2", "G4:4"], { time: [2, 4], transpose: -9 }));
     expect(bars(two.melody).slice(2)).toEqual(["G4:4 A4:4 B4:4 C5:4", "G4:2 r:2", "r:1"]);
-    expect(song(sheet(["G4:2 A4:2 B4:2"], { time: [3, 4], transpose: -9 })).beats).toBe(3);
+    // À trois temps, l'orchestre joue toujours la valse jazz.
+    const three = song(sheet(["G4:2 A4:2 B4:2"], { time: [3, 4], transpose: -9 }), { style: "funk" });
+    expect([three.beats, three.style, bars(three.melody)[2]]).toEqual([3, "swing", "G4:4 A4:4 B4:4"]);
   });
   it("ramène dans l'étendue de l'alto ce qui en sort", () => {
     const low = compileScore(song(sheet(["C2:2 D2:2 E2:2 F2:2"]))).notes.map((n) => n.midi);
@@ -124,6 +160,13 @@ describe("morceau tiré d'une partition", () => {
     const s = song(sheet(["C4:2 E4:2 G4:2 E4:2", "D4:2 F4:2 G4:2 B4:2", "F4:2 A4:2 C5:4", "C4:8"]));
     expect(bars(s.chords).slice(2, 6)).toEqual(["C", "G7", "F", "C"]);
     for (const c of compileScore(s).chords) expect(() => parseChords(c.symbol)).not.toThrow();
+  });
+  it("rend les accords suspendus et augmentés, et saute les barres obliques", () => {
+    const sharpFive = `<harmony><root><root-step>G</root-step></root><kind>dominant</kind><degree><degree-value>5</degree-value><degree-alter>1</degree-alter><degree-type>alter</degree-type></degree></harmony>`;
+    const slash = `<note><pitch><step>B</step><octave>4</octave></pitch><duration>8</duration><notehead>slash</notehead></note>`;
+    const s = song(sheet([chord("C", "suspended-fourth") + notes(PLAIN), sharpFive + notes(PLAIN), chord("C", "major") + slash]));
+    expect(bars(s.chords).slice(2, 5)).toEqual(["Gm7/C", "Gaug", "C"]);
+    expect(bars(s.melody)[4]).toBe("r:1");
   });
   it("coupe en parties : les lettres de la partition, ou huit mesures", () => {
     const letter = (x: string): string => `<direction><direction-type><rehearsal>${x}</rehearsal></direction-type></direction>${notes(PLAIN)}`;

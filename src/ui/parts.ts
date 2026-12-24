@@ -38,6 +38,12 @@ export function slider(label: string, value: number, range: { min: number; max: 
   return h("label", { class: "curseur" }, h("span", {}, label), input, out);
 }
 
+/** Une durée à lire : « 1 min 05 ». */
+export function minutes(seconds: number): string {
+  const all = Math.round(seconds);
+  return `${Math.floor(all / 60)}\u00a0min\u00a0${String(all % 60).padStart(2, "0")}`;
+}
+
 /** Une touche du clavier dessinée. */
 export const keycap = (text: string, pressed = false): HTMLElement => h("kbd", { class: pressed ? "touche enfoncee" : "touche" }, text);
 
