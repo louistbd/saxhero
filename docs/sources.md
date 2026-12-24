@@ -337,6 +337,76 @@ Composition originale : pas de source.
 
 Composition originale : pas de source.
 
+### Greensleeves : air traditionnel, **pas d'édition ancienne**
+
+Air entier ; chaque demi-mesure à 6/8 devient une mesure à 3/4. Une seconde lecture par script donne les mêmes intervalles, sauf aux reprises, déroulées à la main. Source : `src/openbook/g/greensleeves.ly.tera` d'[openbook](https://github.com/veltzer/openbook). La transcription n'a pas été comparée à une édition ancienne.
+
+### But Not for Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/b/but_not_for_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Russian Lullaby : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/r/russian_lullaby.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa seconde moitié. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### La Cucaracha : air traditionnel, **pas d'édition ancienne**
+
+Refrain et couplet lus par un script, dans l'ordre refrain, couplet, refrain. Les accords de la transcription étaient décalés d'une mesure : les nôtres sont remis sous la mélodie. Source : `src/folk/la_cucaracha.ly.tera` d'[openbook](https://github.com/veltzer/openbook). La transcription n'a pas été comparée à une édition ancienne.
+
+### Puttin' On the Ritz : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/p/puttin_on_the_ritz.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain seul, sans le couplet du début, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Singin' in the Rain : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/s/singing_in_the_rain.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. Croches pointées devenues croches balancées. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Tea for Two : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/t/tea_for_two.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### The Man I Love : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/t/the_man_i_love.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier ; pas de solo, la ballade remplit déjà la durée. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Lover, Come Back to Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/l/lover_come_back_to_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Avalon : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/a/avalon.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Someone to Watch Over Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/s/someone_to_watch_over_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier ; pas de solo, la ballade remplit déjà la durée. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Trois portes
+
+Composition originale : pas de source.
+
+### Deux fenêtres
+
+Composition originale : pas de source.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

@@ -72,6 +72,19 @@ const THEMES: readonly Theme[] = [
   { name: "partition-soul", teinte: "#C9B2F2", sur: ENCRE },
   { name: "partition-funk", teinte: "#FF9EC0", sur: ENCRE },
   { name: "partition-house", teinte: "#8FD8F2", sur: ENCRE },
+  { name: "greensleeves", teinte: "#A9D9B5", sur: ENCRE },
+  { name: "butnotforme", teinte: "#F4C58A", sur: ENCRE },
+  { name: "russianlullaby", teinte: "#C5B8F2", sur: ENCRE },
+  { name: "cucaracha", teinte: "#FF9F6B", sur: ENCRE },
+  { name: "ritz", teinte: "#E8D28F", sur: ENCRE },
+  { name: "singinrain", teinte: "#8FC9EE", sur: ENCRE },
+  { name: "teafortwo", teinte: "#CFE3A0", sur: ENCRE },
+  { name: "manilove", teinte: "#F2B0CB", sur: ENCRE },
+  { name: "lovercome", teinte: "#FF9A8F", sur: ENCRE },
+  { name: "avalon", teinte: "#9FD8DC", sur: ENCRE },
+  { name: "someone", teinte: "#D5C1F5", sur: ENCRE },
+  { name: "troisportes", teinte: "#FFC46B", sur: ENCRE },
+  { name: "deuxfenetres", teinte: "#8FD6C0", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
