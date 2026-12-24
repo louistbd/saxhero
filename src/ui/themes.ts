@@ -164,6 +164,7 @@ const THEMES: readonly Theme[] = [
   { name: "stjames", teinte: "#C196EE", sur: ENCRE },
   { name: "blueroom", teinte: "#EE96BC", sur: ENCRE },
   { name: "letsdoit", teinte: "#C996EE", sur: ENCRE },
+  { name: "crazyrhythm", teinte: "#EEAF96", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
