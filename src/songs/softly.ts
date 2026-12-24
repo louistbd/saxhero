@@ -19,6 +19,7 @@ export const softly: SongSource = {
   fifths: -1,
   style: "swing",
   genre: "jazz",
+  playedBy: ["John Coltrane"],
   melody: `r:1 | r:1 | D5:2 A4:2 | r:8 G4:8 A4:8 G4:8 A4:4 G4:4 |
     D5:2 F4:2 | r:8 E4:8 F4:8 E4:8 F4:4 E4:4 | A4:2 D4:2 | r:8 A4:8 Bb4:8 A4:8 F4:4 E4:4 |
     D4:1 | A4:1 | D5:2 A4:2 | r:8 G4:8 A4:8 G4:8 A4:4 G4:4 |

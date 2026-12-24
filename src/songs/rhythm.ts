@@ -19,6 +19,7 @@ export const rhythm: SongSource = {
   fifths: 1,
   style: "swing",
   genre: "jazz",
+  playedBy: ["Charlie Parker"],
   melody: `r:1 | r:1 | r:4 D4:2 E4:8 r:8 | G4:4. A4:8~ A4:2 |
     r:4 A4:2 G4:8 r:8 | E4:4. D4:8~ D4:2 | r:4 D4:2 E4:8 r:8 | G4:4. A4:8~ A4:8 C5:4 A4:8 |
     B4:4 B4:4 A4:8 B4:8 A4:4 | G4:1 | r:4 D4:2 E4:8 r:8 | G4:4. A4:8~ A4:2 |

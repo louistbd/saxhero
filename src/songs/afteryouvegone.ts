@@ -19,6 +19,7 @@ export const afteryouvegone: SongSource = {
   fifths: 0,
   style: "swing",
   genre: "jazz",
+  playedBy: ["Charlie Parker"],
   melody: `r:1 | r:1 | A4:8 C5:8 D5:8 E5:8~ E5:2 | r:8 D5:8 E5:8 D5:8 E5:8 D5:4. |
     E4:8 G4:8 A4:8 B4:8~ B4:2 | r:8 A4:8 B4:8 A4:8 B4:8 A4:4. | A4:8 E5:4 E5:8~ E5:2 | A4:8 D5:4 D5:8~ D5:2 |
     r:8 G4:8 A4:8 G4:8 B4:8 G4:8 A4:8 G4:8 | C5:8 E4:4 G4:8~ G4:2 | A4:8 C5:8 D5:8 E5:8~ E5:2 | r:8 D5:8 E5:8 D5:8 E5:8 D5:4. |

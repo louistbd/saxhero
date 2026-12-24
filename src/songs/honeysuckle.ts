@@ -19,6 +19,7 @@ export const honeysuckle: SongSource = {
   fifths: -1,
   style: "swing",
   genre: "jazz",
+  playedBy: ["Charlie Parker"],
   melody: `r:1 | r:1 | C5:8 Bb4:8 D4:8 F4:8 A4:2 | C5:8 Bb4:8 D4:8 F4:8 A4:2 |
     C5:8 Bb4:8 D4:8 F4:8 A4:4 A4:4 | A4:2 A4:8 G4:8 F4:8 D4:8 | F4:4 F4:4 F4:2~ | F4:2 A4:8 G4:8 F4:8 D4:8 |
     F4:1~ | F4:4 r:4 r:2 | C5:8 Bb4:8 D4:8 F4:8 A4:2 | C5:8 Bb4:8 D4:8 F4:8 A4:2 |

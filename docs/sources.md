@@ -341,6 +341,19 @@ Composition originale : pas de source.
 
 Composition originale : pas de source.
 
+## Enregistrements de Charlie Parker et de John Coltrane
+
+Le champ `playedBy` d'un morceau dit seulement que l'un d'eux l'a enregistré. Rien de leurs solos n'est repris.
+
+- Parker : *Lady Be Good* et *Honeysuckle Rose* (Wichita, 1940), *Lady Be Good* et *After You've Gone* (Jazz at the
+  Philharmonic, 28 janvier 1946), *I Got Rhythm* (même tournée, 22 avril 1946) :
+  [catalogue Frémeaux](https://www.fremeaux.com/fr/6528-integrale-charlie-parker-intcp.html). *Sweet Georgia Brown* :
+  [disque Verve de 1977](https://search.library.wisc.edu/catalog/999816536402121). *Embraceable You* (Dial, 28 octobre 1947) :
+  [séances Savoy et Dial](https://www.wikipedia.org/wiki/Charlie_Parker%27s_Savoy_and_Dial_Sessions).
+- Coltrane : *Softly, as in a Morning Sunrise* (Village Vanguard, 2 novembre 1961) :
+  [fiche de l'enregistrement](https://musicfactsdb.com/Recording/Index/424837). *Bye Bye Blackbird* (Helsinki, 20 novembre 1962) :
+  [fiche du concert](https://www.last.fm/music/John+Coltrane/Live+At+Kulttuuritalo,+Helsinki,+Finland,+November+20,+1962).
+
 ## Mesures du son
 
 `node tools/mesurer-son.mjs` rend le jeu hors ligne dans Chromium et contrôle attaques, justesse, tenue de
