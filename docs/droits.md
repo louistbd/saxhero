@@ -799,6 +799,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Kay Swift (paroles de Paul James, non utilisées), 1930. Partition publiée à New York par Harms en 1930 ([Morgan Library](https://themorgan.org/node/1274361), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Ja-Da (facile)
+
+Bob Carleton, 1918. Partition publiée à New York par Leo Feist en 1918 ([IMSLP](https://imslp.org/wiki/Ja-Da_(Carleton,_Bob)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
