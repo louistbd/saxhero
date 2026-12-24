@@ -113,6 +113,13 @@ la dominante ont les mêmes notes et les mêmes durées, en ré mineur écrit au
 deuxième phrase reste à la même octave au lieu de monter, l'ordre et le nombre des reprises, un tempo fixe (l'original
 accélère), et une fin raccourcie, avec les coups de l'original simplifiés.
 
+### French Cancan : thème contrôlé, **pas de partition publiée**
+
+Comparé par un script à deux sonneries « CanCan » de la collection PICAXE, recopiée dans
+[rtttl-hub](https://github.com/explooosion/rtttl-hub) (révision `0c4a963`) : les 47 notes du thème concordent, durées
+comprises. La sonnerie la plus complète a deux notes à la mauvaise octave, que l'autre donne comme nous. Le pont en mi
+mineur est écrit pour le jeu : ce n'est pas la suite du galop d'Offenbach.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

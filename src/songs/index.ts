@@ -1,4 +1,5 @@
 import type { SongSource } from "../core/notation";
+import { cancan } from "./cancan";
 import { carmen } from "./carmen";
 import { entertainer } from "./entertainer";
 import { facettes } from "./facettes";
@@ -11,4 +12,4 @@ import { trottoir } from "./trottoir";
 import { velours } from "./velours";
 
 /** Les nouveaux d'abord, puis les anciens ; dans chaque groupe, du plus facile au plus difficile. */
-export const SONGS: readonly SongSource[] = [lumiere, trottoir, facettes, saints, velours, entertainer, jingle, lac, carmen, montagne];
+export const SONGS: readonly SongSource[] = [lumiere, trottoir, facettes, saints, velours, entertainer, jingle, lac, carmen, montagne, cancan];

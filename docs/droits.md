@@ -105,6 +105,13 @@ Edvard Grieg, musique de scène pour *Peer Gynt*, 1876, puis suite op. 46 publi�
 ([IMSLP](https://imslp.org/wiki/Peer_Gynt_Suite_No.1,_Op.46_(Grieg,_Edvard))). Mort en 1907. Libre en France et aux
 États-Unis. La gravure lue (Mutopia n° 2013/12/07-1888) est sous licence CC0. L'orchestre électronique est à nous.
 
+## French Cancan (difficile)
+
+Jacques Offenbach, « Galop infernal » d'*Orphée aux Enfers*, créé en octobre 1858
+([article](https://en.wikipedia.org/wiki/Orpheus_in_the_Underworld)). Mort en 1880
+([Universalis](https://www.universalis.fr/encyclopedie/jacques-offenbach/2-des-bouffes-parisiens-a-l-opera-comique/)).
+Libre en France et aux États-Unis. Seul le thème principal est repris ; pont, cuivres et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
