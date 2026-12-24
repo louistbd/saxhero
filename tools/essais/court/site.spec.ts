@@ -6,14 +6,16 @@ import { SONGS } from "../../../src/songs";
 import { commencer, expect, noter, REGLAGES, sonsPrets, test } from "../aides";
 
 test("le site construit démarre, reste léger et lance une partie", async ({ page }) => {
+  // Ce que le joueur télécharge vraiment : les morceaux sont du texte, compressé quatre fois en route.
   let poids = 0;
-  page.on("response", (r) => void r.body().then((b) => { poids += b.length; }, () => {}));
+  page.on("requestfinished", (r) => void r.sizes().then((s) => { poids += s.responseBodySize; }, () => {}));
   await page.addInitScript((cle) => localStorage.setItem(cle, JSON.stringify({ welcomed: true })), REGLAGES);
   await page.goto("http://localhost:5198/");
   await sonsPrets(page);
   await commencer(page);
   await expect(page.locator(".morceau-tete")).toHaveCount(SONGS.length);
   noter(`poids du site au premier chargement : ${(poids / 1e6).toFixed(2)} Mo`);
+  expect(poids, "la mesure compte bien les sons et les images").toBeGreaterThan(3e6);
   expect(poids).toBeLessThan(6.5e6);
   await page.locator(".mode.jouer").click();
   await expect(page.locator(".jeu")).toBeVisible();
