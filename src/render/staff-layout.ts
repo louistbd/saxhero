@@ -228,6 +228,8 @@ export const HANDS_ROWS = 6.35;
 /** Hauteur d'une rangée et des noms, en interlignes. */
 const ROW = 1.12;
 const NAME = 1.6;
+/** Vide au-dessus des noms, dans leur propre place. */
+const NAME_AIR = 0.35;
 
 /** Ce que demande un morceau : la place autour de la portée, en interlignes, et les rangées de ses colonnes de doigts. */
 export interface StaffReach {
@@ -240,22 +242,33 @@ export interface StaffReach {
 const SIX: ReadonlySet<SaxKey> = new Set<SaxKey>(["g1", "g2", "g3", "d1", "d2", "d3", "bis", "octave"]);
 export const extraKey = (keys: Fingering): SaxKey | undefined => [...keys].find((k) => !SIX.has(k));
 
+const reaches = new WeakMap<Timeline, StaffReach>();
+
+/** Calculé une fois par morceau : la gravure entière est passée en revue. */
 export function staffReach(timeline: Timeline): StaffReach {
+  const known = reaches.get(timeline);
+  if (known) return known;
   const degrees = timeline.score.notes.map((n) => staffDegree(n.pitch));
-  return {
-    above: Math.max(1.6, (Math.max(...degrees) - BOTTOM_LINE - 8) / 2 + 1.3),
-    below: Math.max(1.3, (BOTTOM_LINE - Math.min(...degrees)) / 2 + 1.1),
+  // Hampes, ligatures et chiffres de triolet, en interlignes sous la ligne du bas, à une vitesse de défilement ordinaire.
+  const { glyphs, triplets } = layoutStaff(timeline, 14, 1);
+  const marks = [...glyphs.flatMap(({ stem }) => (stem ? [stem.y1, stem.y2] : [])), ...triplets.flatMap((t) => [t.y - 0.65, t.y + 0.65])];
+  const reach: StaffReach = {
+    above: Math.max(1.6, (Math.max(...degrees) - BOTTOM_LINE - 8) / 2 + 1.3, -4 - Math.min(...marks) + 0.15),
+    below: Math.max(1.3, (BOTTOM_LINE - Math.min(...degrees)) / 2 + 1.1, Math.max(...marks) - NAME_AIR + 0.15),
     octave: timeline.notes.some((n) => primaryFingering(n.midi).has("octave")) ? 1 : 0,
     extra: timeline.notes.some((n) => extraKey(primaryFingering(n.midi))) ? 1 : 0,
   };
+  reaches.set(timeline, reach);
+  return reach;
 }
 
-export function staffMetrics(box: Box, reach: StaffReach, showNames: boolean, showFingerings: boolean): StaffMetrics {
+/** `most` : plus grand interligne permis. */
+export function staffMetrics(box: Box, reach: StaffReach, showNames: boolean, showFingerings: boolean, most = 34): StaffMetrics {
   const names = showNames ? NAME : 0;
   const rows = showFingerings ? HANDS_ROWS + reach.octave + reach.extra : 0;
   const fingers = rows ? rows * ROW + 0.4 : 0;
   const units = reach.above + 4 + reach.below + names + fingers + 0.3;
-  const gap = Math.min(34, box.height / units);
+  const gap = Math.min(most, box.height / units);
   const top = box.y + (box.height - gap * units) / 2;
   const bottom = top + gap * (reach.above + 4);
   const nameY = bottom + gap * (reach.below + names * 0.82);

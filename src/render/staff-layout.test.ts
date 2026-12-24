@@ -114,6 +114,18 @@ describe("noms et schémas", () => {
     expect(Math.min(...slots)).toBeGreaterThan(0);
   });
 
+  it("compte la place des hampes, des ligatures et des triolets : rien ne sort en haut ni ne touche les noms", () => {
+    for (const s of SONGS) {
+      const timeline = makeTimeline(compileScore(s), 1);
+      const { above, below } = staffReach(timeline);
+      const { glyphs, triplets } = layoutStaff(timeline, 14 * GAP, GAP);
+      const ys = [...glyphs.flatMap((g) => [g.y, g.stem?.y2 ?? g.y]), ...triplets.flatMap((t) => [t.y - 0.6 * GAP, t.y + 0.6 * GAP])];
+      expect(Math.min(...ys), s.title).toBeGreaterThan((-4 - above) * GAP);
+      // Les noms commencent un tiers d'interligne plus bas que la place réservée.
+      expect(Math.max(...ys), s.title).toBeLessThan((below + 0.35) * GAP);
+    }
+  });
+
   it("fait tenir portée, noms et doigts dans la bande, quelle que soit la fenêtre", () => {
     for (const s of SONGS) {
       const reach = staffReach(makeTimeline(compileScore(s), 1));
