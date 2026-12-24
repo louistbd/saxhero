@@ -451,6 +451,11 @@ un compositeur mort en 1948 ; *How Am I to Know* (1929), car la transcription co
 Fred Ahlert (paroles de Roy Turk, non utilisées), 1928. Partition publiée à New York par Irving Berlin Inc. en 1928 ([Morgan Library](https://themorgan.org/node/1248726), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## S'posin' (moyen)
+
+Paul Denniker (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée par Triangle Music en 1929 ([IMSLP](https://imslp.org/wiki/S%27posin%27_(Denniker,_Paul)), lu en extrait). Le lieu d'édition, New York, est cité de mémoire. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

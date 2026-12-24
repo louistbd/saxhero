@@ -93,6 +93,7 @@ const THEMES: readonly Theme[] = [
   { name: "dreamer", teinte: "#B096EE", sur: ENCRE },
   { name: "whyborn", teinte: "#96EEBC", sur: ENCRE },
   { name: "illgetby", teinte: "#96E4EE", sur: ENCRE },
+  { name: "sposin", teinte: "#EEC496", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
