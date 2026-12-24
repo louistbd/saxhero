@@ -29,6 +29,11 @@ test("une partition déposée se règle, s'ajoute, se joue et se retire", async 
   await page.getByLabel("Écrite pour").selectOption({ label: "Sax alto, en mi♭" });
   await page.getByRole("button", { name: "Bossa" }).click();
   await expect(page.getByRole("button", { name: "Bossa" })).toHaveAttribute("aria-pressed", "true");
+  // Huit mesures ne durent pas longtemps : le jeu propose de les rejouer. On en garde un tour.
+  await expect(page.getByRole("button", { name: "4 fois" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".resume")).toContainText("35 mesures, 88 notes");
+  await page.getByRole("button", { name: "1 fois" }).click();
+  await expect(page.getByRole("button", { name: "4 fois" })).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".resume")).toContainText("11 mesures, 22 notes");
   await page.getByRole("button", { name: "Écouter" }).click();
   await expect(page.getByRole("button", { name: "Arrêter" })).toBeVisible();

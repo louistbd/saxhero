@@ -23,7 +23,7 @@ const sheet = (measures: readonly string[], o: Options = {}): string => `<?xml v
 const notes = (text: string): string => text.split(" ").map(note).join("");
 const song = (xml: string, change: Partial<ReturnType<typeof firstChoice>> = {}): SongSource => {
   const s = readMusicXml(xml);
-  return songFromSheet(s, { ...firstChoice(s), ...change });
+  return songFromSheet(s, { ...firstChoice(s), times: 1, ...change });
 };
 const bars = (text: string): string[] => text.split(" | ");
 const PLAIN = "G4:2 A4:2 B4:2 C5:2";
@@ -98,9 +98,9 @@ describe("morceau tiré d'une partition", () => {
     // Si bémol réel : l'alto lit en sol. Les notes sonnent pareil : fa réel = ré écrit.
     const s = song(sheet([chord("Bb", "major") + notes("F4:2 Bb4:2 A4:2 Eb4:2"), chord("F", "dominant") + notes("F4:8")], { fifths: -2 }));
     expect(s.fifths).toBe(1);
-    expect(bars(s.melody)).toEqual(["r:1", "r:1", "D5:4 G5:4 F#5:4 C5:4", "D5:1", "r:1"]);
+    expect(bars(s.melody)).toEqual(["r:1", "r:1", "D5:4 G5:4 F#5:4 C5:4", "D5:1~", "D5:1"]);
     expect(bars(s.chords)).toEqual(["Bb", "F7", "Bb", "F7", "Bb"]);
-    expect(bars(s.arrangement!)).toEqual(["light", "light+", "groove", "groove", "end"]);
+    expect(bars(s.arrangement!)).toEqual(["light", "light+", "groove+", "stop", "end"]);
     expect(isMine(s)).toBe(true);
   });
   it("laisse une partie d'alto telle quelle et rend ses accords réels", () => {
@@ -135,7 +135,7 @@ describe("morceau tiré d'une partition", () => {
   });
   it("lit un 6/8 comme deux temps de triolets, et groupe les 2/4 par deux", () => {
     const six = song(sheet(["G4:1 A4:1 B4:1 C5:3", "C5:6"], { time: [6, 8], transpose: -9, extra: '<sound tempo="120"/>' }));
-    expect([six.beats, six.bpm, bars(six.melody)[2]]).toEqual([4, 80, "G4:8t A4:8t B4:8t C5:4 C5:2"]);
+    expect([six.beats, six.bpm, bars(six.melody)[2]]).toEqual([4, 80, "G4:8t A4:8t B4:8t C5:4 C5:2~"]);
     const two = song(sheet(["G4:2 A4:2", "B4:2 C5:2", "G4:4"], { time: [2, 4], transpose: -9 }));
     expect(bars(two.melody).slice(2)).toEqual(["G4:4 A4:4 B4:4 C5:4", "G4:2 r:2", "r:1"]);
     // À trois temps, l'orchestre joue toujours la valse jazz.
@@ -173,7 +173,48 @@ describe("morceau tiré d'une partition", () => {
     const marked = song(sheet([letter("A"), ...Array<string>(7).fill(PLAIN), letter("B"), ...Array<string>(7).fill(PLAIN)]));
     expect(marked.sections).toEqual([{ name: "Introduction", from: 1, to: 2 }, { name: "A", from: 3, to: 10 }, { name: "B", from: 11, to: 19 }]);
     const plain = song(sheet(Array<string>(20).fill(PLAIN)));
-    expect(plain.sections.map((s) => [s.name, s.from, s.to])).toEqual([["Introduction", 1, 2], ["Mesures 1 à 8", 3, 10], ["Mesures 9 à 16", 11, 18], ["Mesures 17 à 21", 19, 23]]);
+    expect(plain.sections.map((s) => [s.name, s.from, s.to])).toEqual([["Introduction", 1, 2], ["Mesures 1 à 8", 3, 10], ["Mesures 9 à 20", 11, 23]]);
+  });
+  it("rejoue le thème : même mélodie, mêmes accords, la levée dans la dernière mesure du tour d'avant", () => {
+    const once = [chord("C", "major") + notes("G4:4 E4:4"), chord("G", "dominant") + notes("D4:4 r:4")];
+    const twice = song(sheet(once, { transpose: -9 }), { times: 2 });
+    expect(bars(twice.melody)).toEqual(["r:1", "r:1", "G4:2 E4:2", "D4:2 r:2", "G4:2 E4:2", "D4:2 r:2", "r:1"]);
+    expect(bars(twice.chords).slice(2, 6)).toEqual(["Eb", "Bb7", "Eb", "Bb7"]);
+    // Une levée d'une noire. L'accord du début ne se réécrit pas dans le fichier : le tour d'après le retrouve quand même.
+    const lead = song(sheet(["B4:2", chord("G", "major") + notes("G4:8"), notes("A4:8")], { transpose: -9 }), { times: 2 });
+    expect(bars(lead.melody)).toEqual(["r:1", "r:2 r:4 B4:4", "G4:1", "A4:2. B4:4", "G4:1", "A4:1~", "A4:1"]);
+  });
+  it("ne rejoue pas une introduction muette", () => {
+    const s = song(sheet([chord("A", "minor") + notes("r:8"), "r:8", chord("C", "major") + notes("G4:8"), "A4:8"], { transpose: -9 }), { times: 2 });
+    expect(bars(s.melody)).toEqual(["r:1", "r:1", "G4:1", "A4:1", "G4:1", "A4:1~", "A4:1"]);
+    expect(bars(s.chords)).toEqual(["Cm", "Cm", "Eb", "Eb", "Eb", "Eb", "Cm"]);
+    // La mélodie part avant la première mesure du thème : le thème garde ses quatre mesures.
+    const early = song(sheet(["r:8", "r:6 E4:2", "G4:8", "A4:8", "B4:8", "C5:8"], { transpose: -9 }), { times: 2 });
+    expect(bars(early.melody)).toEqual(["r:1", "r:2 r:4 E4:4", "G4:1", "A4:1", "B4:1", "C5:2. E4:4", "G4:1", "A4:1", "B4:1", "C5:1~", "C5:1"]);
+  });
+  it("propose assez de tours pour durer comme les autres morceaux, et nomme chaque tour", () => {
+    const times = (count: number, bpm: number): number => firstChoice(readMusicXml(sheet(Array<string>(count).fill(PLAIN), { extra: `<sound tempo="${bpm}"/>` }))).times;
+    expect([times(12, 160), times(16, 140), times(32, 200), times(32, 120), times(64, 140)]).toEqual([4, 3, 2, 1, 1]);
+    const s = song(sheet(Array<string>(12).fill(PLAIN)), { times: 3 });
+    expect(s.sections.slice(1)).toEqual([{ name: "Mesures 1 à 12", from: 3, to: 14 }, { name: "Mesures 1 à 12, 2e fois", from: 15, to: 26 }, { name: "Mesures 1 à 12, 3e fois", from: 27, to: 39 }]);
+  });
+  it("sépare un blues en groupes de douze mesures quand la grille se répète ainsi", () => {
+    const blues = "C C C C F F C C G F C G".split(" ").map((c) => chord(c, "dominant") + notes(PLAIN));
+    expect(song(sheet([...blues, ...blues])).sections.map((s) => [s.from, s.to])).toEqual([[1, 2], [3, 14], [15, 27]]);
+  });
+  it("arrange comme les classiques du jeu : début léger, silence avant le retour, final plus fort, fin nette", () => {
+    const plan = (count: number, change = {}, o: Options = {}): string => bars(song(sheet(Array<string>(count).fill(PLAIN), o), change).arrangement!)
+      .map((x) => ({ light: "l", groove: "g", shout: "S", break: "B", stop: "P", end: "E" })[x.replace("+", "")]! + (x.endsWith("+") ? "+" : "")).join("");
+    const eight = (mode: string, end = `${mode}+`): string => mode.repeat(7) + end;
+    const final = (mode: string, end: string): string => `${mode.repeat(7)}+${end}E`;
+    expect(plan(32)).toBe(`ll+${eight("l")}${eight("g")}${eight("g", "B+")}${final("S", "P")}`);
+    expect(plan(16)).toBe(`ll+${eight("l", "B+")}${final("g", "P")}`);
+    // Assez long : un premier silence à mi-chemin.
+    expect(plan(24, { times: 2 })).toBe(`ll+${eight("l")}${eight("g")}${eight("g", "B+")}${eight("g")}${eight("g", "B+")}${final("S", "P")}`);
+    // Une ballade ne s'arrête jamais et finit doucement ; une valse n'a pas de coups secs.
+    expect(plan(32, { bpm: 72 })).toBe(`ll+${eight("l")}${eight("g")}${eight("g")}${final("g", "l")}`);
+    const waltz = plan(24, {}, { time: [3, 4] });
+    expect([waltz.includes("B+"), waltz.includes("P"), waltz.endsWith("S+E")]).toEqual([true, false, true]);
   });
   it("s'accompagne dans tous les styles, et garde son identifiant", () => {
     const xml = sheet([chord("D", "minor-seventh") + notes(PLAIN), chord("G", "dominant-13th") + notes(PLAIN), chord("C", "major-sixth") + notes("C5:8")]);

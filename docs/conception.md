@@ -107,7 +107,8 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
   reconnaissable, puis un chœur écrit par nous. Les filtres de l'accueil montrent le jazz, et ce que Charlie Parker et
   John Coltrane ont enregistré. Leurs propres thèmes, comme *Blue Bossa*, sont protégés : jamais dans le jeu.
 - **Mes partitions** : pour ces morceaux-là, le joueur dépose son propre fichier MusicXML. Le jeu le transpose pour l'alto,
-  lui invente un orchestre et des passages à travailler. Le fichier reste dans son navigateur : rien n'est envoyé ni publié.
+  lui invente un orchestre et des passages à travailler. L'orchestre suit le plan des classiques du jeu : début léger,
+  silence avant le retour, final plus fort, fin nette. Un thème court se rejoue, de une à quatre fois. Le fichier reste dans son navigateur : rien n'est envoyé ni publié.
   Une page photographiée pour sax alto garde ses notes telles quelles. Un exemple est prêt pour essayer sans fichier.
 - Un champ « Chercher », à l'accueil, trouve un titre, un auteur, un musicien ou un style (« bossa », « valse »).
 - L'orchestre s'écarte devant le sax : quand il tient une note, aucun accord ne joue sa voisine d'un demi-ton.

@@ -1,7 +1,7 @@
 /** « Mes partitions » : ouvrir un fichier MusicXML, choisir le style et la vitesse, écouter, puis l'ajouter aux morceaux. */
 import { readMusicXml, SheetError, type Sheet } from "../core/musicxml";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
-import { firstChoice, isWaltz, saysNothing, songFromSheet, type SheetChoice, type Style, type Written } from "../core/sheetSong";
+import { firstChoice, isWaltz, MOST_TIMES, saysNothing, songFromSheet, type SheetChoice, type Style, type Written } from "../core/sheetSong";
 import type { App, Screen } from "./app";
 import { h } from "./dom";
 import { exampleSheet } from "./exampleSheet";
@@ -58,12 +58,14 @@ export function sheetsScreen(app: App): Screen {
     const listen = button("Écouter", () => { playing = !playing; hear(); });
     function hear(): void {
       listen.firstElementChild!.textContent = playing ? "Arrêter" : "Écouter";
-      if (playing) preview.play(song, true); else preview.stop();
+      // Le début est léger : on écoute à partir de l'endroit où tout l'orchestre joue, jusqu'à la fin.
+      const full = song.arrangement!.split("|").findIndex((bar) => bar.includes("groove")) + 1;
+      if (playing) preview.play({ ...song, preview: { from: Math.max(1, full), to: Infinity } }, true); else preview.stop();
     }
     function change(patch: Partial<SheetChoice>): void {
-      now = { ...now, ...patch };
       try {
-        song = songFromSheet(sheet, now);
+        song = songFromSheet(sheet, { ...now, ...patch });
+        now = { ...now, ...patch };
       } catch (e) {
         say(e instanceof SheetError ? e.message : "Cette partie n'a pas pu être lue.", true);
         return;
@@ -79,17 +81,22 @@ export function sheetsScreen(app: App): Screen {
     const written = h("select", { onchange: () => { change({ written: WRITTEN[written.selectedIndex]![0] }); written.blur(); } },
       ...WRITTEN.map(([key, name]) => h("option", { selected: key === now.written }, name)));
     const writtenRow = h("label", { class: "ligne" }, h("span", {}, "Écrite pour"), written);
-    const styles = STYLES.map(([style, name]) => h("button", {
-      type: "button", class: "mode", aria: { pressed: String(style === now.style) },
-      onclick: () => { change({ style }); styles.forEach((b, k) => b.setAttribute("aria-pressed", String(STYLES[k]![0] === style))); },
-    }, h("b", {}, name)));
+    /** Une rangée de boutons dont un seul est choisi. */
+    function pick<K extends "style" | "times">(label: string, key: K, options: readonly (readonly [SheetChoice[K], string])[]): HTMLElement {
+      const buttons = options.map(([value, name]) => h("button", {
+        type: "button", class: "mode", aria: { pressed: String(value === now[key]) },
+        onclick: () => { change({ [key]: value }); buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(options[k]![0] === now[key]))); },
+      }, h("b", {}, name)));
+      return h("div", { class: "disposition", role: "group", aria: { label } }, h("span", {}, label), h("div", {}, ...buttons));
+    }
     work.replaceChildren(
       h("h2", {}, "Ta partition"),
       h("label", { class: "ligne" }, h("span", {}, "Titre"), title),
       ...(sheet.parts.length > 1 ? [h("label", { class: "ligne" }, h("span", {}, "Partie à jouer"), parts)] : []),
       writtenRow,
-      h("div", { class: "disposition", role: "group", aria: { label: "Style de l'orchestre" } }, h("span", {}, "Orchestre"), ...(isWaltz(sheet) ? [h("b", {}, "Valse jazz")] : styles)),
-      slider("Vitesse", now.bpm, { min: 40, max: 320, step: 1 }, (v) => `♩ = ${v}`, (bpm) => change({ bpm })),
+      isWaltz(sheet) ? h("div", { class: "disposition" }, h("span", {}, "Orchestre"), h("b", {}, "Valse jazz")) : pick("Orchestre", "style", STYLES),
+      pick("Thème", "times", Array.from({ length: MOST_TIMES }, (_, i) => [i + 1, `${i + 1} fois`] as const)),
+      slider("Vitesse", now.bpm, { min: 40, max: 320, step: 1 }, (v) => `♩\u00a0=\u00a0${v}`, (bpm) => change({ bpm })),
       summary,
       h("div", { class: "modes" }, button("Ajouter au jeu", () => {
         if (!addSong(song)) return say("Il n'y a plus de place dans ce navigateur. Retire une partition, puis réessaie.", true);

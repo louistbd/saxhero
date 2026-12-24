@@ -248,6 +248,10 @@ input[type="range"]::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-ra
 .partitions .ligne > span:first-child:not(:has(b)) { flex: 0 0 9rem; }
 .partitions .ligne b { font: 400 1.4rem/1.15 var(--titre); }
 .partitions .ligne .mode b { font-size: 1rem; }
+.partitions .curseur { grid-template-columns: 9rem minmax(6rem, 14rem) auto; gap: .8rem; }
+.partitions .disposition { flex-wrap: nowrap; }
+.partitions .disposition > span { flex: 0 0 9rem; }
+.partitions .disposition > div { display: flex; flex-wrap: wrap; gap: .6rem .7rem; }
 .partitions .champ, .partitions select { flex: 1; min-width: 0; padding: .5rem .7rem; border: .16rem solid var(--encre); border-radius: .7rem; background: #fff; font-weight: 700; }
 .resume { font-weight: 700; }
 .disposition { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; font-weight: 700; }

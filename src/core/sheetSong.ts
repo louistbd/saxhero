@@ -23,7 +23,10 @@ export interface SheetChoice {
   readonly style: Style;
   /** Temps par minute, une fois la partition ramenée à trois ou quatre temps. */
   readonly bpm: number;
+  /** Combien de fois le thème est joué. */
+  readonly times: number;
 }
+export const MOST_TIMES = 4;
 
 /** Place de la deuxième croche, et vitesse quand le fichier n'en dit rien. */
 const STYLES: Record<Style, { readonly swing: number; readonly bpm: number }> = {
@@ -75,6 +78,45 @@ function meterOf(part: SheetPart): { scale: number; beats: 3 | 4 } {
   const scale = beatType === 8 && beats % 3 === 0 ? (beats === 3 ? 2 : 2 / 3) : 1;
   const quarters = Math.round(((beats * 4) / beatType) * scale * 4) / 4;
   return { scale, beats: quarters % 3 === 0 ? 3 : 4 };
+}
+
+/**
+ * Ce qui se rejoue quand on reprend au début, dans le temps du fichier : tout, sauf une introduction muette.
+ * `from` : premier temps du thème ; `head` : première note, qui peut venir avant (levée) ; `long` : des mesures entières.
+ */
+function loopOf(part: SheetPart): { head: number; from: number; bar: number; long: number } {
+  const { scale, beats } = meterOf(part);
+  const bar = (beats * TICKS) / scale;
+  const bars = (from: number): number => Math.max(1, Math.ceil((part.ticks - from) / bar - 1e-6));
+  const first = part.notes[0]!.tick;
+  let from = part.pickup;
+  if (first - from >= bar) {
+    from += Math.floor((first - from) / bar + 1e-6) * bar;
+    // Une mélodie qui part avant le premier temps : le thème, lui, compte quatre, huit ou douze mesures à partir de la suivante.
+    if (first > from + 1e-6 && bars(from) % 4 !== 0 && bars(from + bar) % 4 === 0) from += bar;
+  }
+  return { head: Math.min(first, from), from, bar, long: bars(from) * bar };
+}
+
+/** La même partition, avec le thème joué plusieurs fois de suite. */
+function replayed(sheet: Sheet, index: number, times: number): Sheet {
+  if (times <= 1) return sheet;
+  const { head, from, long } = loopOf(sheet.parts[index]!);
+  const turns = Array.from({ length: times }, (_, k) => k);
+  return { ...sheet, parts: sheet.parts.map((p) => {
+    // La levée d'un tour prend la place de ce qui finissait le tour d'avant.
+    const play = (notes: SheetPart["notes"]): SheetPart["notes"] => turns.flatMap((k) => notes
+      .filter((n) => (k === 0 || n.tick >= head) && (k === times - 1 || n.tick < head + long)).map((n) => ({ ...n, tick: n.tick + k * long })));
+    // L'accord en place au début du thème n'y est pas toujours réécrit.
+    const start = p.chords.findLast((c) => c.tick <= from) ?? p.chords[0];
+    const again = start ? [{ ...start, tick: from }, ...p.chords.filter((c) => c.tick > from)] : [];
+    const marks = [...(p.marks.some((m) => m.tick >= head && m.tick <= from) ? [] : [{ tick: from, name: "" }]), ...p.marks.filter((m) => m.tick >= head)];
+    return {
+      ...p, notes: play(p.notes), everything: play(p.everything), ticks: from + times * long,
+      chords: turns.flatMap((k) => (k === 0 ? p.chords : again.map((c) => ({ ...c, tick: c.tick + k * long })))),
+      marks: turns.flatMap((k) => (k === 0 ? p.marks : marks.map((m) => ({ ...m, tick: Math.max(from, m.tick) + k * long })))),
+    };
+  }) };
 }
 
 /** Une partition à trois temps : l'orchestre ne sait y jouer que la valse jazz. */
@@ -177,11 +219,15 @@ export function firstChoice(sheet: Sheet, fileName = ""): SheetChoice {
   const about = `${sheet.words} ${sheet.title.toLowerCase()}`;
   const style: Style = /bossa|samba|latin/.test(about) ? "bossa" : /ragtime|\brag\b/.test(about) ? "ragtime" : /manouche|gypsy/.test(about) ? "manouche"
     : /funk/.test(about) ? "funk" : /soul|r ?& ?b|gospel/.test(about) ? "soul" : /dixie|new orleans|march/.test(about) ? "nouvelle-orleans" : "swing";
-  const { scale } = meterOf(sheet.parts[part]!);
+  const { scale, beats } = meterOf(sheet.parts[part]!);
   const slow = /ballad|lent|slow/.test(about);
+  const bpm = Math.min(300, Math.max(40, Math.round(sheet.bpm !== undefined ? sheet.bpm * scale : slow ? 72 : STYLES[style].bpm)));
+  // Un thème court se rejoue, pour durer comme les morceaux du jeu : une minute et quart environ.
+  const { bar, long } = loopOf(sheet.parts[part]!);
+  const missing = (times: number): number => Math.abs(((INTRO + 1 + (times * long) / bar) * beats * 60) / bpm - 75);
+  const times = Array.from({ length: MOST_TIMES }, (_, i) => i + 1).reduce((best, n) => (missing(n) < missing(best) ? n : best));
   return {
-    part, written: writtenFor(sheet, part), style, title: (sheet.title || fileName.replace(/\.\w+$/, "").replace(/[_-]+/g, " ")).trim().slice(0, 60) || "Ma partition",
-    bpm: Math.min(300, Math.max(40, Math.round(sheet.bpm !== undefined ? sheet.bpm * scale : slow ? 72 : STYLES[style].bpm))),
+    part, written: writtenFor(sheet, part), style, title: (sheet.title || fileName.replace(/\.\w+$/, "").replace(/[_-]+/g, " ")).trim().slice(0, 60) || "Ma partition", bpm, times,
   };
 }
 
@@ -209,7 +255,9 @@ const LONGEST = 500;
 
 export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
   if (!file.parts[choice.part]) throw new SheetError("Cette partie n'existe pas.");
-  const sheet = saysNothing(file.parts[choice.part]!) ? heardAs(file, file.parts[choice.part]!.fifths, HEARD[choice.written]) : file;
+  const once = saysNothing(file.parts[choice.part]!) ? heardAs(file, file.parts[choice.part]!.fifths, HEARD[choice.written]) : file;
+  const loop = loopOf(once.parts[choice.part]!);
+  const sheet = replayed(once, choice.part, choice.times);
   const part = sheet.parts[choice.part]!;
   const { scale, beats } = meterOf(part);
   const style = beats === 3 ? "swing" : choice.style;
@@ -240,7 +288,10 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
 
   /** Mesures du morceau, puis une dernière pour que l'orchestre conclue. */
   const count = Math.ceil(Math.max(notes.at(-1)!.to, at(part.ticks)) / bar - 1e-6) + 1;
-  if (count > LONGEST) throw new SheetError(`Cette partition est trop longue : ${count} mesures, reprises comprises.`);
+  if (count > LONGEST) throw new SheetError(choice.times > 1 ? `Avec le thème joué ${choice.times} fois, ce serait trop long : ${count} mesures.` : `Cette partition est trop longue : ${count} mesures, reprises comprises.`);
+  // Une dernière note tenue jusqu'au bout se tient encore sur l'accord de fin : le sax et l'orchestre finissent ensemble.
+  const held = notes.at(-1)!;
+  if (held.to === (count - 1) * bar && held.to - held.from >= bar / 2) held.to = count * bar;
   const cells = Array.from({ length: count }, (): string[] => []);
   const write = (from: number, to: number, name?: string): void => {
     for (let tick = from; tick < to;) {
@@ -264,15 +315,10 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
   const ends = part.notes.at(-1)!.pitch;
   const chords = gridOf(sheet, part, { at, tune, count, bar, beats, concertFifths, intro: lead > 0, last: (((midiOf(ends) + ALTO_TRANSPOSITION) % 12) + 12) % 12 });
   const bpm = Math.round(choice.bpm);
-  const sections = sectionsOf(part, at, tune, count, bar);
-  const last = sections.length - 1;
-  const arrangement = cells.map((_, i) => {
-    if (i === count - 1) return "end";
-    const k = sections.findIndex((s) => i + 1 <= s.to);
-    // La dernière partie monte d'un cran quand le morceau est assez long pour ça.
-    const mode = i < tune ? "light" : k === last && last >= 3 ? "shout" : "groove";
-    return i + 1 === sections[k]!.to ? `${mode}+` : mode;
-  });
+  const sections = sectionsOf(part, at, tune, count, bar, {
+    from: Math.round(at(loop.from) / bar), bars: Math.round(loop.long / loop.bar), times: choice.times,
+  }, groupOf(chords.slice(tune, count - 1)));
+  const arrangement = planOf(sections, tune, count, style, bpm, beats);
   const { swing } = STYLES[style];
   const melody = cells.map((c) => c.join(" ")).join(" | ");
   const song: SongSource = {
@@ -347,8 +393,17 @@ function gridOf(sheet: Sheet, part: SheetPart, f: Frame): string[] {
   return cells;
 }
 
-/** Les parties à travailler : les lettres de la partition, ou des groupes de huit mesures. */
-function sectionsOf(part: SheetPart, at: (tick: number) => number, tune: number, count: number, bar: number): Section[] {
+/** Mesures par groupe : douze si la grille se répète comme un blues, huit sinon. */
+function groupOf(chords: readonly string[]): number {
+  const alike = (gap: number): number => chords.slice(gap).filter((c, i) => c === chords[i]).length / (chords.length - gap);
+  return chords.length >= 24 && chords.length % 12 === 0 && alike(12) > 0.8 && alike(12) > alike(8) ? 12 : 8;
+}
+
+/** Les parties à travailler : les lettres de la partition, ou des groupes de mesures. Chaque tour recommence les siennes. */
+function sectionsOf(
+  part: SheetPart, at: (tick: number) => number, tune: number, count: number, bar: number,
+  loop: { readonly from: number; readonly bars: number; readonly times: number }, group: number,
+): Section[] {
   const starts = new Map<number, string>();
   for (const m of part.marks) {
     const i = Math.max(tune, Math.round(at(m.tick) / bar));
@@ -357,17 +412,44 @@ function sectionsOf(part: SheetPart, at: (tick: number) => number, tune: number,
   if (!starts.has(tune)) starts.set(tune, "");
   const borders = [...starts].sort((a, b) => a[0] - b[0]);
   const sections: Section[] = tune > 0 ? [{ name: "Introduction", from: 1, to: tune }] : [];
+  /** Numéro sur la partition d'une mesure du morceau. */
+  const numberOf = (i: number): number => i - tune + 1 - loop.bars * Math.max(0, Math.min(loop.times - 1, Math.floor((i - loop.from) / loop.bars)));
   const used = new Map<string, number>();
   borders.forEach(([from, mark], k) => {
     const end = borders[k + 1]?.[0] ?? count;
     for (let i = from; i < end;) {
-      // Pas de petit reste : une partie fait de quatre à douze mesures.
-      const to = end - i <= 12 ? end : i + 8;
-      const times = (used.get(mark) ?? 0) + 1;
-      used.set(mark, times);
-      sections.push({ name: mark ? (times > 1 ? `${mark} (${times})` : mark) : `Mesures ${i - tune + 1} à ${to - tune}`, from: i + 1, to });
+      // Pas de petit reste : une partie fait de quatre à douze mesures. La mesure ajoutée pour la fin ne compte pas.
+      const to = end - i <= 13 && (end - i <= 12 || end === count) ? end : i + group;
+      const name = mark || `Mesures ${numberOf(i)} à ${numberOf(Math.min(to, count - 1) - 1)}`;
+      const times = (used.get(name) ?? 0) + 1;
+      used.set(name, times);
+      sections.push({ name: times > 1 ? `${name}, ${times}e fois` : name, from: i + 1, to });
       i = to;
     }
   });
   return sections;
+}
+
+/**
+ * Le plan de l'orchestre, sur le modèle des classiques du jeu : un début léger, un seul coup puis le sax tout seul avant le retour,
+ * un final plus fort, et deux coups secs avant l'accord de fin. Une ballade ou une soul ne s'arrête jamais.
+ */
+function planOf(sections: readonly Section[], tune: number, count: number, style: Style, bpm: number, beats: number): string[] {
+  const parts = sections.filter((s) => s.from > tune);
+  const last = parts.length - 1;
+  const ballad = bpm < 100 && !["soul", "ragtime", "funk", "house"].includes(style);
+  const calm = ballad || style === "soul";
+  /** Dernières mesures où l'orchestre s'arrête : avant le final et, si c'est long, à mi-chemin. */
+  const breaks = new Set(calm || last < 1 ? [] : [parts[last - 1]!.to, ...(last >= 5 ? [parts[Math.floor((last + 1) / 2) - 1]!.to] : [])]);
+  /** Dernière mesure du thème, s'il la joue autrement que les précédentes. */
+  const close = ballad ? "light" : calm || beats === 3 || style === "funk" ? "" : "stop";
+  return Array.from({ length: count }, (_, i) => {
+    if (i === count - 1) return "end";
+    if (i === count - 2 && close) return close;
+    if (breaks.has(i + 1)) return "break+";
+    const k = parts.findIndex((s) => i + 1 <= s.to);
+    const mode = i < tune || (k === 0 && last > 0) ? "light" : k === last && last >= 2 && !ballad ? "shout" : "groove";
+    const relaunch = i + 1 === (i < tune ? tune : k === last ? count - (close ? 2 : 1) : parts[k]!.to);
+    return relaunch ? `${mode}+` : mode;
+  });
 }
