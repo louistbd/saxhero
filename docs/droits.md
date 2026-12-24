@@ -650,6 +650,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Isham Jones (paroles de Gus Kahn, non utilisées), 1924. Partition publiée à New York par Leo Feist en 1924 ([IMSLP](https://imslp.org/wiki/I%27ll_See_You_in_My_Dreams_(Jones,_Isham)), lu en extrait). Une édition de Toronto porte la même année (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Nobody Knows You When You're Down and Out (difficile)
+
+Jimmie Cox, 1923. Déposé aux États-Unis le 17 décembre 1923, n° 24658 ([article](https://en.wikipedia.org/wiki/Nobody_Knows_You_When_You%27re_Down_and_Out), lu en extrait) ; la date de la première édition imprimée n'a pas été trouvée. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
