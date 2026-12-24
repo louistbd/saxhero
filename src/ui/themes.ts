@@ -91,6 +91,7 @@ const THEMES: readonly Theme[] = [
   { name: "tigerrag", teinte: "#FFA24D", sur: ENCRE },
   { name: "myideal", teinte: "#96EEC8", sur: ENCRE },
   { name: "dreamer", teinte: "#B096EE", sur: ENCRE },
+  { name: "whyborn", teinte: "#96EEBC", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

@@ -438,6 +438,14 @@ de passage, orchestre et solo éventuel sont à nous.
 Ray Henderson (paroles de B. G. DeSylva et Lew Brown, non utilisées), 1929. Partition publiée à New York par DeSylva, Brown and Henderson en 1929 ([Morgan Library](https://www.themorgan.org/node/1210526), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Why Was I Born? (moyen)
+
+Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1929. Partition publiée à New York par T. B. Harms en 1929 ([Morgan Library](https://themorgan.org/node/1208231), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+**Écartés du même lot** : *Vilia* (Franz Lehár, 1905), car les prorogations de guerre françaises pourraient encore courir pour
+un compositeur mort en 1948 ; *How Am I to Know* (1929), car la transcription compte 31 mesures et perd le fil de la forme.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
