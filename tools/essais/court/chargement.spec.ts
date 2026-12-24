@@ -12,6 +12,14 @@ test("échec du chargement des sons : message clair, puis nouvel essai réussi",
   await page.goto("/");
   await commencer(page);
   await expect(page.locator(".etat")).toContainText("n'ont pas pu être chargés", { timeout: 30_000 });
+  // Le message ne recouvre aucun bouton.
+  expect(await page.evaluate(() => {
+    const m = document.querySelector(".etat")!.getBoundingClientRect();
+    return [...document.querySelectorAll("button")].filter((b) => {
+      const r = b.getBoundingClientRect();
+      return r.width > 0 && r.left < m.right && r.right > m.left && r.top < m.bottom && r.bottom > m.top;
+    }).map((b) => b.textContent);
+  })).toEqual([]);
   // La panne dure : on reste sur l'accueil, sans écran cassé.
   await page.locator(".mode.jouer").click();
   await expect.poll(() => refus).toBe(2);
