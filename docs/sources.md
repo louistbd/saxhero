@@ -827,6 +827,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/a/am_i_blue.
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La note finale dure une mesure de plus que dans la transcription. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Rockin' Chair : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/r/rockin_chair.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
