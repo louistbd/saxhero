@@ -47,6 +47,26 @@ export const pulseOf = (beat: number): number => {
   return (1 - phase) ** 3;
 };
 
+/** Morceaux où il neige. */
+const SNOWY: ReadonlySet<string> = new Set(["jingle"]);
+/** La neige tombe devant le décor, derrière la partition et le canard. Les gros flocons vont plus vite. */
+function drawSnow(ctx: Ctx, box: Box, beat: number): void {
+  const random = seeded(1224);
+  ctx.fillStyle = withAlpha("#FFFFFF", 0.85);
+  ctx.beginPath();
+  for (let i = 0; i < 90; i++) {
+    const size = 0.0016 + random() ** 2 * 0.0068;
+    const lane = random();
+    const fall = (((random() + beat * size * 5) % 1) + 1) % 1;
+    const r = size * box.height;
+    const x = box.x + lane * box.width + Math.sin(beat * 0.5 + i) * r * 4;
+    const y = box.y + fall * (box.height + r * 2) - r;
+    ctx.moveTo(x + r, y);
+    ctx.arc(x, y, r, 0, TAU);
+  }
+  ctx.fill();
+}
+
 /** La scène, et sa lumière qui monte avec la série. */
 export function drawBackdrop(ctx: Ctx, box: Box, view: SceneView): void {
   const { x, y, width, height } = box;
@@ -59,6 +79,7 @@ export function drawBackdrop(ctx: Ctx, box: Box, view: SceneView): void {
     ctx.fillStyle = "#4A2BB8";
     ctx.fillRect(x, y, width, height);
   }
+  if (SNOWY.has(view.song) && !view.calm) drawSnow(ctx, box, view.beat);
   if (view.level < 2) return;
   // Des rayons de fête tournent derrière le canard.
   const [cx, cy] = [x + width * 0.14, y + height * 0.72];
