@@ -67,10 +67,10 @@ interface Frame {
   /** Abscisse à l'écran d'une position du morceau. */
   readonly toX: (x: number) => number;
   readonly right: number;
-  /** Partition fixe : début et fin de la ligne, en pixels depuis le début du morceau. */
-  readonly span?: { readonly from: number; readonly to: number };
+  /** Partition fixe : les mesures montrées ici, en pixels depuis le début du morceau, et si elles ouvrent une ligne. */
+  readonly span?: { readonly from: number; readonly to: number; readonly opens: boolean };
 }
-/** Une note voisine, sur une autre ligne de la partition fixe, ne se dessine pas en marge de celle-ci. */
+/** Partition fixe : une note d'une autre mesure, remplacée ou pas encore là, ne dépasse pas en marge de celles-ci. */
 const onLine = ({ span }: Frame, x: number): boolean => !span || (x > span.from - 1 && x < span.to - 1);
 /** Une ligne de la partition fixe : elle commence à `start`, en pixels depuis le début du morceau. */
 type Strip = (line: number) => Frame;
@@ -116,9 +116,8 @@ export function createStaffRenderer(): StaffRenderer {
         const origin = Math.floor((view.loop?.from ?? 0) / page.bar + 1e-6) * page.bar;
         const last = Math.max(0, Math.ceil(((view.loop?.to ?? timeline.duration) - origin) / page.line - 1e-6) - 1);
         const strip: Strip = (line) => {
-          const from = (origin + line * page.line) * pps;
-          const toX = (x: number): number => lineX + x - from;
-          return { ...f, toX, playX: toX(view.time * pps), span: { from, to: from + page.line * pps } };
+          const toX = (x: number): number => lineX + x - (origin + line * page.line) * pps;
+          return { ...f, toX, playX: toX(view.time * pps) };
         };
         const { line, near, cells } = pageAt(page, view.time - origin, last);
         // La barre attend la première note pendant le décompte ; au dernier temps d'une ligne, on la voit venir sur la suivante.
@@ -174,7 +173,8 @@ function drawMusic(f: Frame): void {
 /** Les parts `from` à `to` d'une ligne de la partition fixe, entre leurs barres, avec leur voile. */
 function drawLine(strip: Strip, cells: readonly PageCell[], from: number, to: number, at: (line: number, cell: number) => number): void {
   const { line } = cells[from]!;
-  const f = strip(line);
+  const whole = strip(line);
+  const f: Frame = { ...whole, span: { from: at(line, from) * whole.e.pps, to: at(line, to) * whole.e.pps, opens: from === 0 } };
   const { ctx, box, m, e } = f;
   const { barlines, glyphs } = e.layout;
   /** Bord gauche d'une part : sa barre de mesure, ou un peu avant sa première note. */
@@ -295,14 +295,14 @@ function drawBarlines(f: Frame): void {
     const x = f.toX(b.x);
     if (x < box.x - 20 || x > right + 20) continue;
     // Une ligne de la partition fixe ne commence pas par une barre ; son numéro de mesure y reste.
-    const opens = f.span && !b.final && b.x < f.span.from;
-    if (opens && b.x < f.span!.from - m.gap * 2.6) continue;
+    const first = f.span && !b.final && b.x < f.span.from;
+    if (first && b.x < f.span!.from - m.gap * 2.6) continue;
     ctx.fillStyle = INK;
-    if (!opens) ctx.fillRect(x, top, Math.max(2, m.gap * (b.final ? 0.5 : 0.15)), 4 * m.gap);
+    if (!first || !f.span!.opens) ctx.fillRect(x, top, Math.max(2, m.gap * (b.final ? 0.5 : 0.15)), 4 * m.gap);
     if (b.final) ctx.fillRect(x - m.gap * 0.45, top, m.gap * 0.15, 4 * m.gap);
     if (b.final || (view.loop && view.timeline.seconds(view.timeline.score.measures[b.measure]!.tick) < view.loop.from - 0.01)) continue;
     ctx.fillStyle = withAlpha(INK, 0.4);
-    drawLettering(ctx, String(b.measure + 1), x + m.gap * (f.span ? 0.4 : 0.1), box.y + m.gap * 1.05, m.gap * 0.72, f.span ? "left" : "center");
+    drawLettering(ctx, String(b.measure + 1), x + m.gap * (view.fixed ? 0.4 : 0.1), box.y + m.gap * 1.05, m.gap * 0.72, view.fixed ? "left" : "center");
   }
 }
 
@@ -534,8 +534,9 @@ function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLC
 }
 
 /** Passage en boucle : le reste du morceau dans l'ombre. */
-function drawLoop({ ctx, box, m, e, toX, right }: Frame, loop: { from: number; to: number }): void {
-  const from = toX(loop.from * e.pps) - m.gap * 1.6;
+function drawLoop({ ctx, box, m, e, toX, right, span }: Frame, loop: { from: number; to: number }): void {
+  // Sur la partition fixe, la première ligne s'ouvre sur le passage : rien à mettre dans l'ombre avant lui.
+  const from = span && loop.from * e.pps < span.from + 1 ? box.x : toX(loop.from * e.pps) - m.gap * 1.6;
   const to = toX(loop.to * e.pps) - m.gap * 0.6;
   ctx.fillStyle = withAlpha(mix(PAPER, INK, 0.5), 0.6);
   if (from > box.x) ctx.fillRect(box.x, box.y, Math.min(from, right) - box.x, box.height);
@@ -578,8 +579,8 @@ function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: nu
   const width = letteringWidth(ctx, name, size) + size * 0.9;
   const height = size * 1.45;
   // Sur la partition fixe, l'étiquette monte en haut de la barre : à gauche, elle cacherait la note qu'on vient de jouer.
-  const left = f.span ? playX - width / 2 : playX - r - gap * 0.5 - width;
-  const middle = f.span ? f.box.y + gap * 0.17 + height / 2 : y;
+  const left = view.fixed ? playX - width / 2 : playX - r - gap * 0.5 - width;
+  const middle = view.fixed ? f.box.y + gap * 0.17 + height / 2 : y;
   ctx.beginPath();
   ctx.roundRect(left, middle - height / 2, width, height, height * 0.3);
   ctx.fillStyle = color;
