@@ -1,0 +1,53 @@
+import { deflateRawSync } from "node:zlib";
+import { expect, it } from "vitest";
+import { openSheet } from "./sheetFile";
+
+const bytes = (b: Buffer): ArrayBuffer => new Uint8Array(b).buffer;
+/** Une petite archive zip : chaque fichier est compressé, ou rangé tel quel. */
+function zip(files: readonly { name: string; text: string; packed?: boolean }[]): ArrayBuffer {
+  const parts: Buffer[] = [];
+  const list: Buffer[] = [];
+  let at = 0;
+  for (const f of files) {
+    const raw = Buffer.from(f.text);
+    const data = f.packed ? deflateRawSync(raw) : raw;
+    const name = Buffer.from(f.name);
+    const head = Buffer.alloc(30);
+    head.writeUInt32LE(0x04034b50, 0);
+    head.writeUInt16LE(name.length, 26);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0);
+    entry.writeUInt16LE(f.packed ? 8 : 0, 10);
+    entry.writeUInt32LE(data.length, 20);
+    entry.writeUInt32LE(raw.length, 24);
+    entry.writeUInt16LE(name.length, 28);
+    entry.writeUInt32LE(at, 42);
+    parts.push(head, name, data);
+    list.push(entry, name);
+    at += 30 + name.length + data.length;
+  }
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(at, 16);
+  return bytes(Buffer.concat([...parts, ...list, end]));
+}
+const SUMMARY = { name: "META-INF/container.xml", text: '<container><rootfiles><rootfile full-path="b.xml"/></rootfiles></container>' };
+
+it("ouvre une partition en clair, en UTF-8 comme en UTF-16", async () => {
+  expect(await openSheet(bytes(Buffer.from("<é/>")))).toBe("<é/>");
+  expect(await openSheet(bytes(Buffer.from("\ufeff<é/>")))).toBe("<é/>");
+  expect(await openSheet(bytes(Buffer.from("\ufeff<é/>", "utf16le")))).toBe("<é/>");
+});
+it("ouvre une archive .mxl, et y suit le sommaire", async () => {
+  const [a, b] = [{ name: "a.xml", text: "<a/>" }, { name: "b.xml", text: "<b/>".repeat(50), packed: true }];
+  expect(await openSheet(zip([a, b, SUMMARY]))).toBe(b.text);
+  expect(await openSheet(zip([a, b]))).toBe("<a/>");
+});
+it("dit quoi faire d'un autre fichier", async () => {
+  await expect(openSheet(bytes(Buffer.from("%PDF-1.7 …")))).rejects.toThrow("C'est un PDF");
+  await expect(openSheet(bytes(Buffer.from("MThd\0\0")))).rejects.toThrow("C'est un fichier MIDI");
+  await expect(openSheet(zip([{ name: "x.mscx", text: "<museScore/>" }]))).rejects.toThrow("C'est un fichier MuseScore");
+  await expect(openSheet(zip([{ name: "x.txt", text: "rien" }]))).rejects.toThrow("Il n'y a pas de partition");
+  await expect(openSheet(bytes(Buffer.from("PK\u0003\u0004 abîmé")))).rejects.toThrow("Il n'y a pas de partition");
+});

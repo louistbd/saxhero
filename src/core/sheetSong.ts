@@ -1,0 +1,347 @@
+/**
+ * Fait d'une partition lue un morceau du jeu : notes écrites pour l'alto, grille réelle, introduction,
+ * fin et passages à travailler. L'orchestre, lui, s'invente dans `src/audio/band.ts`.
+ */
+import { SheetError, type Sheet, type SheetChord, type SheetPart } from "./musicxml";
+import { compileScore, makeTimeline, parseChords, TICKS, type Level, type Section, type SongSource } from "./notation";
+import { ALTO_TRANSPOSITION, HIGHEST_WRITTEN, LOWEST_WRITTEN, parsePitch, pitchToMidi } from "./pitch";
+
+export type Style = SongSource["style"];
+/** Ce que le joueur peut changer avant d'ajouter sa partition. */
+export interface SheetChoice {
+  readonly title: string;
+  readonly part: number;
+  readonly style: Style;
+  /** Temps par minute, une fois la partition ramenée à trois ou quatre temps. */
+  readonly bpm: number;
+}
+
+/** Place de la deuxième croche, et vitesse quand le fichier n'en dit rien. */
+const STYLES: Record<Style, { readonly swing: number; readonly bpm: number }> = {
+  swing: { swing: 0.62, bpm: 140 }, bossa: { swing: 0.5, bpm: 130 }, manouche: { swing: 0.6, bpm: 180 }, "nouvelle-orleans": { swing: 0.62, bpm: 160 },
+  ragtime: { swing: 0.5, bpm: 90 }, soul: { swing: 0.58, bpm: 80 }, funk: { swing: 0.5, bpm: 104 }, house: { swing: 0.5, bpm: 122 },
+};
+
+// ── Hauteurs ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+const LINE = "FCGDAEB";
+/** Place sur la ligne des quintes : do = 0, sol = 1, fa = -1, fa♯ = 6. Transposer revient à ajouter un nombre. */
+const placeOf = (step: string, alter: number): number => LINE.indexOf(step) - 1 + 7 * alter;
+function spell(place: number, low: number, high: number): string {
+  let p = place;
+  while (p > high) p -= 12;
+  while (p < low) p += 12;
+  return LINE[(p + 8) % 7]! + (["b", "", "#"][Math.floor((p + 1) / 7) + 1] ?? "");
+}
+/** Quintes à ajouter pour monter de tant de demi-tons, sans dépasser six altérations à la clé. */
+function fifthsUp(fifths: number, semitones: number): number {
+  let to = fifths + (((semitones * 7) % 12) + 12) % 12;
+  while (to > 6) to -= 12;
+  return to - fifths;
+}
+
+/** L'armure du fichier. S'il n'en donne aucune, celle qui demande bien moins d'altérations : beaucoup de grilles sont écrites sans. */
+function keyOf(part: SheetPart): number {
+  const places = part.notes.map((n) => placeOf(n.pitch.step, n.pitch.alter));
+  const outside = (f: number): number => places.filter((p) => p < f - 1 || p > f + 5).length;
+  if (part.fifths !== 0 || outside(0) < places.length * 0.08) return part.fifths;
+  const best = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6].reduce((a, b) => (outside(b) < outside(a) ? b : a));
+  return outside(best) < outside(0) * 0.6 ? best : 0;
+}
+
+/** Octaves à ajouter pour tenir dans l'étendue. Une partie d'alto reste où elle est écrite, si elle y tient presque toute. */
+function octavesFor(midis: readonly number[], alto: boolean): number {
+  const mean = midis.reduce((a, b) => a + b, 0) / midis.length;
+  const outside = (k: number): number => midis.filter((m) => m + 12 * k < LOWEST_WRITTEN || m + 12 * k > HIGHEST_WRITTEN).length / midis.length;
+  if (alto && outside(0) < 0.15) return 0;
+  const cost = (k: number): number => outside(k) * 100 + Math.abs(mean + 12 * k - 73);
+  return [-4, -3, -2, -1, 0, 1, 2, 3, 4].reduce((best, k) => (cost(k) < cost(best) ? k : best), 0);
+}
+
+// ── Rythme ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Nos mesures ont trois ou quatre noires. Les mesures composées (6/8, 12/8) deviennent des triolets. */
+function meterOf(part: SheetPart): { scale: number; beats: 3 | 4 } {
+  const { beats, beatType } = part;
+  const scale = beatType === 8 && beats % 3 === 0 ? (beats === 3 ? 2 : 2 / 3) : 1;
+  const quarters = Math.round(((beats * 4) / beatType) * scale * 4) / 4;
+  return { scale, beats: quarters % 3 === 0 ? 3 : 4 };
+}
+
+/** Cale les instants sur des doubles croches, des triolets ou des triples : le découpage le plus simple de chaque temps. */
+function snapper(points: readonly number[]): (tick: number) => number {
+  const beatOf = (tick: number): number => Math.floor(tick / TICKS + 1e-6);
+  const beats = new Map<number, number[]>();
+  for (const p of points) beats.set(beatOf(p), [...(beats.get(beatOf(p)) ?? []), p - beatOf(p) * TICKS]);
+  const grids = new Map([...beats].map(([beat, xs]) => {
+    const miss = (grid: number): number => xs.reduce((sum, x) => sum + Math.abs(x - Math.round(x / grid) * grid), 0);
+    return [beat, [12, 16, 6, 8].find((g) => miss(g) < 0.5) ?? [12, 8, 6].reduce((best, g) => (miss(g) < miss(best) ? g : best))];
+  }));
+  return (tick) => {
+    const beat = beatOf(tick);
+    const grid = grids.get(beat) ?? 12;
+    return beat * TICKS + Math.round((tick - beat * TICKS) / grid) * grid;
+  };
+}
+
+const FIGURES: readonly (readonly [ticks: number, text: string])[] = [
+  [192, "1"], [144, "2."], [96, "2"], [72, "4."], [48, "4"], [36, "8."], [32, "4t"], [24, "8"], [18, "16."], [16, "8t"], [12, "16"], [8, "16t"], [6, "32"],
+];
+/** Découpe une durée en figures lisibles, à l'intérieur d'une mesure : on voit chaque temps, sauf dans les syncopes courantes. */
+function figures(from: number, to: number, bar: number, silence: boolean): string[] {
+  const out: string[] = [];
+  for (let at = from; at < to;) {
+    const left = to - at;
+    const inside = at % TICKS;
+    const fits = (ticks: number): boolean => {
+      if (ticks > left) return false;
+      if (ticks <= TICKS - inside) return ticks !== 24 || inside % 12 === 0;
+      // Un silence laisse toujours voir le milieu de la mesure.
+      if (silence) return ticks === bar || (inside === 0 && (ticks === 48 || (ticks === 96 && at % 96 === 0)));
+      if (inside === 0) return ticks === 96 || ticks === 48 || (ticks === 144 && at <= 48) || (ticks === 192 && bar === 192) || (ticks === 72 && left % 12 === 0);
+      // Croche, noire, croche : la noire passe par-dessus le temps.
+      return at % 96 === 24 && ticks === left && (ticks === 48 || ticks === 72);
+    };
+    // Ce qui ne tient pas en une figure se partage : 30 = 24 + 6, 40 = 32 + 8.
+    const [ticks, text] = FIGURES.find(([t]) => fits(t) && (t >= TICKS || t === left || t === TICKS - inside || (Math.min(left, TICKS - inside) - t) % (t % 8 === 0 && t !== 24 ? 8 : 6) === 0)) ?? FIGURES.at(-1)!;
+    out.push(text);
+    at += ticks;
+  }
+  return out;
+}
+
+// ── Grille ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const QUALITIES: readonly (readonly [quality: string, pcs: readonly number[]])[] = [
+  ["", [0, 4, 7]], ["m", [0, 3, 7]], ["7", [0, 4, 7, 10]], ["m7", [0, 3, 7, 10]], ["maj7", [0, 4, 7, 11]], ["m7b5", [0, 3, 6, 10]],
+];
+/** Sans accords écrits : pour chaque mesure, l'accord qui contient le mieux ce qui s'y joue. `fifths` : armure réelle. */
+function harmonise(notes: readonly { readonly at: number; readonly end: number; readonly pc: number }[], count: number, bar: number, fifths: number): string[] {
+  const tonic = (((fifths * 7) % 12) + 12) % 12;
+  const scale = [0, 2, 4, 5, 7, 9, 11].map((i) => (tonic + i) % 12);
+  const favourites = new Set([`${tonic}`, `${(tonic + 7) % 12}7`, `${(tonic + 5) % 12}`, `${(tonic + 2) % 12}m7`, `${(tonic + 9) % 12}m7`, `${(tonic + 9) % 12}m`]);
+  let before = "";
+  return Array.from({ length: count }, (_, i) => {
+    const weight = Array.from({ length: 12 }, () => 0);
+    for (const n of notes) {
+      const shared = Math.min(n.end, (i + 1) * bar) - Math.max(n.at, i * bar);
+      if (shared > 0) weight[n.pc]! += shared * (n.at === i * bar ? 1.6 : 1);
+    }
+    const sum = weight.reduce((a, b) => a + b, 0);
+    if (sum === 0) return before;
+    let best = "";
+    let most = -Infinity;
+    for (let root = 0; root < 12; root++)
+      for (const [quality, pcs] of QUALITIES) {
+        const tones = pcs.map((x) => (root + x) % 12);
+        const inside = tones.reduce((s, pc) => s + weight[pc]!, 0) / sum;
+        const strange = tones.filter((pc) => !scale.includes(pc)).length;
+        const name = `${root}${quality}`;
+        const score = inside + weight[root]! / sum / 4 - strange * 0.12 - (pcs.length > 3 ? 0.06 : 0) + (favourites.has(name) ? 0.14 : 0);
+        if (score > most) { most = score; best = spell(placeOfPc(root, fifths), -6, 6) + quality; }
+      }
+    return (before = best);
+  });
+}
+/** L'orthographe d'une note réelle la plus proche de l'armure. */
+function placeOfPc(pc: number, fifths: number): number {
+  const place = (((pc * 7) % 12) + 12) % 12;
+  return place > fifths + 6 ? place - 12 : place;
+}
+
+/** Les accords d'une mesure, un par moitié ou par temps seulement s'ils changent. */
+function cellOf(names: readonly string[]): string {
+  if (names.every((n) => n === names[0])) return names[0]!;
+  if (names.length === 4 && names[0] === names[1] && names[2] === names[3]) return `${names[0]} ${names[2]}`;
+  return names.join(" ");
+}
+
+// ── Morceau ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Premiers réglages : la partie de sax ou de chant si elle est nommée, et le style écrit sur la partition. */
+export function firstChoice(sheet: Sheet, fileName = ""): SheetChoice {
+  const named = sheet.parts.findIndex((p) => /sax|melod|mélod|voice|voix|chant|lead|solo/i.test(p.name));
+  const part = Math.max(0, named);
+  const about = `${sheet.words} ${sheet.title.toLowerCase()}`;
+  const style: Style = /bossa|samba|latin/.test(about) ? "bossa" : /ragtime|\brag\b/.test(about) ? "ragtime" : /manouche|gypsy/.test(about) ? "manouche"
+    : /funk/.test(about) ? "funk" : /soul|r ?& ?b|gospel/.test(about) ? "soul" : /dixie|new orleans|march/.test(about) ? "nouvelle-orleans" : "swing";
+  const { scale } = meterOf(sheet.parts[part]!);
+  const slow = /ballad|lent|slow/.test(about);
+  return {
+    part, style, title: (sheet.title || fileName.replace(/\.\w+$/, "").replace(/[_-]+/g, " ")).trim().slice(0, 60) || "Ma partition",
+    bpm: Math.min(300, Math.max(40, Math.round(sheet.bpm !== undefined ? sheet.bpm * scale : slow ? 72 : STYLES[style].bpm))),
+  };
+}
+
+/** Même contenu, même identifiant : une partition ajoutée deux fois garde ses records. */
+function idOf(text: string): string {
+  let hash = 5381;
+  for (const c of text) hash = (Math.imul(hash, 33) ^ c.codePointAt(0)!) >>> 0;
+  return `${MINE}${hash.toString(36)}`;
+}
+const MINE = "partition-";
+export const isMine = (song: { readonly id: string }): boolean => song.id.startsWith(MINE);
+
+/** Mesures d'introduction ajoutées quand la partition commence tout de suite. */
+const INTRO = 2;
+const LONGEST = 500;
+
+export function songFromSheet(sheet: Sheet, choice: SheetChoice): SongSource {
+  const part = sheet.parts[choice.part];
+  if (!part) throw new SheetError("Cette partie n'existe pas.");
+  const { scale, beats } = meterOf(part);
+  const bar = beats * TICKS;
+  const pickup = part.pickup * scale;
+  const written = part.notes[0]!.tick * scale;
+  const lead = pickup > 0 ? INTRO * bar - pickup : written >= bar ? 0 : INTRO * bar;
+  const at = (tick: number): number => lead + tick * scale;
+
+  // Hauteurs : du fichier au son réel, puis à la note écrite de l'alto.
+  const up = part.transpose - ALTO_TRANSPOSITION;
+  const fifths = keyOf(part);
+  const shift = fifthsUp(fifths, up);
+  const midiOf = (p: SheetPart["notes"][number]["pitch"]): number => pitchToMidi(parsePitch(`${p.step}4`)) + p.alter + 12 * (p.octave - 4) + up;
+  const octaves = octavesFor(part.notes.map((n) => midiOf(n.pitch)), up === 0);
+  const nameOf = (p: SheetPart["notes"][number]["pitch"]): string => {
+    let midi = midiOf(p) + 12 * octaves;
+    while (midi > HIGHEST_WRITTEN) midi -= 12;
+    while (midi < LOWEST_WRITTEN) midi += 12;
+    const letter = spell(placeOf(p.step, p.alter) + shift, -8, 12);
+    return letter + Math.round((midi - pitchToMidi(parsePitch(`${letter}0`))) / 12);
+  };
+
+  const snap = snapper(part.notes.flatMap((n) => [at(n.tick), at(n.tick + n.ticks)]));
+  const line = part.notes.map((n) => ({ from: snap(at(n.tick)), to: snap(at(n.tick + n.ticks)), name: nameOf(n.pitch) }));
+  const notes = line.map((n, i) => ({ ...n, to: Math.min(n.to, line[i + 1]?.from ?? n.to) })).filter((n) => n.to > n.from);
+  if (notes.length === 0) throw new SheetError("Il n'y a aucune note dans cette partition.");
+
+  /** Mesures du morceau, puis une dernière pour que l'orchestre conclue. */
+  const count = Math.ceil(Math.max(notes.at(-1)!.to, at(part.ticks)) / bar - 1e-6) + 1;
+  if (count > LONGEST) throw new SheetError(`Cette partition est trop longue : ${count} mesures, reprises comprises.`);
+  const cells = Array.from({ length: count }, (): string[] => []);
+  const write = (from: number, to: number, name?: string): void => {
+    for (let tick = from; tick < to;) {
+      const i = Math.floor(tick / bar);
+      const stop = Math.min(to, (i + 1) * bar);
+      const values = figures(tick - i * bar, stop - i * bar, bar, !name);
+      values.forEach((v, k) => cells[i]!.push(name ? `${name}:${v}${stop < to || k < values.length - 1 ? "~" : ""}` : `r:${v}`));
+      tick = stop;
+    }
+  };
+  let done = 0;
+  for (const n of notes) {
+    write(done, n.from);
+    write(n.from, n.to, n.name);
+    done = n.to;
+  }
+  write(done, count * bar);
+
+  const tune = Math.ceil((lead + pickup) / bar - 1e-6);
+  const concertFifths = fifths + fifthsUp(fifths, part.transpose);
+  const ends = part.notes.at(-1)!.pitch;
+  const chords = gridOf(sheet, part, { at, tune, count, bar, beats, concertFifths, intro: lead > 0, last: (((midiOf(ends) + ALTO_TRANSPOSITION) % 12) + 12) % 12 });
+  const bpm = Math.round(choice.bpm);
+  const sections = sectionsOf(part, at, tune, count, bar);
+  const last = sections.length - 1;
+  const arrangement = cells.map((_, i) => {
+    if (i === count - 1) return "end";
+    const k = sections.findIndex((s) => i + 1 <= s.to);
+    // La dernière partie monte d'un cran quand le morceau est assez long pour ça.
+    const mode = i < tune ? "light" : k === last && last >= 3 ? "shout" : "groove";
+    return i + 1 === sections[k]!.to ? `${mode}+` : mode;
+  });
+  const { swing } = STYLES[choice.style];
+  const melody = cells.map((c) => c.join(" ")).join(" | ");
+  const song: SongSource = {
+    id: idOf(choice.title + melody), title: choice.title.trim().slice(0, 60) || "Ma partition", credit: sheet.composer || "Partition ajoutée par toi", level: "Moyen", mood: "Ta partition",
+    preview: { from: tune + 1, to: Math.min(count, tune + 8) }, reed: "2½", bpm, beats, beatUnit: 4,
+    // Plus c'est rapide, plus les croches s'égalisent.
+    swing: choice.style === "swing" && bpm > 200 ? 0.56 : swing,
+    fifths: fifths + shift, melody, chords: chords.join(" | "), sections, style: choice.style, arrangement: arrangement.join(" | "),
+  };
+  const level = levelOf(song);
+  return { ...song, level, reed: { Facile: "2", Moyen: "2½", Difficile: "3" }[level] as SongSource["reed"] };
+}
+
+interface Frame {
+  at(tick: number): number;
+  /** Première mesure de la partition, après l'introduction. */
+  readonly tune: number;
+  readonly count: number;
+  readonly bar: number;
+  readonly beats: number;
+  readonly concertFifths: number;
+  readonly intro: boolean;
+  /** Dernière note du morceau, en hauteur réelle, 0 = do. */
+  readonly last: number;
+}
+
+function gridOf(sheet: Sheet, part: SheetPart, f: Frame): string[] {
+  const { tune, count, bar, beats, concertFifths } = f;
+  const up = fifthsUp(part.chordFifths, part.chordTranspose);
+  const rootOf = (r: SheetChord["root"]): string => spell(placeOf(r.step, r.alter) + up, -6, 6);
+  let cells: string[];
+  if (part.chords.length > 0) {
+    const known = part.chords.map((c) => ({ beat: Math.round(f.at(c.tick) / TICKS), name: rootOf(c.root) + c.quality + (c.bass ? `/${rootOf(c.bass)}` : "") }));
+    let next = 0;
+    let now = known[0]!.name;
+    cells = Array.from({ length: count }, (_, i) => cellOf(Array.from({ length: beats }, (_, b) => {
+      while (next < known.length && known[next]!.beat <= i * beats + b) now = known[next++]!.name;
+      return now;
+    })));
+  } else {
+    const everything = sheet.parts.flatMap((p) => p.everything.map((n) => ({
+      at: f.at(n.tick), end: f.at(n.tick + n.ticks), pc: (((pitchToMidi(parsePitch(`${n.pitch.step}4`)) + n.pitch.alter + p.transpose) % 12) + 12) % 12,
+    })));
+    cells = harmonise(everything, count, bar, concertFifths);
+    const first = cells.find((c) => c !== "") ?? spell(concertFifths, -6, 6);
+    cells = cells.map((c) => c || first);
+  }
+
+  const start = cells[tune]!.split(" ")[0]!;
+  const root = /^[A-G][#b]?/.exec(start)![0];
+  if (f.intro) {
+    // Le premier accord, puis sa dominante, qui appelle le thème.
+    cells[0] = start;
+    cells[tune - 1] = `${spell(placeOf(root[0]!, { "#": 1, b: -1 }[root[1] ?? ""] ?? 0) + 1, -6, 6)}7`;
+  }
+  // La dernière mesure revient à la maison : l'accord final s'il porte la dernière note, sinon la tonique.
+  const final = cells[count - 2]!.split(" ").at(-1)!.replace(/\/.*$/, "");
+  const tonic = spell(concertFifths, -6, 6);
+  const settled = /^[A-G][#b]?(m|6|m6|maj7|m7)?$/.test(final) && parseChords(final).intervals.slice(0, 3).some((i) => (parseChords(final).root + i) % 12 === f.last);
+  const blues = final === `${tonic}7` || final === `${tonic}9` || final === `${tonic}13`;
+  cells[count - 1] = settled ? final : blues ? `${tonic}6` : start === `${spell(concertFifths + 3, -6, 6)}m` || start === `${spell(concertFifths + 3, -6, 6)}m7` ? start : tonic;
+  return cells;
+}
+
+/** Les parties à travailler : les lettres de la partition, ou des groupes de huit mesures. */
+function sectionsOf(part: SheetPart, at: (tick: number) => number, tune: number, count: number, bar: number): Section[] {
+  const starts = new Map<number, string>();
+  for (const m of part.marks) {
+    const i = Math.max(tune, Math.round(at(m.tick) / bar));
+    if (i < count - 1 && !starts.has(i)) starts.set(i, m.name.slice(0, 24));
+  }
+  if (!starts.has(tune)) starts.set(tune, "");
+  const borders = [...starts].sort((a, b) => a[0] - b[0]);
+  const sections: Section[] = tune > 0 ? [{ name: "Introduction", from: 1, to: tune }] : [];
+  const used = new Map<string, number>();
+  borders.forEach(([from, mark], k) => {
+    const end = borders[k + 1]?.[0] ?? count;
+    for (let i = from; i < end;) {
+      // Pas de petit reste : une partie fait de quatre à douze mesures.
+      const to = end - i <= 12 ? end : i + 8;
+      const times = (used.get(mark) ?? 0) + 1;
+      used.set(mark, times);
+      sections.push({ name: mark ? (times > 1 ? `${mark} (${times})` : mark) : `Mesures ${i - tune + 1} à ${to - tune}`, from: i + 1, to });
+      i = to;
+    }
+  });
+  return sections;
+}
+
+/** Même échelle que les morceaux du jeu : le nombre de notes par seconde, à la vraie vitesse. */
+function levelOf(song: SongSource): Level {
+  const { notes } = makeTimeline(compileScore(song), 1);
+  const rate = notes.length / Math.max(1, notes.at(-1)!.end - notes[0]!.start);
+  return rate < 1.75 ? "Facile" : rate < 2.8 ? "Moyen" : "Difficile";
+}

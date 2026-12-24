@@ -1,0 +1,61 @@
+/** Ouvre un fichier de partition : MusicXML en clair (.musicxml, .xml) ou compressé (.mxl, une archive zip). */
+import { SheetError } from "../core/musicxml";
+
+const textOf = (bytes: Uint8Array): string => {
+  // Certains logiciels écrivent en UTF-16 : deux octets de repère au début.
+  const [a, b] = bytes;
+  const encoding = a === 0xff && b === 0xfe ? "utf-16le" : a === 0xfe && b === 0xff ? "utf-16be" : "utf-8";
+  return new TextDecoder(encoding).decode(bytes);
+};
+
+async function inflate(data: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** Les fichiers d'une archive zip, lus à la demande. */
+function entries(bytes: Uint8Array<ArrayBuffer>): Map<string, () => Promise<string>> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.length - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+  const files = new Map<string, () => Promise<string>>();
+  if (end < 0) return files;
+  let at = view.getUint32(end + 16, true);
+  for (let n = view.getUint16(end + 10, true); n > 0; n--) {
+    const method = view.getUint16(at + 10, true);
+    const size = view.getUint32(at + 20, true);
+    const nameLength = view.getUint16(at + 28, true);
+    const local = view.getUint32(at + 42, true);
+    files.set(new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength)), async () => {
+      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      const data = bytes.slice(start, start + size);
+      return textOf(method === 0 ? data : await inflate(data));
+    });
+    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+  }
+  return files;
+}
+
+/** Le texte MusicXML d'un fichier. */
+export async function openSheet(buffer: ArrayBuffer): Promise<string> {
+  const bytes = new Uint8Array(buffer);
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
+    const start = textOf(bytes.slice(0, 400));
+    if (start.startsWith("%PDF")) throw new SheetError("C'est un PDF. Il me faut le fichier MusicXML : dans MuseScore, Fichier, Exporter, MusicXML.");
+    if (start.startsWith("MThd")) throw new SheetError("C'est un fichier MIDI. Ouvre-le dans MuseScore, puis Fichier, Exporter, MusicXML.");
+    return textOf(bytes);
+  }
+  try {
+    const files = entries(bytes);
+    // Le sommaire de l'archive dit quel fichier est la partition.
+    const summary = await files.get("META-INF/container.xml")?.();
+    const main = /full-path\s*=\s*["']([^"']+)["']/.exec(summary ?? "")?.[1];
+    const name = main && files.has(main) ? main : [...files.keys()].find((f) => /\.(musicxml|xml)$/i.test(f) && !f.startsWith("META-INF"));
+    if (name) return await files.get(name)!();
+    if ([...files.keys()].some((f) => f.endsWith(".mscx"))) throw new SheetError("C'est un fichier MuseScore. Ouvre-le dans MuseScore, puis Fichier, Exporter, MusicXML.");
+  } catch (e) {
+    if (e instanceof SheetError) throw e;
+    throw new SheetError("Ce fichier compressé est abîmé.");
+  }
+  throw new SheetError("Il n'y a pas de partition MusicXML dans ce fichier.");
+}
