@@ -50,19 +50,19 @@ export const honeysuckle: SongSource = {
     Ab E7 | Bbm7 Ab | Bbm7 Eb7 | Bbm7 Eb7 |
     Bbm7 Eb7 | Bbm7 Eb7 | Ab Bdim7 | Bbm7 Eb7 |
     Ab E7 | Ab6`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | groove+ | light | light |
+    light | light | light | light |
+    light | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | shout | shout |
+    shout | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
