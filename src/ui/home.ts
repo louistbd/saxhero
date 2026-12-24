@@ -1,8 +1,8 @@
 /** Le choix du morceau, comme dans un jeu de rythme : la liste à droite, le canard qui le joue à gauche. */
 import { goalOf, ownsHat } from "../core/hats";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
+import { isMine } from "../core/sheetSong";
 import { loadScene } from "../render/scene";
-import { SONGS } from "../songs";
 import type { App, Screen } from "./app";
 import { chartScreen } from "./chart";
 import { everyFrame, h } from "./dom";
@@ -10,9 +10,11 @@ import { freePlayScreen } from "./freePlay";
 import { gameScreen } from "./game";
 import { learnScreen } from "./learn";
 import { createLobby, logo } from "./lobby";
-import { hatIcon, medal, voicePicker } from "./parts";
+import { allSongs } from "./library";
+import { hatIcon, medal, minutes, voicePicker } from "./parts";
 import { createPreview } from "./preview";
 import type { Mode } from "./run";
+import { sheetsScreen } from "./sheets";
 import { settingsScreen } from "./settings";
 import { bestOf, rankOf } from "./store";
 import { themeOf, wear } from "./themes";
@@ -25,11 +27,15 @@ const FILTERS: readonly Filter[] = [
   { name: "Jazz", what: "Le jazz", keep: (s) => s.genre === "jazz" },
   { name: "Parker", what: "Ce que Charlie Parker a enregistré", keep: (s) => s.playedBy?.includes("Charlie Parker") ?? false },
   { name: "Coltrane", what: "Ce que John Coltrane a enregistré", keep: (s) => s.playedBy?.includes("John Coltrane") ?? false },
+  { name: "À moi", what: "Tes partitions", keep: isMine },
 ];
 let filtered = FILTERS[0]!;
-const shown = (i: number): boolean => filtered.keep(SONGS[i]!);
 /** Le morceau sur lequel l'accueil s'ouvrira. */
-export const chooseSong = (id: string): void => { chosen = Math.max(0, SONGS.findIndex((s) => s.id === id)); if (!shown(chosen)) filtered = FILTERS[0]!; };
+export function chooseSong(id: string): void {
+  const songs = allSongs();
+  chosen = Math.max(0, songs.findIndex((s) => s.id === id));
+  if (!filtered.keep(songs[chosen]!)) filtered = FILTERS[0]!;
+}
 
 const MODES: readonly { mode: Mode; name: string; what: string }[] = [
   { mode: "jouer", name: "Jouer", what: "À la vraie vitesse, pour le score" },
@@ -38,12 +44,16 @@ const MODES: readonly { mode: Mode; name: string; what: string }[] = [
 ];
 const STARS: Record<SongSource["level"], number> = { Facile: 1, Moyen: 2, Difficile: 3 };
 
-const minutes = (seconds: number): string => `${Math.floor(seconds / 60)}\u00a0min\u00a0${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
 const stars = (song: SongSource): HTMLElement =>
   h("span", { class: "etoiles", role: "img", aria: { label: song.level } }, ...[1, 2, 3].map((n) => h("i", { class: n <= STARS[song.level] ? "pleine" : "" }, "★")));
 
 export function homeScreen(app: App): Screen {
+  const songs = allSongs();
+  const shown = (i: number): boolean => filtered.keep(songs[i]!);
+  // La partition choisie a pu être retirée, et le filtre rester vide.
+  if (chosen >= songs.length) chosen = 0;
+  if (!songs.some(filtered.keep)) filtered = FILTERS[0]!;
   const preview = createPreview(app);
   const lobby = createLobby(app);
   const status = h("p", { class: "etat", aria: { live: "polite" } });
@@ -53,7 +63,7 @@ export function homeScreen(app: App): Screen {
   const modes = h("div", { class: "modes" }, ...modeButtons);
   const what = h("p", { class: "quoi" });
 
-  const cards = SONGS.map((song, i) => {
+  const cards = songs.map((song, i) => {
     const best = bestOf(song.id, app.settings.autoBreath);
     const rank = rankOf(song.id);
     const goal = goalOf(song.id, rank);
@@ -70,7 +80,7 @@ export function homeScreen(app: App): Screen {
   });
 
   // Un filtre sans morceau n'est pas montré.
-  const filters = FILTERS.map((f) => ({ f, count: SONGS.filter(f.keep).length })).filter(({ count }) => count > 0).map(({ f, count }) => ({
+  const filters = FILTERS.map((f) => ({ f, count: songs.filter(f.keep).length })).filter(({ count }) => count > 0).map(({ f, count }) => ({
     f, el: h("button", { type: "button", class: "lien", title: f.what, onclick: (e) => { app.audio.effect("choix"); filter(f); (e.currentTarget as HTMLElement).blur(); } }, `${f.name} (${count})`),
   }));
   const list = h("section", { class: "morceaux", aria: { label: "Morceaux" } }, ...cards.map((c) => c.el));
@@ -80,6 +90,7 @@ export function homeScreen(app: App): Screen {
   const el = h("main", { class: "ecran accueil" }, lobby.canvas,
     h("header", { class: "entete" }, logo(),
       h("nav", {},
+        h("button", { type: "button", class: "lien", onclick: go(sheetsScreen) }, "Mes partitions"),
         h("button", { type: "button", class: "lien", onclick: go(wardrobeScreen) }, "Vestiaire"),
         h("button", { type: "button", class: "lien", onclick: go(freePlayScreen) }, "Jeu libre"),
         h("button", { type: "button", class: "lien", onclick: go(chartScreen) }, "Tablature"),
@@ -99,12 +110,12 @@ export function homeScreen(app: App): Screen {
   /** Le morceau suivant ou précédent dans la liste affichée. */
   function step(by: 1 | -1): void {
     let i = chosen;
-    do i = (i + by + SONGS.length) % SONGS.length; while (!shown(i));
+    do i = (i + by + songs.length) % songs.length; while (!shown(i));
     select(i);
   }
   function select(i: number): void {
-    chosen = (i + SONGS.length) % SONGS.length;
-    const song = SONGS[chosen]!;
+    chosen = (i + songs.length) % songs.length;
+    const song = songs[chosen]!;
     cards.forEach((c, k) => { c.head.setAttribute("aria-pressed", String(k === chosen)); c.el.classList.toggle("choisi", k === chosen); });
     const card = cards[chosen]!;
     card.el.append(modes, what);
@@ -133,10 +144,10 @@ export function homeScreen(app: App): Screen {
     loading = true;
     await app.audio.unlock();
     app.audio.effect("valider");
-    const [ready] = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, loadScene(SONGS[chosen]!.id, app.hat.id)]);
+    const [ready] = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, loadScene(songs[chosen]!.id, app.hat.id)]);
     if (mine === request) loading = false;
     if (!ready || mine !== request) return;
-    app.show((a) => (to === "apprendre" ? learnScreen(a, SONGS[chosen]!) : gameScreen(a, SONGS[chosen]!, to)));
+    app.show((a) => (to === "apprendre" ? learnScreen(a, songs[chosen]!) : gameScreen(a, songs[chosen]!, to)));
   }
 
   app.onKey((e, down) => {
@@ -167,7 +178,7 @@ export function homeScreen(app: App): Screen {
   let placed = false;
   const stop = everyFrame(() => {
     if (!placed) { placed = true; center(false); }
-    const song = SONGS[chosen]!;
+    const song = songs[chosen]!;
     lobby.draw({ song: song.id, bpm: song.bpm, at: 0.21, size: 0.63 });
     status.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis choisis un mode pour réessayer."
       : loading && app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : "";

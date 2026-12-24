@@ -8,7 +8,8 @@ const SETTLE_MS = 380;
 const REST = 0.6;
 
 export interface Preview {
-  play(song: SongSource): void;
+  /** `asked` : le joueur l'a demandé, même s'il a coupé les extraits. */
+  play(song: SongSource, asked?: boolean): void;
   stop(): void;
 }
 
@@ -26,9 +27,9 @@ export function createPreview(app: App): Preview {
 
   return {
     stop,
-    play(song) {
+    play(song, asked = false) {
       stop();
-      if (!app.settings.previews) return;
+      if (!asked && !app.settings.previews) return;
       const mine = request;
       timer = window.setTimeout(() => void (async () => {
         // Avant le premier geste, le navigateur se tait : l'extrait part dès qu'il l'autorise.

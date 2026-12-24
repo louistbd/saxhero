@@ -173,11 +173,11 @@ export function firstChoice(sheet: Sheet, fileName = ""): SheetChoice {
   };
 }
 
-/** Même contenu, même identifiant : une partition ajoutée deux fois garde ses records. */
-function idOf(text: string): string {
+/** Même contenu, même identifiant : une partition ajoutée deux fois garde ses records. Le style y est, pour le décor. */
+function idOf(style: Style, text: string): string {
   let hash = 5381;
   for (const c of text) hash = (Math.imul(hash, 33) ^ c.codePointAt(0)!) >>> 0;
-  return `${MINE}${hash.toString(36)}`;
+  return `${MINE}${style}-${hash.toString(36)}`;
 }
 const MINE = "partition-";
 export const isMine = (song: { readonly id: string }): boolean => song.id.startsWith(MINE);
@@ -253,7 +253,7 @@ export function songFromSheet(sheet: Sheet, choice: SheetChoice): SongSource {
   const { swing } = STYLES[choice.style];
   const melody = cells.map((c) => c.join(" ")).join(" | ");
   const song: SongSource = {
-    id: idOf(choice.title + melody), title: choice.title.trim().slice(0, 60) || "Ma partition", credit: sheet.composer || "Partition ajoutée par toi", level: "Moyen", mood: "Ta partition",
+    id: idOf(choice.style, choice.title + melody), title: choice.title.trim().slice(0, 60) || "Ma partition", credit: sheet.composer || "Partition ajoutée par toi", level: "Moyen", mood: "Ta partition",
     preview: { from: tune + 1, to: Math.min(count, tune + 8) }, reed: "2½", bpm, beats, beatUnit: 4,
     // Plus c'est rapide, plus les croches s'égalisent.
     swing: choice.style === "swing" && bpm > 200 ? 0.56 : swing,

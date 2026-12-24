@@ -72,6 +72,14 @@ export const DECORS: Readonly<Record<string, string>> = {
   blueskies: "decors/terrasse.webp",
   quartdetour: "decors/club.webp",
   anatole: "decors/cave.webp",
+  "partition-swing": "decors/cave.webp",
+  "partition-bossa": "decors/terrasse.webp",
+  "partition-manouche": "decors/auberge.webp",
+  "partition-nouvelle-orleans": "decors/parade.webp",
+  "partition-ragtime": "decors/saloon.webp",
+  "partition-soul": "decors/salon.webp",
+  "partition-funk": "decors/club.webp",
+  "partition-house": "decors/disco.webp",
 };
 
 /** Chapeaux du canard, par identifiant : mêmes images et même ordre que la planche du héros, 6 par ligne.

@@ -1,7 +1,7 @@
 /** Chaque morceau a son décor et sa couleur. */
 import type { SongSource } from "../core/notation";
 import { publicFile } from "../files";
-import { DECORS } from "../render/heros-data";
+import { decorOf } from "../render/scene";
 import { h } from "./dom";
 
 export interface Theme {
@@ -64,9 +64,18 @@ const THEMES: readonly Theme[] = [
   { name: "blueskies", teinte: "#9CCBF5", sur: ENCRE },
   { name: "quartdetour", teinte: "#A8E0B0", sur: ENCRE },
   { name: "anatole", teinte: "#F0B7A4", sur: ENCRE },
+  { name: "partition-swing", teinte: "#F7C873", sur: ENCRE },
+  { name: "partition-bossa", teinte: "#9FDCC0", sur: ENCRE },
+  { name: "partition-manouche", teinte: "#F2A58E", sur: ENCRE },
+  { name: "partition-nouvelle-orleans", teinte: "#B7E08A", sur: ENCRE },
+  { name: "partition-ragtime", teinte: "#E8C27A", sur: ENCRE },
+  { name: "partition-soul", teinte: "#C9B2F2", sur: ENCRE },
+  { name: "partition-funk", teinte: "#FF9EC0", sur: ENCRE },
+  { name: "partition-house", teinte: "#8FD8F2", sur: ENCRE },
 ];
 
-export const themeNamed = (name: string): Theme => THEMES.find((t) => t.name === name) ?? THEMES[0]!;
+/** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
+export const themeNamed = (name: string): Theme => THEMES.find((t) => t.name === name) ?? THEMES.find((t) => name.startsWith(`${t.name}-`)) ?? THEMES[0]!;
 export const themeOf = (song: SongSource): Theme => themeNamed(song.id);
 
 /** Pose les couleurs sur un écran ; tout le reste est dans styles.css. */
@@ -77,4 +86,4 @@ export function wear(el: HTMLElement, theme: Theme): void {
 
 /** Le décor, en fond d'écran immobile derrière un texte. */
 export const backdrop = (theme: Theme): HTMLElement =>
-  h("div", { class: "fond", aria: { hidden: "true" }, style: DECORS[theme.name] ? `background-image:url("${publicFile(DECORS[theme.name]!)}")` : "" });
+  h("div", { class: "fond", aria: { hidden: "true" }, style: decorOf(theme.name) ? `background-image:url("${publicFile(decorOf(theme.name)!)}")` : "" });

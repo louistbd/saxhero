@@ -23,6 +23,9 @@ publiée dans les 30 jours au Royaume-Uni ou au Canada, un ayant droit pourrait 
 les États-Unis. Nous n'avons pas pu le contrôler titre par titre. Rien de 1931 ou après n'est ajouté avant le
 1ᵉʳ janvier de l'année où il devient libre. Ni paroles, ni solo ou arrangement de disque.
 
+**« Mes partitions ».** Le joueur peut ouvrir un fichier MusicXML à lui. Il est lu dans son navigateur et y reste : le jeu
+n'envoie, ne publie et ne partage rien, et le dépôt n'en contient aucun. Au joueur d'avoir le droit de s'en servir.
+
 ## Lumière basse, Trottoir mouillé, Boule à facettes
 
 Trois compositions originales écrites note à note pour Sax Hero en 2026 : mélodies, accords, cuivres et orchestre. Aucun
