@@ -85,6 +85,33 @@ James Lord Pierpont, publié sous le titre « The One Horse Open Sleigh » par O
   n'a pas pu être vérifiée sur une source.
 - Accords, cuivres et orchestre sont écrits pour le jeu. Aucun arrangement connu n'est repris.
 
+## Le Lac des cygnes (moyen)
+
+Piotr Ilitch Tchaïkovski, ballet de 1877, édité par Jurgenson à Moscou
+([IMSLP](https://imslp.org/wiki/Swan_Lake_(ballet),_Op.20_(Tchaikovsky,_Pyotr))). Mort en 1893. Libre en France (plus de
+70 ans après la mort) et aux États-Unis (publié avant 1931). Nous n'utilisons que le thème du cygne ; accords, fin et
+orchestre sont écrits pour le jeu.
+
+## L'Air du toréador (moyen)
+
+Georges Bizet, *Carmen*, créé le 3 mars 1875 à Paris ; mort trois mois plus tard
+([Washington University](https://talus.artsci.wustl.edu/bizet/works/Carmen.html)). Libre en France et aux États-Unis.
+Pas de paroles. La gravure Mutopia lue pour le contrôle est sous licence CC BY-SA 4.0 : elle n'est pas copiée dans le
+projet, et l'air lui-même n'appartient à personne. Accords, cuivres et orchestre sont écrits pour le jeu.
+
+## Le Roi de la montagne (difficile)
+
+Edvard Grieg, musique de scène pour *Peer Gynt*, 1876, puis suite op. 46 publiée par Peters en 1888
+([IMSLP](https://imslp.org/wiki/Peer_Gynt_Suite_No.1,_Op.46_(Grieg,_Edvard))). Mort en 1907. Libre en France et aux
+États-Unis. La gravure lue (Mutopia n° 2013/12/07-1888) est sous licence CC0. L'orchestre électronique est à nous.
+
+## French Cancan (difficile)
+
+Jacques Offenbach, « Galop infernal » d'*Orphée aux Enfers*, créé en octobre 1858
+([article](https://en.wikipedia.org/wiki/Orpheus_in_the_Underworld)). Mort en 1880
+([Universalis](https://www.universalis.fr/encyclopedie/jacques-offenbach/2-des-bouffes-parisiens-a-l-opera-comique/)).
+Libre en France et aux États-Unis. Seul le thème principal est repris ; pont, cuivres et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

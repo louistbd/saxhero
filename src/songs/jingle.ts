@@ -12,10 +12,10 @@ export const jingle: SongSource = {
   mood: "Swing de Noël",
   preview: { from: 5, to: 12 },
   reed: "2",
-  bpm: 152,
+  bpm: 140,
   beats: 4,
   beatUnit: 4,
-  swing: 0.62,
+  swing: 0.58,
   fifths: -1,
   style: "swing",
   melody: `r:1 | r:1 | r:1 | r:1 |

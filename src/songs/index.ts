@@ -1,8 +1,12 @@
 import type { SongSource } from "../core/notation";
+import { cancan } from "./cancan";
+import { carmen } from "./carmen";
 import { entertainer } from "./entertainer";
 import { facettes } from "./facettes";
 import { jingle } from "./jingle";
+import { lac } from "./lac";
 import { lumiere } from "./lumiere";
+import { montagne } from "./montagne";
 import { saints } from "./saints";
 import { trottoir } from "./trottoir";
 import { velours } from "./velours";
@@ -10,6 +14,6 @@ import { velours } from "./velours";
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
   lumiere, jingle, trottoir, saints,
-  facettes, velours,
-  entertainer,
+  facettes, velours, lac, carmen,
+  entertainer, montagne, cancan,
 ];

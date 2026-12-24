@@ -74,16 +74,51 @@ seulement par des extraits de pages :
 John Chambers sur [abcnotation.com](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F%7Ejc%2Fmusic%2Fabc%2Fcontrib%2FTunes%2FWhenTheSaintsGoMarchingIn%2F0000).
 Le second couplet est notre variation.
 
-### Jingle Bells : refrain recoupé, **couplet pas encore contrôlé en entier**
+### Jingle Bells : contrôlé, sauf quatre mesures ; **pas de partition publiée**
 
-Aucune gravure Mutopia. Les partitions en ligne sont bloquées par le réseau de la session ; seuls des extraits de
-pages, donnés par un moteur de recherche, ont été lus.
+Comparé à une sonnerie de la collection PICAXE, recopiée dans [rtttl-hub](https://github.com/explooosion/rtttl-hub)
+(révision `0c4a963`), et à des leçons de piano ([noteatlas](https://www.noteatlas.org/piano/songs/jingle-bells/),
+[epiano](https://www.epiano.org/songs/jingle-bells)).
 
-- **Refrain, hauteurs** : plusieurs leçons de piano ([noteatlas](https://www.noteatlas.org/piano/songs/jingle-bells/),
-  [epiano](https://www.epiano.org/songs/jingle-bells)) donnent en do « mi mi mi, mi mi mi, mi sol do ré mi, fa fa fa fa,
-  fa mi mi mi mi, mi ré ré mi ré sol », et la fin « sol sol fa ré do ». C'est le nôtre, une quarte plus haut.
-- **Couplet** : seul le début « sol mi ré do sol » est recoupé. La suite et toutes les durées viennent de mémoire.
+- **Refrain** : 50 notes sur 51 concordent, durées comprises. L'autre est une faute de la sonnerie (fa au lieu de la,
+  les leçons donnent comme nous).
+- **Couplet** : la seconde moitié concorde, sauf un si♭ que la sonnerie écrit la. La première moitié commence pareil,
+  mais ses quatre dernières mesures (25 à 28) viennent de mémoire.
 - **Ordre** : le refrain passe avant le couplet, puis revient. C'est notre choix.
+
+### Le Lac des cygnes : hauteurs contrôlées, **pas de partition publiée**
+
+Comparé par un script à la mélodie « SwanLake » de la collection de sonneries PICAXE, recopiée dans
+[rtttl-hub](https://github.com/explooosion/rtttl-hub) (révision `0c4a963`) : les 73 notes du thème et de la montée ont la
+même hauteur, à la transposition près. Durées : identiques, sauf la note longue qui finit chaque phrase ; la sonnerie la
+donne trop longue d'une croche pour une mesure à quatre temps. Cette source est un travail d'amateur, pas une gravure.
+
+### L'Air du toréador : contrôlé sur une gravure
+
+Source : prélude de *Carmen*, gravure Mutopia n° 2005/11/22-635 d'après l'édition Schirmer de 1895
+([dépôt](https://github.com/MutopiaProject/MutopiaProject), `ftp/BizetG/prelude/prelude.ly`). Comparé par un script :
+les 44 notes de l'air et les 35 du passage en mineur ont la bonne hauteur. Ce qui change :
+
+- les rythmes pointés deviennent des croches balancées ; deux ornements en doubles croches sont réduits à une note ;
+- le passage en mineur est joué deux fois plus lentement, une sixte majeure plus bas, avec une fin différente ;
+- l'introduction et les deux dernières mesures sont à nous.
+
+**La Habanera**, prévue au départ, a été écartée : aucune source lisible depuis la session ne permettait de la contrôler.
+
+### Le Roi de la montagne : contrôlé sur une gravure
+
+Source : version pour piano de Grieg, gravure Mutopia n° 2013/12/07-1888
+([dépôt](https://github.com/MutopiaProject/MutopiaProject), `ftp/GriegE/O46/`). Comparé par un script : thème et partie à
+la dominante ont les mêmes notes et les mêmes durées, en ré mineur écrit au lieu de si mineur. Ce qui change : la
+deuxième phrase reste à la même octave au lieu de monter, l'ordre et le nombre des reprises, un tempo fixe (l'original
+accélère), et une fin raccourcie, avec les coups de l'original simplifiés.
+
+### French Cancan : thème contrôlé, **pas de partition publiée**
+
+Comparé par un script à deux sonneries « CanCan » de la collection PICAXE, recopiée dans
+[rtttl-hub](https://github.com/explooosion/rtttl-hub) (révision `0c4a963`) : les 47 notes du thème concordent, durées
+comprises. La sonnerie la plus complète a deux notes à la mauvaise octave, que l'autre donne comme nous. Le pont en mi
+mineur est écrit pour le jeu : ce n'est pas la suite du galop d'Offenbach.
 
 ### Le Blues du velours bleu
 
