@@ -306,7 +306,7 @@ class Hats(decors3d.Set):
 
     def grace(self):
         """Auréole d'ange, qui flotte un peu penchée."""
-        tilt = unit(V(0.10, -0.16, 1))
+        tilt = unit(V(0.26, -0.46, 1))
         side = unit(np.cross(tilt, V(0, 1, 0)))
         front = np.cross(tilt, side)
         c = AXIS + V(-0.6, 0, 11.6)
@@ -314,7 +314,7 @@ class Hats(decors3d.Set):
         self.sweep(ring(11.4), 2.0, "#FFCB3D|0.2|0.55", 26, closed=True)
         self.sweep(ring(11.4, 1.75), 0.55, "#FFF3B8|0.3|1.6", 12, closed=True)
 
-    def riverside(self):
+    def glory(self):
         """Bob de pêcheur, un petit poisson installé dessus."""
         o = self.lathe([(11.8, 0.4), (17.8, -3.0), (18.6, -3.0), (18.3, -2.2), (13.0, 1.2), (12.4, 2.4), (11.6, 8.8), (10.8, 9.9), (9.6, 10.2), (0.001, 10.2)], AXIS, UP, "#D9C07A|0.75", 80)
 
@@ -379,7 +379,7 @@ class Hats(decors3d.Set):
 
 
 NAMES = ("rose", "jingle", "lumiere", "trottoir", "facettes", "saints", "velours", "lac", "carmen", "montagne", "entertainer", "cancan",
-         "joie", "aurevoir", "grace", "riverside", "hongroise")
+         "joie", "aurevoir", "grace", "glory", "hongroise")
 FRAMES = [(name, k) for name, (_, count, _) in heros3d.LOOPS.items() for k in range(count)]
 FOLDER = heros3d.HEROS / "chapeaux"
 HEAVY = {"joie": 200_000}  # la perruque, grande et pleine de détails, s'abîme si on la serre trop

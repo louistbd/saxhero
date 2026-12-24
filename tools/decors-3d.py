@@ -931,7 +931,7 @@ def chapelle(s):
 
 
 def fleuve(s):
-    """Down by the Riverside : un ponton au bord du grand fleuve, un bateau à aubes au loin."""
+    """Glory Hallelujah : un ponton au bord du Mississippi, un bateau à aubes au loin."""
     s.backdrop("#FFF0C0", "#8FE0E8", "#3FA6E0")
     s.materials["eau"] = sax3d.material("eau", tuple(srgb("#2FA8BE")), 0, 0.08, 0.5, bump=0.035)
     s.add([(-140, -40, -1.4), (140, -40, -1.4), (140, 60, -1.4), (-140, 60, -1.4)], [(0, 1, 2, 3)], "eau", smooth=False)

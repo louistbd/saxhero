@@ -38,9 +38,9 @@ export const DECORS: Readonly<Record<string, string>> = {
   cancan: "decors/cabaret.webp",
   joie: "decors/concert.webp",
   aurevoir: "decors/minuit.webp",
-  grace: "decors/club.webp",
-  glory: "decors/parade.webp",
-  hongroise: "decors/saloon.webp",
+  grace: "decors/chapelle.webp",
+  glory: "decors/fleuve.webp",
+  hongroise: "decors/auberge.webp",
 };
 
 /** Chapeaux du canard, par identifiant : mêmes images et même ordre que la planche du héros, 6 par ligne.
@@ -60,4 +60,7 @@ export const HATS: Readonly<Record<string, { readonly file: string; readonly x: 
   facettes: { file: "heros/chapeaux/facettes.webp", x: 92, y: 29, width: 404, height: 349 },
   aurevoir: { file: "heros/chapeaux/aurevoir.webp", x: 105, y: -19, width: 342, height: 328 },
   joie: { file: "heros/chapeaux/joie.webp", x: 30, y: -18, width: 494, height: 494 },
+  hongroise: { file: "heros/chapeaux/hongroise.webp", x: 46, y: -40, width: 419, height: 364 },
+  glory: { file: "heros/chapeaux/glory.webp", x: 90, y: -13, width: 389, height: 354 },
+  grace: { file: "heros/chapeaux/grace.webp", x: 94, y: -5, width: 355, height: 288 },
 };
