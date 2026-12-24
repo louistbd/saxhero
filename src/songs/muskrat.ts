@@ -41,15 +41,15 @@ export const muskrat: SongSource = {
     C7 F7 | Bb | C7 E | F7 |
     Bb | Bb7 Ab7 | G7 | Cm7 |
     C7 F7 | Bb`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
+    groove | groove | groove | groove |
+    groove | groove+ | stop | stop |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
