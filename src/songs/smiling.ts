@@ -40,16 +40,16 @@ export const smiling: SongSource = {
     Eb | C7 | C7 | Fm7 |
     Bb13 | Eb Edim7 | Fm7 Bb7 | Eb |
     Eb | C7 | C7 | Fm7 |
-    Bb13 | Eb Edim7 | Fm7 Bb7`,
-  arrangement: `light | light+ | groove | groove |
+    Bb13 | Eb Edim7 | Eb6`,
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove+ | shout |
+    groove | groove+ | break | shout |
     shout | shout | shout | shout |
     shout+ | stop | end`,
   sections: [
