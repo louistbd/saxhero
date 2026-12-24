@@ -394,6 +394,13 @@ de passage, orchestre et solo éventuel sont à nous.
 George Gershwin (paroles d'Ira Gershwin, non utilisées), 1926. Partition publiée à New York par Harms en 1926 ([IMSLP](https://imslp.org/wiki/Someone_to_Watch_Over_Me_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Trois portes (difficile)
+
+Composition originale écrite pour le jeu en 2026, sur trois tonalités à une tierce majeure l'une de l'autre. L'idée de ce cycle, connue par John Coltrane, n'appartient à
+personne ; sa grille à lui (« Giant Steps ») n'est pas reprise, la nôtre reste deux mesures ou plus par tonalité.
+Aucun thème existant n'a été repris ; la ressemblance avec un thème ou un solo de disque n'a pas pu être vérifiée à
+l'oreille.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

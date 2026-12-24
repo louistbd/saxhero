@@ -399,6 +399,10 @@ La mélodie et la grille sont lues par un script dans `src/openbook/s/someone_to
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier ; pas de solo, la ballade remplit déjà la durée. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Trois portes
+
+Composition originale : pas de source.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
