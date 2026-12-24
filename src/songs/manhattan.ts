@@ -41,13 +41,13 @@ export const manhattan: SongSource = {
     Ab Db6 | Ab | Bbm7 | F#9 |
     Ab Fm7 | Bb7 | Ab Bdim7 | Bbm7 Eb7 |
     Ab Db6 | Ab`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
