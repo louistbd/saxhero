@@ -121,6 +121,7 @@ const THEMES: readonly Theme[] = [
   { name: "justyou", teinte: "#96EEA4", sur: ENCRE },
   { name: "timeonmyhands", teinte: "#AB96EE", sur: ENCRE },
   { name: "dosomething", teinte: "#EE96E0", sur: ENCRE },
+  { name: "manhattan", teinte: "#96EEC8", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

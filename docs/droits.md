@@ -594,6 +594,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Cole Porter, 1929. Partition publiée à New York par Harms en 1929 ([Morgan Library](https://themorgan.org/node/1208691), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Manhattan (facile)
+
+Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1925. Partition publiée à New York par Edward B. Marks en 1925 ([IMSLP](https://imslp.org/wiki/Manhattan_(Rodgers,_Richard)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
