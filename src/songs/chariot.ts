@@ -37,9 +37,9 @@ export const chariot: SongSource = {
     light | light | light | light |
     light | light+ | light | light |
     light | light | light | light |
-    light | light+ | groove | groove |
+    light | break+ | groove | groove |
     groove | groove | groove | groove |
-    groove+ | end`,
+    light+ | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 10 },
