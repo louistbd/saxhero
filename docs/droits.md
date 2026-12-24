@@ -511,6 +511,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Isham Jones (paroles de Gus Kahn, non utilisées), 1924. Partition publiée à New York par Jerome H. Remick en 1924 ([IMSLP](https://imslp.org/wiki/It_Had_to_Be_You_(Jones,_Isham)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Ol' Man River (moyen)
+
+Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Partition publiée à New York par T. B. Harms en 1927 ([article](https://en.wikipedia.org/wiki/Ol%27_Man_River), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

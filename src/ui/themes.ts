@@ -105,6 +105,7 @@ const THEMES: readonly Theme[] = [
   { name: "anythinglove", teinte: "#96A9EE", sur: ENCRE },
   { name: "swonderful", teinte: "#BCEE96", sur: ENCRE },
   { name: "hadtobeyou", teinte: "#EEE596", sur: ENCRE },
+  { name: "olmanriver", teinte: "#96EED2", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
