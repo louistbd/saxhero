@@ -14,7 +14,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
@@ -701,9 +701,410 @@ def cabaret(s):
     return ("#FFD9C8", 5200, "#FF7AC0", 6000, 0.55)
 
 
+def concert(s):
+    """L'Hymne à la joie : une grande salle de concert dorée, son orgue et un piano à queue."""
+    s.backdrop("#FFE2A0", "#FFC26A", "#D9793F")
+    s.tiles(["#D98A48", "#CF7E40", "#E39654"], -28, 28, -14, 9, 7, 1.7, 0.18, 0.06, 0.05, 0.5)
+    gold, cream = "#FFC53D|0.28|0|1", "#FFE9C4|0.6"
+    s.box((0, 14, 9), (64, 1, 24), "#C8453E|0.7")
+    # Gradins du chœur, vides.
+    for k in range(3):
+        s.box((0, 11.6 - 0.9 * (2 - k), 0.45 + 0.75 * k), (64, 1.8, 0.95), ("#A8324A", "#B83A52", "#C8465E")[k], 0.15)
+    # Colonnes et arches.
+    for x in (-24.5, -15.5, -4.6, 13.8, 23.4):
+        s.drum((x, 11.8, 2.3), 1.35, 0.9, gold, 1.05)
+        s.drum((x, 11.8, 3.1), 0.95, 9.7, cream, 0.85)
+        for a in range(0, 360, 36):
+            px, py = x + 0.9 * math.cos(rad(a)), 11.8 + 0.9 * math.sin(rad(a))
+            s.tube([(px, py, 3.4), (px, py, 12.4)], 0.12, cream)
+        s.lathe([(0.8, 0), (1.1, 0.3), (1.0, 0.6), (1.5, 1.3), (1.5, 1.7), (0.001, 1.7)], V(x, 11.8, 12.5), UP, gold, 40)
+    s.box((0, 11.8, 14.9), (64, 2.6, 1.4), cream, 0.25)
+    s.box((0, 11.4, 15.8), (64, 3.2, 0.5), gold, 0.15)
+    for a, b in ((-24.5, -15.5), (-15.5, -4.6), (13.8, 23.4)):
+        m, w = (a + b) / 2, (b - a) / 2 - 1.5
+        s.sweep([V(m + w * math.cos(t), 12.9, 7.2 + w * 0.9 * math.sin(t)) for t in np.linspace(0, math.pi, 30)], 0.32, gold, 14)
+        for side in (-1, 1):
+            s.tube([(m + side * w, 12.9, 1.6), (m + side * w, 12.9, 7.2)], 0.32, gold)
+        s.sweep([V(m, 13.0, 3.2), V(m, 13.0, 6.4)], 0.14, gold)
+        for side in (-1, 1):
+            s.tube([(m, 13.0, 4.6), (m + side * 1.1, 12.7, 4.7), (m + side * 1.1, 12.7, 5.6)], 0.12, gold)
+            s.ball(V(m + side * 1.1, 12.7, 6.1), 0.46, "#FFE2A0|0.3|4")
+        s.bulb((m, 11.4, 6.2), 260, "#FFC46B", 0.8)
+    # Orgue : tuyaux en deux ailes et une tour.
+    for k in range(17):
+        u = (k - 8) / 8
+        x, h = 4.6 + 7.4 * u, 5.4 + 3.6 * abs(math.cos(u * math.pi * 1.5)) + 1.2 * (1 - abs(u))
+        y = 11.4 - 0.5 * math.cos(u * math.pi * 1.5) ** 2
+        r_ = 0.38
+        s.drum((x, y, 4.1), 0.12, 1.0, gold, r_, soft=0.05, segments=24)
+        s.drum((x, y, 5.0), r_, h, ("#FFD978", "#FFCB55")[k % 2] + "|0.2|0|1", r_, soft=0.08, segments=28)
+        s.blob((x, y - r_ * 0.86, 5.75), (0.2, 0.1, 0.3), "#7A3F1E")
+    s.box((4.6, 11.4, 3.2), (17.0, 2.4, 2.2), "#8E3F2A", 0.3)
+    s.box((4.6, 10.9, 4.35), (17.6, 2.4, 0.4), gold, 0.12)
+    for x in np.arange(-2.6, 12.5, 2.4):
+        s.box((x, 10.15, 3.2), (1.9, 0.2, 1.5), "#B45A34", 0.1)
+    # Piano à queue, couvercle ouvert.
+    x, y, black = 14.2, 3.4, "#2B2352|0.1"
+    curve = [tuple(p[:2]) for p in sax3d.spline([V(3.4, 2.4, 0), V(4.7, 1.7, 0), V(4.6, 0.3, 0), V(3.0, -0.5, 0), V(1.2, -1.2, 0), V(-0.4, -2.3, 0), V(-2.0, -2.6, 0)], 40)]
+    shape = [(-4.4, -2.6), (-4.4, 2.4), *curve]
+    s.plate(shape, V(x, y, 3.0), UP, V(0, 1, 0), 1.35, black, bevel=0.12)
+    s.plate([(p * 0.94, q * 0.92) for p, q in shape], V(x, y, 4.32), UP, V(0, 1, 0), 0.08, gold, bevel=0.02)
+    c_, s_ = math.cos(rad(38)), math.sin(rad(38))
+    up = V(0, c_, -s_)
+    s.plate(shape, V(x, y + 2.4, 4.6) - up * 2.4, V(0, s_, c_), up, 0.24, black, bevel=0.08)
+    s.tube([(x + 1.6, y - 0.4, 4.3), (x + 1.4, y - 0.7, 6.3)], 0.1, gold)
+    s.box((x - 5.0, y - 0.1, 3.45), (1.7, 4.6, 0.7), black, 0.15)
+    s.box((x - 5.1, y - 0.1, 3.86), (1.2, 4.2, 0.16), "#FFF9EE|0.2", 0.04)
+    for k in range(12):
+        if k % 7 not in (2, 6):
+            s.box((x - 4.85, y - 2.0 + k * 0.35, 3.98), (0.7, 0.18, 0.16), "#231A33|0.2", 0.03)
+    for dx, dy in ((-3.7, -1.9), (-3.7, 1.7), (3.4, 1.2)):
+        s.drum((x + dx, y + dy, 0.3), 0.24, 2.8, black, 0.4)
+        s.ball(V(x + dx, y + dy, 0.26), 0.26, gold)
+    s.box((x - 7.6, y - 0.4, 1.9), (1.7, 3.0, 0.6), "#E8344E|0.6", 0.25)
+    for dy in (-1.1, 1.1):
+        s.drum((x - 7.6, y - 0.4 + dy, 0), 0.16, 1.7, black)
+    # Lustres.
+    for lx, lz in ((-10.2, 12.2), (9.0, 13.4)):
+        s.tube([(lx, 6, lz + 1.4), (lx, 6, 24)], 0.09, gold)
+        s.lathe([(0.001, 0), (0.7, 0.3), (0.3, 0.9), (0.5, 1.5), (0.001, 1.8)], V(lx, 6, lz - 0.4), UP, gold, 32)
+        for a in range(0, 360, 45):
+            dx, dy = 2.1 * math.cos(rad(a)), 2.1 * math.sin(rad(a))
+            s.tube([(lx, 6, lz + 0.3), (lx + dx * 0.6, 6 + dy * 0.6, lz - 0.3), (lx + dx, 6 + dy, lz + 0.3)], 0.09, gold)
+            s.blob((lx + dx, 6 + dy, lz + 0.75), (0.26, 0.26, 0.42), "#FFF0B8|0.3|5")
+        s.bulb((lx, 4.4, lz), 500, "#FFD08A", 1.5)
+    s.spot((-12, -8, 22), (-8, 0, 0), 24000, "#FFE9C0", 30, 0.5)
+    return ("#FFE6C4", 8500, "#FF9A6C", 5000, 0.65)
+
+
+def burst(s, c, r, colors, rays, glow):
+    """Une fusée qui s'ouvre : traits de lumière qui retombent un peu."""
+    for ring, share, count in ((0, 1.0, rays), (1, 0.62, rays * 2 // 3)):
+        for k in range(count):
+            a = 2 * math.pi * (k + 0.5 * ring) / count
+            d = V(math.cos(a), 0, math.sin(a))
+            q = r * share * (1 + 0.08 * math.sin(k * 2.7))
+            at = lambda u: V(*c) + d * q * u - UP * 0.10 * q * u * u
+            s.sweep([at(u) for u in (0.34, 0.6, 0.8, 0.95)], np.array([0.03, 0.09, 0.15, 0.2]) * r / 5, f"{colors[(k + ring) % len(colors)]}|0.4|{glow}", 10)
+            s.ball(at(1.06), 0.2 * r / 5, f"{colors[(k + ring) % len(colors)]}|0.4|{glow}")
+
+
+def minuit(s):
+    """Ce n'est qu'un au revoir : les toits de la ville à minuit, au Nouvel An."""
+    s.backdrop("#6F7BFF", "#3A2FA8", "#120F4A")
+    s.tiles(["#4B57B8", "#4450AC", "#5561C6"], -28, 28, -14, 7, 3.4, 3.4, 0.35, 0.12, 0.12)
+    s.box((0, 7.6, 0.9), (64, 1.3, 2.0), "#6A5BD0")
+    s.box((0, 7.6, 2.05), (64, 1.9, 0.45), "#A79BFF")
+    for x in (-24, -14.6, -5.2, 4.2, 13.6, 23):
+        s.box((x, 7.4, 1.5), (1.5, 1.7, 3.0), "#7A6BE0")
+        s.box((x, 7.4, 3.1), (2.0, 2.2, 0.4), "#B9AEFF", 0.12)
+    # Immeubles et toits pointus.
+    for k, (x, y, w, h, c) in enumerate(((-29, 24, 8, 8, "#5140B8"), (-20.5, 21, 7, 5.4, "#6350CC"), (-13, 26, 7, 8.6, "#4A3AAE"), (-5.4, 22, 7.4, 5.0, "#5C49C4"), (2.6, 27, 7, 7.6, "#4A3AAE"), (24.6, 22, 8, 6.4, "#6350CC"), (32, 26, 8, 9, "#5140B8"))):
+        s.box((x, y, h / 2 - 5), (w, 5, h + 10), c, 0.3)
+        s.prism(x, y, h - 0.1, w + 0.9, 5.4, 2.7 + (k % 3) * 0.6, ("#E0567E", "#3F8FD8", "#D9705A")[k % 3], 0.2)
+        s.box((x + w * 0.26, y - 0.4, h + 1.9), (0.9, 0.9, 2.4), "#8A6BE0", 0.12)
+        for i in range(3):
+            for j in range(3):
+                if s.rng.random() < 0.72:
+                    s.box((x + (i - 1) * w * 0.29, y - 2.55, h - 1.6 - 2.3 * j), (w * 0.14, 0.2, 1.25), f"{('#FFD56B', '#FFB27A')[s.rng.integers(2)]}|0.4|1.6", 0.05)
+    # Beffroi : il est minuit pile.
+    x, y = 13.2, 17.0
+    s.box((x, y, 3), (6.2, 5, 18), "#F0A878|0.6", 0.3)
+    for z in (6.0, 11.6):
+        s.box((x, y, z), (7.0, 5.8, 0.6), "#FFD9A8", 0.18)
+    for dx in (-2.8, 2.8):
+        s.box((x + dx, y - 2.5, 3), (0.8, 0.5, 17), "#FFC48E", 0.15)
+    s.drum((x, y - 2.5, 8.8), 2.5, 0.5, "#FFC53D|0.3|0|1", axis=V(0, -1, 0), soft=0.15, segments=64)
+    s.drum((x, y - 2.95, 8.8), 2.15, 0.15, "#FFF6DC|0.5|1.3", axis=V(0, -1, 0), soft=0.05, segments=64)
+    for k in range(12):
+        a = rad(30 * k)
+        s.ball(V(x + 1.78 * math.sin(a), y - 3.12, 8.8 + 1.78 * math.cos(a)), 0.2 if k % 3 == 0 else 0.12, "#4A2A86")
+    s.box((x - 0.06, y - 3.2, 9.35), (0.32, 0.12, 1.2), "#4A2A86", 0.05)
+    s.box((x + 0.06, y - 3.3, 9.6), (0.2, 0.12, 1.75), "#E0325E", 0.04)
+    s.lathe([(4.5, 0), (4.6, 0.3), (2.7, 1.9), (1.5, 4.4), (0.12, 7.2), (0.001, 7.2)], V(x, y, 11.8), UP, "#3F8FD8|0.4", 4, squash=1.0)
+    s.ball(V(x, y, 19.0), 0.45, "#FFC53D|0.25|0|1")
+    s.bulb((x, y - 6, 8.6), 500, "#FFD9A0", 1.5)
+    # Feux d'artifice.
+    burst(s, (-20.5, 46, 14.5), 6.6, ("#FF5FA8", "#FFB3D6"), 18, 2.6)
+    burst(s, (-5.5, 50, 19.5), 5.4, ("#FFD23D", "#FFF0A0"), 16, 2.6)
+    burst(s, (4.6, 48, 11.4), 4.0, ("#4FE3FF", "#C0F6FF"), 14, 2.6)
+    burst(s, (27.5, 46, 17.5), 6.4, ("#7CF0A0", "#FFD23D"), 18, 2.6)
+    # Ballons à droite, deux à gauche, guirlande et confettis.
+    colors = ("#FF4F6D", "#FFC53D", "#2FC6F0", "#A05BFF", "#FF7AC0", "#3FD08A")
+    for k, (bx, by, bz, r_, foot) in enumerate(((14.6, 2.0, 6.4, 1.45, 15.4), (16.9, 2.8, 7.6, 1.5, 15.4), (15.6, 1.2, 4.4, 1.25, 15.4), (18.4, 1.8, 5.4, 1.4, 15.4), (13.1, 2.8, 8.4, 1.3, 15.4), (-17.6, 3.6, 6.8, 1.45, -17.4), (-19.4, 4.2, 5.2, 1.3, -17.4))):
+        s.lathe([(0.001, -1.22), (0.2, -1.2), (0.12, -1.1), (0.55, -0.85), (0.9, -0.35), (1.0, 0.1), (0.86, 0.55), (0.5, 0.88), (0.001, 1.0)], V(0, 0, 0), UP, f"{colors[k % 6]}|0.12", 40).matrix_world = Matrix.Translation((bx, by, bz)) @ Matrix.Scale(r_, 4)
+        s.tube([(bx, by, bz - 1.2 * r_), ((bx + foot) / 2 + 0.2, by - 0.3, (bz - 1.2 * r_) * 0.5), (foot, 2.0, 0.7)], 0.045, "#EDE6FF")
+    for gx in (15.4, -17.4):
+        s.box((gx, 2.0, 0.55), (1.5, 1.5, 1.1), "#FF4F6D" if gx > 0 else "#2FC6F0", 0.12, 18)
+        s.box((gx, 2.0, 0.55), (0.3, 1.56, 1.16), "#FFE9A8", 0.04, 18)
+    s.garland((-24, 6.6, 6.6), (4.2, 6.6, 6.6), 1.9, 17, ("#FFD36B", "#FF8FC0", "#8FE9FF"), 5, 0.26)
+    for gx in (-24, 4.2):
+        s.drum((gx, 6.6, 2.0), 0.16, 4.8, "#B9AEFF")
+    for k in range(150):
+        cx, cy = s.rng.uniform(-20, 20), s.rng.uniform(-11, 6)
+        s.box((cx, cy, 0.06), (0.42, 0.26, 0.08), colors[k % 6], 0.03, s.rng.uniform(0, 180))
+    return ("#FFE2D0", 6200, "#8FA0FF", 8500, 0.65)
+
+
+def chapelle(s):
+    """Amazing Grace : une petite église de bois, ses vitraux et leur lumière."""
+    s.backdrop("#FFD9A0", "#FFB070", "#C9604A")
+    s.tiles(["#C98552", "#BF7A48", "#D3905C"], -28, 28, -14, 10, 7, 1.7, 0.22, 0.06, 0.05, 0.5)
+    for k, x in enumerate(np.arange(-28, 29, 1.7)):
+        s.box((x, 11.4, 9), (1.64, 0.8, 22), ("#FFE3BC|0.7", "#FBDAB0|0.7")[k % 2], 0.1)
+    s.box((0, 10.8, 1.5), (62, 0.7, 3.0), "#A85A3C", 0.12)
+    s.box((0, 10.5, 3.1), (62, 1.2, 0.4), "#D9905C", 0.12)
+    # Trois vitraux : un soleil, chacun ses couleurs.
+    palettes = (("#FF5A6E", "#FFC23D", "#3FB8FF", "#8A5BFF", "#FF8AC0"), ("#FFD23D", "#FF7A4A", "#3FD0A0", "#4F9BFF", "#FF6FA8"), ("#4FC8FF", "#8A5BFF", "#FFC23D", "#FF5A6E", "#5FE0B0"))
+    for w_, x in enumerate((-15.0, -2.4, 10.2)):
+        half, foot, spring = 3.0, 4.4, 9.8
+        edge = lambda q: [V(x - q, 10.5, foot - (q - half)), *[V(x + q * math.cos(a), 10.5, spring + q * math.sin(a)) for a in np.linspace(math.pi, 0, 30)], V(x + q, 10.5, foot - (q - half))]
+        s.plate([(p[0] - x, p[2] - 8) for p in edge(half + 0.1)], V(x, 10.95, 8), V(0, -1, 0), UP, 0.12, "#4A2A5E", bevel=0.02)
+        s.sweep([*edge(half + 0.45), edge(half + 0.45)[0]], 0.42, "#B4643E|0.5", 16)
+        inside = lambda px, pz: foot + 0.12 < pz and abs(px - x) < half - 0.1 and (pz < spring or math.hypot(px - x, pz - spring) < half - 0.1)
+        # Rayons autour d'un cœur rond : chaque verre est une petite plaque.
+        mid = V(x, 0, 8.4)
+        for ring in range(5):
+            r0, r1, n = (0.0, 1.05, 2.0, 3.1, 4.3)[ring], (1.0, 1.95, 3.05, 4.25, 5.8)[ring], (1, 8, 12, 16, 16)[ring]
+            for j in range(n):
+                a0, a1 = 2 * math.pi * (j + 0.5 * (ring % 2)) / n, 2 * math.pi * (j + 1 + 0.5 * (ring % 2)) / n
+                gap = 0.05
+                if ring == 0:
+                    shape = [(r1 * math.cos(a), r1 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 30, endpoint=False)]
+                else:
+                    arc = np.linspace(a0 + gap / r1, a1 - gap / r1, 7)
+                    shape = [(r0 * math.cos(a), r0 * math.sin(a)) for a in arc] + [(r1 * math.cos(a), r1 * math.sin(a)) for a in arc[::-1]]
+                pts = []
+                for p, q in shape:
+                    px, pz = min(max(p, -half + 0.12), half - 0.12), max(q + mid[2], foot + 0.14)
+                    d = math.hypot(px, pz - spring)
+                    if pz > spring and d > half - 0.12:
+                        px, pz = px * (half - 0.12) / d, spring + (pz - spring) * (half - 0.12) / d
+                    pts.append((px, pz - 8))
+                q = np.array(pts)
+                if abs(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - q[:, 1] * np.roll(q[:, 0], -1))) < 0.25:
+                    continue
+                color = palettes[w_][(ring + (j % 2) * 2 + (0 if ring else 0)) % 5]
+                s.plate(pts, V(x, 10.8, 8), V(0, -1, 0), UP, 0.14, f"{color}|0.2|1.5", bevel=0.02)
+        s.spot((x, 9.6, 13), (x + 2.6, -1, 0), 7000, palettes[w_][1], 34, 0.7)
+    # Charpente.
+    for x in (-21.4, -8.7, 3.9, 16.6):
+        s.box((x, 9.8, 7), (1.1, 1.6, 18), "#B4643E", 0.2)
+        s.sweep(sax3d.spline([V(x, 9.4, 11.0), V(x + 1.2, 8.8, 13.6), V(x + 4.0, 8.2, 15.4)], 16), 0.45, "#B4643E", 14)
+        s.sweep(sax3d.spline([V(x, 9.4, 11.0), V(x - 1.2, 8.8, 13.6), V(x - 4.0, 8.2, 15.4)], 16), 0.45, "#B4643E", 14)
+    s.box((0, 8.4, 15.6), (62, 1.6, 1.0), "#A85A3C", 0.2)
+    # Orgue de salon, à droite.
+    x, y = 15.0, 5.0
+    s.box((x, y + 0.6, 3.0), (7.6, 2.2, 6.0), "#8E4230", 0.3)
+    s.box((x, y + 0.5, 6.15), (8.2, 2.8, 0.45), "#C06A44", 0.15)
+    s.box((x, y - 1.5, 2.9), (7.6, 2.2, 0.6), "#C06A44", 0.15)
+    for row in range(2):
+        for k in range(19):
+            s.box((x - 3.3 + k * 0.365, y - 1.95 + 0.95 * row, 3.35 + 0.5 * row), (0.33, 1.0, 0.24), "#FFF9EE|0.2", 0.04)
+            if k % 7 in (0, 1, 3, 4, 5):
+                s.box((x - 3.12 + k * 0.365, y - 1.72 + 0.95 * row, 3.52 + 0.5 * row), (0.2, 0.6, 0.22), "#231A33|0.2", 0.03)
+    for k in range(9):
+        s.drum((x - 2.8 + 0.7 * k, y - 0.6, 5.0), 0.2, 0.5, ("#FFF6E4", "#FF6F7E", "#FFC53D")[k % 3], axis=V(0, -1, 0.2), soft=0.08, segments=20)
+    s.drum((x - 0.2, y - 4.5, 0), 0.26, 1.7, "#8E4230", 0.2)
+    s.drum((x - 0.2, y - 4.5, 1.6), 1.25, 0.5, "#8A3FD0|0.6", soft=0.2)
+    # Fleurs et bougies.
+    for px, count in ((x - 2.7, 0), (x + 2.6, 0)):
+        s.drum((px, y + 0.3, 6.35), 0.42, 0.18, "#FFC53D|0.25|0|1")
+        s.drum((px, y + 0.3, 6.5), 0.22, 1.1, "#FFF6E4")
+        s.blob((px, y + 0.3, 7.9), (0.17, 0.17, 0.32), "#FFD36B|0.3|12")
+        s.bulb((px, y - 0.6, 8.0), 130, "#FFC46B", 0.3)
+    for fx, fy, k_ in ((-17.6, 5.4, 1.0), (7.6, 7.4, 0.8)):
+        s.drum((fx, fy, 0), 1.0 * k_, 2.2 * k_, "#6A5BE0|0.2", 1.35 * k_)
+        for j in range(17):
+            d = unit(V(s.rng.normal(0, 1), s.rng.normal(-0.2, 0.7), abs(s.rng.normal(0.8, 0.6))))
+            p = V(fx, fy, 3.1 * k_) + d * V(1.9, 1.5, 1.7) * k_
+            s.tube([(fx, fy, 2.0 * k_), tuple(p)], 0.09, "#2FA36B")
+            for a in range(6):
+                s.ball(p + V(0.34 * math.cos(a * 1.047), -0.1, 0.34 * math.sin(a * 1.047)) * k_, 0.26 * k_, ("#FFFFFF", "#FF9AC8", "#FFE27A")[j % 3] + "|0.5")
+            s.ball(p + V(0, -0.28, 0) * k_, 0.2 * k_, "#FFB52E")
+    for lx in (-8.7, 3.9, 16.6):
+        s.tube([(lx, 7.2, 13.0), (lx, 7.2, 20)], 0.07, "#8E4230")
+        s.drum((lx, 7.2, 11.9), 0.75, 1.1, "#FFE2A0|0.3|4.5", 0.45)
+        s.bulb((lx, 5.6, 12.0), 420, "#FFC46B", 1)
+    s.spot((-13, -8, 22), (-8, 0, 0), 24000, "#FFEBC8", 30, 0.5)
+    return ("#FFEBD0", 8500, "#FF9AB0", 5000, 0.65)
+
+
+def fleuve(s):
+    """Down by the Riverside : un ponton au bord du grand fleuve, un bateau à aubes au loin."""
+    s.backdrop("#FFF0C0", "#8FE0E8", "#3FA6E0")
+    s.materials["eau"] = sax3d.material("eau", tuple(srgb("#2FA8BE")), 0, 0.08, 0.5, bump=0.035)
+    s.add([(-140, -40, -1.4), (140, -40, -1.4), (140, 60, -1.4), (-140, 60, -1.4)], [(0, 1, 2, 3)], "eau", smooth=False)
+    for k, (x, w, h) in enumerate(((-36, 15, 8), (-18, 15, 5.5), (0, 16, 6.5), (20, 16, 5.5), (38, 15, 8.5))):
+        s.blob((x, 54, -5), (w, 5, h + 4), ("#5FC48A", "#4FB880")[k % 2] + "|0.8")
+    for k, x in enumerate(np.arange(-42, 44, 4.6)):
+        s.blob((x, 46 + k % 3, 1.0 + 0.8 * math.sin(k * 2.3)), (3.0, 2.4, 2.8 + 0.7 * math.sin(k * 1.7)), ("#3FA872", "#4FBC80", "#37986A")[k % 3] + "|0.8")
+    for x, z, k_ in ((-19, 17.5, 1.1), (3, 20.5, 0.9), (30, 19, 1.2)):
+        for dx, dz, r_ in ((-2.6, 0, 1.7), (0, 0.8, 2.4), (2.8, 0.1, 1.8), (0.6, -0.5, 2.0)):
+            s.blob((x + dx * k_, 55, z + dz * k_), (r_ * 1.3 * k_, 1, r_ * k_), "#FFFFFF|0.9|0.35")
+    # Ponton de planches, pieux et cordage.
+    s.box((0, -4.6, -1.0), (64, 18.6, 0.8), "#8E5436")
+    for k, x in enumerate(np.arange(-28, 29, 1.9)):
+        s.box((x, -4.6 + 0.25 * math.sin(k * 2.9), -0.25), (1.78, 19.0, 0.5), ("#D69560", "#CB8852", "#E0A26E")[k % 3] + "|0.5", 0.12)
+    posts = (-21.5, -13.0, -4.5, 4.0, 12.5, 21)
+    for x in posts:
+        s.drum((x, 4.8, -2.4), 0.62, 5.2, "#A8643E", 0.56, soft=0.2)
+        s.lathe([(0.6, -0.3), (0.72, -0.2), (0.72, 0.2), (0.6, 0.3)], V(x, 4.8, 2.1), UP, "#FFF1D6", 32)
+    for a, b in zip(posts, posts[1:]):
+        s.tube([(a + (b - a) * t, 4.7, 2.0 - 4 * 0.8 * t * (1 - t)) for t in np.linspace(0, 1, 9)], 0.16, "#FFE3B0|0.8")
+    # Bateau à roue à aubes.
+    x, y, white, red = 6.8, 20.0, "#FFF9EE|0.5", "#E8404E|0.4"
+    hull = [(-9.0, 0), (-8.2, 1.5), (9.4, 1.5), (9.4, 0), (8.6, -0.7), (-8.0, -0.7)]
+    s.plate(hull, V(x, y + 2.6, -0.9), V(0, -1, 0), UP, 5.2, "#3A62C8|0.4", bevel=0.25)
+    s.box((x + 0.3, y, 0.85), (18.4, 6.0, 0.35), red, 0.12)
+    for d, (w, z, h) in enumerate(((15.6, 1.0, 2.6), (12.6, 4.0, 2.4), (5.0, 6.8, 1.9))):
+        cx = x + (0.6, 0.2, -1.6)[d]
+        s.box((cx, y, z + h / 2), (w - 1.6, 3.8, h), white, 0.15)
+        s.box((cx, y, z + h + 0.15), (w, 5.8, 0.35), (red, red, "#3A62C8|0.4")[d], 0.12)
+        n = int(w / 1.5)
+        for k in range(n + 1):
+            px = cx - w / 2 + 0.3 + (w - 0.6) * k / n
+            if d < 2:
+                s.tube([(px, y - 2.7, z), (px, y - 2.7, z + h)], 0.1, white)
+            if k < n and d < 2:
+                s.box((px + (w - 0.6) / n / 2, y - 1.95, z + h * 0.5), (0.72, 0.16, h * 0.5), "#FFD56B|0.3|1.4", 0.06)
+        if d < 2:
+            for z_ in (0.75, 0.4):
+                s.tube([(cx - w / 2 + 0.3, y - 2.7, z + z_), (cx + w / 2 - 0.3, y - 2.7, z + z_)], 0.07, white)
+    for dx in (-0.9, 0.9):
+        s.box((x - 1.6 + dx * 1.2, y - 1.95, 7.9), (1.1, 0.16, 0.9), "#8FE0F0|0.1|0.6", 0.06)
+    for dx in (2.6, 5.0):
+        s.drum((x + dx, y, 6.6), 0.55, 6.4, "#33306A", soft=0.1)
+        s.lathe([(0.55, 0), (1.05, 0.9), (0.9, 0.95), (0.5, 0.2)], V(x + dx, y, 12.6), UP, "#FFC53D|0.3|0|1", 32)
+        for j, (sx, sz, r_) in enumerate(((0.5, 14.6, 0.9), (1.7, 15.9, 1.2), (3.4, 17.0, 1.5))):
+            s.blob((x + dx + sx, y + 1, sz), (r_, r_ * 0.8, r_ * 0.85), "#FFFFFF|0.9|0.3")
+    wx, wz = x + 11.0, 1.7
+    for side in (-1.9, 1.9):
+        s.sweep([V(wx + 3.2 * math.cos(a), y + side, wz + 3.2 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48, endpoint=False)], 0.2, red, 12, closed=True)
+        for k in range(6):
+            a = math.pi * k / 6
+            s.tube([(wx - 3.2 * math.cos(a), y + side, wz - 3.2 * math.sin(a)), (wx + 3.2 * math.cos(a), y + side, wz + 3.2 * math.sin(a))], 0.13, red)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        o = s.box((0, 0, 0), (1.3, 4.2, 0.2), "#FF6A5E|0.4", 0.06)
+        o.location, o.rotation_euler = (wx + 2.9 * math.cos(a), y, wz + 2.9 * math.sin(a)), (0, -a, 0)
+    for k in range(9):
+        s.blob((wx + 0.6 + 0.62 * k, y - 1 + 0.5 * math.sin(k * 2), -1.3), (0.8, 1.5, 0.35 + 0.1 * math.sin(k)), "#FFFFFF|0.7")
+    # À droite : roseaux, caisse, canne à pêche. À gauche : saule.
+    for x0, y0, count in ((19.6, 8.2, 12), (-20.0, 8.6, 9)):
+        for j in range(count):
+            rx, ry, h = x0 + s.rng.uniform(-2.4, 2.4), y0 + s.rng.uniform(-1.2, 1.2), s.rng.uniform(3.4, 6.4)
+            lean = s.rng.uniform(-0.9, 0.9)
+            if j % 3 == 0:
+                s.tube([(rx, ry, -1.4), (rx + lean * 0.35, ry, h * 0.5), (rx + lean, ry, h)], 0.1, "#2FA36B")
+                s.sweep([V(rx + lean, ry, h - 0.2), V(rx + lean, ry, h + 0.1), V(rx + lean * 1.1, ry, h + 1.2), V(rx + lean * 1.1, ry, h + 1.45)], [0.12, 0.33, 0.33, 0.1], "#8C4A3A|0.7", 18)
+            else:
+                s.sweep([V(rx, ry, -1.4), V(rx - lean * 0.6, ry, h * 0.45), V(rx - lean * 1.7, ry, h * 0.85)], [0.26, 0.22, 0.03], ("#3FBF7A", "#55CC88")[j % 2], 12, flat=0.3)
+    bx, by = 15.4, 0.8
+    s.drum((bx, by, 0), 1.25, 2.3, "#4F8FE8|0.35", 1.55, soft=0.1)
+    for z in (0.5, 1.7):
+        s.lathe([(1.3 + 0.13 * z, -0.12), (1.42 + 0.13 * z, 0), (1.3 + 0.13 * z, 0.12)], V(bx, by, z), UP, "#FFE9C4", 48)
+    for dx, dy, turn, c in ((-0.5, 0.1, -0.35, "#FF8A3D"), (0.55, -0.2, 0.3, "#FFC53D")):
+        s.sweep([V(bx + dx, by + dy, 1.8), V(bx + dx + turn * 0.4, by + dy, 2.7), V(bx + dx + turn, by + dy, 3.5)], [0.5, 0.5, 0.16], f"{c}|0.3", 18, flat=0.5)
+        for side in (-1, 1):
+            s.sweep([V(bx + dx + turn, by + dy, 3.45), V(bx + dx + turn + side * 0.5, by + dy, 4.1)], [0.14, 0.24], f"{c}|0.3", 14, flat=0.4)
+    s.tube([(18.2, 1.6, 0), (16.4, 3.6, 5.2), (13.4, 6.2, 9.0)], 0.13, "#A8643E")
+    s.tube([(13.4, 6.2, 9.0), (12.9, 7.4, 4.0), (12.8, 7.8, -1.0)], 0.035, "#FFFFFF")
+    s.ball(V(12.8, 7.8, -0.95), 0.42, "#FF4F6D|0.3")
+    return ("#FFF2D8", 17000, "#BFE8FF", 6000, 0.95)
+
+
+def auberge(s):
+    """Danse hongroise : une auberge un soir de fête, lanternes, tonneaux et piments."""
+    s.backdrop("#FFC27A", "#E0704A", "#8A3440")
+    s.tiles(["#D09A5C", "#C68E50", "#DAA668"], -28, 28, -14, 10, 7, 1.7, 0.3, 0.06, 0.05, 0.5)
+    s.box((0, 11.6, 9), (64, 1, 24), "#FFF0CC|0.8")
+    s.box((0, 10.9, 1.5), (64, 0.7, 3.0), "#8A5A38", 0.12)
+    # Colombages.
+    for x in (-22.5, -11.6, 1.0, 12.0, 23):
+        s.box((x, 10.7, 8), (1.2, 1.1, 18), "#8A4630", 0.2)
+    for z in (3.3, 13.4):
+        s.box((0, 10.6, z), (64, 1.2, 0.95), "#9A5236", 0.18)
+    # Frise brodée de fleurs, peinte sur le mur.
+    for k, x in enumerate(np.arange(-26, 27, 2.6)):
+        for a in range(6):
+            s.blob((x + 0.52 * math.cos(a * 1.047), 11.0, 11.9 + 0.52 * math.sin(a * 1.047)), (0.36, 0.14, 0.36), ("#E8344E", "#FF8A2E", "#D83A8A")[k % 3])
+        s.blob((x, 10.9, 11.9), (0.28, 0.16, 0.28), "#FFD23D")
+        s.blob((x + 1.3, 11.0, 11.9), (0.2, 0.12, 0.5), "#2FA36B")
+    # Deux fenêtres sur la nuit, et la cheminée au milieu à droite.
+    for x in (-17.0, -5.2):
+        s.box((x, 10.9, 7.4), (5.4, 0.5, 5.6), "#8A4630", 0.2)
+        s.box((x, 10.6, 7.4), (4.5, 0.3, 4.7), "#3A4FB8|0.2|0.7", 0.1)
+        s.box((x, 10.4, 7.4), (0.26, 0.2, 4.7), "#A85A3C", 0.05)
+        s.box((x, 10.4, 7.4), (4.5, 0.2, 0.26), "#A85A3C", 0.05)
+        s.box((x, 10.1, 4.45), (6.0, 1.3, 0.4), "#A85A3C", 0.12)
+        for k in range(9):
+            s.blob((x - 2.3 + 0.58 * k, 9.9, 5.0 + 0.16 * (k % 2)), (0.38, 0.38, 0.36), ("#E8344E", "#2FA36B", "#FF8AC0")[k % 3])
+        for side in (-1, 1):
+            s.box((x + side * 3.6, 10.6, 7.4), (1.7, 0.3, 5.2), "#2F9C7C", 0.12)
+            s.blob((x + side * 3.6, 10.4, 8.2), (0.34, 0.12, 0.42), "#E8344E")
+            s.blob((x + side * 3.6, 10.4, 6.4), (0.34, 0.12, 0.42), "#FFD23D")
+    x = 6.5
+    s.box((x, 9.8, 3.6), (7.4, 2.4, 7.2), "#F3DCB4|0.8", 0.3)
+    s.box((x, 9.4, 7.3), (8.4, 3.4, 0.6), "#8A4630", 0.2)
+    s.box((x, 9.9, 13), (5.2, 2.0, 11), "#F3DCB4|0.8", 0.3)
+    s.plate([(-2.5, -2.6), (2.5, -2.6), (2.5, 0.2), *[(2.5 * math.cos(a), 0.2 + 1.9 * math.sin(a)) for a in np.linspace(0.2, math.pi - 0.2, 12)], (-2.5, 0.2)], V(x, 8.62, 2.9), V(0, -1, 0), UP, 0.12, "#5A2230", bevel=0.03)
+    for k, (dx, h, c) in enumerate(((-1.1, 1.7, "#FF7A1E"), (0.0, 2.7, "#FF8A2E"), (1.1, 1.9, "#FF7A1E"), (-0.45, 1.5, "#FFD23D"), (0.5, 1.3, "#FFD23D"))):
+        s.sweep([V(x + dx, 8.2 - 0.1 * k, 0.6), V(x + dx * 1.05, 8.2 - 0.1 * k, 0.6 + h * 0.35), V(x + dx * 0.7, 8.2 - 0.1 * k, 0.6 + h * 0.75), V(x + dx * 0.8 + 0.15, 8.2 - 0.1 * k, 0.6 + h)], [0.35, 0.62, 0.32, 0.03], f"{c}|0.4|1.7", 16)
+    for dz, dy in ((0.35, 0), (0.35, -0.7)):
+        s.tube([(x - 1.9, 8.1 + dy, dz), (x + 1.9, 8.0 + dy, dz + 0.1)], 0.32, "#7A3A26")
+    s.bulb((x, 6.6, 2.4), 900, "#FF9A4A", 1)
+    for k, px in enumerate((3.4, 4.7, 8.2, 9.5)):
+        s.drum((px, 8.8, 7.6), 0.42, 0.95, ("#4F8FE8", "#E8344E", "#FFC53D", "#2FA36B")[k] + "|0.25", 0.5)
+    # Tresses de piments.
+    for px, pz in ((-11.6, 12.4), (12.0, 12.4), (1.0, 12.4)):
+        s.tube([(px, 9.9, pz), (px, 9.9, pz - 5.2)], 0.09, "#C9A05A")
+        for k in range(26):
+            a, z = 2.4 * k, pz - 0.5 - 0.19 * k
+            d = V(math.cos(a), -abs(math.sin(a)) * 0.8, 0)
+            s.sweep([V(px, 9.8, z), V(px, 9.8, z) + d * 0.55 - UP * 0.25, V(px, 9.8, z) + d * 0.8 - UP * 1.0], [0.1, 0.24, 0.04], ("#E8263C|0.2", "#FF4A2E|0.2")[k % 2], 12)
+    # Tonneaux et violon, à droite.
+    def barrel(c, axis, k=1.0):
+        c, axis = V(*c), unit(V(*axis))
+        s.lathe([(0.001, 0.12), (1.35, 0.12), (1.4, 0), (1.55, 0.02), (1.9, 1.2), (1.98, 2.0), (1.9, 2.8), (1.55, 3.98), (1.4, 4.0), (1.35, 3.88), (0.001, 3.88)], c, axis, "#D08A4C|0.5", 40)
+        for z, r_ in ((0.45, 1.69), (1.25, 1.92), (2.75, 1.92), (3.55, 1.69)):
+            s.lathe([(r_, -0.2), (r_ + 0.13, -0.16), (r_ + 0.13, 0.16), (r_, 0.2)], c + axis * z, axis, "#5A4A8E|0.3", 40)
+    barrel((13.0, 5.2, 0), (0, 0, 1))
+    barrel((17.2, 5.8, 0), (0, 0, 1))
+    barrel((15.0, 7.4, 5.7), (0, -1, 0))
+    vx, vy = 14.9, 1.9
+    tilt = V(0.22, -0.45, 1)
+    side = unit(np.cross(tilt, V(0, -1, -0.45)))
+    body = [(1.15 * math.cos(a) * (1 - 0.30 * math.exp(-((math.sin(a) - 0.12) / 0.26) ** 2)) * (1.0 if math.sin(a) < 0 else 0.86), 1.75 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 60, endpoint=False)]
+    n = unit(np.cross(side, unit(tilt)))
+    n = n if n[1] < 0 else -n
+    o_ = V(vx, vy, 1.95)
+    s.plate(body, o_, n, unit(tilt), 0.55, "#E8702E|0.18", dome=0.12, bevel=0.12)
+    at = lambda u, h=0.62: o_ + unit(tilt) * u + n * h
+    s.sweep([at(-0.6), at(3.6, 0.5)], [0.2, 0.13], "#33203E|0.3", 14, flat=0.5, flat_dir=n)
+    s.sweep([at(3.5, 0.45), at(4.1, 0.4), at(4.3, 0.15)], [0.18, 0.22, 0.2], "#B4501E|0.3", 14)
+    s.sweep([at(-0.75), at(-1.5)], [0.16, 0.26], "#33203E|0.3", 14, flat=0.4, flat_dir=n)
+    # Lanternes et guirlandes.
+    for k, (lx, ly, lz) in enumerate(((-19.5, 6.8, 10.4), (-12.4, 6.4, 11.8), (-1.6, 6.4, 11.6), (12.0, 6.4, 11.2), (18.6, 6.8, 9.8))):
+        s.tube([(lx, ly, lz + 1.2), (lx, ly, 22)], 0.06, "#5A2F2E")
+        s.drum((lx, ly, lz + 0.85), 0.75, 0.5, "#5A4A8E|0.3", 0.25, soft=0.1)
+        s.lathe([(0.001, -0.95), (0.5, -0.9), (0.85, -0.3), (0.85, 0.35), (0.6, 0.9), (0.001, 0.95)], V(lx, ly, lz), UP, ("#FFC04A", "#FF9A4A", "#FFD66B")[k % 3] + "|0.3|4", 32)
+        s.bulb((lx, ly - 1.6, lz), 260, "#FFCF8A", 1)
+    for a, b in (((-26, 7.4, 13.6), (-6, 7.4, 13.8)), ((-6, 7.4, 13.8), (12, 7.4, 13.8)), ((12, 7.4, 13.8), (27, 7.4, 13.6))):
+        a, b = V(*a), V(*b)
+        at = lambda t: a + (b - a) * t - UP * 5.2 * t * (1 - t)
+        s.tube([tuple(at(t)) for t in np.linspace(0, 1, 12)], 0.06, "#5A2F2E")
+        for k in range(11):
+            p = at((k + 0.5) / 11)
+            s.plate([(-0.62, 0), (0.62, 0), (0, -1.35)], p, V(0, -1, 0), UP, 0.08, ("#E8344E", "#FFF1D6", "#2FA36B")[k % 3], bevel=0.02)
+    s.spot((-13, -8, 22), (-8, 0, 0), 24000, "#FFE0B0", 30, 0.5)
+    return ("#FFF0D8", 9500, "#FFB0C8", 4500, 0.75)
+
+
 #: Lieu, et part de calme donnée à la moitié haute (flou et couleur d'ensemble).
 PLACES = {"toit": (toit, 0.25), "rue": (rue, 0.35), "disco": (disco, 0.35), "parade": (parade, 0.35), "club": (club, 0.3), "saloon": (saloon, 0.35),
-          "village": (village, 0.3), "lac": (lac, 0.25), "place": (place, 0.35), "grotte": (grotte, 0.3), "cabaret": (cabaret, 0.35)}
+          "village": (village, 0.3), "lac": (lac, 0.25), "place": (place, 0.35), "grotte": (grotte, 0.3), "cabaret": (cabaret, 0.35),
+          "concert": (concert, 0.35), "minuit": (minuit, 0.3), "chapelle": (chapelle, 0.35), "fleuve": (fleuve, 0.3), "auberge": (auberge, 0.35)}
 
 
 # --------------------------------------------------------------------- prise de vue
@@ -779,7 +1180,7 @@ if __name__ == "__main__":
         folder.mkdir(parents=True, exist_ok=True)
         for each in (sys.argv[2].split(",") if len(sys.argv) > 2 else PLACES):
             raw = folder / f"{each}.png"
-            shoot(each, raw, 1920, 72)
+            shoot(each, raw, 1920, 48)
             image = finish(each, raw)
             raw.unlink()
             for quality in range(90, 40, -4):

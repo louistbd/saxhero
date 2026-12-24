@@ -42,10 +42,11 @@ class Hats(decors3d.Set):
         o.data.update()
         return o
 
-    def feather(self, line, wide, mat, flat_dir, quill=None):
+    def feather(self, line, wide, mat, flat_dir, quill=None, soft=False):
         pts = sax3d.spline([V(*p) for p in line], 26)
         t = np.linspace(0, 1, 26)
-        self.sweep(pts, np.maximum(wide * np.interp(t, [0, 0.15, 0.55, 0.85, 1], [0.18, 0.55, 1, 0.75, 0.12]), 0.05), mat, 18, flat=0.32, flat_dir=V(*flat_dir))
+        shape = np.sin(math.pi * t ** 0.8) ** 0.7 if soft else np.interp(t, [0, 0.15, 0.55, 0.85, 1], [0.18, 0.55, 1, 0.75, 0.12])
+        self.sweep(pts, np.maximum(wide * shape, 0.05), mat, 18, flat=0.32, flat_dir=V(*flat_dir))
         if quill:
             self.sweep(pts[:22], np.linspace(0.34, 0.1, 22), quill, 10)
 
@@ -263,10 +264,125 @@ class Hats(decors3d.Set):
                 self.sweep([spine[k], spine[k] + wing * s_ * size * 0.55 + along * size * 0.3, spine[k] + wing * s_ * size * 0.9 + along * size * 0.85], [0.75, 0.95, 0.3], ("#FF4FA3|0.8", "#FF74BC|0.8")[(k // 2) % 2], 10)
         self.gem(root + V(0.4, -0.8, 0.2), 1.6, "#3FE8F0")
 
+    def joie(self):
+        """Perruque de compositeur, bien en bataille : de grandes mèches ondulées, rejetées en arrière."""
+        c, R = V(3.0, 2.0, -9.6), V(19.4, 19.8, 19.2)
+        low = lambda d: -0.30 + 0.92 * max(d[0], -0.1) + 0.10 * abs(d[1])      # front dégagé, nuque couverte
+        greys = ("#E9ECF6|0.6", "#C6CDE2|0.6", "#FAFBFF|0.6", "#A9B2CE|0.6")
+        n = 104
+        for k in range(n):
+            z = 1 - 1.34 * (k + 0.5) / n
+            a = 2.39996 * k
+            d = V(math.sqrt(max(0, 1 - z * z)) * math.cos(a), math.sqrt(max(0, 1 - z * z)) * math.sin(a), z)
+            if z < low(d):
+                continue
+            root = c + d * R
+            back = V(-0.9, 0.55 * d[1], -0.15 - 0.5 * max(0, -d[0])) + self.rng.normal(0, 0.22, 3)
+            flow = unit(back - d * np.dot(back, d))
+            wild = 1.0 if d[2] > 0.25 else 0.75
+            size, lift = self.rng.uniform(10.5, 16.5) * wild, self.rng.uniform(2.2, 6.0) * wild
+            side = unit(np.cross(d, flow)) * self.rng.choice([-1, 1]) * self.rng.uniform(0.8, 2.2)
+            pts = sax3d.spline([root - d * 1.6 - flow * 1.5, root + d * 2.3 + flow * size * 0.18, root + d * (1.6 + lift * 0.25) + flow * size * 0.5 + side, root + d * (1.4 + lift * 0.75) + flow * size * 0.82 - side * 0.6,
+                                root + d * (1.4 + lift * 1.5) + flow * size + side * 0.8], 26)
+            self.sweep(pts, 3.7 * np.interp(np.linspace(0, 1, 26), [0, 0.2, 0.5, 0.8, 1], [0.75, 1.0, 0.86, 0.5, 0.07]), greys[self.rng.integers(4)], 18, flat=0.72, flat_dir=d)
 
-NAMES = ("rose", "jingle", "lumiere", "trottoir", "facettes", "saints", "velours", "lac", "carmen", "montagne", "entertainer", "cancan")
+    def aurevoir(self):
+        """Cône de fête doré, étoiles et pompon."""
+        tall, wide = 21.0, 10.2
+        self.lathe([(wide - 0.5, 0.0), (wide, 0.1), (wide * 0.5, tall * 0.5), (0.5, tall), (0.001, tall)], AXIS, UP, OR, 72)
+        for k in range(26):
+            a = 2 * math.pi * k / 26
+            self.ball(AXIS + V((wide + 0.2) * math.cos(a), (wide + 0.2) * math.sin(a), 0.4), 1.7, ("#FF4F9A|0.8", "#FFFFFF|0.8")[k % 2])
+        turns = np.linspace(0, 1, 90)
+        self.sweep([AXIS + V((wide * (1 - t) + 0.12) * math.cos(9.5 * t * math.pi / 2 - 2.6), (wide * (1 - t) + 0.12) * math.sin(9.5 * t * math.pi / 2 - 2.6), 1.6 + (tall - 2.4) * t) for t in turns * 0.93],
+                   np.linspace(1.0, 0.35, 90), "#FF3D8F|0.35", 14, flat=0.55, flat_dir=UP)
+        slope = math.atan2(wide, tall)
+        for t, a, r_, color in ((0.20, -1.95, 1.9, "#3FD0F0"), (0.24, -0.62, 1.9, "#8A4DFF"), (0.50, -1.35, 1.6, "#8A4DFF"), (0.46, -0.05, 1.5, "#3FD0F0"), (0.72, -0.85, 1.1, "#3FD0F0")):
+            n = V(math.cos(a) * math.cos(slope), math.sin(a) * math.cos(slope), math.sin(slope))
+            self.star(tuple(AXIS + V(wide * (1 - t) * math.cos(a), wide * (1 - t) * math.sin(a), tall * t) + n * 0.05), r_, f"{color}|0.3", 0.55, tuple(n))
+        for k in range(46):
+            d = unit(self.rng.normal(0, 1, 3))
+            self.sweep([AXIS + UP * tall, AXIS + UP * tall + d * 2.4, AXIS + UP * tall + d * 4.4 - UP * 0.5], [0.5, 0.6, 0.3], ("#FF4F9A|0.8", "#FFFFFF|0.8", "#FFD23D|0.8")[k % 3], 10)
+
+    def grace(self):
+        """Auréole d'ange, qui flotte un peu penchée."""
+        tilt = unit(V(0.10, -0.16, 1))
+        side = unit(np.cross(tilt, V(0, 1, 0)))
+        front = np.cross(tilt, side)
+        c = AXIS + V(-0.6, 0, 11.6)
+        ring = lambda r, up=0.0: [c + side * r * math.cos(a) + front * r * math.sin(a) + tilt * up for a in np.linspace(0, 2 * math.pi, 96, endpoint=False)]
+        self.sweep(ring(11.4), 2.0, "#FFCB3D|0.2|0.55", 26, closed=True)
+        self.sweep(ring(11.4, 1.75), 0.55, "#FFF3B8|0.3|1.6", 12, closed=True)
+
+    def riverside(self):
+        """Bob de pêcheur, un petit poisson installé dessus."""
+        o = self.lathe([(11.8, 0.4), (17.8, -3.0), (18.6, -3.0), (18.3, -2.2), (13.0, 1.2), (12.4, 2.4), (11.6, 8.8), (10.8, 9.9), (9.6, 10.2), (0.001, 10.2)], AXIS, UP, "#D9C07A|0.75", 80)
+
+        def wave(p):
+            q = p - AXIS
+            r, a = np.hypot(q[:, 0], q[:, 1]), np.arctan2(q[:, 1], q[:, 0])
+            p = p.copy()
+            p[:, 2] += np.maximum(r - 13, 0) * (0.13 * np.sin(3 * a + 0.6) + 0.24 * np.clip(q[:, 0] / 14, 0, 1))
+            return p
+        self.bend(o, wave)
+        self.lathe([(12.2, 1.3), (13.0, 1.5), (12.7, 4.6), (11.9, 4.8)], AXIS, UP, "#2F8F7F|0.6", 72)
+        # Bouchon et hameçons piqués dans le ruban.
+        for a, kind in ((-0.62, 0), (-1.28, 1), (-1.95, 0)):
+            out = V(math.cos(a), math.sin(a), 0)
+            p = AXIS + out * 13.2 + V(0, 0, 3.4)
+            if kind:
+                self.ball(p, 1.9, "#FFFFFF|0.25")
+                self.lathe([(2.0, 0.0), (1.85, 0.75), (1.25, 1.5), (0.001, 1.95)], p, UP, "#FF3D4F|0.25", 28)
+                self.drum(tuple(p - UP * 3.0), 0.35, 6.0, "#33306A", soft=0.1, segments=14)
+            else:
+                self.feather([p, p + V(-0.6, 0, 2.2), p + V(-2.0, 0, 4.4)], 1.0, "#FF7A3D|0.7", tuple(out))
+                self.ball(p, 0.7, OR)
+        # Le poisson : corps arqué, queue en l'air, gros œil.
+        base = AXIS + V(0.8, -1.0, 15.6)
+        spine = sax3d.spline([base + V(8.6, 0, 0.6), base + V(5.0, 0, -0.5), base + V(0, 0, -0.9), base + V(-5.0, 0, 0.8), base + V(-8.2, 0, 4.6)], 36)
+        orange = "#FF7A1E|0.2"
+        self.sweep(spine, np.interp(np.linspace(0, 1, 36), [0, 0.08, 0.3, 0.55, 0.85, 1], [1.4, 3.0, 4.5, 4.0, 1.9, 1.2]), orange, 32, flat=0.72, flat_dir=V(0, 1, 0))
+        for up in (V(-2.6, 0, 5.8), V(-6.2, 0, 1.6)):
+            self.sweep([spine[-1], spine[-1] + up * 0.5, spine[-1] + up], [0.9, 2.0, 1.1], "#FFB02E|0.25", 20, flat=0.35, flat_dir=V(0, 1, 0))
+        self.sweep([base + V(3.6, 0, 3.2), base + V(0.6, 0, 6.4), base + V(-3.8, 0, 5.4)], [0.9, 1.9, 0.6], "#FFB02E|0.25", 18, flat=0.35, flat_dir=V(0, 1, 0))
+        for k, x in enumerate((1.4, -2.2)):
+            self.sweep([base + V(x + 0.25 * z, -math.sqrt(max(0.1, 1 - (z / 4.6) ** 2)) * 3.28, z - 0.7 + 0.3 * k) for z in np.linspace(-3.4, 3.4, 12)], [0.35, *[0.75] * 10, 0.35], "#FFFFFF|0.25", 12)
+        self.ball(base + V(5.6, -2.5, 0.9), 1.6, "#FFFFFF|0.15")
+        self.ball(base + V(6.0, -3.75, 1.0), 0.85, "#1F1B33|0.1")
+        self.ball(base + V(8.9, -0.4, 0.2), 1.15, "#FF9A6A|0.3")
+
+    def hongroise(self):
+        """Toque de danseur : fourrure noire, fleurs brodées et deux grandes plumes."""
+        self.lathe([(11.4, 0), (11.9, 0.5), (12.0, 5), (12.3, 11.6), (11.7, 12.5), (0.001, 12.8)], AXIS, UP, "#FFF6E6|0.6", 72)
+        self.ring(12.35, 11.5, 0.75, "#E8213F|0.4")
+        for k in range(30):
+            a = 2 * math.pi * k / 30
+            self.ball(AXIS + V(12.4 * math.cos(a), 12.4 * math.sin(a), 1.6 + 0.25 * math.sin(2.7 * k)), 2.35 + 0.2 * math.sin(1.9 * k), "#3A2A4A|0.85")
+        for k in range(12):
+            a = 2 * math.pi * k / 12 + 0.12
+            out, side = V(math.cos(a), math.sin(a), 0), V(-math.sin(a), math.cos(a), 0)
+            c = AXIS + out * 12.25 + V(0, 0, 7.3)
+            if k % 2:
+                for s_ in (-1, 1):
+                    self.sweep([c - UP * 1.9, c + side * s_ * 0.9, c + side * s_ * 0.5 + UP * 2.2], [0.25, 0.75, 0.15], "#2FA84F|0.5", 12, flat=0.4, flat_dir=out)
+                self.ball(c + UP * 2.3, 0.75, "#FFC53D|0.4")
+            else:
+                for j in range(6):
+                    b = 2 * math.pi * j / 6
+                    self.ball(c + side * 1.45 * math.cos(b) + UP * 1.45 * math.sin(b), 1.05, ("#E8213F|0.45", "#FF7A2E|0.45", "#D8328A|0.45")[(k // 2) % 3])
+                self.ball(c + out * 0.5, 0.95, "#FFD23D|0.4")
+        a = rad(-58)
+        root = AXIS + V(12.8 * math.cos(a), 12.8 * math.sin(a), 4.2)
+        for lean, tall, color in ((0.5, 25.0, "#2FB85A|0.6"), (-19.0, 17.0, "#FF5A3D|0.6")):
+            self.feather([root, root + V(0.12 * lean, -0.8, tall * 0.42), root + V(0.45 * lean, -0.6, tall * 0.80), root + V(lean * 1.25, 0, tall)], 3.2, color, (math.cos(a), math.sin(a), 0), "#FFF1D0", soft=True)
+        self.gem(root + V(0.5, -0.9, 0), 2.0, "#3FC8FF")
+
+
+NAMES = ("rose", "jingle", "lumiere", "trottoir", "facettes", "saints", "velours", "lac", "carmen", "montagne", "entertainer", "cancan",
+         "joie", "aurevoir", "grace", "riverside", "hongroise")
 FRAMES = [(name, k) for name, (_, count, _) in heros3d.LOOPS.items() for k in range(count)]
 FOLDER = heros3d.HEROS / "chapeaux"
+HEAVY = {"joie": 200_000}  # la perruque, grande et pleine de détails, s'abîme si on la serre trop
 ABOVE = 200                # pixels ajoutés au-dessus de la case de 800
 
 
@@ -342,7 +458,7 @@ def sheets(names, work, samples=40):
             sheet.paste(image.crop((int(x), int(y), int(x + w), int(y + h))), (int(k % columns * w), int(k // columns * h)))
         for quality in range(86, 40, -4):
             sheet.save(FOLDER / f"{name}.webp", quality=quality, alpha_quality=88, method=6)
-            if (FOLDER / f"{name}.webp").stat().st_size <= 110_000:
+            if (FOLDER / f"{name}.webp").stat().st_size <= HEAVY.get(name, 110_000):
                 break
         record(name, int(x), int(y) - ABOVE, int(w), int(h))
         print("planche", name, int(w), int(h), quality, (FOLDER / f"{name}.webp").stat().st_size, flush=True)
