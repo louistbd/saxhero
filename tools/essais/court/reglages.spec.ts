@@ -36,7 +36,7 @@ test("les crédits des sons se lisent dans le jeu", async ({ page }) => {
   await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByRole("button", { name: "Crédits" }).click();
   await expect(page.locator(".credits")).toContainText("Jeffrey Learman");
-  await expect(page.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", /creativecommons/);
+  await expect(page.getByRole("link", { name: "CC BY 4.0" }).first()).toHaveAttribute("href", /creativecommons/);
   await page.getByRole("button", { name: "Retour" }).click();
   await expect(page.getByRole("heading", { name: "Réglages" })).toBeVisible();
 });

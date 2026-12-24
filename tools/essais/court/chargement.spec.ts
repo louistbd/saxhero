@@ -3,7 +3,7 @@ import { commencer, expect, preparer, sonsPrets, test } from "../aides";
 test("échec du chargement des sons : message clair, puis nouvel essai réussi", async ({ page, erreurs }) => {
   let panne = true;
   let refus = 0;
-  await page.route("**/sons/sax-60.mp3", (route) => {
+  await page.route("**/sons/alto-77.mp3", (route) => {
     if (!panne) return route.continue();
     refus++;
     return route.abort();

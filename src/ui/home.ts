@@ -83,7 +83,7 @@ export function homeScreen(app: App): Screen {
         h("button", { type: "button", class: "lien", onclick: go(settingsScreen) }, "Réglages"))),
     h("section", { class: "morceaux", aria: { label: "Morceaux" } }, ...cards.map((c) => c.el)),
     voice,
-    h("p", { class: "aide-touches" }, h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
+    h("p", { class: "aide-touches" }, h("kbd", {}, "X"), h("kbd", {}, "C"), " sax ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
     status);
 
   function select(i: number): void {
