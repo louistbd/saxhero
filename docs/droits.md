@@ -171,9 +171,6 @@ Chant traditionnel afro-américain, d'auteur inconnu, chanté dès les années 1
 [article](https://en.wikipedia.org/wiki/Sometimes_I_Feel_Like_a_Motherless_Child)). Libre en France et aux États-Unis.
 Pas de paroles ; l'arrangement de Burleigh (1918) n'est pas repris. Accords, solo et orchestre sont écrits pour le jeu.
 
-**St. James Infirmary** a été écarté : chant ancien sans doute anonyme, mais déposé en 1929 par Irving Mills sous le nom
-de Joe Primrose. Libre aux États-Unis, douteux en France.
-
 ## Bill Bailey (moyen)
 
 « Bill Bailey, Won't You Please Come Home », Hughie Cannon, New York, Howley, Haviland & Dresser, 1902
@@ -867,6 +864,17 @@ de passage, orchestre et solo éventuel sont à nous.
 
 Duke Ellington et Bubber Miley, 1927. Partition publiée à New York par Gotham Music Service en 1927 ([Cooper Hewitt](https://collection.cooperhewitt.org/objects/907214043), lu en extrait). Les solos des disques ne sont pas repris. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
+
+## Classiques demandés et non ajoutés
+
+- **Basin Street Blues** : le couplet a été ajouté en 1931, et la plus ancienne édition trouvée au catalogue est de 1933
+  ([Morgan Library](https://themorgan.org/node/1283076), lu en extrait).
+- **High Society** : la seule transcription lisible suit une version déposée en 1931.
+- **Tin Roof Blues** : un des auteurs, Mel Stitzel, est né en Allemagne et mort en 1952 ; sa nationalité n'a pas été établie.
+- **Creole Love Call**, **West End Blues**, **King Porter Stomp**, **Struttin' with Some Barbecue** : déjà écartés plus haut ;
+  réexaminés, rien de nouveau : les transcriptions suivent un disque ou un arrangement tardif.
+- **Singin' the Blues** (1920) : la transcription disponible sous ce nom est une autre chanson, de Melvin Endsley.
+- **Rhapsody in Blue**, **An American in Paris**, **Beale Street Blues** : aucune source lisible pour contrôler l'air.
 
 ## Les sons
 
