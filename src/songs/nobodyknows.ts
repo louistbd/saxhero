@@ -8,7 +8,7 @@ export const nobodyknows: SongSource = {
   id: "nobodyknows",
   title: "Nobody Knows You When You're Down and Out",
   credit: "Jimmie Cox, 1923",
-  level: "Difficile",
+  level: "Moyen",
   mood: "Blues des poches vides",
   preview: { from: 3, to: 10 },
   reed: "3",

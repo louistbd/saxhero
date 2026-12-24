@@ -8,7 +8,7 @@ export const blueheaven: SongSource = {
   id: "blueheaven",
   title: "My Blue Heaven",
   credit: "Walter Donaldson, 1927",
-  level: "Facile",
+  level: "Moyen",
   mood: "Swing du soir",
   preview: { from: 3, to: 10 },
   reed: "2",

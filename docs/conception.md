@@ -98,7 +98,9 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 
 - Aucun morceau protégé, aucun enregistrement existant : tous les accompagnements sont les nôtres.
 - Deux familles : des compositions à nous (soul, funk, disco, blues) et des airs célèbres libres de droits.
-  Rangés du plus facile au plus difficile ; la liste est dans `src/songs/index.ts`.
+  Rangés du plus facile au plus difficile ; la liste est dans `src/songs/index.ts`. L'ordre et les étoiles viennent
+  d'une mesure (`src/core/effort.ts` : notes, doigts qui bougent, contretemps, notes différentes), calée sur les
+  onze premiers morceaux, dont la difficulté a été validée en jouant.
   **La difficulté des onze premiers est validée** : ne pas la changer, et s'en servir de repère pour les suivants.
   Les cinq suivants (joie, aurevoir, grace, glory, hongroise) plaisent aussi : les garder tels quels.
 - Jazz : les grands standards publiés avant 1931, les airs traditionnels et nos compositions. Le thème entier d'abord,

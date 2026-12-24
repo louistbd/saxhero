@@ -8,7 +8,7 @@ export const velours: SongSource = {
   id: "velours",
   title: "Le Blues du velours bleu",
   credit: "Composition originale, 2026",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Blues de fin de soirée",
   preview: { from: 5, to: 12 },
   reed: "2½",

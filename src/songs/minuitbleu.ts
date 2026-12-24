@@ -8,7 +8,7 @@ export const minuitbleu: SongSource = {
   id: "minuitbleu",
   title: "Minuit bleu",
   credit: "Composition originale, 2026",
-  level: "Facile",
+  level: "Moyen",
   mood: "Blues de club",
   preview: { from: 5, to: 16 },
   reed: "2",

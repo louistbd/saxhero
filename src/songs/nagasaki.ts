@@ -8,7 +8,7 @@ export const nagasaki: SongSource = {
   id: "nagasaki",
   title: "Nagasaki",
   credit: "Harry Warren, 1928",
-  level: "Difficile",
+  level: "Moyen",
   mood: "Manouche survolté",
   preview: { from: 3, to: 10 },
   reed: "3",

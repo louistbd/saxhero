@@ -8,7 +8,7 @@ export const always: SongSource = {
   id: "always",
   title: "Always",
   credit: "Irving Berlin, 1925",
-  level: "Facile",
+  level: "Moyen",
   mood: "Valse fidèle",
   preview: { from: 5, to: 20 },
   reed: "2",

@@ -8,7 +8,7 @@ export const sweetgeorgia: SongSource = {
   id: "sweetgeorgia",
   title: "Sweet Georgia Brown",
   credit: "Ben Bernie, Maceo Pinkard et Kenneth Casey, 1925",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Swing qui sautille",
   preview: { from: 3, to: 10 },
   reed: "2½",

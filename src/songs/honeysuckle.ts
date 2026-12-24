@@ -8,7 +8,7 @@ export const honeysuckle: SongSource = {
   id: "honeysuckle",
   title: "Honeysuckle Rose",
   credit: "Fats Waller, 1929",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Swing gourmand",
   preview: { from: 3, to: 10 },
   reed: "2½",

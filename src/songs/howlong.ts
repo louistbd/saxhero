@@ -8,7 +8,7 @@ export const howlong: SongSource = {
   id: "howlong",
   title: "How Long Has This Been Going On?",
   credit: "George Gershwin, 1927",
-  level: "Moyen",
+  level: "Facile",
   mood: "Ballade tardive",
   preview: { from: 3, to: 10 },
   reed: "2½",

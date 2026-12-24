@@ -8,7 +8,7 @@ export const morethan: SongSource = {
   id: "morethan",
   title: "More Than You Know",
   credit: "Vincent Youmans, 1929",
-  level: "Moyen",
+  level: "Facile",
   mood: "Ballade avouée",
   preview: { from: 3, to: 10 },
   reed: "2½",

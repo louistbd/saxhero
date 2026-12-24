@@ -8,7 +8,7 @@ export const memoriesofyou: SongSource = {
   id: "memoriesofyou",
   title: "Memories of You",
   credit: "Eubie Blake, 1930",
-  level: "Moyen",
+  level: "Facile",
   mood: "Ballade des souvenirs",
   preview: { from: 3, to: 10 },
   reed: "2½",

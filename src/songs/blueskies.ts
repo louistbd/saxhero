@@ -8,7 +8,7 @@ export const blueskies: SongSource = {
   id: "blueskies",
   title: "Blue Skies",
   credit: "Irving Berlin, 1927",
-  level: "Facile",
+  level: "Moyen",
   mood: "Swing ciel bleu",
   preview: { from: 3, to: 10 },
   reed: "2",

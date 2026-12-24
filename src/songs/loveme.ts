@@ -8,7 +8,7 @@ export const loveme: SongSource = {
   id: "loveme",
   title: "Love Me or Leave Me",
   credit: "Walter Donaldson, 1928",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Swing en mineur",
   preview: { from: 3, to: 10 },
   reed: "2½",

@@ -8,7 +8,7 @@ export const sometimeshappy: SongSource = {
   id: "sometimeshappy",
   title: "Sometimes I'm Happy",
   credit: "Vincent Youmans, 1927",
-  level: "Moyen",
+  level: "Facile",
   mood: "Bossa changeante",
   preview: { from: 3, to: 10 },
   reed: "2½",

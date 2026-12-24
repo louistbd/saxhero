@@ -8,7 +8,7 @@ export const threewords: SongSource = {
   id: "threewords",
   title: "Three Little Words",
   credit: "Harry Ruby, 1930",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Swing sans détour",
   preview: { from: 3, to: 10 },
   reed: "2½",

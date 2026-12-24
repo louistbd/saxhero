@@ -8,7 +8,7 @@ export const frankie: SongSource = {
   id: "frankie",
   title: "Frankie and Johnny",
   credit: "Air traditionnel américain, vers 1900",
-  level: "Facile",
+  level: "Moyen",
   mood: "Blues qui balance",
   preview: { from: 3, to: 14 },
   reed: "2",

@@ -8,7 +8,7 @@ export const sunnyside: SongSource = {
   id: "sunnyside",
   title: "On the Sunny Side of the Street",
   credit: "Jimmy McHugh, 1930",
-  level: "Facile",
+  level: "Moyen",
   mood: "Swing ensoleillé",
   preview: { from: 3, to: 10 },
   reed: "2",

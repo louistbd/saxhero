@@ -8,7 +8,7 @@ export const whispering: SongSource = {
   id: "whispering",
   title: "Whispering",
   credit: "John Schonberger et Vincent Rose, 1920",
-  level: "Facile",
+  level: "Moyen",
   mood: "Swing murmuré",
   preview: { from: 3, to: 10 },
   reed: "2",

@@ -8,7 +8,7 @@ export const singinrain: SongSource = {
   id: "singinrain",
   title: "Singin' in the Rain",
   credit: "Nacio Herb Brown, 1929",
-  level: "Facile",
+  level: "Moyen",
   mood: "Swing sous la pluie",
   preview: { from: 3, to: 10 },
   reed: "2",

@@ -8,7 +8,7 @@ export const greensleeves: SongSource = {
   id: "greensleeves",
   title: "Greensleeves",
   credit: "Air anglais traditionnel",
-  level: "Facile",
+  level: "Moyen",
   mood: "Valse jazz ancienne",
   preview: { from: 5, to: 20 },
   reed: "2",

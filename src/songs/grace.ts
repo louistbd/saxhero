@@ -9,7 +9,7 @@ export const grace: SongSource = {
   id: "grace",
   title: "Amazing Grace",
   credit: "Air « New Britain », 1829",
-  level: "Moyen",
+  level: "Facile",
   mood: "Soul gospel",
   preview: { from: 19, to: 26 },
   reed: "2½",

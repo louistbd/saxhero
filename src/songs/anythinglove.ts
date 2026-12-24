@@ -8,7 +8,7 @@ export const anythinglove: SongSource = {
   id: "anythinglove",
   title: "I Can't Give You Anything but Love",
   credit: "Jimmy McHugh, 1928",
-  level: "Facile",
+  level: "Moyen",
   mood: "Swing sans le sou",
   preview: { from: 3, to: 10 },
   reed: "2",

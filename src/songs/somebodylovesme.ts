@@ -8,7 +8,7 @@ export const somebodylovesme: SongSource = {
   id: "somebodylovesme",
   title: "Somebody Loves Me",
   credit: "George Gershwin, 1924",
-  level: "Moyen",
+  level: "Facile",
   mood: "Swing plein d'espoir",
   preview: { from: 3, to: 10 },
   reed: "2½",

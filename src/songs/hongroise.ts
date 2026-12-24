@@ -8,7 +8,7 @@ export const hongroise: SongSource = {
   id: "hongroise",
   title: "Danse hongroise n° 5",
   credit: "Johannes Brahms, 1869",
-  level: "Difficile",
+  level: "Moyen",
   mood: "Électro de Budapest",
   preview: { from: 11, to: 18 },
   reed: "3",

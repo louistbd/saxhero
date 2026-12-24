@@ -8,7 +8,7 @@ export const manhattan: SongSource = {
   id: "manhattan",
   title: "Manhattan",
   credit: "Richard Rodgers, 1925",
-  level: "Facile",
+  level: "Moyen",
   mood: "Swing en balade",
   preview: { from: 3, to: 10 },
   reed: "2",

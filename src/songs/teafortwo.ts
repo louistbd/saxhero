@@ -8,7 +8,7 @@ export const teafortwo: SongSource = {
   id: "teafortwo",
   title: "Tea for Two",
   credit: "Vincent Youmans, 1924",
-  level: "Facile",
+  level: "Moyen",
   mood: "Swing de salon",
   preview: { from: 3, to: 10 },
   reed: "2",

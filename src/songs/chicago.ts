@@ -8,7 +8,7 @@ export const chicago: SongSource = {
   id: "chicago",
   title: "Chicago",
   credit: "Fred Fisher, 1922",
-  level: "Moyen",
+  level: "Difficile",
   mood: "Swing de grande ville",
   preview: { from: 3, to: 10 },
   reed: "2½",

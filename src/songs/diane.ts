@@ -8,7 +8,7 @@ export const diane: SongSource = {
   id: "diane",
   title: "Diane",
   credit: "Erno Rapee et Lew Pollack, 1927",
-  level: "Facile",
+  level: "Moyen",
   mood: "Valse sentimentale",
   preview: { from: 5, to: 20 },
   reed: "2",
