@@ -50,6 +50,7 @@ const THEMES: readonly Theme[] = [
   { name: "embraceable", teinte: "#F3B6C8", sur: ENCRE },
   { name: "ladybegood", teinte: "#A9D8C0", sur: ENCRE },
   { name: "indiana", teinte: "#E8C27A", sur: ENCRE },
+  { name: "blackbird", teinte: "#B9C7F0", sur: ENCRE },
 ];
 
 export const themeNamed = (name: string): Theme => THEMES.find((t) => t.name === name) ?? THEMES[0]!;
