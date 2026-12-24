@@ -41,11 +41,11 @@ export const memoriesofyou: SongSource = {
     light | light | light | light |
     light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
-    groove | groove | groove | groove+ |
-    groove | end`,
+    groove | groove | light | light+ |
+    break | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },

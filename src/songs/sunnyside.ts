@@ -41,14 +41,14 @@ export const sunnyside: SongSource = {
     Gm7 C7 | F6`,
   arrangement: `light | light+ | light | light |
     light | light | light | light |
-    light | light+ | groove | groove |
+    light | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | groove | groove |
-    groove+ | end`,
+    shout | shout+ | stop | stop |
+    shout+ | end`,
   sections: [
     { name: "Introduction", from: 1, to: 1 },
     { name: "Thème", from: 2, to: 10 },

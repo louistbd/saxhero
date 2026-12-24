@@ -41,17 +41,17 @@ export const gethappy: SongSource = {
     Ab Eb13 | Ab Eb7 | Ab6 Eb7 | Ab6 Eb7 |
     Ab6 Eb7 | Db/Eb Ab | Ab6 Eb7 | Ab6 Abm |
     Ab Eb13 | Ab`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
+    groove | groove | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break | shout | shout |
     shout | shout | shout | shout+ |
-    groove | end`,
+    stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },

@@ -49,15 +49,15 @@ export const yeuxnoirs: SongSource = {
     groove | groove | groove | groove |
     groove | groove | groove | groove |
     groove | groove | groove | groove |
-    groove | groove | groove | groove+ |
+    groove | groove | groove | break+ |
     groove | groove | groove | groove |
     groove | groove | groove | groove+ |
     shout | shout | shout | shout |
-    shout | shout | shout | shout+ |
+    shout | shout | shout | break |
     shout | shout | shout | shout |
     shout | shout | shout | shout+ |
     shout | shout | shout | shout |
-    shout | shout | shout+ | end`,
+    shout | shout | stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 3 },
     { name: "Thème", from: 4, to: 20 },
