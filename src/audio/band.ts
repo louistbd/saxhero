@@ -232,9 +232,11 @@ export function arrange(score: Score): BandEvent[] {
 
   /** Accord joué à un tic donné, et celui d'après. */
   const flat = bars.flatMap((b) => b.chords);
+  // Sans fin écrite, la grille tourne en boucle : la dernière mesure mène à la première.
+  const loops = bars.at(-1)!.mode !== "end";
   const chordAt = (tick: number): { chord: Chord; next: Chord } => {
-    const i = Math.max(0, flat.findLastIndex((c) => c.tick <= tick));
-    return { chord: flat[i]!.chord, next: (flat[i + 1] ?? flat[i]!).chord };
+    const i = loops && tick >= score.ticks ? 0 : Math.max(0, flat.findLastIndex((c) => c.tick <= tick));
+    return { chord: flat[i]!.chord, next: (flat[i + 1] ?? flat[loops ? 0 : i]!).chord };
   };
 
   const held = score.notes.filter((n) => (n.ticks / TICKS) * (60 / song.bpm) >= HELD).map((n) => ({ from: n.tick, to: n.tick + n.ticks, midi: n.midi + ALTO_TRANSPOSITION }));

@@ -63,10 +63,10 @@ export const JAMS: readonly Jam[] = [
   }),
   jam({
     name: "Ballade", decor: "brume", style: "swing", bpm: 72, swing: 0.6, notes: FIVE, turns: ["light", "groove"], calm: true,
-    grid: "Ebmaj7 | Cm7 | Fm7 | Bb7 | Ebmaj7 | Abmaj7 | Fm7 Bb7 | Eb6",
+    grid: "Ebmaj7 | Cm7 | Fm7 | Bb7 | Ebmaj7 | Abmaj7 | Fm7 Bb7 | Eb6 Bb7",
   }),
   jam({
-    name: "Manouche", decor: "yeuxnoirs", style: "manouche", bpm: 168, swing: 0.6, notes: "D4 E4 A4 B4 C5", turns: ["light", "groove", "shout"],
+    name: "Manouche", decor: "yeuxnoirs", style: "manouche", bpm: 152, swing: 0.6, notes: "D4 E4 A4 B4 C5", turns: ["light", "groove", "shout"],
     grid: "Cm6 | Cm6 | G7 | G7 | G7 | G7 | Cm6 | C7 | Fm6 | Fm6 | Cm6 | Cm6 | D7 | G7 | Cm6 | G7",
   }),
   jam({
