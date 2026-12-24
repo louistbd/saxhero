@@ -615,6 +615,11 @@ Air traditionnel américain, d'auteur inconnu, noté par Howard Odum dans *The J
 titre « Kelly's Love » ([article](https://en.wikipedia.org/wiki/Careless_Love), lu en extrait). Libre en France et aux
 États-Unis. « Loveless Love » de W. C. Handy (1921) n'est pas repris. L'orchestre est à nous.
 
+## Rose Room (moyen)
+
+Art Hickman (paroles de Harry Williams, non utilisées), 1917. Partition déposée en 1917 et publiée à San Francisco par Sherman, Clay & Co. en 1918 ([IMSLP](https://imslp.org/wiki/Rose_Room_(Hickman,_Art)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
