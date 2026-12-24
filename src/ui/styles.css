@@ -71,7 +71,7 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .entete nav { display: flex; gap: .8rem; }
 /* La roue des morceaux : elle défile, et ses bords s'effacent. */
 .filtres { position: absolute; right: 1.8rem; top: 5.4rem; width: min(43.4rem, calc(58% - 4.4rem)); display: flex; gap: .7rem; }
-.cherche { flex: 1 1 5rem; min-width: 0; padding: .3rem .9rem; border: var(--trait) solid var(--encre); border-radius: .8rem; background: #fff; color: var(--encre); font: 700 1rem/1.2 var(--texte); box-shadow: 0 .25rem 0 var(--encre); }
+.cherche { flex: 1 1 5rem; min-width: 0; padding: .3rem .9rem; border: var(--trait) solid var(--encre); border-radius: .8rem; background: #fff; color: var(--encre); font: inherit; font-weight: 700; line-height: 1.2; box-shadow: 0 .25rem 0 var(--encre); }
 .cherche::placeholder { color: rgb(30 17 56 / .6); }
 .rien { margin: auto; padding: .6rem 1.2rem; border-radius: 1rem; background: var(--papier); font-weight: 700; }
 .rien:empty { display: none; }
