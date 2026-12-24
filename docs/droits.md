@@ -784,6 +784,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Walter Donaldson (paroles de Gus Kahn, non utilisées), 1925. Partition publiée à New York par Irving Berlin Inc. en 1925 ([Morgan Library](https://themorgan.org/node/1250201), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Poor Butterfly (moyen)
+
+Raymond Hubbell (paroles de John L. Golden, non utilisées), 1916. Partition publiée à New York par T. B. Harms en 1916 ([Morgan Library](https://themorgan.org/node/1247996), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
