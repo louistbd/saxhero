@@ -620,6 +620,11 @@ titre « Kelly's Love » ([article](https://en.wikipedia.org/wiki/Careless_Love)
 Art Hickman (paroles de Harry Williams, non utilisées), 1917. Partition déposée en 1917 et publiée à San Francisco par Sherman, Clay & Co. en 1918 ([IMSLP](https://imslp.org/wiki/Rose_Room_(Hickman,_Art)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Get Happy (moyen)
+
+Harold Arlen (paroles de Ted Koehler, non utilisées), 1930. Partition publiée à New York par Remick en 1930 ([IMSLP](https://imslp.org/wiki/Get_Happy_(Various)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
