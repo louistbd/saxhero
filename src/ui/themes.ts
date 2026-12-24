@@ -152,6 +152,7 @@ const THEMES: readonly Theme[] = [
   { name: "tookadvantage", teinte: "#96EED7", sur: ENCRE },
   { name: "onehour", teinte: "#96B6EE", sur: ENCRE },
   { name: "sorrynow", teinte: "#CB96EE", sur: ENCRE },
+  { name: "behappy", teinte: "#EE96B6", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
