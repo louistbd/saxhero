@@ -53,10 +53,10 @@ export const mybaby: SongSource = {
     groove | groove | groove | groove |
     groove | groove | groove | groove+ |
     groove | groove | groove | groove |
-    groove | groove | groove | groove+ |
+    groove | groove | groove | break+ |
     groove | groove | groove | groove |
     groove | groove | groove | groove+ |
-    shout | shout | shout | shout |
+    shout | shout | stop | stop+ |
     shout | shout+ | stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 4 },
