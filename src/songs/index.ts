@@ -14,6 +14,7 @@ import { chariot } from "./chariot";
 import { charleston } from "./charleston";
 import { cucaracha } from "./cucaracha";
 import { deuxfenetres } from "./deuxfenetres";
+import { dinah } from "./dinah";
 import { embraceable } from "./embraceable";
 import { entertainer } from "./entertainer";
 import { facettes } from "./facettes";
@@ -55,17 +56,20 @@ import { stlouis } from "./stlouis";
 import { sunnyside } from "./sunnyside";
 import { sweetgeorgia } from "./sweetgeorgia";
 import { teafortwo } from "./teafortwo";
+import { threewords } from "./threewords";
+import { tigerrag } from "./tigerrag";
 import { troisportes } from "./troisportes";
 import { trottoir } from "./trottoir";
 import { valse } from "./valse";
 import { velours } from "./velours";
+import { whispering } from "./whispering";
 import { whoopee } from "./whoopee";
 import { yeuxnoirs } from "./yeuxnoirs";
 import { zigzag } from "./zigzag";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
-  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone,
-  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres,
+  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering,
+  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres, threewords, dinah, tigerrag,
   entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome, troisportes,
 ];
