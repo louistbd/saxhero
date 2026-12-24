@@ -407,6 +407,11 @@ Composition originale écrite pour le jeu en 2026, sur deux accords mineurs à u
 Aucun thème existant n'a été repris ; la ressemblance avec un thème ou un solo de disque n'a pas pu être vérifiée à
 l'oreille.
 
+## Three Little Words (moyen)
+
+Harry Ruby (paroles de Bert Kalmar, non utilisées), 1930. Partition publiée à New York par Harms en 1930 ([IMSLP](https://imslp.org/wiki/Three_Little_Words_(Ruby,_Harry)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
