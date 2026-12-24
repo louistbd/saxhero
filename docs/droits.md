@@ -881,6 +881,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Herbert Stothart et Harry Ruby (paroles de Bert Kalmar, non utilisées), 1928. Partition publiée à New York par Harms en 1928 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/150777), lu en extrait). Stothart est né à Milwaukee et Ruby à New York ([article](https://en.wikipedia.org/wiki/Harry_Ruby), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Ain't She Sweet (facile)
+
+Milton Ager (paroles de Jack Yellen, non utilisées), 1927. Partition publiée à New York par Ager, Yellen & Bornstein en 1927 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/213279), lu en extrait). Ager est né à Chicago ([Songwriters Hall of Fame](https://www.songhall.org/profile/Milton_Ager), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

@@ -174,6 +174,7 @@ export const DECORS: Readonly<Record<string, string>> = {
   virginia: "decors/village.webp",
   blackandtan: "decors/grotte.webp",
   lovedbyyou: "decors/cabaret.webp",
+  aintshesweet: "decors/parade.webp",
   "partition-swing": "decors/cave.webp",
   "partition-bossa": "decors/terrasse.webp",
   "partition-manouche": "decors/auberge.webp",

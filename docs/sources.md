@@ -941,6 +941,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/i/i_wanna_be
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Ain't She Sweet : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/a/aint_she_sweet.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. **Accords corrigés par nous** : à la cinquième mesure, la transcription n'a pas les mêmes accords qu'à la reprise, sur le même air ; nous mettons partout ceux de la reprise. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
