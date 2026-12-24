@@ -41,13 +41,13 @@ export const fineanddandy: SongSource = {
     Ab F# | B Eb7 | Ebm7 Ab7 | Ab7 |
     Db Dbm | Dbm | Ab Fm | Bb7 Eb7 |
     Ab Db7 | Ab`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
