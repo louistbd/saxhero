@@ -719,6 +719,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Shelton Brooks, 1917. Partition publiée à Chicago par Will Rossiter en 1917 ([Morgan Library](https://themorgan.org/node/1282351), lu en extrait). Brooks est né au Canada, pas dans l'Union européenne. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Baby Won't You Please Come Home (moyen)
+
+Charles Warfield et Clarence Williams, 1919. Copyright de 1919 ([catalogue de Santa Cruz](https://sheetmusic.santacruzpl.org/items/show/37499), lu en extrait), partition publiée par Clarence Williams en 1923 ([Jazz Standards](https://jazzstandards.com/compositions-2/babywontyoupleasecomehome.htm), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
