@@ -41,15 +41,15 @@ export const everybodyloves: SongSource = {
     Ab Db9 | C7 | Fm6 | Fm6 |
     Fm6 | Fm6 | Bb7 | Eb7 |
     Ab | Ab`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
