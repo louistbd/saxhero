@@ -8,7 +8,7 @@ export const fineanddandy: SongSource = {
   id: "fineanddandy",
   title: "Fine and Dandy",
   credit: "Kay Swift, 1930",
-  level: "Moyen",
+  level: "Facile",
   mood: "Hard bop pimpant",
   preview: { from: 3, to: 10 },
   reed: "2½",

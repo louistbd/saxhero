@@ -769,12 +769,12 @@ de passage, orchestre et solo éventuel sont à nous.
 Harry Akst (paroles de Grant Clarke, non utilisées), 1929. Partition publiée à New York par M. Witmark & Sons en 1929 ([Morgan Library](https://themorgan.org/music-manuscripts-and-printed-music/213285), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Rockin' Chair (moyen)
+## Rockin' Chair (facile)
 
 Hoagy Carmichael, 1929. Enregistrée en 1929 ; partition publiée à New York par Southern Music en 1930 ([IMSLP](https://imslp.org/wiki/Rockin%27_Chair_(Carmichael,_Hoagy)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Alexander's Ragtime Band (moyen)
+## Alexander's Ragtime Band (difficile)
 
 Irving Berlin, 1911. Partition publiée à New York par Ted Snyder en 1911 ([IMSLP](https://imslp.org/wiki/Alexander's_Ragtime_Band_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -784,7 +784,7 @@ de passage, orchestre et solo éventuel sont à nous.
 Walter Donaldson (paroles de Gus Kahn, non utilisées), 1925. Partition publiée à New York par Irving Berlin Inc. en 1925 ([Morgan Library](https://themorgan.org/node/1250201), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Poor Butterfly (moyen)
+## Poor Butterfly (facile)
 
 Raymond Hubbell (paroles de John L. Golden, non utilisées), 1916. Partition publiée à New York par T. B. Harms en 1916 ([Morgan Library](https://themorgan.org/node/1247996), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
@@ -794,7 +794,7 @@ de passage, orchestre et solo éventuel sont à nous.
 Gus Arnheim et Abe Lyman (paroles d'Arthur Freed, non utilisées), 1923. Partition publiée à New York par Miller Music, copyright de 1923 ([université York](https://yorkspace.library.yorku.ca/items/1b2c0fe9-1869-444e-8ac4-f41206737b56/full), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Fine and Dandy (moyen)
+## Fine and Dandy (facile)
 
 Kay Swift (paroles de Paul James, non utilisées), 1930. Partition publiée à New York par Harms en 1930 ([Morgan Library](https://themorgan.org/node/1274361), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
