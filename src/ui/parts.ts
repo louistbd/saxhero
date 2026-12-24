@@ -56,12 +56,18 @@ const ORDER: readonly SaxKey[] = [
 /** Nom à donner à une clé qui n'est pas une des six principales. */
 export const keyName = (k: SaxKey): string => (/^[gd][123]$/.test(k) ? "" : k === "octave" ? "octave" : KEY_INFO[k].short);
 
+/** Les clés à toucher pour un doigté, main par main, dans l'ordre des doigts. */
+export function handsOf(keys: Fingering): readonly (readonly SaxKey[])[] {
+  const touch = keysToTouch(keys);
+  return (["gauche", "droite"] as const).map((hand) => ORDER.filter((k) => touch.includes(k) && KEY_INFO[k].hand === hand));
+}
+
 /** Les touches d'un doigté, main par main. Celles de `pressed` sont montrées enfoncées. */
 export function fingeringText(keys: Fingering, labels: ReadonlyMap<SaxKey, string>, pressed: Fingering = new Set()): HTMLElement {
   if (keys.size === 0) return h("p", { class: "doigte" }, "Aucune touche : lève tous les doigts.");
-  const touch = keysToTouch(keys);
+  const [left, right] = handsOf(keys);
   const side = (hand: "gauche" | "droite"): HTMLElement | false => {
-    const list = ORDER.filter((k) => touch.includes(k) && KEY_INFO[k].hand === hand);
+    const list = (hand === "gauche" ? left : right)!;
     return list.length > 0 && h("span", { class: "main" }, `Main ${hand}`,
       ...list.map((k) => h("span", { class: "doigt", title: KEY_INFO[k].label }, keycap(labels.get(k) ?? "?", pressed.has(k)), keyName(k) && h("small", {}, keyName(k)))));
   };
