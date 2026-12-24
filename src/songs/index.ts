@@ -1,6 +1,7 @@
 import type { SongSource } from "../core/notation";
 import { aurevoir } from "./aurevoir";
 import { bailey } from "./bailey";
+import { brume } from "./brume";
 import { cancan } from "./cancan";
 import { carmen } from "./carmen";
 import { chariot } from "./chariot";
@@ -29,7 +30,7 @@ import { zigzag } from "./zigzag";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
-  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie,
+  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume,
   facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse,
   entertainer, montagne, cancan, hongroise, zigzag, mapleleaf,
 ];

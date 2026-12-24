@@ -205,6 +205,10 @@ haut. La fin et le solo sont à nous.
 
 Composition originale : pas de source.
 
+### Brume sur le quai
+
+Composition originale : pas de source.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

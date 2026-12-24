@@ -214,6 +214,11 @@ les paroles ni l'arrangement des Leighton, dont les dates de mort n'ont pas ét�
 Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
 n'a pas pu être vérifiée à l'oreille.
 
+## Brume sur le quai (facile)
+
+Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
+n'a pas pu être vérifiée à l'oreille.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
