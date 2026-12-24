@@ -2,11 +2,12 @@
 import { createAudioEngine } from "../audio/engine";
 import { SAX_VOICES } from "../audio/timbre";
 import type { AudioEngine } from "../audio/types";
+import { FIRST_HAT, ownsHat, shines } from "../core/hats";
 import type { SaxKey } from "../core/keys";
 import { chooseLayout, saxLabels } from "../input/bindings";
 import { Fingers } from "../input/fingers";
 import type { Hands } from "./run";
-import { loadSettings, saveSettings, type Settings } from "./store";
+import { loadSettings, rankOf, saveSettings, type Settings } from "./store";
 
 export interface Screen {
   readonly el: HTMLElement;
@@ -22,6 +23,8 @@ export class App {
   readonly fingers: Fingers;
   readonly calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   settings: Settings;
+  /** Le chapeau que porte le canard. */
+  hat: { readonly id: string; readonly shiny: boolean };
   labels: ReadonlyMap<SaxKey, string>;
   /** Avancement du chargement des sons, de 0 à 1. */
   loaded = 0;
@@ -38,6 +41,7 @@ export class App {
   constructor(root: HTMLElement) {
     this.#root = root;
     this.settings = loadSettings();
+    this.hat = this.#wornHat();
     chooseLayout(this.settings.layout);
     this.audio = createAudioEngine();
     this.audio.setVolumes(this.settings.volumes);
@@ -82,6 +86,7 @@ export class App {
     this.settings = { ...this.settings, ...patch };
     saveSettings(this.settings);
     if (patch.voice !== undefined) this.#setVoice();
+    if (patch.hat !== undefined) this.hat = this.#wornHat();
     if (patch.volumes) this.audio.setVolumes(patch.volumes);
     if (patch.bindings) this.fingers.setBindings(patch.bindings);
     if (patch.layout) chooseLayout(patch.layout);
@@ -94,6 +99,12 @@ export class App {
   }
   #setVoice(): void {
     this.audio.setVoice(this.voice.id).catch((e: unknown) => console.warn("Ce sax n'a pas pu être chargé", e));
+  }
+
+  /** Le chapeau choisi, ou celui de départ s'il n'est pas encore gagné. */
+  #wornHat(): App["hat"] {
+    const rank = rankOf(this.settings.hat);
+    return ownsHat(this.settings.hat, rank) ? { id: this.settings.hat, shiny: shines(rank) } : { id: FIRST_HAT, shiny: false };
   }
 
   refreshLabels(): void {

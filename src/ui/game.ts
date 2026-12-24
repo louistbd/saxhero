@@ -1,13 +1,15 @@
+import { goalOf, HATS, rewardFor } from "../core/hats";
 import type { JudgeEvent } from "../core/judge";
 import { compileScore, type SongSource } from "../core/notation";
 import type { Screen } from "./app";
 import type { App } from "./app";
 import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
-import { choice as button, medal, overlay, slider, toggle } from "./parts";
+import { choice as button, hatIcon, medal, overlay, slider, toggle } from "./parts";
 import { Run, type Mode } from "./run";
-import { createStage } from "./stage";
-import { saveBest } from "./store";
+import { HAT_LANDING } from "../render/scene";
+import { createStage, HAT_DELAY } from "./stage";
+import { rankOf, saveBest, saveRank } from "./store";
 import { latencyScreen } from "./latency";
 import { themeOf, wear } from "./themes";
 
@@ -44,6 +46,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
   const panel = overlay();
   /** Le bilan est à l'écran : le canard fête ça, ou pas. */
   let finale: "fete" | "couac" | undefined;
+  /** Instant où le chapeau gagné touche la tête du canard. */
+  let hatLands = Infinity;
   const pauseButton = h("button", { type: "button", class: "rond", aria: { label: "Pause" }, onclick: () => { pauseButton.blur(); togglePause(); } }, h("span", {}, "Ⅱ"));
 
   function create(): Run {
@@ -72,6 +76,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     panel.close();
     listenButton.textContent = demo ? "À moi de jouer" : "Écouter";
     finale = undefined;
+    hatLands = Infinity;
     el?.classList.remove("bilan-ouvert");
     run.start();
     run.input(performance.now(), app.hands);
@@ -116,7 +121,14 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
   function onFinish(): void {
     if (demo) return restart(false);
     const s = run.score.summary();
+    const before = rankOf(song.id);
+    const reward = rewardFor(song.id, before, s.pearls);
     const record = saveBest(song.id, app.settings.autoBreath, s);
+    saveRank(song.id, s.pearls);
+    // Gagné : le canard le met aussitôt, sous les yeux du joueur.
+    if (reward) { app.update({ hat: song.id }); hatLands = performance.now() + (HAT_DELAY + HAT_LANDING) * 1000; }
+    const goal = goalOf(song.id, rankOf(song.id));
+    const hatName = HATS.find((x) => x.id === song.id)?.name ?? "";
     const percent = (v: number): string => `${Math.round(v * 100)} %`;
     const ms = Math.round(s.averageDelta * 1000);
     const early = Math.abs(ms) < 12 ? "Tu es bien au centre du temps." : `En moyenne, tu joues ${Math.abs(ms)} ms ${ms < 0 ? "en avance" : "en retard"}.`;
@@ -128,10 +140,12 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     const total = h("strong", {}, "0");
     panel.open(["Aïe, les oreilles !", "Ça vient !", "Pas mal !", "Bien joué !", "Superbe !", "Magnifique !"][s.pearls]!,
       h("div", { class: "resultat" }, medal(s.pearls), h("p", { class: "total" }, total, h("span", {}, record ? "Nouveau record !" : "points"))),
+      reward ? h("p", { class: "gain" }, hatIcon(song.id, true), h("span", {}, h("b", {}, reward === "chapeau" ? "Nouveau chapeau !" : "Il brille !"),
+        reward === "chapeau" ? `Tu gagnes ${hatName}. Il est aussi au vestiaire.` : `Rang S : ${hatName} scintille.`))
+        : !!goal && h("p", { class: "gain a-venir" }, hatIcon(song.id, goal.rank === "S"), h("span", {}, `Rang ${goal.rank} pour ${goal.text}.`)),
       h("dl", { class: "comptes" }, row("Parfait", String(c.parfait), "parfait"), row("Bien", String(c.bien), "bien"), row("Juste", String(c.juste), "juste"), row("Raté", String(c.raté), "rate"), row("Couacs", String(c.couac), "couac")),
       h("dl", { class: "bilan" }, row("Justesse", percent(s.justesse)), row("Rythme", percent(s.rythme)), row("Tenue des notes", percent(s.tenue)), row("Meilleure série", String(s.bestStreak))),
-      h("p", { class: "conseil" }, early),
-      Math.abs(ms) >= 35 && s.justesse > 0.5 && h("p", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(latencyScreen) }, "Régler la latence"), " peut corriger un décalage régulier."),
+      h("p", { class: "conseil" }, early, Math.abs(ms) >= 35 && s.justesse > 0.5 && h("button", { type: "button", class: "lien", onclick: () => app.show(latencyScreen) }, "Régler la latence")),
       h("div", { class: "modes" }, button("Rejouer", () => restart(), true), button("S'entraîner", () => app.show((a) => gameScreen(a, song, "entrainer"))), button("Autre morceau", leave)));
     // Le total monte sous les yeux du joueur.
     const began = performance.now();
@@ -193,6 +207,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
 
   const stop = everyFrame(() => {
     run.frame();
+    if (performance.now() >= hatLands) { hatLands = Infinity; app.audio.effect("serie"); }
     const count = run.countdown;
     if (count > 0) { verdict.getAnimations().forEach((a) => a.cancel()); verdict.className = "verdict decompte"; verdict.textContent = String(count); }
     else if (verdict.classList.contains("decompte")) verdict.textContent = "";

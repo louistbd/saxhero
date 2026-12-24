@@ -88,6 +88,10 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .medaille { flex: none; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 50%; border: .2rem solid var(--encre); font: 400 1.4rem/1 var(--titre); background: #fff; color: var(--encre); }
 .medaille.rS { background: var(--or); } .medaille.rA { background: #6FE09F; } .medaille.rB { background: #7FC6FF; } .medaille.rC { background: #FFB3A3; } .medaille.rD, .medaille.rE { background: #D9CDE8; }
 .medaille.vide { background: rgb(255 255 255 / .35); border-style: dashed; }
+.chapeau { display: block; aspect-ratio: 4 / 3; height: auto; }
+.morceau-tete .chapeau { width: 2.9rem; margin: -.4rem 0; }
+.chapeau.ombre { opacity: .5; }
+.but { display: block; }
 .choix-sax { position: absolute; left: 1.6rem; top: 6rem; display: flex; align-items: center; gap: .8rem; }
 .choix-sax p { display: grid; width: 15.5rem; text-align: center; padding: .55rem .8rem .5rem; border-radius: 1.2rem; border: var(--trait) solid var(--encre); background: var(--papier); box-shadow: 0 .36rem 0 var(--encre); }
 .choix-sax b { font: 400 1.35rem/1.15 var(--titre); }
@@ -98,6 +102,19 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 /* Une bulle du côté du canard : elle ne doit jamais couvrir un bouton. */
 .etat { position: absolute; left: 1.6rem; bottom: 1.4rem; max-width: min(34rem, 38%); padding: .7rem 1.1rem .65rem; border-radius: 1.2rem; border: var(--trait) solid var(--encre); background: var(--papier); box-shadow: 0 .36rem 0 var(--encre); font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
 .etat:empty { visibility: hidden; }
+
+/* Vestiaire */
+.chapeaux { position: absolute; right: 1.8rem; top: 5.6rem; bottom: 1.6rem; width: min(47.8rem, 58%); display: flex; flex-direction: column; gap: 1rem; }
+.chapeaux-grille { flex: 1; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: .9rem; }
+.chapeau-case { position: relative; min-height: 0; display: grid; place-items: center; padding: .4rem; border-radius: 1.3rem; border: var(--trait) solid var(--encre); background: var(--teinte); box-shadow: 0 .4rem 0 var(--encre); }
+.chapeau-case .chapeau { width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; object-fit: contain; }
+.chapeau-case.a-gagner { background: #CFC3DD; border-style: dashed; }
+.chapeau-case.choisi { box-shadow: 0 .4rem 0 var(--encre), 0 0 0 .28rem #fff, 0 .4rem 0 .28rem #fff; }
+.chapeau-case .medaille { position: absolute; right: .4rem; bottom: .4rem; width: 2.1rem; height: 2.1rem; font-size: 1.15rem; }
+.chapeau-texte { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 6rem; padding: .8rem 1.3rem; border-radius: 1.3rem; border: var(--trait) solid var(--encre); background: var(--papier); box-shadow: 0 .4rem 0 var(--encre); }
+.chapeau-texte h2 { font-size: 1.8rem; }
+.chapeau-texte p { font-size: 1.1rem; font-weight: 700; }
+.chapeau-texte .mode { flex: none; }
 
 /* En jeu */
 .bord { position: absolute; inset: 0 0 auto; height: var(--haut, 5.6rem); display: flex; align-items: center; gap: 1.1rem; padding: 0 1.5rem; }
@@ -179,10 +196,16 @@ select { border: .16rem solid var(--encre); border-radius: .5rem; background: #f
 @keyframes tampon { from { transform: scale(3); opacity: 0; } }
 .total { display: grid; font: 700 1.2rem/1.2 "Baloo 2"; -webkit-text-stroke: 0; }
 .total strong { font: 400 4rem/1 var(--titre); font-variant-numeric: tabular-nums; }
+.gain { display: flex; align-items: center; gap: 1rem; padding: .5rem 1.1rem; border-radius: 1.2rem; border: .2rem solid var(--encre); background: var(--teinte); color: var(--sur); font-size: 1.1rem; font-weight: 700; line-height: 1.25; animation: tampon .5s 1.7s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+.gain b { display: block; font: 400 1.5rem/1.1 var(--titre); }
+.gain .chapeau { width: 5rem; }
+.gain.a-venir { background: none; border-style: dashed; padding-block: .2rem; animation: none; }
+.gain.a-venir .chapeau { width: 3rem; }
 .comptes { display: flex; gap: .5rem; }
 .comptes div { flex: 1; display: grid; justify-items: center; padding: .4rem .5rem .3rem; border-radius: .9rem; border: .2rem solid var(--encre); background: #fff; }
 .comptes dt { font-size: .95rem; } .comptes dd { font: 400 1.7rem/1.1 var(--titre); }
 .comptes .parfait { background: var(--or); } .comptes .bien { background: #9BEBBD; } .comptes .juste { background: #A9DAFF; } .comptes .rate { background: #E4DAF0; } .comptes .couac { background: #E3B8FF; }
+.bilan-ouvert .conseil { display: flex; align-items: center; gap: 1rem; }
 dl.bilan { display: grid; grid-template-columns: 1fr 1fr; gap: .1rem 2rem; }
 dl.bilan div { display: flex; justify-content: space-between; border-bottom: .12rem dashed rgb(30 17 56 / .3); }
 dl.bilan dd { font-weight: 800; }
@@ -281,7 +304,7 @@ input[type="range"]::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-ra
 
 /* Fenêtre étroite ou basse */
 @media (max-width: 900px) {
-  .morceaux { width: calc(100% - 2.6rem); }
+  .morceaux, .chapeaux { width: calc(100% - 2.6rem); }
   .colonnes { grid-template-columns: 1fr; overflow: auto; }
   .aide-touches { display: none; }
 }

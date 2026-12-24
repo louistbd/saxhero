@@ -1,4 +1,5 @@
 /** Le choix du morceau, comme dans un jeu de rythme : la liste à droite, le canard qui le joue à gauche. */
+import { goalOf, ownsHat } from "../core/hats";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { loadScene } from "../render/scene";
 import { SONGS } from "../songs";
@@ -9,14 +10,17 @@ import { freePlayScreen } from "./freePlay";
 import { gameScreen } from "./game";
 import { learnScreen } from "./learn";
 import { createLobby, logo } from "./lobby";
-import { medal, voicePicker } from "./parts";
+import { hatIcon, medal, voicePicker } from "./parts";
 import { createPreview } from "./preview";
 import type { Mode } from "./run";
 import { settingsScreen } from "./settings";
-import { bestOf } from "./store";
+import { bestOf, rankOf } from "./store";
 import { themeOf, wear } from "./themes";
+import { wardrobeScreen } from "./wardrobe";
 
 let chosen = 0;
+/** Le morceau sur lequel l'accueil s'ouvrira. */
+export const chooseSong = (id: string): void => { chosen = Math.max(0, SONGS.findIndex((s) => s.id === id)); };
 
 const MODES: readonly { mode: Mode; name: string; what: string }[] = [
   { mode: "jouer", name: "Jouer", what: "À la vraie vitesse, pour le score" },
@@ -42,13 +46,16 @@ export function homeScreen(app: App): Screen {
 
   const cards = SONGS.map((song, i) => {
     const best = bestOf(song.id, app.settings.autoBreath);
+    const rank = rankOf(song.id);
+    const goal = goalOf(song.id, rank);
     const length = minutes(makeTimeline(compileScore(song), 1).duration);
     const head = h("button", {
       class: "morceau-tete", type: "button", aria: { label: `${song.title}, ${song.level.toLocaleLowerCase("fr")}`, pressed: "false" },
       onclick: () => { if (i !== chosen) { select(i); app.audio.effect("choix"); } head.blur(); },
-    }, h("b", {}, song.title), stars(song), best ? medal(best.pearls) : h("span", { class: "medaille vide", aria: { hidden: "true" } }));
+    }, h("b", {}, song.title), hatIcon(song.id, ownsHat(song.id, rank)), stars(song), rank !== undefined ? medal(rank) : h("span", { class: "medaille vide", aria: { hidden: "true" } }));
     const el = h("article", { class: "morceau" }, head,
-      h("p", { class: "morceau-texte" }, `${song.mood}. ${length}.`, h("span", { class: "record" }, best ? ` Record : ${best.points.toLocaleString("fr-FR")}.` : " Pas encore de record.")));
+      h("p", { class: "morceau-texte" }, `${song.mood}. ${length}.`, h("span", { class: "record" }, best ? ` Record : ${best.points.toLocaleString("fr-FR")}.` : " Pas encore de record."),
+        goal && h("span", { class: "but" }, ` Rang ${goal.rank} pour ${goal.text}.`)));
     wear(el, themeOf(song));
     return { el, head };
   });
@@ -60,6 +67,7 @@ export function homeScreen(app: App): Screen {
   const el = h("main", { class: "ecran accueil" }, lobby.canvas,
     h("header", { class: "entete" }, logo(),
       h("nav", {},
+        h("button", { type: "button", class: "lien", onclick: go(wardrobeScreen) }, "Vestiaire"),
         h("button", { type: "button", class: "lien", onclick: go(freePlayScreen) }, "Jeu libre"),
         h("button", { type: "button", class: "lien", onclick: go(chartScreen) }, "Tablature"),
         h("button", { type: "button", class: "lien", onclick: go(settingsScreen) }, "Réglages"))),
@@ -76,7 +84,7 @@ export function homeScreen(app: App): Screen {
     card.el.append(modes, what);
     center(!app.calm);
     wear(el, themeOf(song));
-    void loadScene(song.id);
+    void loadScene(song.id, app.hat.id);
     if (!app.calm) card.el.animate([{ transform: "scale(.94)" }, { transform: "scale(1.025)", offset: 0.45 }, { transform: "none" }], { duration: 260, easing: "ease-out" });
     preview.play(song);
   }
@@ -99,7 +107,7 @@ export function homeScreen(app: App): Screen {
     loading = true;
     await app.audio.unlock();
     app.audio.effect("valider");
-    const [ready] = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, loadScene(SONGS[chosen]!.id)]);
+    const [ready] = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, loadScene(SONGS[chosen]!.id, app.hat.id)]);
     if (mine === request) loading = false;
     if (!ready || mine !== request) return;
     app.show((a) => (to === "apprendre" ? learnScreen(a, SONGS[chosen]!) : gameScreen(a, SONGS[chosen]!, to)));

@@ -1,6 +1,7 @@
 /** Morceaux d'écran réutilisés. */
 import { SAX_VOICES } from "../audio/timbre";
 import { KEY_INFO, type Fingering, type SaxKey } from "../core/keys";
+import { paintHat } from "../render/scene";
 import type { Box } from "../render/types";
 import type { App } from "./app";
 import { h, type Surface } from "./dom";
@@ -13,6 +14,13 @@ export const saxBox = (view: Surface): Box => ({ x: 0, y: 0, width: view.width *
 export const RANKS = ["E", "D", "C", "B", "A", "S"] as const;
 export const medal = (count: number): HTMLElement =>
   h("span", { class: `medaille r${RANKS[count]}`, role: "img", aria: { label: `Rang ${RANKS[count]}` } }, RANKS[count]);
+
+/** Un chapeau seul, en couleurs s'il est gagné, en ombre sinon. */
+export function hatIcon(id: string, owned: boolean): HTMLCanvasElement {
+  const canvas = h("canvas", { class: owned ? "chapeau" : "chapeau ombre", aria: { hidden: "true" } });
+  void paintHat(canvas, id, owned);
+  return canvas;
+}
 
 export function toggle(label: string, checked: boolean, onChange: (on: boolean) => void, help?: string): HTMLElement {
   const input = h("input", { type: "checkbox", checked, onchange: () => { onChange(input.checked); input.blur(); } });

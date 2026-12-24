@@ -1,6 +1,6 @@
 /** Le décor vivant autour de la partition : la scène, le canard, le public, et tout ce qui saute aux yeux. */
 import { publicFile } from "../files";
-import { CROWD, DECORS, HERO, type HeroAct } from "./heros-data";
+import { CROWD, DECORS, HATS, HERO, type HeroAct } from "./heros-data";
 import { seeded } from "./layers";
 import { drawLettering } from "./lettering";
 import { PALETTE, withAlpha } from "./palette";
@@ -23,9 +23,14 @@ function picture(path: string): HTMLImageElement | undefined {
   }
   return img.complete && img.naturalWidth > 0 ? img : undefined;
 }
-/** Prépare les images d'un morceau avant de le jouer. */
-export async function loadScene(song: string): Promise<void> {
-  const paths = [DECORS[song] ?? "", HERO.file, CROWD.file].filter(Boolean);
+/** Vrai quand une image est là, absente ou ratée : il n'y a plus rien à attendre. */
+function settled(path: string): boolean {
+  picture(path);
+  return !path || images.get(path)!.complete;
+}
+/** Prépare les images d'un morceau et le chapeau porté avant de jouer. */
+export async function loadScene(song: string, hat = ""): Promise<void> {
+  const paths = [DECORS[song] ?? "", HERO.file, CROWD.file, HATS[hat]?.file ?? ""].filter(Boolean);
   await Promise.all(paths.map(async (path) => {
     picture(path);
     await images.get(path)!.decode().catch(() => undefined);
@@ -102,12 +107,78 @@ export interface HeroView {
   readonly since?: number;
   readonly blowing?: boolean;
   readonly calm: boolean;
+  readonly hat?: HatView;
 }
+
+export interface HatView {
+  readonly id: string;
+  /** Le morceau a été réussi au rang S : le chapeau scintille. */
+  readonly shiny: boolean;
+  /** Chapeau qu'on vient de quitter, et secondes depuis le changement (négatif : pas encore). */
+  readonly change?: { readonly from: string; readonly since: number };
+}
+/** Le nouveau chapeau tombe du ciel et touche la tête à cet instant, en secondes. */
+export const HAT_LANDING = 0.42;
+
+/** Le chapeau, dans le repère du canard : pieds en (0, 0). `frame` est la case du canard. */
+function drawHat(ctx: Ctx, id: string, frame: number, scale: number, height: number, shine: number | undefined): void {
+  const sheet = HATS[id];
+  const img = sheet && picture(sheet.file);
+  if (!img) return;
+  const [w, h] = [sheet.width, sheet.height];
+  const [x, y] = [(sheet.x - HERO.footX) * scale, (sheet.y - HERO.footY) * scale];
+  ctx.drawImage(img, (frame % HERO.columns) * w, Math.floor(frame / HERO.columns) * h, w, h, x, y, w * scale, h * scale);
+  if (shine === undefined) return;
+  for (let i = 0; i < 6; i++) {
+    // Chaque étoile s'allume à son tour, sur deux temps.
+    const t = (((shine / 2 + i / 6) % 1) + 1) % 1;
+    const size = Math.sin(t * Math.PI) ** 2 * height * [0.05, 0.03, 0.042][i % 3]!;
+    star(ctx, x + w * scale * [0.08, 0.5, 0.92, 0.24, 0.76, 0.98][i]!, y + h * scale * [0.4, 0.1, 0.32, 0.12, 0.62, 0.7][i]!, size, t, i % 2 ? PALETTE.or : "#FFF3B8");
+  }
+}
+
+const ICON = { width: 280, height: 210 } as const;
+/** Dessine un chapeau seul dans son canevas, en entier. À gagner, on n'en voit que l'ombre. */
+export async function paintHat(canvas: HTMLCanvasElement, id: string, owned: boolean): Promise<void> {
+  const sheet = HATS[id];
+  if (!sheet) return;
+  picture(sheet.file);
+  await images.get(sheet.file)!.decode().catch(() => undefined);
+  const img = picture(sheet.file);
+  const ctx = canvas.getContext("2d");
+  if (!img || !ctx) return;
+  // La case laisse de la place aux mouvements : on cadre au plus près du chapeau de la première image.
+  const { width, height } = sheet;
+  canvas.width = width;
+  canvas.height = height;
+  ctx.drawImage(img, 0, 0, width, height, 0, 0, width, height);
+  const alpha = ctx.getImageData(0, 0, width, height).data;
+  let [left, top, right, bottom] = [width, height, 0, 0];
+  for (let i = 0; i < width * height; i++) {
+    if (alpha[i * 4 + 3]! < 40) continue;
+    const [x, y] = [i % width, Math.floor(i / width)];
+    [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x + 1), Math.max(bottom, y + 1)];
+  }
+  if (right <= left) return;
+  canvas.width = ICON.width;
+  canvas.height = ICON.height;
+  const zoom = Math.min(ICON.width / (right - left), ICON.height / (bottom - top)) * 0.96;
+  const [w, h] = [(right - left) * zoom, (bottom - top) * zoom];
+  ctx.drawImage(img, left, top, right - left, bottom - top, (ICON.width - w) / 2, (ICON.height - h) / 2, w, h);
+  if (owned) return;
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = "source-over";
+}
+/** L'image de ce chapeau est-elle prête à être portée ? */
+export const hatReady = (id: string): boolean => settled(HATS[id]?.file ?? "");
 
 /** Le canard, pieds posés en (x, y). Il se tasse et s'étire sur le temps. */
 export function drawHero(ctx: Ctx, x: number, y: number, height: number, view: HeroView): void {
   const img = picture(HERO.file);
-  if (!img) return;
+  // On attend le chapeau pour ne jamais montrer le canard tête nue.
+  if (!img || (view.hat && !hatReady(view.hat.id))) return;
   const act = HERO.acts[view.act];
   const scale = height / HERO.tall;
   const step = view.calm ? 0 : view.since === undefined ? Math.floor((view.beat / act.beats) * act.frames) : Math.min(act.frames - 1, Math.floor((view.since / 0.45) * act.frames));
@@ -120,6 +191,27 @@ export function drawHero(ctx: Ctx, x: number, y: number, height: number, view: H
   if (view.act === "couac" && view.since !== undefined && !view.calm) ctx.rotate(Math.sin(view.since * 60) * 0.05 * Math.max(0, 1 - view.since * 2.4));
   ctx.scale(1 + bounce * 0.03 + puff, 1 - bounce * 0.035 + puff);
   ctx.drawImage(img, sx, sy, HERO.width, HERO.height, -HERO.footX * scale, -HERO.footY * scale, HERO.width * scale, HERO.height * scale);
+  if (view.hat) {
+    const { id, shiny, change } = view.hat;
+    const since = change && !view.calm ? change.since : Infinity;
+    if (since < 0) drawHat(ctx, change!.from, frame, scale, height, undefined);
+    else {
+      // L'ancien s'envole en tournant, le nouveau tombe et rebondit un peu.
+      if (since < 0.8) {
+        ctx.save();
+        ctx.translate(-since * height * 1.1, (since * since * 3.4 - since * 2.1) * height);
+        ctx.translate(0, -height * 0.85);
+        ctx.rotate(-since * 7);
+        ctx.translate(0, height * 0.85);
+        drawHat(ctx, change!.from, frame, scale, height, undefined);
+        ctx.restore();
+      }
+      const fall = Math.min(1, since / HAT_LANDING);
+      const hop = since > HAT_LANDING && since < HAT_LANDING + 0.26 ? Math.sin(((since - HAT_LANDING) / 0.26) * Math.PI) * 0.045 : 0;
+      ctx.translate(0, -height * ((1 - fall * fall) * 1.3 + hop));
+      drawHat(ctx, id, frame, scale, height, shiny ? (view.calm ? 0.5 : view.beat) : undefined);
+    }
+  }
   ctx.restore();
 }
 
