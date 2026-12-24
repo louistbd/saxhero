@@ -1,0 +1,210 @@
+/**
+ * Écrit en notes ce que le joueur vient de jouer sur la batterie : les figures les plus simples qui ressemblent à ce qu'on a entendu.
+ * Les doigts tremblent, arrivent un peu tôt ou un peu tard : la partition, elle, doit rester lisible.
+ */
+import type { Sheet } from "./musicxml";
+import { swingTick, TICKS } from "./notation";
+import { ALTO_TRANSPOSITION, parsePitch, pitchToMidi } from "./pitch";
+import { placeOfPc, spell } from "./sheetSong";
+
+/** Une note entendue, en secondes depuis le premier temps. Négatif : pendant le décompte. */
+export interface Played {
+  /** Hauteur écrite, comme partout dans le jeu. */
+  readonly midi: number;
+  readonly start: number;
+  readonly end: number;
+  /** Dans le même souffle que la note d'avant. */
+  readonly legato: boolean;
+}
+/** Une note écrite, en tics depuis le premier temps. */
+export interface TuneNote {
+  readonly midi: number;
+  readonly tick: number;
+  readonly ticks: number;
+}
+export interface Tempo {
+  readonly bpm: number;
+  /** Place de la deuxième croche, comme dans `SongSource`. */
+  readonly swing: number;
+}
+
+/** Suit les gestes et en garde les notes. `breath` : 0 pour le silence, un nouveau numéro à chaque souffle. */
+export class Recorder {
+  readonly #notes: Played[] = [];
+  #now: { readonly midi: number; readonly breath: number; readonly start: number; readonly legato: boolean } | undefined;
+
+  input(at: number, breath: number, midi: number): void {
+    const now = this.#now;
+    if (now ? now.breath === breath && now.midi === midi : breath === 0) return;
+    if (now) this.#notes.push(this.#close(at));
+    this.#now = breath === 0 ? undefined : { midi, breath, start: at, legato: now?.breath === breath };
+  }
+  #close(at: number): Played {
+    const { midi, start, legato } = this.#now!;
+    return { midi, start, end: Math.max(start, at), legato };
+  }
+  /** Tout ce qui a été joué ; la note qui sonne encore s'arrête à `at`. */
+  notes(at: number): Played[] {
+    return this.#now ? [...this.#notes, this.#close(at)] : [...this.#notes];
+  }
+}
+
+/** Deux notes se touchent si moins de tant de secondes les séparent. */
+const TOUCH = 0.012;
+
+/** Enlève les notes de passage : les doigts n'arrivent jamais tous ensemble. La note qui suit prend leur début. */
+function tidy(played: readonly Played[], shortest: number): Played[] {
+  const out: Played[] = [];
+  let from: number | undefined;
+  played.forEach((n, i) => {
+    const next = played[i + 1];
+    const before = out.at(-1);
+    const start = from ?? n.start;
+    from = undefined;
+    if (n.end - start < shortest) {
+      if (next?.legato && next.start - n.end < TOUCH) { from = start; return; }
+      // En levant les doigts : la note d'avant allait jusque-là.
+      if (n.legato && before && start - before.end < TOUCH) { out[out.length - 1] = { ...before, end: n.end }; return; }
+    }
+    // Un doigt a tremblé : c'est la même note.
+    if (n.legato && before?.midi === n.midi && start - before.end < TOUCH) { out[out.length - 1] = { ...before, end: n.end }; return; }
+    out.push({ ...n, start });
+  });
+  return out;
+}
+
+/** Écart habituel d'un doigt humain, en secondes. */
+const HUMAN = 0.045;
+/** Découpages d'un temps. Un découpage serré doit nettement mieux coller que les croches pour être choisi, sauf s'il vient de servir. */
+const GRIDS = [{ step: 24, price: 0 }, { step: 16, price: 6 }, { step: 12, price: 6 }] as const;
+/** Prix d'une note qu'on n'arrive pas à placer. */
+const LOST = 40;
+
+/** Place entendue d'une position écrite dans le temps, de 0 à 48. */
+const heardAt = (slot: number, swing: number): number => (slot === TICKS ? TICKS : swingTick(slot, swing));
+
+/** La meilleure façon de ranger des attaques sur un découpage, dans l'ordre et sans en mettre deux au même endroit. */
+function fit(xs: readonly number[], step: number, from: number, swing: number, sigma: number): { cost: number; slots: (number | undefined)[] } {
+  const [x, ...rest] = xs;
+  if (x === undefined) return { cost: 0, slots: [] };
+  const lost = fit(rest, step, from, swing, sigma);
+  let best = { cost: lost.cost + LOST, slots: [undefined, ...lost.slots] as (number | undefined)[] };
+  for (let slot = from; slot <= TICKS; slot += step) {
+    const cost = ((x - heardAt(slot, swing)) / sigma) ** 2;
+    if (cost >= best.cost) continue;
+    const then = fit(rest, step, slot + step, swing, sigma);
+    if (cost + then.cost < best.cost) best = { cost: cost + then.cost, slots: [slot, ...then.slots] };
+  }
+  return best;
+}
+
+/** Range chaque attaque sur un temps, une croche, un triolet ou une double croche. `undefined` : pas de place, la note se perd. */
+function place(ticks: readonly number[], swing: number, sigma: number): (number | undefined)[] {
+  const beats = new Map<number, number[]>();
+  for (const t of ticks) {
+    const beat = Math.floor(t / TICKS);
+    beats.set(beat, [...(beats.get(beat) ?? []), t - beat * TICKS]);
+  }
+  /** `full` : le premier temps qui suit est déjà pris. */
+  interface Path { readonly cost: number; readonly slots: readonly (number | undefined)[]; readonly full: number | undefined; readonly step: number }
+  let paths: readonly Path[] = [{ cost: 0, slots: [], full: undefined, step: 24 }];
+  for (const [beat, xs] of beats) {
+    // Cinq notes par temps suffisent à tout le jazz ; au-delà, on ne garde que les premières.
+    const [kept, more] = [xs.slice(0, 6), xs.slice(6)];
+    /** Le meilleur chemin pour chaque façon de quitter ce temps. */
+    const best = new Map<string, Path>();
+    for (const p of paths) for (const { step, price } of GRIDS) {
+      const { cost, slots } = fit(kept, step, p.full === beat ? step : 0, swing, sigma);
+      const path: Path = {
+        cost: p.cost + cost + (p.step === step ? price / 2 : price), full: slots.includes(TICKS) ? beat + 1 : undefined, step,
+        slots: [...p.slots, ...slots.map((s) => (s === undefined ? undefined : beat * TICKS + s)), ...more.map(() => undefined)],
+      };
+      const key = `${step}${path.full !== undefined}`;
+      if (path.cost < (best.get(key)?.cost ?? Infinity)) best.set(key, path);
+    }
+    paths = [...best.values()];
+  }
+  return [...paths.reduce((a, b) => (b.cost < a.cost ? b : a)).slots];
+}
+
+/** Retard régulier des doigts sur l'orchestre, en tics. Avec trop peu de notes, on ne peut pas savoir. */
+function lateness(ticks: readonly number[], swing: number, sigma: number): number {
+  if (ticks.length < 6) return 0;
+  const gaps = place(ticks, swing, sigma).flatMap((slot, i) => (slot === undefined ? [] : [ticks[i]! - swingTick(slot, swing)])).sort((a, b) => a - b);
+  return gaps[Math.floor(gaps.length / 2)] ?? 0;
+}
+
+export function writeDown(played: readonly Played[], { bpm, swing }: Tempo): TuneNote[] {
+  /** Tics par seconde. */
+  const second = (bpm / 60) * TICKS;
+  const notes = tidy(played, Math.min(0.075, 12 / bpm)).sort((a, b) => a.start - b.start);
+  const starts = notes.map((n) => n.start * second);
+  const late = lateness(starts, swing, HUMAN * second);
+  const slots = place(starts.map((t) => t - late), swing, HUMAN * second);
+  const kept = notes.flatMap((n, i) => (slots[i] === undefined ? [] : [{ midi: n.midi, tick: slots[i]!, start: n.start, end: n.end }]));
+  return kept.map(({ midi, tick, end }, i) => {
+    const next = kept[i + 1];
+    const room = next ? next.tick - tick : Infinity;
+    // Un petit trou, ou une note détachée dans son temps : elle va jusqu'à la suivante. Sinon, elle s'arrête sur un temps.
+    if (next && (room <= TICKS || next.start - end < Math.max(0.12, 15 / bpm))) return { midi, tick, ticks: room };
+    const first = (Math.floor(tick / TICKS) + 1) * TICKS;
+    const stop = Math.max(first, Math.round((end * second - late) / TICKS) * TICKS);
+    return { midi, tick, ticks: Math.min(room, stop - tick) };
+  });
+}
+
+const scaleOf = (fifths: number): number[] => [0, 2, 4, 5, 7, 9, 11].map((i) => (((fifths * 7 + i) % 12) + 12) % 12);
+const tonicOf = (fifths: number): number => (((fifths * 7) % 12) + 12) % 12;
+
+/** L'armure qui demande le moins d'altérations. Un air finit souvent chez lui : la dernière note départage. */
+function keyFor(notes: readonly TuneNote[]): { fifths: number; minor: boolean } {
+  const last = notes.at(-1)!.midi % 12;
+  const total = notes.reduce((s, n) => s + n.ticks, 0);
+  const score = (f: number): number => {
+    const scale = scaleOf(f);
+    const inside = notes.reduce((s, n) => s + (scale.includes(n.midi % 12) ? n.ticks : 0), 0) / total;
+    return inside + (last === tonicOf(f) || last === (tonicOf(f) + 9) % 12 ? 0.08 : 0) - Math.abs(f) * 0.01;
+  };
+  const fifths = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6].reduce((best, f) => (score(f) > score(best) ? f : best));
+  return { fifths, minor: last === (tonicOf(fifths) + 9) % 12 };
+}
+
+/**
+ * Où commence le morceau : la mesure de la première note, ou la suivante si elle n'est qu'une levée. Un thème compte le plus souvent
+ * quatre, huit ou douze mesures : c'est ce qui départage.
+ */
+function barsOf(notes: readonly TuneNote[], bar: number): { from: number; count: number } {
+  const [first, last] = [notes[0]!, notes.at(-1)!];
+  let until = Math.ceil((last.tick + last.ticks) / bar);
+  const here = Math.floor(first.tick / bar);
+  const fits = (from: number): boolean => until > from && (until - from) % 4 === 0;
+  // La queue d'une note trop tenue ne fait pas une mesure de plus.
+  if (last.tick < (until - 1) * bar && (until - here) % 4 === 1 && until - here > 1) until--;
+  const inside = first.tick - here * bar;
+  const from = inside > 0 && until > here + 1 && !fits(here) && (fits(here + 1) || inside >= bar / 2) ? here + 1 : here;
+  // Une dernière mesure de silence, que le joueur n'a pas attendue.
+  return { from, count: until - from + ((until - from) % 4 === 3 ? 1 : 0) };
+}
+
+/** Une partition d'alto, comme si on l'avait lue dans un fichier : `songFromSheet` en fait un morceau. */
+export function tuneSheet(notes: readonly TuneNote[], o: { readonly title: string; readonly beats: 3 | 4 | 5; readonly bpm: number }): Sheet {
+  const bar = o.beats * TICKS;
+  const { from, count } = barsOf(notes, bar);
+  const { fifths, minor } = keyFor(notes);
+  const start = Math.min(from * bar, Math.floor(notes[0]!.tick / TICKS) * TICKS);
+  const end = (from + count) * bar;
+  const pitchOf = (midi: number): Sheet["parts"][number]["notes"][number]["pitch"] => {
+    const near = placeOfPc(midi % 12, fifths);
+    // En mineur, la note qui mène à la tonique garde son dièse : sol♯ en la mineur, pas la♭.
+    const name = spell(minor && near === fifths - 4 ? near + 12 : near, -8, 12);
+    return { step: name[0]!, alter: name[1] === "#" ? 1 : name[1] === "b" ? -1 : 0, octave: Math.round((midi - pitchToMidi(parsePitch(`${name}0`))) / 12) };
+  };
+  const written = notes.filter((n) => n.tick < end).map((n) => ({ tick: n.tick - start, ticks: Math.min(n.ticks, end - n.tick), pitch: pitchOf(n.midi) }));
+  return {
+    title: o.title, composer: "Joué par toi", bpm: o.bpm, words: "",
+    parts: [{
+      name: "Sax alto", transpose: ALTO_TRANSPOSITION, fifths, beats: o.beats, beatType: 4, notes: written, everything: written,
+      chords: [], chordTranspose: ALTO_TRANSPOSITION, chordFifths: fifths, marks: [], pickup: from * bar - start, ticks: end - start,
+    }],
+  };
+}

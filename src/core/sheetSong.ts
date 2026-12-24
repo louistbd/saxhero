@@ -39,7 +39,7 @@ const STYLES: Record<Style, { readonly swing: number; readonly bpm: number }> = 
 const LINE = "FCGDAEB";
 /** Place sur la ligne des quintes : do = 0, sol = 1, fa = -1, fa♯ = 6. Transposer revient à ajouter un nombre. */
 const placeOf = (step: string, alter: number): number => LINE.indexOf(step) - 1 + 7 * alter;
-function spell(place: number, low: number, high: number): string {
+export function spell(place: number, low: number, high: number): string {
   let p = place;
   while (p > high) p -= 12;
   while (p < low) p += 12;
@@ -203,8 +203,8 @@ function harmonise(notes: readonly { readonly at: number; readonly end: number; 
     return (before = best);
   });
 }
-/** L'orthographe d'une note réelle la plus proche de l'armure. */
-function placeOfPc(pc: number, fifths: number): number {
+/** L'orthographe d'une note la plus proche de l'armure. */
+export function placeOfPc(pc: number, fifths: number): number {
   const place = (((pc * 7) % 12) + 12) % 12;
   return place > fifths + 6 ? place - 12 : place;
 }
