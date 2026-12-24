@@ -82,6 +82,7 @@ const THEMES: readonly Theme[] = [
   { name: "manilove", teinte: "#F2B0CB", sur: ENCRE },
   { name: "lovercome", teinte: "#FF9A8F", sur: ENCRE },
   { name: "avalon", teinte: "#9FD8DC", sur: ENCRE },
+  { name: "someone", teinte: "#D5C1F5", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

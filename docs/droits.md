@@ -389,6 +389,11 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Vincent Rose (paroles d'Al Jolson et Buddy DeSylva, non utilisées), 1920. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Son début ressemble à un air de « Tosca » de Puccini, mort en 1924, donc libre aussi. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Someone to Watch Over Me (facile)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1926. Partition publiée à New York par Harms en 1926 ([IMSLP](https://imslp.org/wiki/Someone_to_Watch_Over_Me_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
