@@ -635,6 +635,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/b/black_and_
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Royal Garden Blues : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/r/royal_garden_blues.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Les trois parties, chacune jouée une fois. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

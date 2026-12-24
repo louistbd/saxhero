@@ -604,6 +604,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Fats Waller et Harry Brooks (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée aux États-Unis par Mills Music en 1929 ([IMSLP](https://imslp.org/wiki/Black_and_Blue_(Waller,_Fats)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Royal Garden Blues (difficile)
+
+Clarence Williams et Spencer Williams, 1919. Partition publiée par Shapiro, Bernstein & Co., de New York, en 1919 ou 1920 selon les sources ([Rag Piano](https://ragpiano.com/covers/rgblues.htm), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

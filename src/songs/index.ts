@@ -68,6 +68,7 @@ import { quartdetour } from "./quartdetour";
 import { rhythm } from "./rhythm";
 import { ritz } from "./ritz";
 import { riverside } from "./riverside";
+import { royalgarden } from "./royalgarden";
 import { russianlullaby } from "./russianlullaby";
 import { sable } from "./sable";
 import { saints } from "./saints";
@@ -105,5 +106,5 @@ import { zigzag } from "./zigzag";
 export const SONGS: readonly SongSource[] = [
   lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering, myideal, dreamer, illgetby, diane, sweetsue, whydoilove, smiling, anythinglove, swonderful, blueheaven, always, whatllido, justyou, dosomething, manhattan,
   facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres, threewords, dinah, tigerrag, whyborn, sposin, melancholybaby, newbaby, paloma, coquette, hadtobeyou, olmanriver, exactlylikeyou, memoriesofyou, somebodylovesme, meantome, sweetlorraine, lovindatman, someofthesedays, morethan, timeonmyhands, blackandblue,
-  entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome, troisportes, fascinating,
+  entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome, troisportes, fascinating, royalgarden,
 ];
