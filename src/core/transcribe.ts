@@ -51,6 +51,8 @@ export class Recorder {
 
 /** Deux notes se touchent si moins de tant de secondes les séparent. */
 const TOUCH = 0.012;
+/** Une main met au plus ce temps à se poser, en secondes : au-delà, c'est un glissé, et la note commence quand elle arrive. */
+const LANDING = 0.08;
 
 /** Enlève les notes de passage : les doigts n'arrivent jamais tous ensemble. La note qui suit prend leur début. */
 function tidy(played: readonly Played[], shortest: number): Played[] {
@@ -59,9 +61,10 @@ function tidy(played: readonly Played[], shortest: number): Played[] {
   played.forEach((n, i) => {
     const next = played[i + 1];
     const before = out.at(-1);
-    const start = from ?? n.start;
+    const passing = n.end - n.start < shortest;
+    const start = Math.max(from ?? n.start, n.start - LANDING);
     from = undefined;
-    if (n.end - start < shortest) {
+    if (passing) {
       if (next?.legato && next.start - n.end < TOUCH) { from = start; return; }
       // En levant les doigts : la note d'avant allait jusque-là.
       if (n.legato && before && start - before.end < TOUCH) { out[out.length - 1] = { ...before, end: n.end }; return; }
@@ -216,7 +219,7 @@ export function liveSong(notes: readonly TuneNote[], o: Tempo & { readonly beats
   const written = notes.map((n) => ({ from: n.tick + bar, to: Math.min(count * bar, n.tick + n.ticks + bar), name: pitchText(midiToPitch(n.midi)) }))
     .filter((n) => n.from >= 0 && n.to > n.from);
   return {
-    id: "partition-en-cours", title: "Ton morceau", credit: "Joué par toi", level: "Facile", mood: "", preview: { from: 1, to: 1 }, reed: "2",
+    id: `partition-${o.style}-en-cours`, title: "Ton morceau", credit: "Joué par toi", level: "Facile", mood: "", preview: { from: 1, to: 1 }, reed: "2",
     bpm: o.bpm, beats: o.beats, beatUnit: 4, swing: o.swing, fifths: 0, melody: layNotes(written, count, bar),
     chords: Array.from({ length: count }, () => "C").join(" | "), sections: [{ name: "Thème", from: 1, to: count }], style: o.style,
   };

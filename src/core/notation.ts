@@ -7,6 +7,7 @@
  * Accords en notes RÉELLES (piano, basse), une case par mesure : « Ab Db7 | Bbm7 ».
  */
 import { parsePitch, pitchToMidi, type Alter, type Pitch, type Step } from "./pitch";
+import type { Tune } from "./tune";
 
 /** Résolution : tics par noire. Divisible par 3 (triolets) et par 16. */
 export const TICKS = 48;
@@ -55,6 +56,8 @@ export interface SongSource {
   readonly horns?: string;
   /** Main gauche du piano écrite, en notes RÉELLES. Remplace la basse et le piano inventés. */
   readonly leftHand?: string;
+  /** Morceau créé dans le jeu : l'air d'origine, pour le retoucher ou l'envoyer. */
+  readonly tune?: Tune;
 }
 
 export type NoteValue = 1 | 2 | 4 | 8 | 16 | 32;

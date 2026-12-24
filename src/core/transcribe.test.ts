@@ -54,6 +54,13 @@ describe("notes écrites", () => {
     const shaky: Played[] = [{ midi: 67, start: 0, end: 0.4, legato: false }, { midi: 65, start: 0.4, end: 0.43, legato: true }, { midi: 67, start: 0.43, end: 1, legato: true }];
     expect(writeDown(shaky, STRAIGHT)).toEqual([{ midi: 67, tick: 0, ticks: 96 }]);
   });
+  it("ne prend pas une main qui se pose lentement pour des notes, ni un glissé pour un long début", () => {
+    const run = (midis: readonly number[], each: number, last: number): Played[] =>
+      midis.map((midi, i) => ({ midi, start: 1 + i * each, end: i === midis.length - 1 ? last : 1 + (i + 1) * each, legato: i > 0 }));
+    expect(writeDown(run([71, 69, 67], 0.05, 1.5), STRAIGHT)).toEqual([{ midi: 67, tick: 96, ticks: 48 }]);
+    // Huit notes en un tiers de seconde : la dernière commence là où elle se pose, pas là où le glissé est parti.
+    expect(writeDown(run([60, 62, 64, 65, 67, 69, 71, 72], 0.07, 2.5), STRAIGHT)).toEqual([{ midi: 72, tick: 144, ticks: 96 }]);
+  });
   it("remplit les petits trous entre deux notes, et garde les vrais silences", () => {
     const short = (start: number, end: number): Played => ({ midi: 67, start: start / 2, end: end / 2, legato: false });
     // Des noires détachées restent des noires ; une note suivie de deux temps de silence s'arrête sur un temps.

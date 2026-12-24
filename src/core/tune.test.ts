@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { erase, nudge, punchIn, repitch, resize } from "./tune";
+import { SONGS } from "../songs";
+import { compileScore } from "./notation";
+import { isMine } from "./sheetSong";
+import { erase, lengthName, nudge, punchIn, readTune, repitch, resize, tuneSong, type Tune } from "./tune";
 import type { TuneNote } from "./transcribe";
 
 /** « 67@0+48 » : la note 67 au tic 0, pendant 48 tics. */
@@ -8,42 +11,42 @@ const read = (text: string): TuneNote[] => text.split(" ").filter(Boolean).map((
   return { midi: Number(midi), tick: Number(tick), ticks: Number(ticks) };
 });
 const show = (notes: readonly TuneNote[]): string => notes.map((n) => `${n.midi}@${n.tick}+${n.ticks}`).join(" ");
-const TUNE = read("67@0+48 69@48+48 71@96+96 72@240+48");
+const NOTES = read("67@0+48 69@48+48 71@96+96 72@240+48");
 
 describe("retoucher un air", () => {
   it("change la hauteur d'une note, sans sortir de l'étendue du sax", () => {
-    expect(show(repitch(TUNE, 1, 70))).toBe("67@0+48 70@48+48 71@96+96 72@240+48");
-    expect([repitch(TUNE, 0, 40)[0]!.midi, repitch(TUNE, 0, 120)[0]!.midi]).toEqual([58, 90]);
+    expect(show(repitch(NOTES, 1, 70))).toBe("67@0+48 70@48+48 71@96+96 72@240+48");
+    expect([repitch(NOTES, 0, 40)[0]!.midi, repitch(NOTES, 0, 120)[0]!.midi]).toEqual([58, 90]);
   });
   it("efface une note : celle d'avant la remplace si elles se touchaient", () => {
-    expect(show(erase(TUNE, 1))).toBe("67@0+96 71@96+96 72@240+48");
-    expect(show(erase(TUNE, 0))).toBe("69@48+48 71@96+96 72@240+48");
-    expect(show(erase(TUNE, 3))).toBe("67@0+48 69@48+48 71@96+96");
+    expect(show(erase(NOTES, 1))).toBe("67@0+96 71@96+96 72@240+48");
+    expect(show(erase(NOTES, 0))).toBe("69@48+48 71@96+96 72@240+48");
+    expect(show(erase(NOTES, 3))).toBe("67@0+48 69@48+48 71@96+96");
   });
   it("allonge d'une croche : dans le silence, ou en poussant la note suivante", () => {
-    expect(show(resize(TUNE, 2, 1))).toBe("67@0+48 69@48+48 71@96+120 72@240+48");
-    expect(show(resize(TUNE, 0, 1))).toBe("67@0+72 69@72+24 71@96+96 72@240+48");
+    expect(show(resize(NOTES, 2, 1))).toBe("67@0+48 69@48+48 71@96+120 72@240+48");
+    expect(show(resize(NOTES, 0, 1))).toBe("67@0+72 69@72+24 71@96+96 72@240+48");
     // La suivante n'a plus de place : rien ne change.
     const tight = read("67@0+48 69@48+24 71@72+24");
     expect(resize(tight, 0, 1)).toBe(tight);
   });
   it("raccourcit d'une croche, et ne fait jamais disparaître une note", () => {
-    expect(show(resize(TUNE, 2, -1))).toBe("67@0+48 69@48+48 71@96+72 72@240+48");
+    expect(show(resize(NOTES, 2, -1))).toBe("67@0+48 69@48+48 71@96+72 72@240+48");
     const short = read("67@0+24");
     expect(resize(short, 0, -1)).toBe(short);
     // Après un triolet, on retombe sur une croche.
     expect(show(resize(read("67@0+32"), 0, -1))).toBe("67@0+24");
   });
   it("joue une note plus tôt ou plus tard, sans trou avec ses voisines", () => {
-    expect(show(nudge(TUNE, 1, 1))).toBe("67@0+72 69@72+24 71@96+96 72@240+48");
-    expect(show(nudge(TUNE, 1, -1))).toBe("67@0+24 69@24+72 71@96+96 72@240+48");
+    expect(show(nudge(NOTES, 1, 1))).toBe("67@0+72 69@72+24 71@96+96 72@240+48");
+    expect(show(nudge(NOTES, 1, -1))).toBe("67@0+24 69@24+72 71@96+96 72@240+48");
     // Seule dans le silence, elle garde sa durée.
-    expect(show(nudge(TUNE, 3, 1))).toBe("67@0+48 69@48+48 71@96+96 72@264+48");
-    expect(show(nudge(TUNE, 3, -1))).toBe("67@0+48 69@48+48 71@96+96 72@216+48");
+    expect(show(nudge(NOTES, 3, 1))).toBe("67@0+48 69@48+48 71@96+96 72@264+48");
+    expect(show(nudge(NOTES, 3, -1))).toBe("67@0+48 69@48+48 71@96+96 72@216+48");
     const tight = read("67@0+24 69@24+24");
     expect(nudge(tight, 1, -1)).toBe(tight);
     // La première peut commencer avant la mesure.
-    expect(show(nudge(TUNE, 0, -1))).toBe("67@-24+72 69@48+48 71@96+96 72@240+48");
+    expect(show(nudge(NOTES, 0, -1))).toBe("67@-24+72 69@48+48 71@96+96 72@240+48");
   });
   it("remplace les mesures rejouées et garde les autres", () => {
     const old = read("67@0+192 69@192+192 71@384+192 72@576+192");
@@ -52,5 +55,45 @@ describe("retoucher un air", () => {
     expect(show(punchIn(old, read("60@168+24 62@192+240"), 192, 384))).toBe("67@0+168 60@168+24 62@192+192 71@384+192 72@576+192");
     expect(show(punchIn(old, [], 192, 384))).toBe("67@0+192 71@384+192 72@576+192");
     expect(show(punchIn([], read("60@0+48"), 0, 192))).toBe("60@0+48");
+  });
+});
+
+describe("un air créé dans le jeu", () => {
+  const tune = (patch: Partial<Tune> = {}): Tune => ({ title: "Mon air", beats: 4, bpm: 120, style: "bossa", times: 1, notes: NOTES, ...patch });
+
+  it("devient un morceau avec son orchestre, et garde de quoi le retoucher", () => {
+    const song = tuneSong(tune());
+    expect([song.title, song.credit, song.bpm, song.style, isMine(song)]).toEqual(["Mon air", "Joué par toi", 120, "bossa", true]);
+    expect(song.tune).toEqual(tune());
+    expect(tuneSong(tune({ times: 2 })).melody.length).toBeGreaterThan(song.melody.length);
+  });
+  it("écrit une note par note jouée, dans l'ordre : on retrouve celle qu'on veut corriger", () => {
+    for (const song of SONGS) {
+      if (![3, 4, 5].includes(song.beats) || song.beatUnit !== 4) continue;
+      const notes = compileScore(song).notes.map(({ midi, tick, ticks }) => ({ midi, tick, ticks }));
+      const again = compileScore(tuneSong(tune({ beats: song.beats as 3 | 4 | 5, notes }))).notes;
+      expect([song.id, again.map((n) => n.midi)]).toEqual([song.id, notes.map((n) => n.midi)]);
+    }
+  });
+  it("se relit dans un fichier, sans rien garder d'autre", () => {
+    expect(readTune(JSON.parse(JSON.stringify(tune())))).toEqual(tune());
+    const extra = { ...tune(), title: "  <b>Ah</b>\u0000 ", lien: "http://exemple.fr", notes: NOTES.map((n) => ({ ...n, onclick: "non" })) };
+    expect(readTune(extra)).toEqual(tune({ title: "<b>Ah</b>" }));
+    expect(readTune({ ...tune(), title: "x".repeat(300) })!.title).toHaveLength(60);
+  });
+  it("refuse un fichier abîmé ou trafiqué", () => {
+    const [first, ...rest] = NOTES;
+    const bad: unknown[] = [
+      undefined, null, 3, "air", [], {}, { ...tune(), title: 4 }, { ...tune(), beats: 7 }, { ...tune(), beats: "4" }, { ...tune(), bpm: 0 }, { ...tune(), bpm: 1e9 }, { ...tune(), bpm: NaN },
+      { ...tune(), style: "métal" }, { ...tune(), style: "constructor" }, { ...tune(), times: 0 }, { ...tune(), times: 99 }, { ...tune(), notes: [] }, { ...tune(), notes: "do ré mi" }, { ...tune(), notes: [null] },
+      ...[{ midi: 57 }, { midi: 91 }, { midi: 60.5 }, { tick: 1.5 }, { tick: 3 }, { tick: -1e6 }, { ticks: 0 }, { ticks: -48 }, { ticks: 1e9 }, { tick: Infinity }].map((patch) => ({ ...tune(), notes: [{ ...first, ...patch }, ...rest] })),
+      // Deux notes à la fois, ou dans le désordre : un sax n'en joue qu'une.
+      { ...tune(), notes: [...NOTES].reverse() }, { ...tune(), notes: read("67@0+96 69@48+48") }, { ...tune(), notes: read("67@0+48 69@400000+48") },
+      { ...tune(), notes: Array.from({ length: 20_000 }, (_, i) => ({ midi: 67, tick: i * 12, ticks: 12 })) },
+    ];
+    for (const value of bad) expect([JSON.stringify(value)?.slice(0, 200), readTune(value)]).toEqual([JSON.stringify(value)?.slice(0, 200), undefined]);
+  });
+  it("nomme les durées comme sur une partition", () => {
+    expect([12, 24, 48, 72, 96, 192, 120].map(lengthName)).toEqual(["une double croche", "une croche", "une noire", "une noire pointée", "une blanche", "une ronde", "2,5 temps"]);
   });
 });

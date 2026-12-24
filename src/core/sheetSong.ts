@@ -33,6 +33,9 @@ const STYLES: Record<Style, { readonly swing: number; readonly bpm: number }> = 
   swing: { swing: 0.62, bpm: 140 }, bossa: { swing: 0.5, bpm: 130 }, manouche: { swing: 0.6, bpm: 180 }, "nouvelle-orleans": { swing: 0.62, bpm: 160 },
   ragtime: { swing: 0.5, bpm: 90 }, soul: { swing: 0.58, bpm: 80 }, funk: { swing: 0.5, bpm: 104 }, house: { swing: 0.5, bpm: 122 },
 };
+export const isStyle = (name: unknown): name is Style => typeof name === "string" && Object.hasOwn(STYLES, name);
+/** Plus c'est rapide, plus les croches s'égalisent. */
+export const swingOf = (style: Style, bpm: number): number => (style === "swing" && bpm > 200 ? 0.56 : STYLES[style].swing);
 
 // ── Hauteurs ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -337,12 +340,9 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
     return (Math.max(...rests) / TICKS) * (60 / bpm) > 1.2;
   };
   const arrangement = planOf(sections, tune, count, style, bpm, beats, empty);
-  const { swing } = STYLES[style];
   const song: SongSource = {
     id: idOf(style, choice.title + melody), title: choice.title.trim().slice(0, 60) || "Ma partition", credit: sheet.composer || "Partition ajoutée par toi", level: "Moyen", mood: "Ta partition",
-    preview: { from: tune + 1, to: Math.min(count, tune + 8) }, reed: "2½", bpm, beats, beatUnit: 4,
-    // Plus c'est rapide, plus les croches s'égalisent.
-    swing: style === "swing" && bpm > 200 ? 0.56 : swing,
+    preview: { from: tune + 1, to: Math.min(count, tune + 8) }, reed: "2½", bpm, beats, beatUnit: 4, swing: swingOf(style, bpm),
     fifths: fifths + shift, melody, chords: chords.join(" | "), sections, style, arrangement: arrangement.join(" | "),
   };
   const level = levelFor(effortOf(song));
