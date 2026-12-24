@@ -41,11 +41,11 @@ export const anythinglove: SongSource = {
     Bb Ebm | Bb/F Bb6 | Ebmaj7 | Edim7 |
     Bbmaj7/F | G7 | Cm7 | C7 F7 |
     Bb Ebm | Bb/F Bb6`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
