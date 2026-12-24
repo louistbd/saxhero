@@ -11,7 +11,7 @@ import { drawLettering, letteringWidth } from "./lettering";
 import { FONTS, mix, PALETTE, withAlpha } from "./palette";
 import {
   degreeY, extraKey, layoutStaff, ledgerDegrees, staffMetrics, staffReach,
-  type BeamGroup, type Glyph, type StaffLayout, type StaffMetrics, type Tie, type Triplet,
+  type BeamGroup, type Glyph, type StaffLayout, type StaffMetrics, type StaffReach, type Tie, type Triplet,
 } from "./staff-layout";
 import { pageAt, pageFor, twoBars, type PageCell } from "./staff-page";
 import type { Box, StaffRenderer, StaffView } from "./types";
@@ -55,6 +55,8 @@ interface Engraved {
   readonly pps: number;
   readonly layout: StaffLayout;
   readonly spelling: Map<number, Pitch>;
+  /** Une rangée est réservée au pouce, en haut des colonnes de doigts. */
+  readonly octave: 0 | 1;
   readonly columns: Map<string, HTMLCanvasElement>;
 }
 interface Frame {
@@ -85,7 +87,7 @@ export function createStaffRenderer(): StaffRenderer {
       const { song } = timeline.score;
       const signature = 1.2 + 3.1 + Math.abs(song.fifths) + (song.fifths ? 0.6 : 0) + 2.4;
       // Partition fixe : l'étiquette des doigts est en haut de la barre, au-dessus de la note à jouer.
-      const reach = staffReach(timeline);
+      const reach = view.writing ? roomToWrite(staffReach(timeline)) : staffReach(timeline);
       const room = view.fixed ? { ...reach, above: reach.aboveWithLabel } : reach;
       let m = staffMetrics(box, room, view.showNames, view.showFingerings);
       if (view.fixed) {
@@ -98,14 +100,16 @@ export function createStaffRenderer(): StaffRenderer {
       /** Première note de chaque ligne, quand la page est fixe. */
       const lineX = Math.round(box.x + fixedWidth + m.gap * LINE_MARGIN);
       const page = view.fixed ? pageFor(timeline, right - lineX - m.gap * PAGE_MARGIN, m.gap) : undefined;
-      const pps = page?.pixelsPerSecond ?? scrollSpeed(timeline) * m.gap;
+      const pps = page?.pixelsPerSecond ?? (view.writing ? writingSpeed(song.bpm) : scrollSpeed(timeline)) * m.gap;
       if (!e || e.timeline !== timeline || e.gap !== m.gap || e.pps !== pps) {
         e = {
-          timeline, gap: m.gap, pps, layout: layoutStaff(timeline, pps, m.gap),
-          spelling: new Map(timeline.score.notes.map((n) => [n.midi, n.pitch])), columns: new Map(),
+          timeline, gap: m.gap, pps, layout: layoutStaff(timeline, pps, m.gap), octave: reach.octave,
+          spelling: new Map(timeline.score.notes.map((n) => [n.midi, n.pitch])),
+          // En écrivant, le morceau change à chaque note : les colonnes déjà dessinées resservent.
+          columns: view.writing && e?.gap === m.gap ? e.columns : new Map(),
         };
       }
-      const playX = Math.round(Math.max(box.x + box.width * 0.27, box.x + fixedWidth + m.gap * 3.4));
+      const playX = Math.round(Math.max(box.x + box.width * (view.playAt ?? 0.27), box.x + fixedWidth + m.gap * 3.4));
       const f: Frame = { ctx, box, view, m, e, playX, right, toX: (x) => playX + x - view.time * pps };
       const noteY = (index: number): number => m.bottom + degreeY(staffDegree(timeline.score.notes[index]!.pitch), m.gap);
 
@@ -157,12 +161,14 @@ export function createStaffRenderer(): StaffRenderer {
       drawMusic(f);
       drawLabels(f);
       if (view.loop) drawLoop(f, view.loop);
-      // Ce qui est passé s'efface sous la clé et l'armure, qui ne bougent pas.
-      const fade = ctx.createLinearGradient(box.x + fixedWidth, 0, playX - m.gap * 1.2, 0);
+      if (view.writing) drawBlank(f);
+      // Ce qui est passé s'efface sous la clé et l'armure, qui ne bougent pas. Barre plus loin : on relit ce qu'on vient de jouer.
+      const clear = view.playAt ? box.x + fixedWidth + m.gap * 3 : playX - m.gap * 1.2;
+      const fade = ctx.createLinearGradient(box.x + fixedWidth, 0, clear, 0);
       fade.addColorStop(0, PAPER);
       fade.addColorStop(1, withAlpha(PAPER, 0));
       ctx.fillStyle = fade;
-      ctx.fillRect(box.x, box.y, playX - m.gap * 1.2 - box.x, box.height);
+      ctx.fillRect(box.x, box.y, clear - box.x, box.height);
       drawStaffLines(f, box.x, box.x + fixedWidth + m.gap);
       drawSignature(f);
       markerY = drawMarker(f, e.spelling, markerY);
@@ -176,6 +182,26 @@ export function createStaffRenderer(): StaffRenderer {
 function scrollSpeed({ notes, speed }: Timeline): number {
   const tight = notes.reduce((g, n, i) => (i ? Math.min(g, (n.start - notes[i - 1]!.start) * speed) : g), 1);
   return Math.min(FASTEST, Math.max(SLOWEST, MIN_GAP / tight)) * speed;
+}
+
+/** En écrivant : la place des notes ordinaires, avec l'octave et une clé en plus, est gardée d'avance. */
+const roomToWrite = (reach: StaffReach): StaffReach => ({ ...reach, above: Math.max(reach.above, 3), below: Math.max(reach.below, 1.6), octave: 1, extra: 1 });
+/** Des croches bien séparées, à toutes les vitesses. */
+const writingSpeed = (bpm: number): number => Math.min(FASTEST, Math.max(SLOWEST, (3.4 * bpm) / 30));
+
+/** À droite de la barre, rien n'est encore écrit : seules les barres de mesure arrivent. */
+function drawBlank(f: Frame): void {
+  const { ctx, box, m, playX, right } = f;
+  const from = playX + m.gap * 0.9;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(from, box.y + m.gap * 0.17, right - from, box.height - m.gap * 0.34);
+  ctx.clip();
+  ctx.fillStyle = PAPER;
+  ctx.fill();
+  drawStaffLines(f, from, right);
+  drawBarlines(f);
+  ctx.restore();
 }
 
 function drawMusic(f: Frame): void {
@@ -504,7 +530,7 @@ function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLC
     const fit = Math.min(size, (width * 0.86) / Math.max(0.01, letteringWidth(ctx, text, 1)));
     drawLettering(ctx, text, mid, y + fit * 0.36, fit);
   };
-  const top = staffReach(view.timeline).octave * row;
+  const top = e.octave * row;
   if (keys.has("octave")) {
     ctx.beginPath();
     ctx.roundRect(line / 2, row * 0.14, width - line, row * 0.72, row * 0.3);

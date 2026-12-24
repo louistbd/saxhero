@@ -33,6 +33,10 @@ export interface StaffView {
   readonly loop?: { readonly from: number; readonly to: number } | undefined;
   /** Partition fixe : les notes ne bougent pas, la barre avance. Sinon, les notes défilent vers la barre. */
   readonly fixed: boolean;
+  /** Place de la barre quand les notes défilent, de 0 à 1 dans la largeur. Absent : près de l'armure. */
+  readonly playAt?: number | undefined;
+  /** Partition qu'on écrit en jouant : rien à droite de la barre, et ni la taille ni la vitesse ne changent quand une note s'ajoute. */
+  readonly writing?: boolean | undefined;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
   /** Lettre du clavier de chaque clé. */

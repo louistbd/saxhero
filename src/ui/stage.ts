@@ -18,7 +18,14 @@ export interface StageOptions {
   readonly multiplier?: number;
   /** Fin du morceau : le canard fête ça, ou pas. */
   readonly finale?: "fete" | "couac" | undefined;
+  /** Partition qu'on écrit en jouant. */
+  readonly writing?: boolean;
+  /** Place de la barre, de 0 à 1. Le canard reste alors sous la page : à gauche de la barre, il cacherait des notes à relire. */
+  readonly playAt?: number;
 }
+
+/** Ce que la scène montre d'une partie. */
+export type Shown = Pick<Run, "timeline" | "time" | "beat" | "hands" | "sounding" | "blowing" | "results" | "couacs" | "next" | "target" | "passage"> & { readonly options: Pick<Run["options"], "mode" | "autoBreath" | "demo"> };
 
 export interface Stage {
   /** Le dessin, sur toute la fenêtre. */
@@ -27,7 +34,7 @@ export interface Stage {
   readonly keys: HTMLElement;
   /** À appeler quand une nouvelle partie commence. */
   reset(): void;
-  draw(run: Run, options?: StageOptions): void;
+  draw(run: Shown, options?: StageOptions): void;
   destroy(): void;
 }
 
@@ -35,12 +42,12 @@ const QUACK_SECONDS = 0.7;
 /** Au bilan, le chapeau gagné tombe après la lettre et le score. */
 export const HAT_DELAY = 1.3;
 
-/** Partage de la fenêtre : la bande de papier, et le canard qui déborde dessus, sauf si la partition est fixe : il cacherait des notes. */
-export function stageLayout(width: number, height: number, fixed: boolean): { top: number; band: number; hero: number; heroX: number; feet: number } {
+/** Partage de la fenêtre : la bande de papier, et le canard qui déborde dessus, sauf s'il cacherait des notes. */
+export function stageLayout(width: number, height: number, clear: boolean): { top: number; band: number; hero: number; heroX: number; feet: number } {
   const top = Math.max(64, height * 0.118);
   const band = Math.min(height * 0.52, width * 0.34);
   const under = height - top - band;
-  const hero = Math.min(fixed ? under * 0.94 : under + band * 0.4, width * 0.33);
+  const hero = Math.min(clear ? under * 0.94 : under + band * 0.4, width * 0.33);
   return { top, band, hero, heroX: Math.max(hero * 0.46, width * 0.13), feet: height * 0.975 };
 }
 
@@ -62,11 +69,13 @@ export function createStage(app: App, song: SongSource): Stage {
       const { hands, timeline, time, results, sounding } = run;
       const level = options.multiplier ?? 1;
       const target = timeline.notes[run.target];
-      const l = stageLayout(width, height, app.settings.stillPage);
+      const free = options.playAt !== undefined;
+      const fixed = app.settings.stillPage && !free;
+      const l = stageLayout(width, height, fixed || free);
       const beat = run.beat;
       const right = hands.state.pitch === target?.midi;
       const clean = run.options.mode !== "apprendre" && run.options.autoBreath ? !sounding.wrong : right;
-      const scene = { song: song.id, beat, level, calm };
+      const scene = { song: timeline.score.song.id, beat, level, calm };
       const ctx = view.begin();
 
       drawBackdrop(ctx, { x: 0, y: 0, width, height }, scene);
@@ -75,7 +84,7 @@ export function createStage(app: App, song: SongSource): Stage {
         timeline, time, results, next: run.next,
         player: { midi: run.blowing ? sounding.pitch : hands.state.pitch, blowing: run.blowing, right: run.options.demo || clean },
         loop: run.passage, fingeringsHiddenFrom: options.fingeringsHiddenFrom,
-        fixed: app.settings.stillPage, showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, labels: app.labels,
+        fixed, playAt: options.playAt, writing: options.writing, showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, labels: app.labels,
       });
 
       const quack = run.couacs.reduce((age, at) => (time - at >= 0 && time - at < age ? time - at : age), Infinity);
