@@ -37,15 +37,15 @@ export const jada: SongSource = {
     Bb9 Bb7 | Eb7 | Ab Abdim7 | Eb7 |
     Ab Abdim7 | Eb7 | Ab Ab7 | F7 |
     Bb9 Eb7 | Ab`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break+ | shout | shout |
     shout | shout | shout | shout |
     shout | shout | shout | shout |
     shout | shout | shout | shout+ |
-    groove | end`,
+    stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },
