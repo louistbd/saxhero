@@ -42,11 +42,11 @@ export const whyborn: SongSource = {
     Abmaj7 | Abmaj7 | Abmaj7 | Fm7 |
     Bb7 | F#7 | Abmaj7 Bdim7 | Bbm7 Eb7 |
     Abmaj7 | Abmaj7`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
