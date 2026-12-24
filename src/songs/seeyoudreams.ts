@@ -41,13 +41,13 @@ export const seeyoudreams: SongSource = {
     Ab6 | Ab6 | F7 | F7 |
     Bbm7 F#7 | Fm | Db6 | Dbm6 Eb13 |
     Ab6 | Ab6`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
