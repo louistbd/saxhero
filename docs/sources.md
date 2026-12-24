@@ -74,15 +74,16 @@ seulement par des extraits de pages :
 John Chambers sur [abcnotation.com](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F%7Ejc%2Fmusic%2Fabc%2Fcontrib%2FTunes%2FWhenTheSaintsGoMarchingIn%2F0000).
 Le second couplet est notre variation.
 
-### Jingle Bells : refrain recoupé, **couplet pas encore contrôlé en entier**
+### Jingle Bells : contrôlé, sauf quatre mesures ; **pas de partition publiée**
 
-Aucune gravure Mutopia. Les partitions en ligne sont bloquées par le réseau de la session ; seuls des extraits de
-pages, donnés par un moteur de recherche, ont été lus.
+Comparé à une sonnerie de la collection PICAXE, recopiée dans [rtttl-hub](https://github.com/explooosion/rtttl-hub)
+(révision `0c4a963`), et à des leçons de piano ([noteatlas](https://www.noteatlas.org/piano/songs/jingle-bells/),
+[epiano](https://www.epiano.org/songs/jingle-bells)).
 
-- **Refrain, hauteurs** : plusieurs leçons de piano ([noteatlas](https://www.noteatlas.org/piano/songs/jingle-bells/),
-  [epiano](https://www.epiano.org/songs/jingle-bells)) donnent en do « mi mi mi, mi mi mi, mi sol do ré mi, fa fa fa fa,
-  fa mi mi mi mi, mi ré ré mi ré sol », et la fin « sol sol fa ré do ». C'est le nôtre, une quarte plus haut.
-- **Couplet** : seul le début « sol mi ré do sol » est recoupé. La suite et toutes les durées viennent de mémoire.
+- **Refrain** : 50 notes sur 51 concordent, durées comprises. L'autre est une faute de la sonnerie (fa au lieu de la,
+  les leçons donnent comme nous).
+- **Couplet** : la seconde moitié concorde, sauf un si♭ que la sonnerie écrit la. La première moitié commence pareil,
+  mais ses quatre dernières mesures (25 à 28) viennent de mémoire.
 - **Ordre** : le refrain passe avant le couplet, puis revient. C'est notre choix.
 
 ### Le Blues du velours bleu
