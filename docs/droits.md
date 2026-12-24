@@ -645,6 +645,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Walter Donaldson, 1930. Partition publiée à New York par Donaldson, Douglas & Gumble en 1930 ([IMSLP](https://imslp.org/wiki/You%27re_Driving_Me_Crazy!_(Donaldson,_Walter)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## I'll See You in My Dreams (facile)
+
+Isham Jones (paroles de Gus Kahn, non utilisées), 1924. Partition publiée à New York par Leo Feist en 1924 ([IMSLP](https://imslp.org/wiki/I%27ll_See_You_in_My_Dreams_(Jones,_Isham)), lu en extrait). Une édition de Toronto porte la même année (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
