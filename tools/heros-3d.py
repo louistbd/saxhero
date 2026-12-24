@@ -177,9 +177,9 @@ SAX_TIP = V(-16.0, 0, 1.2)    # bout du bec, dans le repère du sax (origine : h
 class Hero(sax3d.Builder):
     cup, chimney, pearl = sax3d.Sax.cup, sax3d.Sax.chimney, sax3d.Sax.pearl
 
-    def __init__(self, materials, fine=0.6):
+    def __init__(self, materials, fine=0.6, dressed=True):
         super().__init__(materials)
-        self.fine = fine
+        self.fine, self.dressed = fine, dressed
 
     def melted(self, distance, low, high, color, mat, fine=None):
         """Volume fondu → maillage peint : `color` est une couleur ou une fonction des points."""
@@ -403,7 +403,10 @@ class Hero(sax3d.Builder):
         if q.shades:
             self.part("yeux", lambda: self.eyes(True), head)
         self.part("lunettes", self.shades, head @ Matrix.Translation((-3 * q.shades, 0, 13 * q.shades)) @ about((6, 0, 69), turned(0, -22 * q.shades, 0)))
-        self.part("chapeau", self.hat, head @ Matrix.Translation((2.5, -2.5, 78.6 + q.hat)) @ turned(9, -8, 0))
+        #: Repère du chapeau : dessous du bord, un peu de travers. Les chapeaux sont dans tools/chapeaux-3d.py.
+        self.crown = (head @ Matrix.Translation((2.5, -2.5, 78.6 + q.hat)) @ turned(9, -8, 0))
+        if self.dressed:
+            self.part("chapeau", self.hat, self.crown)
 
         tip = put(head, BEAK) if q.lift is None else np.asarray(q.lift, float)
         spin = turn @ turned(q.roll, q.pitch, 0) if q.lift is None else turned(q.roll, q.pitch, 0)
@@ -619,9 +622,9 @@ def stage(size, samples, frame=FRAME, centre=CENTRE, phi=PHI, tilt=TILT):
     bpy.context.view_layer.update()
 
 
-def scene_of(pose, size, samples, fine):
+def scene_of(pose, size, samples, fine, dressed=True):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    hero = Hero(make_materials(), fine).build(pose)
+    hero = Hero(make_materials(), fine, dressed).build(pose)
     stage(size, samples)
     return hero
 
@@ -645,6 +648,7 @@ HEROS = sax3d.ROOT / "public" / "heros"
 
 
 CELL, COLUMNS = 800, 6        # case du héros, et cases par ligne
+TALL = 584                    # du bas des pattes au haut du chapeau rose : fixe la taille du canard dans le jeu
 CHICK, CHICK_FRAME = 320, 92.0
 CHICK_BOX = (46, 6, 276, 306) # partie gardée de l'image d'un caneton, sur 320
 #: Décor de chaque morceau (tools/decors-3d.py).
@@ -659,8 +663,11 @@ def clean(path):
     return Image.fromarray(a)
 
 
+HATS_MARK = "\n/** Chapeaux du canard"
+
+
 def loops(work):
-    """Rend chaque image dans `work` (reprend où il s'était arrêté), puis assemble la planche."""
+    """Rend chaque image dans `work` (reprend où il s'était arrêté), tête nue, puis assemble la planche."""
     work = Path(work)
     work.mkdir(parents=True, exist_ok=True)
     HEROS.mkdir(parents=True, exist_ok=True)
@@ -670,7 +677,7 @@ def loops(work):
         for k in range(count):
             raw, pose = work / f"{name}{k}.png", make(k, count)
             if not (raw.exists() and raw.with_suffix(".txt").exists()):
-                hero = scene_of(pose, CELL, 72, 0.45)
+                hero = scene_of(pose, CELL, 72, 0.45, dressed=False)
                 sax3d.render(raw)
                 on_ground(raw, pose.hop).save(raw)
                 raw.with_suffix(".txt").write_text("%f %f" % tuple(sax3d.project([hero.bell])[0]))
@@ -686,33 +693,36 @@ def loops(work):
 
 
 def measure(frames):
-    """Repères relevés sur les images, ombre exclue, en moyenne sur la boucle : milieu des pattes, bas, haut, bord droit."""
+    """Repères relevés sur les images, ombre exclue, en moyenne sur la boucle : milieu des pattes, bas, bord droit."""
     rows = []
     for image in frames:
         solid = np.asarray(image)[..., 3] > 200
         ys, xs = np.nonzero(solid)
         sole = np.nonzero(solid[ys.max() - 45:ys.max() - 5].any(axis=0))[0]
-        rows.append((sole[sole < CELL * 0.56].min(), sole[sole < CELL * 0.56].max(), ys.max(), ys.min(), xs.max()))
-    left, end, low, top, right = np.mean(rows, axis=0)
-    return (left + end) / 2, low, top, right
+        rows.append((sole[sole < CELL * 0.56].min(), sole[sole < CELL * 0.56].max(), ys.max(), xs.max()))
+    left, end, low, right = np.mean(rows, axis=0)
+    return (left + end) / 2, low, right
 
 
-def write_data(acts, bell, middle, sole, top, right):
+def write_data(acts, bell, middle, sole, right):
     left, up, end, low = CHICK_BOX
     rows = [f"    {name}: {{ first: {first}, frames: {count}, beats: {beats} }}," for name, (first, count, beats) in acts.items()]
     places = [f'  {song}: "decors/{place}.webp",' for song, place in DECORS.items()]
-    (sax3d.ROOT / "src" / "render" / "heros-data.ts").write_text("\n".join([
+    data = sax3d.ROOT / "src" / "render" / "heros-data.ts"
+    old = data.read_text() if data.exists() else ""
+    hats = old[old.index(HATS_MARK):] if HATS_MARK in old else ""  # écrit par tools/chapeaux-3d.py
+    data.write_text("\n".join([
         "/** Planches d'images des personnages : tailles des cases et repères, en pixels de l'image.",
         " *  Écrit par tools/heros-3d.py : ne pas modifier à la main. */",
         'export type HeroAct = "attente" | "joue" | "couac" | "fete";', "",
         "interface Act { readonly first: number; readonly frames: number; /** Durée d'un tour, en temps. */ readonly beats: number }", "",
         "export const HERO = {", '  file: "heros/planche.webp",', f"  width: {CELL}, height: {CELL}, columns: {COLUMNS},",
-        "  /** Hauteur du canard dans sa case, des pattes au chapeau, et son bord droit quand il joue. */", f"  tall: {sole - top:.0f}, right: {right:.0f},",
+        "  /** Hauteur du canard dans sa case, des pattes au haut du chapeau rose, et son bord droit quand il joue. */", f"  tall: {TALL}, right: {right:.0f},",
         "  /** Milieu des pieds, et centre du pavillon quand il joue. */", f"  footX: {middle:.0f}, footY: {sole - 12:.0f}, bellX: {bell[0]:.0f}, bellY: {bell[1]:.0f},",
         "  /** L'image 0 de chaque boucle tombe sur le temps. */", "  acts: {", *rows, "  } as Record<HeroAct, Act>,", "} as const;", "",
         "/** Canetons vus de dos : un modèle par ligne, une image de rebond par colonne ; l'image 0 tombe sur le temps. */",
         f'export const CROWD = {{ file: "heros/canetons.webp" as string, width: {end - left}, height: {low - up}, kinds: 3, frames: 4 }} as const;', "",
-        "/** Décor de chaque morceau, par identifiant. */", "export const DECORS: Readonly<Record<string, string>> = {", *places, "};", ""]))
+        "/** Décor de chaque morceau, par identifiant. */", "export const DECORS: Readonly<Record<string, string>> = {", *places, "};", ""]) + hats)
 
 
 def ducklings(size=CHICK, samples=64, path=None):

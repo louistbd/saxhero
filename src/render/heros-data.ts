@@ -7,7 +7,7 @@ interface Act { readonly first: number; readonly frames: number; /** Durée d'un
 export const HERO = {
   file: "heros/planche.webp",
   width: 800, height: 800, columns: 6,
-  /** Hauteur du canard dans sa case, des pattes au chapeau, et son bord droit quand il joue. */
+  /** Hauteur du canard dans sa case, des pattes au haut du chapeau rose, et son bord droit quand il joue. */
   tall: 584, right: 641,
   /** Milieu des pieds, et centre du pavillon quand il joue. */
   footX: 344, footY: 757, bellX: 567, bellY: 496,
@@ -36,4 +36,11 @@ export const DECORS: Readonly<Record<string, string>> = {
   carmen: "decors/place.webp",
   montagne: "decors/grotte.webp",
   cancan: "decors/cabaret.webp",
+};
+
+/** Chapeaux du canard, par identifiant : mêmes images et même ordre que la planche du héros, 6 par ligne.
+ *  x, y : coin haut gauche par rapport à la case de 800 (y peut être négatif : le chapeau dépasse) ; width, height : case du chapeau. Écrit par tools/chapeaux-3d.py. */
+export const HATS: Readonly<Record<string, { readonly file: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number }>> = {
+  rose: { file: "heros/chapeaux/rose.webp", x: 84, y: 36, width: 370, height: 292 },
+  jingle: { file: "heros/chapeaux/jingle.webp", x: 82, y: 11, width: 389, height: 318 },
 };
