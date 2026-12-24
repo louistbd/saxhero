@@ -1,0 +1,490 @@
+#!/usr/bin/env python3
+"""Les six décors du jeu, en jouets 3D : un par morceau. Modèles entièrement originaux.
+
+    python3 tools/decors-3d.py apercu dossier noms largeur échantillons
+    python3 tools/decors-3d.py tout [noms]                 public/decors/, 1920×1080, 200 Ko au plus
+
+Repère : x vers la droite, y vers le fond, z en haut. Le héros se tient en bas à gauche ; la moitié haute
+reste calme, car la portée passe devant. Une matière s'écrit « #couleur|rugosité|lumière|métal ».
+"""
+import importlib.util
+import math
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("heros3d", HERE / "heros-3d.py")
+heros3d = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(heros3d)
+sax3d, srgb, V, UP, unit, rad = heros3d.sax3d, heros3d.srgb, heros3d.V, heros3d.UP, heros3d.unit, heros3d.rad
+
+
+class Paints(dict):
+    def __missing__(self, key):
+        color, *rest = key.split("|")
+        rough, glow, metal = ([float(v) for v in rest] + [0.45, 0, 0][len(rest):])
+        m = sax3d.material(key, tuple(srgb(color)), metal, rough, 0.0 if rough > 0.6 else 0.25)
+        if glow:
+            b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            b.inputs["Emission Color"].default_value = (*srgb(color), 1)
+            b.inputs["Emission Strength"].default_value = glow
+        self[key] = m
+        return m
+
+
+class Set(sax3d.Builder):
+    def __init__(self):
+        super().__init__(Paints())
+        self.rng = np.random.default_rng(3)
+
+    # ---- briques
+    def box(self, c, size, mat, bevel=0.25, turn=0.0):
+        w, d, h = (v / 2 for v in size)
+        corners = [(x * w, y * d, z * h) for z in (-1, 1) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        k, s = math.cos(rad(turn)), math.sin(rad(turn))
+        o = self.add([(c[0] + x * k - y * s, c[1] + x * s + y * k, c[2] + z) for x, y, z in corners],
+                     [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], mat, bevel=min(bevel, w * 0.95, d * 0.95, h * 0.95))
+        return o
+
+    def drum(self, base, r, h, mat, top=None, axis=UP, soft=0.2, segments=48):
+        """Cylindre ou cône aux bords doux."""
+        t = r if top is None else top
+        e = min(soft, r * 0.5, h * 0.4)
+        return self.lathe([(0.001, 0), (r - e, 0), (r - e * 0.3, e * 0.3), (r, e), (max(t, 0.02), h - e), (max(t - e * 0.3, 0.01), h - e * 0.3), (max(t - e, 0.005), h), (0.001, h)],
+                          V(*base), axis, mat, segments)
+
+    def tube(self, points, r, mat, **kw):
+        return self.sweep(sax3d.spline([V(*p) for p in points], 40) if len(points) > 2 else [V(*p) for p in points], r, mat, 14, **kw)
+
+    def wall(self, low, high, y, mat, thick=1.0):
+        self.box(((low[0] + high[0]) / 2, y + thick / 2, (low[1] + high[1]) / 2), (high[0] - low[0], thick, high[1] - low[1]), mat)
+
+    def tiles(self, colors, x0, x1, y0, y1, w, d, rough=0.4, gap=0.12, bevel=0.1, stagger=0.0, choose=None, glow=0.0):
+        for j, y in enumerate(np.arange(y0, y1, d)):
+            for i, x in enumerate(np.arange(x0 - (stagger * w if j % 2 else 0), x1, w)):
+                k = choose(i, j) if choose else self.rng.integers(len(colors))
+                self.box((x + w / 2, y + d / 2, -0.5), (w - gap, d - gap, 1), f"{colors[k]}|{rough}|{glow}", bevel)
+
+    def note(self, c, size, mat, r=0.2):
+        """Deux croches en tube de néon."""
+        x, y, z = c
+        for dx in (0, 0.95):
+            self.ball(V(x + dx * size, y, z + 0.12 * dx * size), 0.24 * size, mat)
+            self.tube([(x + (dx + 0.22) * size, y, z + 0.12 * dx * size), (x + (dx + 0.22) * size, y, z + (1.25 + 0.12 * dx) * size)], r, mat)
+        self.tube([(x + 0.22 * size, y, z + 1.25 * size), (x + 1.17 * size, y, z + 1.364 * size)], r * 1.7, mat)
+
+    def star(self, c, r, mat, thick=0.3, normal=(0, -1, 0)):
+        shape = [((r if k % 2 == 0 else r * 0.5) * math.sin(k * math.pi / 5), (r if k % 2 == 0 else r * 0.5) * math.cos(k * math.pi / 5)) for k in range(10)]
+        self.plate(shape, V(*c), V(*normal), UP, thick, mat, bevel=0.08)
+
+    def garland(self, a, b, sag, count, colors, glow, size=0.22, wire="#2A2140"):
+        a, b = V(*a), V(*b)
+        at = lambda t: a + (b - a) * t - UP * sag * 4 * t * (1 - t)
+        self.tube([at(t) for t in np.linspace(0, 1, 12)], 0.05, wire)
+        for k in range(count):
+            self.ball(at((k + 0.5) / count) - UP * size, size, f"{colors[k % len(colors)]}|0.3|{glow}")
+
+    def backdrop(self, low, middle, top, y=60, bottom=-16.0, height=46.0):
+        """Ciel peint : dégradé lumineux du bas vers le haut."""
+        m = bpy.data.materials.new("fond")
+        m.use_nodes = True
+        nodes, links = m.node_tree.nodes, m.node_tree.links
+        nodes.clear()
+        glow, out = nodes.new("ShaderNodeEmission"), nodes.new("ShaderNodeOutputMaterial")
+        place, split, span, ramp = (nodes.new(n) for n in ("ShaderNodeNewGeometry", "ShaderNodeSeparateXYZ", "ShaderNodeMapRange", "ShaderNodeValToRGB"))
+        span.inputs["From Min"].default_value, span.inputs["From Max"].default_value = bottom, bottom + height
+        ramp.color_ramp.interpolation = "EASE"
+        e = ramp.color_ramp.elements
+        e[0].position, e[0].color = 0.25, (*srgb(low), 1)
+        e[1].position, e[1].color = 0.92, (*srgb(top), 1)
+        e.new(0.55).color = (*srgb(middle), 1)
+        for a, b in ((place.outputs["Position"], split.inputs[0]), (split.outputs[2], span.inputs[0]), (span.outputs[0], ramp.inputs[0]),
+                     (ramp.outputs[0], glow.inputs[0]), (glow.outputs[0], out.inputs[0])):
+            links.new(a, b)
+        self.materials["fond"] = m
+        self.add([(-90, y, bottom - 30), (90, y, bottom - 30), (90, y, bottom + height + 30), (-90, y, bottom + height + 30)], [(0, 1, 2, 3)], "fond")
+
+    def bulb(self, at, energy, color, size=0.6):
+        lamp = bpy.data.lights.new("ampoule", "POINT")
+        lamp.energy, lamp.color, lamp.shadow_soft_size = energy, tuple(srgb(color)), size
+        o = bpy.data.objects.new("ampoule", lamp)
+        o.location = at
+        bpy.context.scene.collection.objects.link(o)
+
+    def spot(self, at, target, energy, color, angle=40, blend=0.6):
+        lamp = bpy.data.lights.new("projecteur", "SPOT")
+        lamp.energy, lamp.color, lamp.spot_size, lamp.spot_blend, lamp.shadow_soft_size = energy, tuple(srgb(color)), rad(angle), blend, 1.0
+        o = bpy.data.objects.new("projecteur", lamp)
+        o.location = at
+        o.rotation_euler = (Vector(target) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
+        bpy.context.scene.collection.objects.link(o)
+
+    # ---- accessoires
+    def speaker(self, x, y, w, h, body, cone, turn=0.0):
+        self.box((x, y, h / 2), (w, w * 0.8, h), body, 0.35)
+        for z, r in ((h * 0.32, w * 0.36), (h * 0.74, w * 0.24)):
+            self.lathe([(r * 1.12, 0), (r * 1.12, 0.22), (r, 0.26), (r * 0.9, 0.1), (r * 0.4, -0.1), (r * 0.36, 0.12), (0.001, 0.2)], V(x, y - w * 0.4, z), V(0, -1, 0), cone, 48)
+
+    def house(self, x, y, w, h, wall, trim, glass, roof, floors=2, bays=2, awning=None, glow=1.6, balcony=None):
+        """Façade de jouet : fenêtres encadrées, corniche, store ou balcon."""
+        self.box((x, y + 2, h / 2), (w, 4, h), wall, 0.35)
+        self.box((x, y + 1.9, h + 0.25), (w + 0.7, 4.6, 0.7), roof, 0.25)
+        level = h / floors
+        for f in range(floors):
+            for b in range(bays):
+                cx = x + (b - (bays - 1) / 2) * w / bays
+                z = f * level + level * (0.52 if f else 0.45)
+                ww, hh = w / bays * 0.52, level * (0.56 if f else 0.66)
+                self.box((cx, y - 0.05, z), (ww + 0.45, 0.4, hh + 0.45), trim, 0.12)
+                self.box((cx, y - 0.22, z), (ww, 0.3, hh), f"{glass}|0.15|{glow}", 0.08)
+                self.box((cx, y - 0.4, z), (0.12, 0.12, hh), trim, 0.03)
+                self.box((cx, y - 0.4, z), (ww, 0.12, 0.12), trim, 0.03)
+            if f and balcony:
+                z = f * level + 0.1
+                self.box((x, y - 0.9, z), (w, 1.9, 0.25), trim, 0.08)
+                for bx in np.linspace(x - w / 2 + 0.2, x + w / 2 - 0.2, int(w * 1.6)):
+                    self.tube([(bx, y - 1.7, z), (bx, y - 1.7, z + 1.35)], 0.07, balcony)
+                self.tube([(x - w / 2 + 0.1, y - 1.7, z + 1.4), (x + w / 2 - 0.1, y - 1.7, z + 1.4)], 0.13, balcony)
+        if awning:
+            n = max(4, int(w * 1.1))
+            for k in range(n):
+                bw = w / n
+                bx = x - w / 2 + (k + 0.5) * bw
+                a = self.add([(bx - bw / 2, y - 0.1, level * 0.98), (bx + bw / 2, y - 0.1, level * 0.98), (bx + bw / 2, y - 2.2, level * 0.72), (bx - bw / 2, y - 2.2, level * 0.72)], [(3, 2, 1, 0)], awning[k % 2], smooth=False)
+                a.modifiers.new("e", "SOLIDIFY").thickness = 0.16
+                self.drum((bx, y - 2.2, level * 0.72 - 0.28), bw / 2, 0.36, awning[k % 2], axis=V(0, 0, 1), soft=0.1, segments=20)
+
+    def table(self, x, y, cloth, lamp):
+        self.drum((x, y, 0), 1.0, 0.2, "#2A2350", soft=0.08)
+        self.drum((x, y, 0), 0.22, 2.5, "#2A2350")
+        self.drum((x, y, 2.5), 1.9, 0.3, cloth, soft=0.12)
+        self.drum((x, y, 2.8), 0.35, 0.3, "#FFC53D|0.25|0|1")
+        self.drum((x, y, 3.1), 0.62, 0.85, f"{lamp}|0.4|5", 0.34)
+        self.bulb((x, y - 0.2, 4.6), 160, lamp, 0.4)
+
+
+# --------------------------------------------------------------------- les six lieux
+
+def toit(s):
+    """Lumière basse : un toit la nuit, au milieu des enseignes."""
+    s.backdrop("#F06A9B", "#6A3FC0", "#1B1C63")
+    s.tiles(["#2C7F86", "#2A757F", "#318A8D"], -26, 26, -14, 8, 4, 3.6, 0.55)
+    s.box((0, 8.6, 1.0), (60, 1.4, 2.6), "#3E4FA8")
+    s.box((0, 8.6, 2.5), (60, 2.0, 0.5), "#8E8BF0")
+    for x, y, w, h, c in ((-27, 26, 9, 7, "#4A3AA8"), (-17, 30, 8, 10, "#5640B4"), (-7.5, 25, 8, 5.5, "#43349C"), (2, 31, 9, 8.5, "#5640B4"), (12, 26, 8, 6, "#43349C"), (21, 30, 9, 10.5, "#5640B4"), (31, 26, 9, 7, "#4A3AA8")):
+        s.box((x, y, h - 12), (w, 5, 24), c, 0.5)
+        for i in range(3):
+            for j in range(4):
+                if s.rng.random() < 0.55:
+                    s.box((x + (i - 1) * w * 0.27, y - 2.55, h - 1.9 - 2.1 * j), (w * 0.13, 0.2, 1.05), f"{('#FFC96B', '#FF9A8A')[s.rng.integers(2)]}|0.4|0.9", 0.05)
+    s.ball(V(24, 52, 13.5), 5.2, "#FFE9B8|0.8|1.5")
+    # Château d'eau.
+    x, y = 14.6, 5.0
+    for a in (45, 135, 225, 315):
+        s.tube([(x + 2.6 * math.cos(rad(a)), y + 2.2 * math.sin(rad(a)), 0), (x + 1.9 * math.cos(rad(a)), y + 1.6 * math.sin(rad(a)), 4.4)], 0.22, "#5B2F6E")
+    s.drum((x, y, 4.2), 3.1, 4.6, "#E8604C", 2.9)
+    for z in (5.2, 6.6, 8.0):
+        s.lathe([(3.0, -0.14), (3.22, -0.1), (3.22, 0.1), (3.0, 0.14)], V(x, y, z), UP, "#FFB53D")
+    s.drum((x, y, 8.7), 3.6, 2.2, "#7A3BC4", 0.2, soft=0.15)
+    # Enseignes.
+    s.box((6.6, 6.6, 4.4), (4.8, 0.6, 4.4), "#241B57", 0.4)
+    s.tube([(6.6, 6.9, 0), (6.6, 6.9, 2.4)], 0.25, "#241B57")
+    s.note((5.7, 6.0, 3.3), 1.5, "#FF5FA8|0.3|7", 0.17)
+    s.bulb((6.4, 4.4, 4.2), 420, "#FF5FA8", 1)
+    for k, c in enumerate(("#4FE3FF", "#FFD23D", "#4FE3FF")):
+        s.box((10.4, 6.4, 6.2 - 1.75 * k), (1.35, 0.5, 1.45), f"{c}|0.4|3.2", 0.3)
+    s.bulb((10.2, 4.8, 4.4), 260, "#4FE3FF", 1)
+    # À gauche : cheminée et plante.
+    s.box((-17.6, 5.8, 2.2), (3.2, 2.6, 4.4), "#D9573F")
+    s.box((-17.6, 5.8, 4.6), (3.9, 3.2, 0.6), "#FFB08A")
+    s.drum((-13.6, 6.0, 0), 0.9, 1.5, "#FF8A4C", 1.2)
+    for a in range(0, 360, 60):
+        s.tube([(-13.6, 6.0, 1.3), (-13.6 + 0.6 * math.cos(rad(a)), 6 + 0.6 * math.sin(rad(a)), 2.9), (-13.6 + 1.5 * math.cos(rad(a)), 6 + 1.5 * math.sin(rad(a)), 3.2)], 0.22, "#35C46B")
+    s.garland((-21, 7.2, 5.4), (3.6, 7.2, 5.4), 1.7, 15, ("#FFD36B", "#FF8FB0", "#8FE9FF"), 5)
+    return ("#FFDCC2", 5200, "#7C6BFF", 9000, 0.55)
+
+
+def rue(s):
+    """Trottoir mouillé : une petite rue sous la pluie."""
+    s.backdrop("#FFC9A8", "#F093B4", "#8E6BD0")
+    s.tiles(["#8A5B9E", "#80548F", "#9364A8"], -28, 28, -14, 6, 5, 3.4, 0.07, 0.08, 0.06, 0.5)
+    s.box((0, 8.0, 0.1), (64, 4, 0.9), "#E8A0B4|0.12", 0.2)
+    colors = (("#FF7E6B", "#FFF0DC", "#8C2F55", ("#FFF3E2", "#E23B5A")), ("#FFC24A", "#FFF6E0", "#B4552F", None), ("#58C7B8", "#FFF6E0", "#2B6A8E", ("#FFF3E2", "#2F9E8F")),
+              ("#F59AC0", "#FFF6E0", "#8A3A86", None), ("#7FA6F5", "#FFF6E0", "#3F4FA0", ("#FFF3E2", "#4F6FE0")))
+    for k, (x, w, h) in enumerate(((-19, 8.4, 8.6), (-10.2, 8, 10.4), (-1.6, 8, 8.0), (7, 8, 10.0), (15.8, 8.4, 8.4))):
+        wall, trim, roof, awning = colors[k]
+        s.house(x, 10, w, h, wall, trim, "#FFDf8A".upper(), roof, awning=awning, glow=1.5)
+    s.house(25, 10, 9, 10.6, "#FF9B5C", "#FFF6E0", "#FFDF8A", "#8C2F55", glow=1.5)
+    # Réverbère, parapluie, bouche à incendie.
+    x, y = 12.4, 4.6
+    s.drum((x, y, 0), 0.8, 0.6, "#3A2A6B")
+    s.drum((x, y, 0.4), 0.26, 8.0, "#3A2A6B")
+    s.drum((x, y, 8.2), 0.75, 1.5, "#FFE08A|0.3|5", 1.05)
+    s.drum((x, y, 9.6), 1.4, 0.7, "#3A2A6B", 0.2)
+    s.bulb((x, y - 1.6, 8.6), 900, "#FFCF7A", 1)
+    c = V(16.2, 1.6, 2.5)
+    axis = unit(V(-0.62, -0.12, 0.8))
+    for k in range(8):
+        color = ("#FF3D6E", "#FFF3E2")[k % 2]
+        pts, faces = [], []
+        for i in range(9):
+            for j in range(7):
+                t, a = i / 8 * 1.25, rad(45 * k + 45 * j / 6)
+                side = unit(np.cross(axis, V(0, 1, 0)))
+                pts.append(c + axis * (3.1 * math.cos(t) - 1.4) + (side * math.cos(a) + np.cross(axis, side) * math.sin(a)) * 3.1 * math.sin(t))
+        for i in range(8):
+            for j in range(6):
+                faces.append((i * 7 + j, i * 7 + j + 1, i * 7 + j + 8, i * 7 + j + 7))
+        s.add(pts, faces, color).modifiers.new("e", "SOLIDIFY").thickness = 0.08
+    s.tube([tuple(c + axis * 2.0), tuple(c - axis * 2.6)], 0.12, "#5B2F2A")
+    s.drum((-17.6, 3.6, 0), 0.95, 2.2, "#E8344E", 0.85)
+    s.ball(V(-17.6, 3.6, 2.3), 0.85, "#E8344E")
+    for dx in (-1, 1):
+        s.drum((-17.6 + 0.7 * dx, 3.6, 1.5), 0.4, 0.6, "#FFC53D", axis=V(dx, 0, 0))
+    return ("#FFE3EC", 9000, "#8FA8FF", 6000, 0.8)
+
+
+def disco(s):
+    """Boule à facettes : une piste de danse lumineuse."""
+    s.backdrop("#FF4F9E", "#8A2BD8", "#3A1290")
+    tints = ["#FF3D8B", "#FFB52E", "#22C7F0", "#8A4DFF", "#FF6A3D"]
+    s.tiles(tints, -28, 28, -14, 9, 4, 3.8, 0.16, 0.22, 0.12, choose=lambda i, j: (2 * i + 3 * j + (i * j) % 3) % 5, glow=0.75)
+    # Mur en grands plis, et gradin arrondi.
+    for k, x in enumerate(np.arange(-34, 35, 3.4)):
+        s.drum((x, 14, -1), 2.0, 26, ("#6A22C0", "#7A2BD0")[k % 2], soft=0.1)
+    s.box((0, 11, 0.6), (70, 3, 1.4), "#FF7AB8", 0.5)
+    for k, x in enumerate(np.arange(-24, 25, 1.6)):
+        s.ball(V(x, 9.4, 0.8), 0.3, f"{('#FFE27A', '#FFFFFF')[k % 2]}|0.3|5")
+    # Boule à facettes, en haut à droite.
+    c, r = V(12.5, 8.5, 12.0), 2.7
+    s.ball(c, r * 0.97, "#8E8AC8|0.3|0|1")
+    for i in range(1, 14):
+        t = math.pi * i / 14
+        n = max(4, int(26 * math.sin(t)))
+        for j in range(n):
+            a = 2 * math.pi * (j + 0.5 * (i % 2)) / n
+            d = V(math.sin(t) * math.cos(a), math.sin(t) * math.sin(a), math.cos(t))
+            if d[1] < 0.35:
+                w = r * math.pi / 14 * 0.42
+                s.plate([(-w, -w), (w, -w), (w, w), (-w, w)], c + d * r * 0.97, d + s.rng.normal(0, 0.05, 3), V(0, 0.01, 1), 0.1, ("#FFFFFF|0.06|0.12|1", "#BFE6FF|0.06|0.1|1", "#FFC9E6|0.06|0.1|1")[s.rng.integers(3)], bevel=0.03)
+    s.tube([tuple(c + V(0, 0, r)), tuple(c + V(0, 0, 9))], 0.12, "#2A1250")
+    s.speaker(16.6, 6.4, 4.4, 8.2, "#2B1466", "#FF5FA8")
+    s.speaker(11.8, 7.4, 3.4, 5.0, "#371A80", "#22C7F0")
+    s.speaker(-18.4, 6.8, 4.4, 7.4, "#2B1466", "#FFB52E")
+    s.star((6.2, 10.4, 3.6), 1.5, "#FFD23D|0.4|2.4")
+    s.star((-12.6, 10.4, 4.2), 1.1, "#5CE1FF|0.4|2.4")
+    s.spot((-14, -4, 22), (-8, 1, 0), 26000, "#FFE0F0", 34)
+    s.bulb((12.5, 4.5, 12), 900, "#FFFFFF", 1)
+    return ("#FFC6E8", 4200, "#48C8FF", 9000, 0.5)
+
+
+def parade(s):
+    """Saints : la parade dans une rue de La Nouvelle-Orléans."""
+    s.backdrop("#FFF0B8", "#7FE0E8", "#2FA9E8")
+    s.tiles(["#FFCF8A", "#FFC87C", "#FFD698"], -28, 28, -14, 6, 3.4, 2.4, 0.6, 0.14, 0.1, 0.5)
+    s.box((0, 8.2, 0.15), (64, 4.4, 1.0), "#FFE7C2", 0.2)
+    colors = (("#FF6F7D", "#FFF6E4", "#7A2E9A"), ("#3FC6A8", "#FFF6E4", "#1F7F8E"), ("#FFB02E", "#FFF6E4", "#C24A2A"), ("#9A6BF0", "#FFF6E4", "#4C2B9A"), ("#FF8A4C", "#FFF6E4", "#A8323E"))
+    for k, (x, w, h) in enumerate(((-19.5, 9, 9.4), (-10, 9, 10.4), (-0.6, 9, 9.2), (8.8, 9, 10.6), (18.4, 9.2, 9.6), (28, 9, 10.4))):
+        wall, trim, roof = colors[k % 5]
+        s.house(x, 11, w, h, wall, trim, "#5B8FD8", roof, bays=3, glow=0.12, balcony="#2E2552")
+    for k, x in enumerate(np.arange(-23, 24, 1.55)):
+        z = 8.3 - 1.0 * math.sin(math.pi * ((x + 23) % 11.6) / 11.6)
+        s.plate([(-0.62, 0), (0.62, 0), (0, -1.5)], V(x, 6.6, z), V(0, -1, 0.05), UP, 0.1, ("#FFD21C", "#8A3BE0", "#1FB86A")[k % 3], bevel=0.03)
+    for i in range(4):
+        a = -23 + 11.6 * i
+        s.tube([(a + 11.6 * t, 6.7, 8.35 - 1.0 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 9)], 0.07, "#FFF6E4")
+        s.tube([(a, 6.7, 0), (a, 6.7, 8.6)], 0.16, "#2E2552")
+        s.ball(V(a, 6.7, 8.8), 0.35, "#FFD21C|0.25|0|1")
+    # Grosse caisse et ballons.
+    c = V(15.2, 2.0, 2.7)
+    s.lathe([(0.001, -1.2), (2.5, -1.2), (2.7, -1.0), (2.7, 1.0), (2.5, 1.2), (0.001, 1.2)], c, V(-0.25, -1, 0.05), "#E8344E", 64)
+    s.lathe([(0.001, 1.22), (2.3, 1.22), (2.3, 1.3), (0.001, 1.32)], c, V(-0.25, -1, 0.05), "#FFF6E4", 64)
+    for h in (-1.05, 1.1):
+        s.lathe([(2.6, -0.2), (2.9, -0.15), (2.9, 0.15), (2.6, 0.2)], c + unit(V(-0.25, -1, 0.05)) * h, V(-0.25, -1, 0.05), "#FFC53D|0.25|0|1", 64)
+    s.star(tuple(c + unit(V(-0.25, -1, 0.05)) * 1.3), 1.35, "#8A3BE0", 0.12, (-0.25, -1, 0.05))
+    for (x, y, z, r), color in zip(((19.2, 4.0, 7.6, 1.35), (17.6, 4.6, 9.3, 1.25), (20.6, 4.8, 9.7, 1.3), (-19.4, 3.8, 7.4, 1.3), (-17.4, 4.4, 8.8, 1.2)), ("#FF4F7D", "#FFD21C", "#22C7F0", "#8A3BE0", "#FF8A2E")):
+        s.lathe([(math.sin(t) * r * (1 - 0.1 * math.cos(t)), math.cos(t) * r * 1.15) for t in np.linspace(math.pi, 0, 24)], V(x, y, z), UP, f"{color}|0.18", 40)
+        s.tube([(x, y, z - r * 1.15), (x * 0.985, y, z - 4), (18.9 if x > 0 else -18.6, y, 0)], 0.04, "#FFF6E4")
+    for _ in range(110):
+        p = V(s.rng.uniform(-21, 21), s.rng.uniform(-6, 7), 0.06)
+        s.box(tuple(p), (0.42, 0.26, 0.05), ("#FF4F7D", "#8A3BE0", "#1FB86A", "#22C7F0", "#FFFFFF")[s.rng.integers(5)], 0.02, s.rng.uniform(0, 180))
+    return ("#FFF3D6", 15000, "#FFC27A", 5000, 0.95)
+
+
+def club(s):
+    """Blues : un petit club, tard le soir."""
+    s.backdrop("#1C2A7A", "#1A2468", "#121848")
+    s.tiles(["#9A4E3A", "#8E4634", "#A6573F"], -28, 28, -14, 9, 6, 1.5, 0.28, 0.06, 0.05, 0.5)
+    for j, z in enumerate(np.arange(0.5, 18, 1.15)):
+        for x in np.arange(-26 + (1.3 if j % 2 else 0), 27, 2.6):
+            s.box((x, 10.5, z), (2.45, 0.8, 1.0), ("#2B49A8", "#2844A0", "#3050B2")[s.rng.integers(3)], 0.16)
+    s.box((0, 9.8, 0.7), (60, 0.8, 1.6), "#1C2670")
+    # Rideau, à gauche.
+    for k, x in enumerate(np.arange(-23, -14.6, 1.05)):
+        s.drum((x, 8.7 + 0.25 * (k % 2), 0), 0.72, 18, ("#C2264E", "#A81F46")[k % 2], soft=0.1)
+    # Bar et bouteilles, à droite.
+    s.box((15.4, 7.2, 2.0), (11, 2.6, 4.0), "#B4552F", 0.3)
+    s.box((15.4, 7.0, 4.2), (11.8, 3.4, 0.5), "#FFB53D", 0.2)
+    for z in (6.6, 9.1):
+        s.box((15.8, 9.6, z), (9.6, 1.3, 0.3), "#FFB53D", 0.1)
+        for k, x in enumerate(np.arange(11.8, 20, 1.15)):
+            color = ("#35C46B", "#FF7A3D", "#4FC3FF", "#FF5FA8", "#FFD23D")[(k + int(z)) % 5]
+            s.lathe([(0.001, 0), (0.36, 0), (0.38, 0.1), (0.38, 0.95), (0.15, 1.3), (0.15, 1.7), (0.19, 1.72), (0.19, 1.85), (0.001, 1.85)], V(x, 9.5, z + 0.15), UP, f"{color}|0.12|0.45", 24)
+    for x in (11.8, 15.0, 18.2):
+        s.drum((x, 4.0, 0), 0.75, 0.2, "#FFC53D|0.25|0|1", soft=0.08)
+        s.drum((x, 4.0, 0), 0.15, 2.4, "#FFC53D|0.25|0|1", soft=0.05)
+        s.drum((x, 4.0, 2.4), 0.95, 0.55, "#E8344E", soft=0.22)
+    for x in (8.6,):
+        s.tube([(x, 5.6, 9.0), (x, 5.6, 20)], 0.06, "#0E1238")
+        s.drum((x, 5.6, 8.0), 1.35, 1.1, "#FF8A2E", 0.3, soft=0.1)
+        s.ball(V(x, 5.6, 8.0), 0.55, "#FFE9A8|0.3|9")
+        s.bulb((x, 5.2, 7.0), 700, "#FFB25A", 0.6)
+    s.table(5.2, 5.4, "#FFF0DC", "#FF9A5C")
+    s.table(-11.2, 6.6, "#FFF0DC", "#FF9A5C")
+    s.lathe([(1.75, 0), (1.75, 0.1), (1.62, 0.1)], V(-1.6, 10.0, 6.2), V(0, -1, 0), "#7FD8FF|0.3|3", 60)
+    s.note((-2.3, 9.8, 5.6), 1.05, "#7FD8FF|0.3|6", 0.12)
+    s.bulb((-1.6, 8.2, 6.2), 260, "#7FD8FF", 1)
+    s.spot((-12, -10, 24), (-8.5, 0, 0), 30000, "#FFE6B8", 26, 0.5)
+    return ("#A9B8FF", 4000, "#5A7BFF", 6000, 0.5)
+
+
+def saloon(s):
+    """The Entertainer : un saloon et son piano droit."""
+    s.backdrop("#FFD98A", "#FFB45C", "#E8804A")
+    s.tiles(["#C97A3D", "#BE7036", "#D28545"], -28, 28, -14, 9, 7, 1.7, 0.35, 0.06, 0.05, 0.5)
+    for k, x in enumerate(np.arange(-27, 28, 1.8)):
+        s.box((x, 10.4, 9), (1.74, 0.7, 20), ("#2F9C8C", "#2B9282")[k % 2], 0.12)
+    s.box((0, 9.9, 2.1), (60, 0.7, 4.2), "#8E3F2A", 0.1)
+    for x in np.arange(-26, 28, 3.6):
+        s.box((x, 9.5, 2.1), (2.7, 0.3, 2.9), "#A84E32", 0.12)
+    s.box((0, 9.6, 4.35), (60, 1.1, 0.4), "#FFC861", 0.12)
+    # Portes battantes, au milieu à gauche.
+    s.box((-15.4, 9.4, 5.0), (8.2, 0.9, 10.2), "#FFC861", 0.2)
+    s.box((-15.4, 9.0, 4.8), (6.6, 0.4, 9.6), "#FFE9A8|0.5|1.6", 0.1)
+    for side in (-1, 1):
+        s.box((-15.4 + side * 1.65, 8.6, 4.4), (3.1, 0.35, 4.6), "#C9452F", 0.3)
+        for z in np.arange(2.9, 6.2, 0.62):
+            s.box((-15.4 + side * 1.65, 8.38, z), (2.3, 0.18, 0.36), "#F0694A", 0.08)
+    # Piano droit.
+    x, y = 13.6, 6.2
+    s.box((x, y + 0.6, 3.4), (8.6, 2.4, 6.8), "#7A2E4E", 0.3)
+    s.box((x, y + 0.5, 6.95), (9.2, 3.0, 0.45), "#A8406A", 0.15)
+    s.box((x, y - 1.5, 3.05), (8.6, 2.2, 0.6), "#A8406A", 0.15)
+    for k in range(24):
+        s.box((x - 3.85 + k * 0.335, y - 1.8, 3.5), (0.31, 1.4, 0.3), "#FFF9EE|0.2", 0.05)
+        if k % 7 in (0, 1, 3, 4, 5):
+            s.box((x - 3.68 + k * 0.335, y - 1.5, 3.72), (0.19, 0.85, 0.3), "#231A33|0.2", 0.04)
+    for dx in (-3.9, 3.9):
+        s.drum((x + dx, y - 2.1, 0), 0.32, 2.9, "#A8406A", 0.42)
+        s.tube([(x + dx * 0.72, y - 0.75, 5.0), (x + dx * 0.72, y - 1.3, 5.0)], 0.1, "#FFC53D|0.25|0|1")
+        s.drum((x + dx * 0.72, y - 1.3, 5.0), 0.18, 0.7, "#FFF6E4")
+        s.ball(V(x + dx * 0.72, y - 1.3, 5.95), 0.24, "#FFD36B|0.3|14")
+        s.bulb((x + dx * 0.72, y - 2.0, 6.2), 120, "#FFC46B", 0.3)
+    s.box((x, y - 0.75, 5.1), (2.9, 0.2, 2.0), "#FFF6E4", 0.08)
+    for z in (4.6, 5.0, 5.4, 5.8):
+        s.box((x, y - 0.88, z), (2.2, 0.05, 0.09), "#7A2E4E", 0.01)
+    s.drum((x - 0.6, y - 4.6, 0), 0.3, 1.9, "#7A2E4E", 0.2)
+    s.drum((x - 0.6, y - 4.6, 1.8), 1.35, 0.5, "#E8344E", soft=0.2)
+    # Affiche et appliques.
+    s.box((2.6, 9.7, 8.0), (4.0, 0.3, 5.2), "#FFC861", 0.15)
+    s.box((2.6, 9.5, 8.0), (3.4, 0.2, 4.6), "#FFF1D6", 0.06)
+    s.star((2.6, 9.4, 8.7), 1.15, "#E8344E", 0.12)
+    for z in (6.7, 6.2):
+        s.box((2.6, 9.4, z), (2.3, 0.1, 0.22), "#7A2E4E", 0.04)
+    for px in (-7.0, 7.4):
+        s.drum((px, 9.2, 7.6), 0.2, 0.9, "#FFC53D|0.25|0|1")
+        s.drum((px, 9.2, 8.4), 0.55, 1.2, "#FFE2A0|0.3|5", 0.9)
+        s.bulb((px, 7.8, 9.0), 420, "#FFC46B", 0.6)
+    return ("#FFE6C0", 9000, "#FF9A5C", 4500, 0.7)
+
+
+#: Lieu, et part de calme donnée à la moitié haute (flou et couleur d'ensemble).
+PLACES = {"toit": (toit, 0.25), "rue": (rue, 0.35), "disco": (disco, 0.35), "parade": (parade, 0.35), "club": (club, 0.3), "saloon": (saloon, 0.35)}
+
+
+# --------------------------------------------------------------------- prise de vue
+
+def shoot(name, path, width, samples):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    build, _ = PLACES[name]
+    face, power, back, rim, ambient = build(Set())
+    scene = bpy.context.scene
+    r = scene.render
+    r.engine = "CYCLES"
+    r.resolution_x, r.resolution_y = width, width * 9 // 16
+    r.image_settings.file_format, r.image_settings.color_mode = "PNG", "RGB"
+    c = scene.cycles
+    c.device, c.samples, c.use_denoising, c.max_bounces, c.sample_clamp_indirect = "CPU", samples, True, 5, 3
+    c.caustics_reflective = c.caustics_refractive = False
+    scene.view_settings.view_transform, scene.view_settings.look = "Khronos PBR Neutral", "None"
+    cam = bpy.data.cameras.new("cam")
+    cam.angle, cam.clip_end = rad(50), 500
+    o = bpy.data.objects.new("cam", cam)
+    o.location = (0, -34, 13)
+    o.rotation_euler = (Vector((0, 0, 6.2)) - o.location).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(o)
+    scene.camera = o
+    heros3d.light("face", V(-20, -26, 26), V(0, 2, 2), 14, power, face)
+    heros3d.light("fond", V(22, -6, 24), V(4, 6, 3), 12, rim, back)
+    heros3d.sky("#DDE6FF", "#FFE2F0", "#B48AD8", ambient)
+    sax3d.render(path)
+
+
+def rain(image):
+    """Pluie fine, en traits clairs penchés."""
+    w, h = image.size
+    layer = Image.new("RGBA", image.size)
+    draw, rng = ImageDraw.Draw(layer), np.random.default_rng(11)
+    for _ in range(230):
+        x, y, l = rng.uniform(0, w * 1.05), rng.uniform(-0.05, 0.98) * h, rng.uniform(0.025, 0.06) * h
+        draw.line((x, y, x - l * 0.16, y + l), fill=(255, 255, 255, int(rng.uniform(45, 120))), width=max(1, round(w / 960)))
+    for _ in range(26):
+        x, y, l = rng.uniform(0, w), rng.uniform(0.74, 0.98) * h, rng.uniform(0.008, 0.02) * w
+        draw.ellipse((x - l, y - l * 0.26, x + l, y + l * 0.26), outline=(255, 255, 255, 110), width=max(1, round(w / 960)))
+    image = image.convert("RGBA")
+    image.alpha_composite(layer)
+    return image.convert("RGB")
+
+
+def calm(image, share):
+    """Moitié haute plus douce : un peu floue, et ramenée vers sa couleur d'ensemble."""
+    a = np.asarray(image).astype(float)
+    h, w = a.shape[:2]
+    soft = np.asarray(image.filter(ImageFilter.GaussianBlur(w / 700))).astype(float)
+    wash = np.asarray(image.filter(ImageFilter.GaussianBlur(w / 14))).astype(float)
+    y = np.linspace(0, 1, h)[:, None, None]
+    k = 1 - np.clip((y - 0.42) / 0.26, 0, 1)
+    k = k * k * (3 - 2 * k)
+    return Image.fromarray(np.clip(a * (1 - k) + (soft * (1 - share) + wash * share) * k, 0, 255).astype(np.uint8))
+
+
+def finish(name, raw):
+    image = calm(Image.open(raw).convert("RGB"), PLACES[name][1])
+    return rain(image) if name == "rue" else image
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "apercu":
+        folder, names, width, samples = sys.argv[2:6]
+        for each in names.split(","):
+            out = Path(folder) / f"{each}.png"
+            shoot(each, out, int(width), int(samples))
+            finish(each, out).save(out)
+    else:
+        folder = sax3d.ROOT / "public" / "decors"
+        folder.mkdir(parents=True, exist_ok=True)
+        for each in (sys.argv[2].split(",") if len(sys.argv) > 2 else PLACES):
+            raw = folder / f"{each}.png"
+            shoot(each, raw, 1920, 96)
+            image = finish(each, raw)
+            raw.unlink()
+            for quality in range(90, 40, -4):
+                image.save(folder / f"{each}.webp", quality=quality, method=6)
+                if (folder / f"{each}.webp").stat().st_size <= 200_000:
+                    break
+            print(each, quality, (folder / f"{each}.webp").stat().st_size, flush=True)
