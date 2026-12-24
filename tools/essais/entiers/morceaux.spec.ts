@@ -3,13 +3,13 @@ import { compileScore, makeTimeline } from "../../../src/core/notation";
 import { SONGS } from "../../../src/songs";
 import { bilan, expect, lancer, ouvrir, robot, test } from "../aides";
 
-for (const [i, morceau] of SONGS.entries())
+for (const morceau of SONGS)
   for (const autoBreath of [false, true])
     test(`${morceau.id} : ${morceau.title}, ${autoBreath ? "souffle automatique" : "vrai souffle"}`, async ({ page }) => {
       const duree = makeTimeline(compileScore(morceau), 1).duration * 1000;
       test.setTimeout(duree + 90_000);
       await ouvrir(page, { vraisMorceaux: true, reglages: { autoBreath } });
-      await lancer(page, "jouer", i);
+      await lancer(page, "jouer", morceau.title);
       await page.evaluate(() => {
         const images: number[] = [];
         Object.assign(window, { images });

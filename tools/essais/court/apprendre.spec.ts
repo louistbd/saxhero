@@ -146,9 +146,10 @@ test("La fiche à relire montre les 33 notes, et rend sa couleur au jeu en parta
 test("Apprendre tient sur un petit écran avec chaque vrai morceau", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 600 });
   await ouvrir(page, { vraisMorceaux: true });
-  for (let i = 0; i < 3; i++) {
-    await lancer(page, "apprendre", i);
-    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `morceau ${i}`).toBeLessThanOrEqual(0);
+  const titres = await page.locator(".morceau-tete b").allInnerTexts();
+  for (const [i, titre] of [titres[0]!, titres[titres.length >> 1]!, titres.at(-1)!].entries()) {
+    await lancer(page, "apprendre", titre);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), titre).toBeLessThanOrEqual(0);
     expect((await page.locator("canvas").last().boundingBox())!.height).toBeGreaterThan(150);
     await page.screenshot({ path: `captures/apprendre-petit-${i}.png` });
     await page.getByRole("button", { name: "Quitter" }).click();

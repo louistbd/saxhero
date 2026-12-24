@@ -97,8 +97,9 @@ export async function quitter(page: Page): Promise<void> {
 export const sonsPrets = (page: Page): Promise<void> =>
   expect(page.locator("html")).toHaveAttribute("data-sons", "prets", { timeout: 30_000 });
 
-export async function lancer(page: Page, mode: "apprendre" | "entrainer" | "jouer", morceau = 0): Promise<void> {
-  await page.locator(".morceau-tete").nth(morceau).click();
+export async function lancer(page: Page, mode: "apprendre" | "entrainer" | "jouer", titre?: string): Promise<void> {
+  const tetes = page.locator(".morceau-tete");
+  await (titre === undefined ? tetes.first() : tetes.filter({ has: page.getByText(titre, { exact: true }) })).click();
   await page.locator(`.mode.${mode}`).click();
   await expect(page.locator(".jeu")).toBeVisible();
 }
