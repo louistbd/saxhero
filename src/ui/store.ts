@@ -1,5 +1,6 @@
 /** Réglages et records, gardés dans ce navigateur seulement. */
 import type { Volumes } from "../audio/types";
+import { FIRST_HAT } from "../core/hats";
 import type { Summary } from "../core/score";
 import { DEFAULT_BINDINGS, readBindings, type Bindings, type LayoutChoice } from "../input/bindings";
 
@@ -15,6 +16,8 @@ export interface Settings {
   readonly previews: boolean;
   /** Saxophone choisi : un `id` de SAX_VOICES */
   readonly voice: string;
+  /** Chapeau du canard : un `id` de HATS */
+  readonly hat: string;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
   /** L'accueil de première visite a été vu. */
@@ -29,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   layout: "auto",
   previews: true,
   voice: "alto",
+  hat: FIRST_HAT,
   showNames: true,
   showFingerings: true,
   welcomed: false,
@@ -43,6 +47,7 @@ export interface Best {
 export const KEYS_VERSION = 2;
 const SETTINGS_KEY = "saxhero.reglages";
 const BEST_KEY = "saxhero.records";
+const RANKS_KEY = "saxhero.rangs";
 const LESSONS_KEY = "saxhero.apprentissage";
 
 function read(key: string): Record<string, unknown> {
@@ -80,6 +85,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     layout: raw["layout"] === "qwerty" || raw["layout"] === "azerty" ? raw["layout"] : d.layout,
     previews: bool(raw["previews"], d.previews),
     voice: typeof raw["voice"] === "string" ? raw["voice"] : d.voice,
+    hat: typeof raw["hat"] === "string" ? raw["hat"] : d.hat,
     showNames: bool(raw["showNames"], d.showNames),
     showFingerings: bool(raw["showFingerings"], d.showFingerings),
     welcomed: bool(raw["welcomed"], d.welcomed),
@@ -103,6 +109,17 @@ export function saveBest(songId: string, autoBreath: boolean, s: Summary): boole
   if (s.points === 0 || (old && old.points >= s.points)) return false;
   write(BEST_KEY, { ...read(BEST_KEY), [bestKey(songId, autoBreath)]: { points: s.points, pearls: s.pearls } });
   return true;
+}
+
+/** Le meilleur rang obtenu sur un morceau, de 0 (E) à 5 (S), avec ou sans souffle automatique.
+ *  Gardé à part des records : une partie peut battre le score avec un rang plus bas. */
+export function rankOf(songId: string): number | undefined {
+  const kept = read(RANKS_KEY)[songId];
+  const ranks = [kept, bestOf(songId, true)?.pearls, bestOf(songId, false)?.pearls].filter((r): r is number => typeof r === "number");
+  return ranks.length > 0 ? Math.max(...ranks) : undefined;
+}
+export function saveRank(songId: string, rank: number): void {
+  if (rank > (rankOf(songId) ?? -1)) write(RANKS_KEY, { ...read(RANKS_KEY), [songId]: rank });
 }
 
 /** Étapes du mode Apprendre déjà réussies pour ce morceau. */
