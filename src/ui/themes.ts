@@ -140,6 +140,7 @@ const THEMES: readonly Theme[] = [
   { name: "crush", teinte: "#EEAD96", sur: ENCRE },
   { name: "liza", teinte: "#EE96A6", sur: ENCRE },
   { name: "strikeup", teinte: "#EE96E7", sur: ENCRE },
+  { name: "withoutasong", teinte: "#96EEBB", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

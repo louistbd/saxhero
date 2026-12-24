@@ -690,6 +690,11 @@ de passage, orchestre et solo éventuel sont à nous.
 George Gershwin (paroles d'Ira Gershwin, non utilisées), 1927. Partition publiée à New York par New World Music en 1927 ([IMSLP](https://imslp.org/wiki/Strike_Up_the_Band_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Without a Song (moyen)
+
+Vincent Youmans (paroles de Billy Rose et Edward Eliscu, non utilisées), 1929. Partition publiée à New York en 1929 ([Morgan Library](https://themorgan.org/node/1211591), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
