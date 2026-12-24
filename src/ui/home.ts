@@ -30,11 +30,19 @@ const FILTERS: readonly Filter[] = [
   { name: "À moi", what: "Tes partitions", keep: isMine },
 ];
 let filtered = FILTERS[0]!;
+/** Ce que le joueur a tapé dans « Chercher ». */
+let query = "";
+/** Sans accents ni apostrophes, pour qu'on trouve « Misbehavin' » et « Tchaïkovski » en tapant au plus simple. */
+const plain = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase();
+const wordsOf = (s: SongSource): string => plain([s.title, s.credit, s.mood, s.level, ...(s.playedBy ?? [])].join(" "));
+const matches = (words: string): boolean => plain(query).split(/\s+/).every((word) => words.includes(word));
+
 /** Le morceau sur lequel l'accueil s'ouvrira. */
 export function chooseSong(id: string): void {
   const songs = allSongs();
   chosen = Math.max(0, songs.findIndex((s) => s.id === id));
   if (!filtered.keep(songs[chosen]!)) filtered = FILTERS[0]!;
+  if (!matches(wordsOf(songs[chosen]!))) query = "";
 }
 
 const MODES: readonly { mode: Mode; name: string; what: string }[] = [
@@ -50,7 +58,8 @@ const stars = (song: SongSource): HTMLElement =>
 
 export function homeScreen(app: App): Screen {
   const songs = allSongs();
-  const shown = (i: number): boolean => filtered.keep(songs[i]!);
+  const words = songs.map(wordsOf);
+  const shown = (i: number): boolean => filtered.keep(songs[i]!) && matches(words[i]!);
   // La partition choisie a pu être retirée, et le filtre rester vide.
   if (chosen >= songs.length) chosen = 0;
   if (!songs.some(filtered.keep)) filtered = FILTERS[0]!;
@@ -81,9 +90,21 @@ export function homeScreen(app: App): Screen {
 
   // Un filtre sans morceau n'est pas montré.
   const filters = FILTERS.map((f) => ({ f, count: songs.filter(f.keep).length })).filter(({ count }) => count > 0).map(({ f, count }) => ({
-    f, el: h("button", { type: "button", class: "lien", title: f.what, onclick: (e) => { app.audio.effect("choix"); filter(f); (e.currentTarget as HTMLElement).blur(); } }, `${f.name} (${count})`),
+    f, el: h("button", { type: "button", class: "lien", title: f.what, onclick: (e) => { app.audio.effect("choix"); filter(f); (e.currentTarget as HTMLElement).blur(); } }, f.name, h("span", { class: "nombre" }, ` (${count})`)),
   }));
-  const list = h("section", { class: "morceaux", aria: { label: "Morceaux" } }, ...cards.map((c) => c.el));
+  const search = h("input", {
+    type: "search", class: "cherche", placeholder: "Chercher", aria: { label: "Chercher un titre ou un auteur" }, value: query,
+    oninput: () => { query = search.value; refresh(true); },
+    onkeydown: (e) => {
+      const by = ({ ArrowDown: 1, ArrowUp: -1 } as const)[e.code as "ArrowDown" | "ArrowUp"];
+      if (by) { e.preventDefault(); app.audio.effect("choix"); step(by); }
+      if (e.code === "Escape") { search.value = query = ""; refresh(); }
+      if (e.code === "Escape" || (e.code === "Enter" && shown(chosen))) search.blur();
+      if (e.code === "Enter" && shown(chosen)) void start(MODES[mode]!.mode);
+    },
+  });
+  const nothing = h("p", { class: "rien", aria: { live: "polite" } });
+  const list = h("section", { class: "morceaux", aria: { label: "Morceaux" } }, nothing, ...cards.map((c) => c.el));
   const voice = voicePicker(app);
 
   const go = (to: (a: App) => Screen) => (): void => { app.audio.effect("valider"); app.show(to); };
@@ -95,7 +116,7 @@ export function homeScreen(app: App): Screen {
         h("button", { type: "button", class: "lien", onclick: go(freePlayScreen) }, "Jeu libre"),
         h("button", { type: "button", class: "lien", onclick: go(chartScreen) }, "Tablature"),
         h("button", { type: "button", class: "lien", onclick: go(settingsScreen) }, "Réglages"))),
-    filters.length > 1 && h("div", { class: "filtres", role: "group", aria: { label: "Choix des morceaux" } }, ...filters.map(({ el: b }) => b)),
+    filters.length > 1 && h("div", { class: "filtres", role: "group", aria: { label: "Choix des morceaux" } }, ...filters.map(({ el: b }) => b), search),
     list,
     voice.el,
     h("p", { class: "aide-touches" }, h("kbd", {}, "X"), h("kbd", {}, "C"), " sax ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
@@ -104,11 +125,21 @@ export function homeScreen(app: App): Screen {
   function filter(f: Filter): void {
     filtered = f;
     filters.forEach(({ f: other, el: b }) => b.setAttribute("aria-current", String(other === f)));
-    cards.forEach((c, i) => { c.el.hidden = !shown(i); });
-    if (!shown(chosen)) step(1); else center(false);
+    refresh();
+  }
+  /** Montre les morceaux du filtre et de la recherche. En tapant, on se place sur le titre le plus proche. */
+  function refresh(typed = false): void {
+    const kept = songs.map((_, i) => i).filter(shown);
+    cards.forEach((c, i) => { c.el.hidden = !kept.includes(i); });
+    nothing.textContent = kept.length > 0 ? "" : "Aucun morceau ne correspond.";
+    if (kept.length === 0) return;
+    const wanted = plain(query).trim();
+    const best = typed && wanted ? (kept.find((i) => plain(songs[i]!.title).startsWith(wanted)) ?? kept.find((i) => plain(songs[i]!.title).includes(wanted)) ?? kept[0]!) : chosen;
+    if (!shown(best)) step(1); else if (best !== chosen) select(best); else center(false);
   }
   /** Le morceau suivant ou précédent dans la liste affichée. */
   function step(by: 1 | -1): void {
+    if (!songs.some((_, k) => shown(k))) return;
     let i = chosen;
     do i = (i + by + songs.length) % songs.length; while (!shown(i));
     select(i);
@@ -167,7 +198,7 @@ export function homeScreen(app: App): Screen {
     }
     // Un bouton choisi au clavier garde sa propre touche Entrée.
     if (e.code !== "Enter" || document.activeElement instanceof HTMLButtonElement) return false;
-    if (down && !e.repeat) void start(MODES[mode]!.mode);
+    if (down && !e.repeat && shown(chosen)) void start(MODES[mode]!.mode);
     return true;
   });
   filter(filtered);

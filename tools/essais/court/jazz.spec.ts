@@ -39,6 +39,36 @@ test("« Jazz » ne montre que le jazz, au clic comme aux flèches", async ({ pa
   await expect(choisi).toHaveText("Morceau 4");
 });
 
+test("« Chercher » trouve un titre, un musicien, et se vide avec Échap", async ({ page }) => {
+  await avecDuJazz(page);
+  await ouvrir(page, { vraisMorceaux: true });
+  const visibles = page.locator(".morceau:visible .morceau-tete b");
+  const choisi = page.locator(".morceau.choisi .morceau-tete b");
+  const chercher = page.getByRole("searchbox");
+  // Les lettres du sax et l'espace servent à écrire.
+  await chercher.pressSequentially("MORCÉAU 3");
+  await expect(visibles).toHaveText(["Morceau 3"]);
+  await expect(choisi).toHaveText("Morceau 3");
+  await chercher.fill("parker");
+  await expect(choisi).toHaveText("Morceau 4");
+  await chercher.fill("rien de tel");
+  await expect(visibles).toHaveCount(0);
+  await expect(page.locator(".rien")).toHaveText("Aucun morceau ne correspond.");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".accueil")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(visibles).toHaveCount(4);
+
+  // Les flèches passent d'un résultat à l'autre, Entrée joue.
+  await chercher.fill("morceau");
+  await expect(choisi).toHaveText("Morceau 1");
+  await page.keyboard.press("ArrowDown");
+  await expect(choisi).toHaveText("Morceau 2");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".jeu")).toBeVisible();
+});
+
 test("sans morceau de jazz, le bouton n'est pas là", async ({ page }) => {
   await ouvrir(page);
   await expect(page.locator(".morceau")).toHaveCount(1);

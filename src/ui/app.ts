@@ -138,7 +138,7 @@ export class App {
       if (!e.repeat) this.held.add(e.code);
       void this.audio.unlock();
       // Dans un champ de texte, toutes les touches servent à écrire.
-      if (e.target instanceof HTMLInputElement && e.target.type === "text") return;
+      if (e.target instanceof HTMLInputElement && ["text", "search"].includes(e.target.type)) return;
     } else this.held.delete(e.code);
     // Un Mac n'annonce pas les touches relâchées pendant qu'on tient Cmd : sans ça, elles resteraient enfoncées.
     if (!down && (e.code === "MetaLeft" || e.code === "MetaRight")) this.#releaseAll();

@@ -71,6 +71,11 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .entete nav { display: flex; gap: .8rem; }
 /* La roue des morceaux : elle défile, et ses bords s'effacent. */
 .filtres { position: absolute; right: 1.8rem; top: 5.4rem; width: min(43.4rem, calc(58% - 4.4rem)); display: flex; gap: .7rem; }
+.cherche { flex: 1 1 5rem; min-width: 0; padding: .3rem .9rem; border: var(--trait) solid var(--encre); border-radius: .8rem; background: #fff; color: var(--encre); font: 700 1rem/1.2 var(--texte); box-shadow: 0 .25rem 0 var(--encre); }
+.cherche::placeholder { color: rgb(30 17 56 / .6); }
+.rien { margin: auto; padding: .6rem 1.2rem; border-radius: 1rem; background: var(--papier); font-weight: 700; }
+.rien:empty { display: none; }
+@media (max-width: 1300px) { .nombre { display: none; } }
 .morceau[hidden] { display: none; }
 .morceaux { position: absolute; right: 1.3rem; top: 8.2rem; bottom: 3.9rem; width: min(47.8rem, 58%); display: flex; flex-direction: column; justify-content: safe center; gap: .75rem; padding: 1rem .5rem 1.2rem; overflow: hidden auto; scrollbar-width: none; mask-image: linear-gradient(transparent, #000 1.1rem, #000 calc(100% - 1.4rem), transparent); }
 .morceau { flex: none; }
