@@ -48,7 +48,9 @@ export const charleston: SongSource = {
     F7 | Bb7 | Eb6 | Eb7 |
     Ab | B7 | Eb F#dim7 | Fm7 Bb7 |
     Eb Ab7 | Eb`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
@@ -58,9 +60,7 @@ export const charleston: SongSource = {
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
