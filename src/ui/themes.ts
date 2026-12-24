@@ -136,6 +136,7 @@ const THEMES: readonly Theme[] = [
   { name: "chicago", teinte: "#EE9B96", sur: ENCRE },
   { name: "nagasaki", teinte: "#C896EE", sur: ENCRE },
   { name: "birthblues", teinte: "#96EECE", sur: ENCRE },
+  { name: "howlong", teinte: "#96B1EE", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
