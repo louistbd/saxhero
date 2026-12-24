@@ -53,11 +53,11 @@ export const always: SongSource = {
     groove | groove | groove | groove |
     groove | groove | groove | groove+ |
     groove | groove | groove | groove |
-    groove | groove | groove | groove+ |
+    groove | groove | groove | break+ |
     groove | groove | groove | groove |
     groove | groove | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | end`,
+    shout | shout | shout | shout |
+    shout | shout+ | stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 4 },
     { name: "Refrain", from: 5, to: 20 },
