@@ -209,6 +209,134 @@ Composition originale : pas de source.
 
 Composition originale : pas de source.
 
+### My Baby Just Cares for Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/m/my_baby_just_cares_for_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Georgia on My Mind : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/g/georgia_on_my_mind.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. La première des deux phrases du début n'est pas rejouée. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Sweet Georgia Brown : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/s/sweet_georgia_brown.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### On the Sunny Side of the Street : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/o/on_the_sunny_side_of_the_street.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Croches pointées devenues croches balancées ; le solo prend la place de la deuxième phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### I Got Rhythm : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/i/i_got_rhythm.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain avec ses deux mesures de plus à la fin, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Embraceable You : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/e/embraceable_you.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Oh, Lady Be Good! : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/o/oh_lady_be_good.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. Les triolets de noires ne sont lus que par le premier script. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Indiana : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/i/indiana.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Bye Bye Blackbird : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/b/bye_bye_blackbird.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Honeysuckle Rose : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/h/honeysuckle_rose.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Softly, as in a Morning Sunrise : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/s/softly_as_in_a_morning_sunrise.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Makin' Whoopee : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/m/makin_whoopee.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Ain't Misbehavin' : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/a/aint_misbehavin.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis ses dernières mesures. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Love Me or Leave Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/l/love_me_or_leave_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Star Dust : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/s/star_dust.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain seul, sans le couplet. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Charleston : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/t/the_charleston.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain, couplet, puis fin du refrain. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### St. Louis Blues : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/s/st_louis_blues.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Les deux premiers blues, la partie en mineur et le dernier blues ; l'introduction n'est pas jouée. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### After You've Gone : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/a/after_youve_gone.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa seconde moitié. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Love for Sale : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/l/love_for_sale.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. La deuxième phrase, le pont, la dernière phrase et sa fin. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Blue Skies : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/b/blue_skies.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
+### Quart de tour
+
+Composition originale : pas de source.
+
+### Anatole prend le train
+
+Composition originale : pas de source.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

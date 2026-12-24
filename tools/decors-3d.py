@@ -1157,7 +1157,7 @@ def grand(s, x, y, k=1.0, black="#2B2352|0.1", seat="#E8344E|0.6"):
     s.plate(big(0.94, 0.92), V(x, y, 4.32 * k), UP, V(0, 1, 0), 0.08 * k, gold, bevel=0.02 * k)
     c_, s_ = math.cos(rad(38)), math.sin(rad(38))
     up = V(0, c_, -s_)
-    s.plate(big(), V(x, y + 2.4 * k, 4.6 * k) - up * 2.4 * k, V(0, s_, c_), up, 0.24 * k, black, bevel=0.08 * k)
+    s.plate(big(), V(x, y + 2.4 * k, 4.38 * k) - up * 2.4 * k, V(0, s_, c_), up, 0.24 * k, black, bevel=0.08 * k)
     s.tube([at(1.6, -0.4, 4.3), at(1.4, -0.7, 6.3)], 0.1 * k, gold)
     s.box(at(-5.0, -0.1, 3.45), of(1.7, 4.6, 0.7), black, 0.15 * k)
     s.box(at(-5.1, -0.1, 3.86), of(1.2, 4.2, 0.16), "#FFF9EE|0.2", 0.04 * k)
@@ -1321,12 +1321,16 @@ def salon(s):
     """Jazz : le bar feutré d'un grand hôtel, un piano à queue, la ville la nuit derrière la vitre."""
     s.backdrop("#7780BC", "#4A5798", "#2B3670")
     for k in range(26):
-        x, y, h = -37 + 3.0 * k, 34 + 4 * (k % 3), 4.6 + 2.6 * math.sin(k * 2.1) + 1.6 * math.sin(k * 0.7)
-        s.box((x, y, h - 14), (3.2, 3, 28), ("#4A5796", "#525F9E", "#44508C")[k % 3] + "|0.9", 0.15)
+        y, h = 34 + 4 * (k % 3), 4.6 + 2.6 * math.sin(k * 2.1) + 1.6 * math.sin(k * 0.7)
+        far = (y + 34) / 72                                        # place et largeur suivent la distance : ni fente entre deux tours, ni fenêtre coupée
+        x = (-37 + 3.0 * k) * far
+        s.box((x, y, h - 14), (3.3 * far, 1.6, 28), ("#4A5796", "#525F9E", "#44508C")[k % 3] + "|0.9", 0.15)
         for i in range(3):
             for j in range(6):
-                if s.rng.random() < 0.34:
-                    s.box((x - 0.95 + 0.95 * i, y - 1.55, h - 1.1 - 1.35 * j), (0.4, 0.1, 0.62), "#FFDDAA|0.5|0.75", 0.04)
+                a, z = x + (0.8 * i - 0.8) * far, h - 1.1 - 1.35 * j
+                lamp = -16.2 < a / far < -8.6 and 0.6 < z < 6.6     # rien au ras de l'abat-jour, qui en paraîtrait bosselé
+                if s.rng.random() < 0.34 and not lamp:
+                    s.box((a, y - 0.85, z), (0.4, 0.1, 0.62), "#FFDDAA|0.5|0.75", 0.04)
     wall, panel, brass = "#3F6070|0.8", "#476A7A|0.8", "#C9A468|0.4|0|1"
     x0, x1, z0, z1 = -11.4, 8.6, 2.4, 13.4
     s.wall((-32, -0.2), (x0, 20), 11, wall)

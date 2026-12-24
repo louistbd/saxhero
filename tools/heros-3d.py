@@ -651,10 +651,6 @@ CELL, COLUMNS = 800, 6        # case du héros, et cases par ligne
 TALL = 584                    # du bas des pattes au haut du chapeau rose : fixe la taille du canard dans le jeu
 CHICK, CHICK_FRAME = 320, 92.0
 CHICK_BOX = (46, 6, 276, 306) # partie gardée de l'image d'un caneton, sur 320
-#: Décor de chaque morceau (tools/decors-3d.py).
-DECORS = {"lumiere": "toit", "trottoir": "rue", "facettes": "disco", "saints": "parade", "velours": "club", "entertainer": "saloon",
-          "jingle": "village", "lac": "lac", "carmen": "place", "montagne": "grotte", "cancan": "cabaret",
-          "joie": "concert", "aurevoir": "minuit", "grace": "chapelle", "glory": "fleuve", "hongroise": "auberge"}
 
 
 def clean(path):
@@ -664,7 +660,8 @@ def clean(path):
     return Image.fromarray(a)
 
 
-HATS_MARK = "\n/** Chapeaux du canard"
+#: Dans heros-data.ts, tout ce qui suit KEPT_MARK est recopié tel quel : décors, attribués à la main, et chapeaux, écrits par tools/chapeaux-3d.py.
+KEPT_MARK, HATS_MARK = "\n/** Décor de chaque morceau", "\n/** Chapeaux du canard"
 
 
 def loops(work):
@@ -706,12 +703,10 @@ def measure(frames):
 
 
 def write_data(acts, bell, middle, sole, right):
-    left, up, end, low = CHICK_BOX
     rows = [f"    {name}: {{ first: {first}, frames: {count}, beats: {beats} }}," for name, (first, count, beats) in acts.items()]
-    places = [f'  {song}: "decors/{place}.webp",' for song, place in DECORS.items()]
     data = sax3d.ROOT / "src" / "render" / "heros-data.ts"
-    old = data.read_text() if data.exists() else ""
-    hats = old[old.index(HATS_MARK):] if HATS_MARK in old else ""  # écrit par tools/chapeaux-3d.py
+    old = data.read_text()
+    kept = old[old.index(KEPT_MARK):]
     data.write_text("\n".join([
         "/** Planches d'images des personnages : tailles des cases et repères, en pixels de l'image.",
         " *  Écrit par tools/heros-3d.py : ne pas modifier à la main. */",
@@ -720,8 +715,7 @@ def write_data(acts, bell, middle, sole, right):
         "export const HERO = {", '  file: "heros/planche.webp",', f"  width: {CELL}, height: {CELL}, columns: {COLUMNS},",
         "  /** Hauteur du canard dans sa case, des pattes au haut du chapeau rose, et son bord droit quand il joue. */", f"  tall: {TALL}, right: {right:.0f},",
         "  /** Milieu des pieds, et centre du pavillon quand il joue. */", f"  footX: {middle:.0f}, footY: {sole - 12:.0f}, bellX: {bell[0]:.0f}, bellY: {bell[1]:.0f},",
-        "  /** L'image 0 de chaque boucle tombe sur le temps. */", "  acts: {", *rows, "  } as Record<HeroAct, Act>,", "} as const;", "",
-        "/** Décor de chaque morceau, par identifiant. */", "export const DECORS: Readonly<Record<string, string>> = {", *places, "};", ""]) + hats)
+        "  /** L'image 0 de chaque boucle tombe sur le temps. */", "  acts: {", *rows, "  } as Record<HeroAct, Act>,", "} as const;", ""]) + kept)
 
 
 def ducklings(size=CHICK, samples=64, path=None):

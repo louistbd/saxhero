@@ -16,6 +16,13 @@ travers un moteur de recherche (extraits), car le réseau de la session bloquait
   ([Bibliothèque du Congrès](https://blogs.loc.gov/copyright/2025/12/lifecycle-of-copyright-1930-works-in-the-public-domain/),
   [Cornell](https://guides.library.cornell.edu/copyright/publicdomain)).
 
+**Règle des standards américains (« L123-12 » dans la suite).** Œuvre publiée d'abord aux États-Unis, en 1930 ou avant, par
+des auteurs qui ne sont pas ressortissants de l'Union européenne : elle est libre là-bas, donc sa protection en France ne
+dure pas plus longtemps, même si ses auteurs sont morts il y a moins de 70 ans. Limite à connaître : si une œuvre a été
+publiée dans les 30 jours au Royaume-Uni ou au Canada, un ayant droit pourrait soutenir que son pays d'origine n'est pas
+les États-Unis. Nous n'avons pas pu le contrôler titre par titre. Rien de 1931 ou après n'est ajouté avant le
+1ᵉʳ janvier de l'année où il devient libre. Ni paroles, ni solo ou arrangement de disque.
+
 ## Lumière basse, Trottoir mouillé, Boule à facettes
 
 Trois compositions originales écrites note à note pour Sax Hero en 2026 : mélodies, accords, cuivres et orchestre. Aucun
@@ -218,6 +225,118 @@ n'a pas pu être vérifiée à l'oreille.
 
 Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
 n'a pas pu être vérifiée à l'oreille.
+
+## My Baby Just Cares for Me (moyen)
+
+Walter Donaldson (paroles de Gus Kahn, non utilisées), 1930. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+Ni le piano ni la basse de la version de Nina Simone ne sont repris.
+
+## Georgia on My Mind (facile)
+
+Hoagy Carmichael (paroles de Stuart Gorrell, non utilisées), 1930. Titre cité parmi les œuvres de 1930 devenues libres en 2026 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2026/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Sweet Georgia Brown (moyen)
+
+Ben Bernie, Maceo Pinkard et Kenneth Casey, 1925. Partition publiée à New York par Jerome H. Remick en mars 1925 ([IMSLP](https://imslp.org/wiki/Sweet_Georgia_Brown_(Bernie,_Ben)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## On the Sunny Side of the Street (facile)
+
+Jimmy McHugh (paroles de Dorothy Fields, non utilisées), 1930. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## I Got Rhythm (difficile)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1930. Titre cité parmi les œuvres de 1930 devenues libres en 2026 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2026/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Embraceable You (facile)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1930. Titre cité parmi les œuvres de 1930 devenues libres en 2026 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2026/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Oh, Lady Be Good! (moyen)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1924. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Indiana (moyen)
+
+James F. Hanley (paroles de Ballard MacDonald, non utilisées), 1917. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+Le thème be-bop « Donna Lee », bâti sur la même grille, est protégé et n'est pas repris.
+
+## Bye Bye Blackbird (facile)
+
+Ray Henderson (paroles de Mort Dixon, non utilisées), 1926. Partition publiée à New York par Jerome H. Remick en 1926 ([IMSLP](https://imslp.org/wiki/Bye_Bye_Blackbird_(Henderson,_Ray)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Honeysuckle Rose (moyen)
+
+Fats Waller (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée à New York par Santly Bros. en 1929 ([IMSLP](https://imslp.org/wiki/Honeysuckle_Rose_(Waller,_Fats)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Softly, as in a Morning Sunrise (difficile)
+
+Sigmund Romberg (paroles d'Oscar Hammerstein II, non utilisées), 1928. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Romberg, né en Hongrie, vivait aux États-Unis ; il est mort en 1951, donc il est aussi libre en France par les 70 ans (date de mémoire). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Makin' Whoopee (facile)
+
+Walter Donaldson (paroles de Gus Kahn, non utilisées), 1928. Titre cité parmi les œuvres de 1928 devenues libres en 2024 ([liste](https://www.wikiwand.com/en/articles/2024_in_American_public_domain), lue en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Ain't Misbehavin' (moyen)
+
+Fats Waller et Harry Brooks (paroles d'Andy Razaf, non utilisées), 1929. Titre cité parmi les œuvres de 1929 devenues libres en 2025 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2025/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Love Me or Leave Me (moyen)
+
+Walter Donaldson (paroles de Gus Kahn, non utilisées), 1928. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Star Dust (moyen)
+
+Hoagy Carmichael (paroles de Mitchell Parish, non utilisées), composée en 1927. Partition publiée par Mills Music en 1929, manuscrit déposé en janvier 1928 ([IMSLP](https://imslp.org/wiki/Star_Dust_(Carmichael,_Hoagy)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Charleston (difficile)
+
+James P. Johnson (paroles de Cecil Mack, non utilisées), 1923. Partition publiée à New York par Harms, déposée en septembre 1923 ([Copyright Office](https://www.copyright.gov/history/lore/pdfs/201901%20CLore_January2019.pdf), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## St. Louis Blues (moyen)
+
+W. C. Handy, 1914. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## After You've Gone (difficile)
+
+Turner Layton (paroles de Henry Creamer, non utilisées), 1918. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
+## Love for Sale (moyen)
+
+Cole Porter, 1930. Partition publiée à New York par Harms en 1930 ([IMSLP](https://imslp.org/wiki/Love_for_Sale_(Porter,_Cole)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Blue Skies (facile)
+
+Irving Berlin, 1927. Partition publiée à New York par Irving Berlin Inc. en 1927 ([IMSLP](https://imslp.org/wiki/Blue_Skies_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Quart de tour (moyen)
+
+Composition originale écrite pour le jeu en 2026, sur les accords du blues de douze mesures, une suite d'accords qui n'appartient à personne. Aucun thème
+existant n'a été repris ; la ressemblance avec un standard ou un solo de disque n'a pas pu être vérifiée à l'oreille.
+
+## Anatole prend le train (moyen)
+
+Composition originale écrite pour le jeu en 2026, sur un anatole, une suite d'accords qui n'appartient à personne. Aucun thème
+existant n'a été repris ; la ressemblance avec un standard ou un solo de disque n'a pas pu être vérifiée à l'oreille.
 
 ## Les sons
 
