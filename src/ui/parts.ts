@@ -38,6 +38,14 @@ export function slider(label: string, value: number, range: { min: number; max: 
   return h("label", { class: "curseur" }, h("span", {}, label), input, out);
 }
 
+/** Une rangée de boutons dont un seul est choisi. `current` : le choix, après chaque clic. */
+export function picker<T>(label: string, options: readonly (readonly [T, string])[], current: () => T, onPick: (value: T) => void): HTMLElement {
+  const buttons = options.map(([value, name]) => h("button", { type: "button", class: "mode", onclick: () => { onPick(value); show(); } }, h("b", {}, name)));
+  const show = (): void => buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(options[i]![0] === current())));
+  show();
+  return h("div", { class: "disposition", role: "group", aria: { label } }, h("span", {}, label), h("div", {}, ...buttons));
+}
+
 /** Une durée à lire : « 1 min 05 ». */
 export function minutes(seconds: number): string {
   const all = Math.round(seconds);

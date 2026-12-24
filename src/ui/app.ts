@@ -169,8 +169,11 @@ export class App {
 /** Temps laissé aux doigts pour finir de se lever, en secondes. */
 const LIFT = 0.045;
 
-/** Jeu libre : on entend ce qu'on joue, sans morceau. À appeler à chaque image ; dit si le sax sonne. */
-export function freePlay(app: App): () => boolean {
+/**
+ * Jeu libre : on entend ce qu'on joue, sans morceau. À appeler à chaque image ; dit si le sax sonne.
+ * `gesture` reçoit chaque geste à son heure exacte : 0 pour le silence, un nouveau numéro à chaque souffle.
+ */
+export function freePlay(app: App, gesture?: (performanceMs: number, breath: number, pitch: number) => void): () => boolean {
   let breath = 0;
   let count = 1_000_000;
   let pitch = 0;
@@ -189,7 +192,10 @@ export function freePlay(app: App): () => boolean {
     if (breath && now - liftedAt >= LIFT) pitch = state.pitch;
     app.audio.play({ breath, pitch: breath ? pitch : state.pitch });
   };
-  app.onHands(update);
+  app.onHands((at, { state }) => {
+    update();
+    gesture?.(at, breath, state.pitch);
+  });
   return () => {
     update();
     return breath > 0;

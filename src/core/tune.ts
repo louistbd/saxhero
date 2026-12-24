@@ -47,6 +47,24 @@ export function readTune(value: unknown): Tune | undefined {
   return { title: title.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60).trim(), beats, bpm, style, times, notes: read };
 }
 
+/** Version du format : un vieux jeu refuse un fichier qu'il ne comprendrait qu'à moitié. */
+const VERSION = 1;
+/** Le fichier qu'on envoie à un ami. Il ne contient que les notes et les réglages. */
+export const tuneFile = (tune: Tune): string => JSON.stringify({ saxhero: VERSION, tune });
+export function tuneFileName({ title }: Pick<Tune, "title">): string {
+  const plain = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `${plain || "mon-morceau"}.saxhero`;
+}
+/** Ouvre un fichier reçu. Il vient de quelqu'un d'autre : tout est contrôlé. */
+export function openTuneFile(text: string): Tune | undefined {
+  try {
+    const file = JSON.parse(text) as { saxhero?: unknown; tune?: unknown } | null;
+    return file?.saxhero === VERSION ? readTune(file.tune) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const LENGTHS: Readonly<Record<number, string>> = {
   12: "une double croche", 24: "une croche", 36: "une croche pointée", 48: "une noire", 72: "une noire pointée",
   96: "une blanche", 144: "une blanche pointée", 192: "une ronde",

@@ -169,6 +169,27 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .lien[aria-current="true"] { background: var(--or); }
 select { border: .16rem solid var(--encre); border-radius: .5rem; background: #fff; padding: .1rem .3rem; font-weight: 700; }
 
+/* Créer */
+.etapes { margin: 0; padding-left: 1.4rem; display: grid; gap: .5rem; }
+.etapes li::marker { font: 400 1.2rem/1 var(--titre); }
+.creer .bord nav { display: flex; gap: .8rem; }
+.creer .bord .mode.jouer, .creer .atelier .mode.jouer { background: var(--or); }
+.creer .atelier { left: calc(var(--pavillon, 30%) + 1rem); display: grid; gap: .8rem; padding: 1rem 1.2rem 1.3rem; font-weight: 700; font-size: 1.1rem; }
+.etabli { position: absolute; left: calc(var(--pavillon, 30%) + 1rem); right: 1.8rem; top: calc(var(--haut, 0px) + var(--bande, 0px) + 1.4rem); display: grid; grid-template-columns: 1.55fr 1fr; gap: 1rem; align-items: start; }
+.etabli > section { display: grid; gap: .7rem; padding: .8rem 1.1rem 1rem; border-radius: 1.2rem; background: var(--papier); border: var(--trait) solid var(--encre); box-shadow: 0 .4rem 0 var(--encre); font-weight: 700; }
+.etabli .rond { width: 2.4rem; height: 2.4rem; font-size: 1.2rem; box-shadow: 0 .25rem 0 var(--encre); }
+.note-choisie { display: flex; align-items: center; gap: .8rem; }
+.note-choisie p { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: .7rem; }
+.note-choisie strong { font: 400 2rem/1 var(--titre); }
+.gestes { display: flex; flex-wrap: wrap; gap: .6rem .5rem; align-items: center; justify-content: space-between; }
+.pas-a-pas { display: flex; align-items: center; gap: .4rem; }
+.etabli .lien { padding: .35rem .8rem; }
+.etabli .lien:disabled { opacity: .45; pointer-events: none; }
+.etabli .consigne { font-size: .95rem; line-height: 1.3; min-height: 2.6em; }
+.etabli .ligne { display: grid; grid-template-columns: 6rem 1fr; align-items: center; gap: .6rem; }
+.etabli :is(.champ, select) { min-width: 0; width: 100%; padding: .3rem .6rem; border: .16rem solid var(--encre); border-radius: .6rem; background: #fff; font-weight: 700; }
+.etabli .curseur { grid-template-columns: 6rem minmax(4rem, 1fr) auto; gap: .6rem; }
+
 /* Apprendre */
 .apprendre .bord { flex-wrap: nowrap; }
 .apprendre .bord nav { display: flex; gap: .5rem; }

@@ -219,7 +219,7 @@ export function liveSong(notes: readonly TuneNote[], o: Tempo & { readonly beats
   const written = notes.map((n) => ({ from: n.tick + bar, to: Math.min(count * bar, n.tick + n.ticks + bar), name: pitchText(midiToPitch(n.midi)) }))
     .filter((n) => n.from >= 0 && n.to > n.from);
   return {
-    id: `partition-${o.style}-en-cours`, title: "Ton morceau", credit: "Joué par toi", level: "Facile", mood: "", preview: { from: 1, to: 1 }, reed: "2",
+    id: `partition-${o.style}-encours`, title: "Ton morceau", credit: "Joué par toi", level: "Facile", mood: "", preview: { from: 1, to: 1 }, reed: "2",
     bpm: o.bpm, beats: o.beats, beatUnit: 4, swing: o.swing, fifths: 0, melody: layNotes(written, count, bar),
     chords: Array.from({ length: count }, () => "C").join(" | "), sections: [{ name: "Thème", from: 1, to: count }], style: o.style,
   };

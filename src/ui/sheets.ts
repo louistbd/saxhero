@@ -2,23 +2,28 @@
 import { readMusicXml, SheetError, type Sheet } from "../core/musicxml";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { firstChoice, MOST_TIMES, onlyBand, saysNothing, songFromSheet, type SheetChoice, type Style, type Written } from "../core/sheetSong";
+import { openTuneFile, readTune, tuneFile, tuneFileName, type Tune } from "../core/tune";
 import type { App, Screen } from "./app";
+import { createScreen, editScreen } from "./create";
 import { h } from "./dom";
 import { exampleSheet } from "./exampleSheet";
 import { chooseSong, homeScreen } from "./home";
 import { addSong, mySongs, removeSong } from "./library";
-import { choice as button, minutes, slider } from "./parts";
+import { choice as button, minutes, picker, slider } from "./parts";
 import { createPreview } from "./preview";
 import { openSheet } from "./sheetFile";
 import { backdrop, themeNamed, wear } from "./themes";
 
-const STYLES: readonly (readonly [Style, string])[] = [
+export const STYLES: readonly (readonly [Style, string])[] = [
   ["swing", "Swing"], ["bossa", "Bossa"], ["manouche", "Manouche"], ["nouvelle-orleans", "Nouvelle-Orléans"],
   ["ragtime", "Ragtime"], ["soul", "Soul"], ["funk", "Funk"], ["house", "House"],
 ];
+export const TIMES = Array.from({ length: MOST_TIMES }, (_, i) => [i + 1, `${i + 1} fois`] as const);
 const WRITTEN: readonly (readonly [Written, string])[] = [
   ["mib", "Sax alto, en mi♭"], ["do", "Piano, chant ou flûte, en do"], ["sib", "Sax ténor ou trompette, en si♭"],
 ];
+/** Un morceau créé dans le jeu ne pèse que quelques dizaines de kilo-octets. */
+const HEAVIEST = 2_000_000;
 const about = (song: SongSource): string => `${song.level}. ${minutes(makeTimeline(compileScore(song), 1).duration)}.`;
 
 export function sheetsScreen(app: App): Screen {
@@ -31,6 +36,12 @@ export function sheetsScreen(app: App): Screen {
   async function open(file: File | undefined): Promise<void> {
     if (!file) return;
     preview.stop();
+    if (/\.saxhero$/i.test(file.name)) {
+      const tune = file.size < HEAVIEST ? openTuneFile(await file.text()) : undefined;
+      if (!tune) return say("Ce morceau est abîmé, ou il vient d'une version plus récente du jeu. Demande à ton ami de le partager à nouveau.", true);
+      app.audio.effect("valider");
+      return app.show((a) => editScreen(a, tune));
+    }
     try {
       const sheet = readMusicXml(await openSheet(await file.arrayBuffer()));
       const first = firstChoice(sheet, file.name);
@@ -81,21 +92,13 @@ export function sheetsScreen(app: App): Screen {
     const written = h("select", { onchange: () => { change({ written: WRITTEN[written.selectedIndex]![0] }); written.blur(); } },
       ...WRITTEN.map(([key, name]) => h("option", { selected: key === now.written }, name)));
     const writtenRow = h("label", { class: "ligne" }, h("span", {}, "Écrite pour"), written);
-    /** Une rangée de boutons dont un seul est choisi. */
-    function pick<K extends "style" | "times">(label: string, key: K, options: readonly (readonly [SheetChoice[K], string])[]): HTMLElement {
-      const buttons = options.map(([value, name]) => h("button", {
-        type: "button", class: "mode", aria: { pressed: String(value === now[key]) },
-        onclick: () => { change({ [key]: value }); buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(options[k]![0] === now[key]))); },
-      }, h("b", {}, name)));
-      return h("div", { class: "disposition", role: "group", aria: { label } }, h("span", {}, label), h("div", {}, ...buttons));
-    }
     work.replaceChildren(
       h("h2", {}, "Ta partition"),
       h("label", { class: "ligne" }, h("span", {}, "Titre"), title),
       ...(sheet.parts.length > 1 ? [h("label", { class: "ligne" }, h("span", {}, "Partie à jouer"), parts)] : []),
       writtenRow,
-      onlyBand(sheet) ? h("div", { class: "disposition" }, h("span", {}, "Orchestre"), h("b", {}, onlyBand(sheet))) : pick("Orchestre", "style", STYLES),
-      pick("Thème", "times", Array.from({ length: MOST_TIMES }, (_, i) => [i + 1, `${i + 1} fois`] as const)),
+      onlyBand(sheet) ? h("div", { class: "disposition" }, h("span", {}, "Orchestre"), h("b", {}, onlyBand(sheet))) : picker("Orchestre", STYLES, () => now.style, (style) => change({ style })),
+      picker("Thème", TIMES, () => now.times, (times) => change({ times })),
       slider("Vitesse", now.bpm, { min: 40, max: 320, step: 1 }, (v) => `♩\u00a0=\u00a0${v}`, (bpm) => change({ bpm })),
       summary,
       h("div", { class: "modes" }, button("Ajouter au jeu", () => {
@@ -107,13 +110,23 @@ export function sheetsScreen(app: App): Screen {
     change({});
   }
 
+  /** Enregistre le morceau dans un fichier, à envoyer comme on veut. */
+  function share(tune: Tune): void {
+    const name = tuneFileName(tune);
+    const address = URL.createObjectURL(new Blob([tuneFile(tune)], { type: "application/json" }));
+    h("a", { href: address, download: name }).click();
+    setTimeout(() => URL.revokeObjectURL(address), 10_000);
+    say(`« ${name} » est dans tes téléchargements. Envoie-le à un ami : il le dépose ici, dans son jeu.`);
+  }
+
   /** Les partitions déjà ajoutées. */
   function showList(): void {
     const mine = mySongs();
     work.replaceChildren(h("h2", {}, "Tes morceaux"), ...(mine.length === 0 ? [
-      h("p", {}, "Rien pour l'instant. Dépose une partition : le jeu te fait un orchestre et te montre les touches."),
-      h("div", { class: "modes" }, button("Essayer avec un exemple", openExample, true)),
+      h("p", {}, "Rien pour l'instant. Joue ton air, ou dépose une partition : le jeu te fait un orchestre et te montre les touches."),
+      h("div", { class: "modes" }, button("Créer un morceau", () => app.show(createScreen), true), button("Essayer avec un exemple", openExample)),
     ] : mine.map((song) => {
+      const tune = readTune(song.tune);
       let sure = false;
       const remove = button("Retirer", () => {
         if (!sure) { sure = true; remove.firstElementChild!.textContent = "Retirer pour de bon"; return; }
@@ -121,12 +134,13 @@ export function sheetsScreen(app: App): Screen {
         showList();
       });
       return h("div", { class: "ligne" }, h("span", {}, h("b", {}, song.title), h("small", {}, ` ${about(song)}`)),
-        button("Jouer", () => { app.audio.effect("valider"); chooseSong(song.id); app.show(homeScreen); }, true), remove);
+        button("Jouer", () => { app.audio.effect("valider"); chooseSong(song.id); app.show(homeScreen); }, true),
+        ...(tune ? [button("Retoucher", () => app.show((a) => editScreen(a, tune, { replaces: song.id }))), button("Partager", () => share(tune))] : []), remove);
     })));
   }
 
-  const input = h("input", { type: "file", accept: ".musicxml,.mxl,.xml", onchange: () => { void open(input.files?.[0]); input.value = ""; } });
-  const drop = h("label", { class: "depot" }, input, h("b", {}, "Dépose ta partition ici"), h("span", {}, "ou clique pour choisir un fichier .musicxml, .mxl ou .xml"));
+  const input = h("input", { type: "file", accept: ".musicxml,.mxl,.xml,.saxhero", onchange: () => { void open(input.files?.[0]); input.value = ""; } });
+  const drop = h("label", { class: "depot" }, input, h("b", {}, "Dépose ta partition ici"), h("span", {}, "ou clique pour choisir un fichier .musicxml, .mxl ou .xml, ou le morceau d'un ami, en .saxhero"));
   const el = h("main", {
     class: "ecran page",
     ondragover: (e) => { e.preventDefault(); drop.classList.add("vise"); },

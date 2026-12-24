@@ -7,6 +7,7 @@ import { FAMOUS } from "../songs/famous";
 import type { App, Screen } from "./app";
 import { chartScreen } from "./chart";
 import { everyFrame, h } from "./dom";
+import { createScreen } from "./create";
 import { freePlayScreen } from "./freePlay";
 import { gameScreen } from "./game";
 import { learnScreen } from "./learn";
@@ -31,7 +32,7 @@ interface Filter {
   /** Ce qu'il faut savoir avant de chercher plus loin. */
   readonly note?: string;
 }
-const own = (names: string): string => `Ses propres airs (${names}…) sont encore protégés. Ajoute-les toi-même avec « Mes partitions ».`;
+const own = (names: string): string => `Ses propres airs (${names}…) sont encore protégés. Joue-les toi-même dans « Créer », ou ajoute-les avec « Mes partitions ».`;
 const ALL: Filter = { name: "Tous", what: "Tous les morceaux, du plus facile au plus difficile", keep: () => true };
 const FILTERS: readonly Filter[] = [
   { name: "Grands classiques", what: "Les plus connus d'abord", keep: (s) => FAMOUS.includes(s.id), rank: (s) => FAMOUS.indexOf(s.id) },
@@ -126,6 +127,7 @@ export function homeScreen(app: App): Screen {
   const el = h("main", { class: "ecran accueil" }, lobby.canvas,
     h("header", { class: "entete" }, logo(),
       h("nav", {},
+        h("button", { type: "button", class: "lien", onclick: go(createScreen) }, "Créer"),
         h("button", { type: "button", class: "lien", onclick: go(sheetsScreen) }, "Mes partitions"),
         h("button", { type: "button", class: "lien", onclick: go(wardrobeScreen) }, "Vestiaire"),
         h("button", { type: "button", class: "lien", onclick: go(freePlayScreen) }, "Jeu libre"),
@@ -149,7 +151,7 @@ export function homeScreen(app: App): Screen {
   function refresh(typed = false): void {
     const kept = order.filter(shown);
     cards.forEach((c, i) => { c.el.hidden = !kept.includes(i); });
-    nothing.textContent = kept.length === 0 ? "Aucun morceau ne correspond. Les airs d'après 1930 sont presque tous protégés : ajoute-les toi-même avec « Mes partitions »." : query ? "" : filtered.note ?? "";
+    nothing.textContent = kept.length === 0 ? "Aucun morceau ne correspond. Les airs d'après 1930 sont presque tous protégés : joue-les toi-même dans « Créer », ou ajoute-les avec « Mes partitions »." : query ? "" : filtered.note ?? "";
     if (kept.length === 0) return;
     const wanted = plain(query).trim();
     const best = typed && wanted ? (kept.find((i) => plain(songs[i]!.title).startsWith(wanted)) ?? kept.find((i) => plain(songs[i]!.title).includes(wanted)) ?? kept[0]!) : chosen;

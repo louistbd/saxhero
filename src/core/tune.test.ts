@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SONGS } from "../songs";
 import { compileScore } from "./notation";
 import { isMine } from "./sheetSong";
-import { erase, lengthName, nudge, punchIn, readTune, repitch, resize, tuneSong, type Tune } from "./tune";
+import { erase, lengthName, nudge, openTuneFile, punchIn, readTune, repitch, resize, tuneFile, tuneFileName, tuneSong, type Tune } from "./tune";
 import type { TuneNote } from "./transcribe";
 
 /** « 67@0+48 » : la note 67 au tic 0, pendant 48 tics. */
@@ -92,6 +92,11 @@ describe("un air créé dans le jeu", () => {
       { ...tune(), notes: Array.from({ length: 20_000 }, (_, i) => ({ midi: 67, tick: i * 12, ticks: 12 })) },
     ];
     for (const value of bad) expect([JSON.stringify(value)?.slice(0, 200), readTune(value)]).toEqual([JSON.stringify(value)?.slice(0, 200), undefined]);
+  });
+  it("s'envoie dans un fichier, et se rouvre chez un ami", () => {
+    expect(openTuneFile(tuneFile(tune({ title: "Quai « nº 9 »" })))).toEqual(tune({ title: "Quai « nº 9 »" }));
+    for (const text of ["", "pas du JSON", "null", "[]", JSON.stringify(tune()), JSON.stringify({ saxhero: 2, tune: tune() }), JSON.stringify({ saxhero: 1, tune: { ...tune(), bpm: "120" } })]) expect([text.slice(0, 40), openTuneFile(text)]).toEqual([text.slice(0, 40), undefined]);
+    expect([tuneFileName(tune({ title: "L'été à Québec !" })), tuneFileName(tune({ title: "../..\\?*" }))]).toEqual(["l-ete-a-quebec.saxhero", "mon-morceau.saxhero"]);
   });
   it("nomme les durées comme sur une partition", () => {
     expect([12, 24, 48, 72, 96, 192, 120].map(lengthName)).toEqual(["une double croche", "une croche", "une noire", "une noire pointée", "une blanche", "une ronde", "2,5 temps"]);

@@ -49,6 +49,7 @@ export interface StaffView {
 export interface StaffPlaces {
   /** Abscisse de la ligne de jeu quand les notes défilent : les textes s'y alignent. */
   readonly playX: number;
+  readonly pixelsPerSecond: number;
   readonly gap: number;
   /** Là où une note du morceau se joue. */
   readonly noteX: (index: number) => number;

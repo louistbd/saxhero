@@ -151,7 +151,7 @@ export function createStaffRenderer(): StaffRenderer {
         drawSignature(f);
         markerY = drawMarker(cursor, e.spelling, markerY);
         ctx.restore();
-        return { playX, gap: m.gap, noteY, noteX: (index) => {
+        return { playX, pixelsPerSecond: pps, gap: m.gap, noteY, noteX: (index) => {
           const { start } = timeline.notes[index]!;
           return strip(Math.min(last, Math.max(0, Math.floor((start - origin) / page.line + 1e-6)))).toX(start * pps);
         } };
@@ -173,7 +173,7 @@ export function createStaffRenderer(): StaffRenderer {
       drawSignature(f);
       markerY = drawMarker(f, e.spelling, markerY);
       ctx.restore();
-      return { playX, gap: m.gap, noteY, noteX: () => playX };
+      return { playX, pixelsPerSecond: pps, gap: m.gap, noteY, noteX: () => playX };
     },
   };
 }

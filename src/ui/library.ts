@@ -3,6 +3,7 @@ import { arrange } from "../audio/band";
 import { effortOf } from "../core/effort";
 import { compileScore, type Level, type SongSource } from "../core/notation";
 import { isMine } from "../core/sheetSong";
+import { readTune, type Tune } from "../core/tune";
 import { SONGS } from "../songs";
 
 const KEY = "saxhero.partitions";
@@ -43,3 +44,20 @@ function keep(list: readonly SongSource[]): boolean {
 /** Renvoie faux si le navigateur n'a plus de place. */
 export const addSong = (song: SongSource): boolean => keep([...mySongs().filter((s) => s.id !== song.id), song]);
 export const removeSong = (id: string): boolean => keep(mySongs().filter((s) => s.id !== id));
+
+const DRAFT_KEY = "saxhero.brouillon";
+/** L'air qu'on est en train de créer : il survit à une page fermée trop vite. */
+export function draft(): Tune | undefined {
+  try {
+    return readTune(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null"));
+  } catch {
+    return undefined;
+  }
+}
+export function keepDraft(tune: Tune | undefined): void {
+  try {
+    if (tune) localStorage.setItem(DRAFT_KEY, JSON.stringify(tune)); else localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Plus de place : le brouillon ne vaut que pour cette visite.
+  }
+}

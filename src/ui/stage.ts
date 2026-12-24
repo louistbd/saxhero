@@ -35,6 +35,8 @@ export interface Stage {
   /** À appeler quand une nouvelle partie commence. */
   reset(): void;
   draw(run: Shown, options?: StageOptions): void;
+  /** L'instant du morceau sous un point de la fenêtre, s'il est sur la page. Les notes défilent. */
+  timeAt(x: number, y: number): number | undefined;
   destroy(): void;
 }
 
@@ -57,11 +59,13 @@ export function createStage(app: App, song: SongSource): Stage {
   const keys = createConsole(app);
   const dress = createDresser(app);
   let placed = "";
+  let page: { readonly top: number; readonly bottom: number; readonly at: (x: number) => number } | undefined;
 
   return {
     canvas: view.canvas,
     keys: keys.el,
     reset() { staff = createStaffRenderer(); },
+    timeAt: (x, y) => (page && y > page.top && y < page.bottom ? page.at(x) : undefined),
     draw(run, options = {}) {
       const { width, height } = view;
       if (width < 100 || height < 100) return;
@@ -86,6 +90,8 @@ export function createStage(app: App, song: SongSource): Stage {
         loop: run.passage, fingeringsHiddenFrom: options.fingeringsHiddenFrom,
         fixed, playAt: options.playAt, writing: options.writing, showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, labels: app.labels,
       });
+
+      page = { top: l.top, bottom: l.top + l.band, at: (x) => time + (x - places.playX) / places.pixelsPerSecond };
 
       const quack = run.couacs.reduce((age, at) => (time - at >= 0 && time - at < age ? time - at : age), Infinity);
       const upset = quack < QUACK_SECONDS;

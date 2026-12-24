@@ -106,6 +106,10 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 - Jazz : les grands standards publiés avant 1931, les airs traditionnels et nos compositions. Le thème entier d'abord,
   reconnaissable, puis un chœur écrit par nous. L'accueil s'ouvre sur les **grands classiques**, du plus connu au moins connu
   (`src/songs/famous.ts`) ; d'autres filtres montrent tout le jazz, et ce que Charlie Parker et John Coltrane ont enregistré. Leurs propres thèmes, comme *Blue Bossa*, sont protégés : jamais dans le jeu.
+- **Créer** : comme dans osu!, chacun fait ses morceaux. Le joueur joue un air sur la batterie, le jeu écrit les notes et ajoute
+  l'orchestre. Il corrige une note en cliquant dessus, avec les flèches, ou en jouant la bonne ; il peut rejouer un passage.
+  Le morceau rejoint les autres (« À moi ») et se partage dans un petit fichier `.saxhero`, qui ne contient que les notes et les réglages.
+  Un air protégé qu'on y joue reste chez le joueur : il n'entre jamais dans le jeu ni dans le dépôt.
 - **Mes partitions** : pour ces morceaux-là, le joueur dépose son propre fichier MusicXML. Le jeu le transpose pour l'alto,
   lui invente un orchestre et des passages à travailler. L'orchestre suit le plan des classiques du jeu : début léger,
   silence avant le retour, final plus fort, fin nette. Un thème court se rejoue, de une à quatre fois. Le fichier reste dans son navigateur : rien n'est envoyé ni publié.
