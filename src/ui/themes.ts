@@ -111,6 +111,7 @@ const THEMES: readonly Theme[] = [
   { name: "whatllido", teinte: "#9697EE", sur: ENCRE },
   { name: "exactlylikeyou", teinte: "#EEE796", sur: ENCRE },
   { name: "memoriesofyou", teinte: "#EE96C6", sur: ENCRE },
+  { name: "somebodylovesme", teinte: "#96EEC7", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

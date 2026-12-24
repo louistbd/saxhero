@@ -541,6 +541,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Eubie Blake (paroles d'Andy Razaf, non utilisées), 1930. Partition publiée à New York par Shapiro, Bernstein & Co. en 1930 ([Morgan Library](https://themorgan.org/node/1282886), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Somebody Loves Me (moyen)
+
+George Gershwin (paroles de Ballard MacDonald et B. G. DeSylva, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([IMSLP](https://imslp.org/wiki/Somebody_Loves_Me_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
