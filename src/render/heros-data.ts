@@ -120,6 +120,7 @@ export const DECORS: Readonly<Record<string, string>> = {
   morethan: "decors/minuit.webp",
   justyou: "decors/cave.webp",
   timeonmyhands: "decors/toit.webp",
+  dosomething: "decors/place.webp",
   "partition-swing": "decors/cave.webp",
   "partition-bossa": "decors/terrasse.webp",
   "partition-manouche": "decors/auberge.webp",
