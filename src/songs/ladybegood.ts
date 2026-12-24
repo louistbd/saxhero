@@ -50,19 +50,19 @@ export const ladybegood: SongSource = {
     Bb | Bb F7 | Bb | Eb7 |
     Bb | Bb Bdim7 | F7 | F7 |
     Bb F7 | Bb6`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | shout | shout |
+    shout | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [

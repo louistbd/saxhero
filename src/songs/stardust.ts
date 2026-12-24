@@ -41,7 +41,7 @@ export const stardust: SongSource = {
     light | light | light | light |
     light | light+ | light | light |
     light | light | light | light |
-    light | light+ | groove | groove |
+    light | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove+ |

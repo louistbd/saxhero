@@ -25,7 +25,7 @@ export const georgia: SongSource = {
     C5:4 A4:4 C5:4 C5:4 | A4:2 G4:2 | A4:8 C5:8~ C5:2. | A4:8 G4:8~ G4:2. |
     r:4 A4:4 D5:4 A4:4 | G4:2. F4:8 G4:8 | A4:4 C5:4 E5:4 D5:4 | Bb4:4 D4:4 A4:4 A4:4 |
     F4:1~ | F4:1`,
-  chords: `Ab Fm7 | Bbm7 Eb7 | Ab | C7 |
+  chords: `Cm7 F7 | Bbm7 Eb13 | Ab | C7 |
     Fm Fm/Eb | Bb/D Dbm6 | Cm7 F7 | Bbm7 Eb13 |
     Ab F#9 | Ab C7 | Fm Bbm6 | Fm Db7 |
     Fm Bbm6 | Fm7 Bb7 | Fm Edim7 | Ab6/Eb G7 |
@@ -38,7 +38,7 @@ export const georgia: SongSource = {
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove+ | end`,
+    light | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Thème", from: 3, to: 10 },

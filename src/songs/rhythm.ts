@@ -52,22 +52,22 @@ export const rhythm: SongSource = {
     Bb6 Gm7 | Cm7 F7 | Bb Dbdim7 | Cm7 F7 |
     Bb6 Bb7 | Eb6 Ebm7 | Bb Ab7 | G7 |
     C9 F7 | Bb6`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | groove | groove | break+ |
     groove | groove | groove | groove |
     groove | groove | groove | groove+ |
-    groove | groove | groove | groove |
-    groove | groove | groove | groove+ |
     shout | shout | shout | shout |
-    shout | shout | shout | shout+ |
+    shout | shout | shout | break+ |
     shout | shout | shout | shout |
     shout | shout | shout | shout |
-    shout+ | end`,
+    stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },

@@ -49,11 +49,11 @@ export const stlouis: SongSource = {
     Bb | Bb6`,
   arrangement: `light | light+ | light | light |
     light | light | light | light |
-    light | light | light | light |
-    light | light+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove | groove | groove |
+    light | light | groove | groove |
     groove | groove+ | groove | groove |
+    groove | groove | groove | groove |
+    groove | groove | groove | groove |
+    break+ | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |

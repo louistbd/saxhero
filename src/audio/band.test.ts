@@ -81,6 +81,20 @@ describe("accompagnement", () => {
     expect(classes({ chords: all("Bb7"), melody: Array(4).fill("C5:8 C5:8 C5:8 C5:8 C5:8 C5:8 C5:8 C5:8").join(" | ") }).has(2)).toBe(true);
   });
 
+  it("ne rejoue pas la même mesure de basse quand les accords tournent en rond", () => {
+    for (const style of ["swing", "bossa"] as const) for (const mode of ["groove", "light"]) {
+      const chords = style === "swing" ? "Bbm7 Eb7" : "Eb";
+      const line = notesOf(song({
+        style, melody: Array(9).fill("r:1").join(" | "), chords: Array(9).fill(chords).join(" | "),
+        arrangement: [...Array(8).fill(mode), "end"].join(" | "),
+      }), "bass");
+      const bars = Array.from({ length: 8 }, (_, i) =>
+        line.filter((e) => e.tick >= i * 192 && e.tick < (i + 1) * 192).map((e) => `${e.tick - i * 192}:${e.midi}`).join(" "));
+      const repeats = bars.filter((b, i) => i > 0 && b === bars[i - 1]).length;
+      expect(repeats, `${style}, ${mode} : ${bars.join(" / ")}`).toBeLessThanOrEqual(style === "swing" ? 0 : 3);
+    }
+  });
+
   it("se tait pendant un break et signe la fin", () => {
     const events = arrange(compileScore(song({ arrangement: "groove+ | break | tacet | end" })));
     expect(events.filter((e) => e.tick > 192 && e.tick < 576)).toEqual([]);
