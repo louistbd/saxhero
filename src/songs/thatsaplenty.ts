@@ -41,13 +41,13 @@ export const thatsaplenty: SongSource = {
     Bbm7 | Eb7 | Ab Bdim7 | Bbm7b5 Ab6 |
     Bbm7 | Eb7 | Ab | Abmaj7 Ab6 |
     Bdim7 | Ab7 F7 | Bbm7 Eb7 | Ab`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove+ |
+    groove | groove+ | groove | break+ |
     shout | shout | shout | shout |
     shout | shout | shout | shout |
     shout | shout | shout | shout |
