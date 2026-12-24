@@ -303,6 +303,11 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Hoagy Carmichael (paroles de Mitchell Parish, non utilisées), composée en 1927. Partition publiée par Mills Music en 1929, manuscrit déposé en janvier 1928 ([IMSLP](https://imslp.org/wiki/Star_Dust_(Carmichael,_Hoagy)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Charleston (difficile)
+
+James P. Johnson (paroles de Cecil Mack, non utilisées), 1923. Partition publiée à New York par Harms, déposée en septembre 1923 ([Copyright Office](https://www.copyright.gov/history/lore/pdfs/201901%20CLore_January2019.pdf), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
