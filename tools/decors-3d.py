@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Les six décors du jeu, en jouets 3D : un par morceau. Modèles entièrement originaux.
+"""Les décors du jeu, en jouets 3D : un par morceau. Modèles entièrement originaux.
 
     python3 tools/decors-3d.py apercu dossier noms largeur échantillons
     python3 tools/decors-3d.py tout [noms]                 public/decors/, 1920×1080, 200 Ko au plus
@@ -168,7 +168,20 @@ class Set(sax3d.Builder):
         self.bulb((x, y - 0.2, 4.6), 160, lamp, 0.4)
 
 
-# --------------------------------------------------------------------- les six lieux
+    def prism(self, x, y, z, w, d, h, mat, bevel=0.2):
+        """Toit à deux pans, pignon vers nous."""
+        a, b = y - d / 2, y + d / 2
+        return self.add([(x - w / 2, a, z), (x + w / 2, a, z), (x, a, z + h), (x - w / 2, b, z), (x + w / 2, b, z), (x, b, z + h)],
+                        [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], mat, bevel=bevel)
+
+    def blob(self, c, r, mat):
+        """Boule aplatie ou étirée : r = demi-tailles."""
+        o = self.ball(V(0, 0, 0), 1.0, mat)
+        o.scale, o.location = r, c
+        return o
+
+
+# --------------------------------------------------------------------- les lieux
 
 def toit(s):
     """Lumière basse : un toit la nuit, au milieu des enseignes."""
@@ -403,8 +416,81 @@ def saloon(s):
     return ("#FFE6C0", 9000, "#FF9A5C", 4500, 0.7)
 
 
+def village(s):
+    """Jingle Bells : la place du village sous la neige, la nuit de Noël."""
+    s.backdrop("#8FC2FF", "#3E62D8", "#141C66")
+    s.tiles(["#CFE3FF", "#C2DAFF", "#DBEAFF"], -28, 28, -14, 7, 3.6, 2.6, 0.5, 0.16, 0.14, 0.5)
+    for x, y, w, h in ((-22, 7, 9, 1.5), (-9, 8, 8, 1.1), (3, 8, 9, 1.3), (14, 7.5, 9, 1.6), (24, 6, 8, 1.6)):
+        s.blob((x, y, 0), (w, 2.6, h), "#F4F9FF|0.7")
+    for x, w, h in ((-30, 16, 9), (-12, 18, 7.5), (8, 18, 9), (28, 17, 8)):
+        s.blob((x, 40, -8), (w, 6, h + 8), "#5F86E6|0.8")
+    # Chalets aux toits blancs.
+    walls = (("#D9533F", "#FFE9C9"), ("#B4642F", "#FFF1DA"), ("#2F8F7F", "#FFF1DA"), ("#C9405F", "#FFE9C9"), ("#8A5BD0", "#FFF1DA"))
+    for k, (x, w, h) in enumerate(((-19.5, 8, 5.4), (-10.4, 7.6, 6.2), (-1.4, 8, 5.2), (7.4, 7.8, 6.4), (17.4, 8.4, 5.6))):
+        wall, trim = walls[k]
+        s.box((x, 13, h / 2), (w, 4, h), wall, 0.3)
+        s.prism(x, 13, h - 0.1, w, 4.0, w * 0.46, wall, 0.1)
+        for side in (-1, 1):
+            a, b = V(x + side * (w / 2 + 0.8), 0, h - 0.7), V(x, 0, h + w * 0.46 + 0.25)
+            slope = math.degrees(math.atan2(b[2] - a[2], abs(b[0] - a[0])))
+            o = s.box((0, 0, 0), (np.linalg.norm(b - a) + 0.5, 5.2, 0.95), "#F7FBFF|0.7", 0.42)
+            o.rotation_euler, o.location = (0, rad(slope) * side, 0), ((a[0] + b[0]) / 2, 12.8, (a[2] + b[2]) / 2 + 0.2)
+        s.box((x + w * 0.27, 13.4, h + w * 0.4), (1.1, 1.1, 3.0), "#8C4A3A", 0.12)
+        s.box((x + w * 0.27, 13.4, h + w * 0.4 + 1.6), (1.5, 1.5, 0.55), "#F7FBFF|0.7", 0.25)
+        for dx in (-0.25, 0.25):
+            s.box((x + dx * w, 10.95, h * 0.55), (w * 0.27 + 0.4, 0.4, 2.5), trim, 0.1)
+            s.box((x + dx * w, 10.75, h * 0.55), (w * 0.27, 0.3, 2.1), "#FFD56B|0.3|2.4", 0.06)
+            s.box((x + dx * w, 10.6, h * 0.55), (0.14, 0.12, 2.1), trim, 0.03)
+            s.box((x + dx * w, 10.6, h * 0.55), (w * 0.27, 0.12, 0.14), trim, 0.03)
+            s.box((x + dx * w, 10.6, h * 0.55 - 1.35), (w * 0.27 + 0.7, 0.8, 0.4), "#F7FBFF|0.7", 0.18)
+        s.lathe([(0.55, -0.12), (0.8, -0.1), (0.8, 0.1), (0.55, 0.12)], V(x, 10.9, h + w * 0.17), V(0, -1, 0), "#2FAE5B", 32)
+        s.ball(V(x, 10.7, h + w * 0.17 - 0.75), 0.22, "#FF3D5E")
+    # Grand sapin : étages de branches, neige, boules allumées, étoile.
+    x, y = 13.4, 4.2
+    s.drum((x, y, 0), 0.8, 2.2, "#7A4326")
+    for k in range(5):
+        r_, z = 4.5 - 0.82 * k, 1.5 + 1.9 * k
+        s.lathe([(0.001, 0.5), (r_ * 0.86, 0.12), (r_, 0.0), (r_ * 1.02, 0.28), (r_ * 0.72, 1.15), (r_ * 0.34, 2.5), (0.05, 3.1)], V(x, y, z), UP, ("#1E9B55", "#1B8E4E")[k % 2], 40)
+        s.lathe([(r_ * 0.62, 1.42), (r_ * 0.70, 1.28), (r_ * 0.66, 1.52), (r_ * 0.36, 2.52), (0.05, 3.2)], V(x, y, z), UP, "#F7FBFF|0.7", 40)
+        for j in range(9 - k):
+            a = rad(360 * j / (9 - k) + 23 * k)
+            color = ("#FF4F6D", "#FFD23D", "#4FD8FF", "#FF8AD0")[(j + k) % 4]
+            s.ball(V(x + r_ * math.cos(a), y + r_ * math.sin(a), z + 0.02), 0.34, f"{color}|0.25|3.2")
+    s.star((x, y - 0.2, 13.1), 1.15, "#FFE066|0.3|5", 0.45)
+    s.bulb((x - 1, y - 6, 5), 700, "#FFD9A0", 1.5)
+    # Cadeaux au pied du sapin.
+    for gx, gy, w, h, c, b in ((9.3, 0.8, 1.9, 1.6, "#FF4F6D", "#FFE9C9"), (17.4, 0.4, 2.2, 1.9, "#8A4DFF", "#FFD23D"), (11.4, -0.4, 1.4, 1.1, "#22B8E0", "#FFFFFF")):
+        s.box((gx, gy, h / 2), (w, w, h), c, 0.14, 14)
+        s.box((gx, gy, h / 2), (0.34, w + 0.08, h + 0.08), b, 0.04, 14)
+        s.box((gx, gy, h / 2), (w + 0.08, 0.34, h + 0.08), b, 0.04, 14)
+        for side in (-1, 1):
+            s.blob((gx + side * 0.34, gy, h + 0.24), (0.36, 0.18, 0.24), b)
+    # Bonhomme de neige, à gauche.
+    x, y = -17.4, 4.2
+    s.ball(V(x, y, 1.7), 2.0, "#F7FBFF|0.7")
+    s.ball(V(x, y - 0.1, 4.5), 1.45, "#F7FBFF|0.7")
+    s.lathe([(1.2, -0.3), (1.5, -0.25), (1.55, 0.15), (1.2, 0.35)], V(x, y, 3.35), UP, "#FF4F6D", 36)
+    s.drum((x + 0.15, y - 1.4, 4.45), 0.24, 1.1, "#FF8A2E", 0.04, V(0.25, -1, -0.05), 0.05, 20)
+    for dx in (-0.45, 0.6):
+        s.ball(V(x + dx, y - 1.42, 4.95), 0.17, "#1F1B33|0.2")
+    s.drum((x, y, 5.6), 1.5, 0.25, "#2B2560", soft=0.08)
+    s.drum((x, y, 5.7), 0.95, 1.5, "#2B2560", soft=0.15)
+    s.lathe([(0.96, 0.05), (1.02, 0.08), (1.02, 0.4), (0.96, 0.43)], V(x, y, 5.8), UP, "#FF4F6D", 36)
+    # Réverbères et guirlandes de la place.
+    for x in (-13.2, 7.6):
+        s.drum((x, 6.4, 0), 0.7, 0.6, "#2B2560")
+        s.drum((x, 6.4, 0.4), 0.22, 7.0, "#2B2560")
+        s.drum((x, 6.4, 7.2), 0.6, 1.3, "#FFE08A|0.3|5", 0.85)
+        s.drum((x, 6.4, 8.4), 1.1, 0.7, "#F7FBFF|0.7", 0.35, soft=0.25)
+        s.bulb((x, 4.8, 7.6), 520, "#FFCF7A", 1)
+    for a, b in (((-27, 6.6, 8.2), (-13.2, 6.4, 7.6)), ((-13.2, 6.4, 7.6), (7.6, 6.4, 7.6))):
+        s.garland(a, b, 1.7, 13, ("#FF4F6D", "#FFD23D", "#5CF09A", "#5CC8FF"), 5, 0.27)
+    return ("#FFE6CC", 5200, "#8FB4FF", 8000, 0.6)
+
+
 #: Lieu, et part de calme donnée à la moitié haute (flou et couleur d'ensemble).
-PLACES = {"toit": (toit, 0.25), "rue": (rue, 0.35), "disco": (disco, 0.35), "parade": (parade, 0.35), "club": (club, 0.3), "saloon": (saloon, 0.35)}
+PLACES = {"toit": (toit, 0.25), "rue": (rue, 0.35), "disco": (disco, 0.35), "parade": (parade, 0.35), "club": (club, 0.3), "saloon": (saloon, 0.35),
+          "village": (village, 0.3)}
 
 
 # --------------------------------------------------------------------- prise de vue
@@ -451,6 +537,21 @@ def rain(image):
     return image.convert("RGB")
 
 
+def snow(image):
+    """Flocons doux, de trois tailles."""
+    w, h = image.size
+    rng = np.random.default_rng(24)
+    image = image.convert("RGBA")
+    for count, size, alpha, blur in ((230, 0.0011, 170, 0.0), (90, 0.0021, 190, 0.0007), (24, 0.0044, 150, 0.0022)):
+        layer = Image.new("RGBA", image.size, (255, 255, 255, 0))
+        draw = ImageDraw.Draw(layer)
+        for _ in range(count):
+            x, y, r = rng.uniform(0, w), rng.uniform(0, h), size * w * rng.uniform(0.75, 1.25)
+            draw.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, int(alpha * rng.uniform(0.6, 1))))
+        image.alpha_composite(layer.filter(ImageFilter.GaussianBlur(blur * w)) if blur else layer)
+    return image.convert("RGB")
+
+
 def calm(image, share):
     """Moitié haute plus douce : un peu floue, et ramenée vers sa couleur d'ensemble."""
     a = np.asarray(image).astype(float)
@@ -465,7 +566,7 @@ def calm(image, share):
 
 def finish(name, raw):
     image = calm(Image.open(raw).convert("RGB"), PLACES[name][1])
-    return rain(image) if name == "rue" else image
+    return {"rue": rain, "village": snow}.get(name, lambda i: i)(image)
 
 
 if __name__ == "__main__":
