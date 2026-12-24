@@ -92,6 +92,13 @@ Piotr Ilitch Tchaïkovski, ballet de 1877, édité par Jurgenson à Moscou
 70 ans après la mort) et aux États-Unis (publié avant 1931). Nous n'utilisons que le thème du cygne ; accords, fin et
 orchestre sont écrits pour le jeu.
 
+## L'Air du toréador (moyen)
+
+Georges Bizet, *Carmen*, créé le 3 mars 1875 à Paris ; mort trois mois plus tard
+([Washington University](https://talus.artsci.wustl.edu/bizet/works/Carmen.html)). Libre en France et aux États-Unis.
+Pas de paroles. La gravure Mutopia lue pour le contrôle est sous licence CC BY-SA 4.0 : elle n'est pas copiée dans le
+projet, et l'air lui-même n'appartient à personne. Accords, cuivres et orchestre sont écrits pour le jeu.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
