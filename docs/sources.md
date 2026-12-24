@@ -671,6 +671,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/t/them_there
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La note finale dure une mesure de plus que dans la transcription, pour finir le refrain sur un nombre pair. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### I'm Confessin' : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/i/im_confessin_that_i_love_you.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. Les triolets de noires ne sont lus que par le premier script. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

@@ -129,6 +129,7 @@ const THEMES: readonly Theme[] = [
   { name: "gethappy", teinte: "#96EECF", sur: ENCRE },
   { name: "sheik", teinte: "#96EECF", sur: ENCRE },
   { name: "themthere", teinte: "#EE96EB", sur: ENCRE },
+  { name: "confessin", teinte: "#EE9E96", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
