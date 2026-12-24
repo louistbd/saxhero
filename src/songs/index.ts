@@ -1,10 +1,12 @@
 import type { SongSource } from "../core/notation";
 import { afteryouvegone } from "./afteryouvegone";
 import { anatole } from "./anatole";
+import { anythinglove } from "./anythinglove";
 import { aurevoir } from "./aurevoir";
 import { avalon } from "./avalon";
 import { bailey } from "./bailey";
 import { blackbird } from "./blackbird";
+import { blueheaven } from "./blueheaven";
 import { blueskies } from "./blueskies";
 import { brume } from "./brume";
 import { butnotforme } from "./butnotforme";
@@ -26,6 +28,7 @@ import { georgia } from "./georgia";
 import { glory } from "./glory";
 import { grace } from "./grace";
 import { greensleeves } from "./greensleeves";
+import { hadtobeyou } from "./hadtobeyou";
 import { honeysuckle } from "./honeysuckle";
 import { hongroise } from "./hongroise";
 import { illgetby } from "./illgetby";
@@ -48,6 +51,7 @@ import { motherless } from "./motherless";
 import { mybaby } from "./mybaby";
 import { myideal } from "./myideal";
 import { newbaby } from "./newbaby";
+import { olmanriver } from "./olmanriver";
 import { paloma } from "./paloma";
 import { quartdetour } from "./quartdetour";
 import { rhythm } from "./rhythm";
@@ -57,6 +61,7 @@ import { russianlullaby } from "./russianlullaby";
 import { sable } from "./sable";
 import { saints } from "./saints";
 import { singinrain } from "./singinrain";
+import { smiling } from "./smiling";
 import { softly } from "./softly";
 import { someone } from "./someone";
 import { sposin } from "./sposin";
@@ -65,6 +70,7 @@ import { stlouis } from "./stlouis";
 import { sunnyside } from "./sunnyside";
 import { sweetgeorgia } from "./sweetgeorgia";
 import { sweetsue } from "./sweetsue";
+import { swonderful } from "./swonderful";
 import { teafortwo } from "./teafortwo";
 import { threewords } from "./threewords";
 import { tigerrag } from "./tigerrag";
@@ -81,7 +87,7 @@ import { zigzag } from "./zigzag";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
-  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering, myideal, dreamer, illgetby, diane, sweetsue, whydoilove,
-  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres, threewords, dinah, tigerrag, whyborn, sposin, melancholybaby, newbaby, paloma, coquette,
+  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering, myideal, dreamer, illgetby, diane, sweetsue, whydoilove, smiling, anythinglove, swonderful, blueheaven,
+  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres, threewords, dinah, tigerrag, whyborn, sposin, melancholybaby, newbaby, paloma, coquette, hadtobeyou, olmanriver,
   entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome, troisportes,
 ];

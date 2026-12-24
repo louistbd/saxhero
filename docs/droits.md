@@ -491,6 +491,36 @@ lu en extrait). Libre en France et aux États-Unis. Pas de paroles. L'orchestre 
 Johnny Green et Carmen Lombardo (paroles de Gus Kahn, non utilisées), 1928. Partition publiée à New York par Leo Feist en 1928 ([IMSLP](https://imslp.org/wiki/Coquette_(Various)), lu en extrait). Une édition de Toronto porte la même année ; nous n'avons pas pu savoir si elle a paru dans les 30 jours (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## When You're Smiling (facile)
+
+Larry Shay, Mark Fisher et Joe Goodwin, 1928. Partition publiée à Chicago par Harold Rossiter en 1928 ([université York](https://yorkspace.library.yorku.ca/items/686f1b2a-68b3-43c1-ae11-62a3f49396fb/full), lu en extrait). Une édition anglaise porte la même année ; nous n'avons pas pu savoir si elle a paru dans les 30 jours (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## I Can't Give You Anything but Love (facile)
+
+Jimmy McHugh (paroles de Dorothy Fields, non utilisées), 1928. Partition publiée à New York par Jack Mills en 1928 ([Morgan Library](https://themorgan.org/node/1248631), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## 'S Wonderful (facile)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1927. Partition publiée à New York par New World Music en 1927 ([IMSLP](https://imslp.org/wiki/'S_Wonderful_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## It Had to Be You (moyen)
+
+Isham Jones (paroles de Gus Kahn, non utilisées), 1924. Partition publiée à New York par Jerome H. Remick en 1924 ([IMSLP](https://imslp.org/wiki/It_Had_to_Be_You_(Jones,_Isham)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Ol' Man River (moyen)
+
+Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Partition publiée à New York par T. B. Harms en 1927 ([article](https://en.wikipedia.org/wiki/Ol%27_Man_River), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## My Blue Heaven (facile)
+
+Walter Donaldson (paroles de George Whiting, non utilisées), 1927. Partition publiée à New York par Leo Feist en 1927 ([IMSLP](https://imslp.org/wiki/My_Blue_Heaven_(Donaldson,_Walter)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
