@@ -10,7 +10,7 @@ export const montagne: SongSource = {
   title: "Le Roi de la montagne",
   credit: "Edvard Grieg, Peer Gynt, 1876",
   level: "Difficile",
-  mood: "électro qui monte, qui monte",
+  mood: "Électro qui monte, qui monte",
   preview: { from: 21, to: 28 },
   reed: "3",
   bpm: 126,

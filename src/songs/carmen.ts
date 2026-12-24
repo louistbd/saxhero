@@ -10,7 +10,7 @@ export const carmen: SongSource = {
   title: "L'Air du toréador",
   credit: "Georges Bizet, Carmen, 1875",
   level: "Moyen",
-  mood: "funk de l'arène",
+  mood: "Funk au soleil couchant",
   preview: { from: 23, to: 30 },
   reed: "2½",
   bpm: 104,

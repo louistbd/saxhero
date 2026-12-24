@@ -9,7 +9,7 @@ export const lac: SongSource = {
   title: "Le Lac des cygnes",
   credit: "Piotr Ilitch Tchaïkovski, 1877",
   level: "Moyen",
-  mood: "soul lente, au clair de lune",
+  mood: "Soul lente, au clair de lune",
   preview: { from: 11, to: 18 },
   reed: "2½",
   bpm: 80,

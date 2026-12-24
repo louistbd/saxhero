@@ -9,7 +9,7 @@ export const cancan: SongSource = {
   title: "French Cancan",
   credit: "Jacques Offenbach, 1858",
   level: "Difficile",
-  mood: "fanfare en folie",
+  mood: "Fanfare en folie",
   preview: { from: 29, to: 36 },
   reed: "3",
   bpm: 138,
