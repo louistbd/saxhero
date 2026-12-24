@@ -182,6 +182,10 @@ Comparé par un script à la transcription d'[openbook](https://github.com/veltz
 sont inégales ; ici elles deviennent des croches, plus faciles, donc 46 notes tombent un peu ailleurs dans le temps. Le
 dernier refrain a quelques ornements à nous.
 
+### Sable tiède
+
+Composition originale : pas de source.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

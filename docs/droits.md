@@ -186,6 +186,11 @@ Chant traditionnel afro-américain, souvent attribué à Wallace Willis, imprim�
 Singers ([Hymnology Archive](https://hymnologyarchive.com/swing-low-sweet-chariot)). Libre en France et aux États-Unis. Pas de
 paroles. Accords et orchestre sont écrits pour le jeu.
 
+## Sable tiède (moyen)
+
+Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
+n'a pas pu être vérifiée à l'oreille.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
