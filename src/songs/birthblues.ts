@@ -40,14 +40,14 @@ export const birthblues: SongSource = {
     Eb G7 | Ab F7 | Bb7 | Bb7 |
     Eb | Eb Bb7 | Eb | Bb7 |
     Eb G7 | Ab F7 | Bb7 | Bb7 |
-    Eb Db7 | B7 Eb`,
-  arrangement: `drums | drums+ | groove | groove |
+    Eb Db7 | Eb6`,
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
