@@ -486,6 +486,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Habanera de Sebastián Iradier (1809-1865), publiée à Madrid vers 1859 ([IMSLP](https://imslp.org/wiki/La_paloma_(Yradier,_Sebasti%C3%A1n)),
 lu en extrait). Libre en France et aux États-Unis. Pas de paroles. L'orchestre est à nous.
 
+## Coquette (moyen)
+
+Johnny Green et Carmen Lombardo (paroles de Gus Kahn, non utilisées), 1928. Partition publiée à New York par Leo Feist en 1928 ([IMSLP](https://imslp.org/wiki/Coquette_(Various)), lu en extrait). Une édition de Toronto porte la même année ; nous n'avons pas pu savoir si elle a paru dans les 30 jours (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
