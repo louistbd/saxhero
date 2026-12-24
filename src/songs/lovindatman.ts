@@ -36,16 +36,16 @@ export const lovindatman: SongSource = {
     Fmaj7 | G7 | Am7 Abmaj7 | Gm7 G9 |
     Gm7/C | C7 | Fmaj7 Dm7 | Gm7 C7 |
     Fmaj7 F7 | Bb6 Eb9 | Am7 Dm7 | Db7 C7 |
-    Fmaj7 Ab9 | Dbmaj7 F#maj7`,
+    Fmaj7 Ab9 | F6`,
   arrangement: `light | light+ | light | light |
     light | light | light | light |
     light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove+ |
-    groove | end`,
+    light | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },
