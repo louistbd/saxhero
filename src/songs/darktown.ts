@@ -41,12 +41,12 @@ export const darktown: SongSource = {
     F7 | F7 | Ab | D7 |
     Eb G7 | C7 | F7 | Bb7 |
     Eb | Eb`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break | shout | shout |
     shout | shout | shout | shout |
     shout | shout | shout | shout |
     shout | shout | shout | shout |
