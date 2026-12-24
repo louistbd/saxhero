@@ -7,5 +7,9 @@ import { saints } from "./saints";
 import { trottoir } from "./trottoir";
 import { velours } from "./velours";
 
-/** Les nouveaux d'abord, puis les anciens ; dans chaque groupe, du plus facile au plus difficile. */
-export const SONGS: readonly SongSource[] = [lumiere, trottoir, facettes, saints, velours, entertainer, jingle];
+/** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
+export const SONGS: readonly SongSource[] = [
+  lumiere, jingle, trottoir, saints,
+  facettes, velours,
+  entertainer,
+];
