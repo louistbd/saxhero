@@ -41,13 +41,13 @@ export const tookadvantage: SongSource = {
     Eb Bb7 | Eb Bb7 | Eb Edim7 | Bb7 |
     Eb F#dim7 | Fm7 Bb7 | Eb Eb7 | Ab Abm6 |
     Eb Bb7 | Eb`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
