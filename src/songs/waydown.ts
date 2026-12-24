@@ -38,15 +38,15 @@ export const waydown: SongSource = {
     Ab | E7 | Ab Adim7 | Bbm7 Eb7 |
     Ab Adim7 | Bbm7 Eb7 | Ab | Abdim7 |
     Ab | E7 | Ab Adim7 | Bbm7 Eb7 |
-    Ab | Bbm7 Ab6`,
-  arrangement: `light | light+ | groove | groove |
+    Ab | Ab6`,
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
