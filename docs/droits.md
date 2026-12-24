@@ -546,6 +546,11 @@ de passage, orchestre et solo éventuel sont à nous.
 George Gershwin (paroles de Ballard MacDonald et B. G. DeSylva, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([IMSLP](https://imslp.org/wiki/Somebody_Loves_Me_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Mean to Me (moyen)
+
+Fred Ahlert (paroles de Roy Turk, non utilisées), 1929. Partition publiée à New York par De Sylva, Brown and Henderson en 1929 ([université York](https://yorkspace.library.yorku.ca/items/939a1537-4c17-4843-ae9b-6b51975b10e7), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

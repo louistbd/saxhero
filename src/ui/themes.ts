@@ -112,6 +112,7 @@ const THEMES: readonly Theme[] = [
   { name: "exactlylikeyou", teinte: "#EEE796", sur: ENCRE },
   { name: "memoriesofyou", teinte: "#EE96C6", sur: ENCRE },
   { name: "somebodylovesme", teinte: "#96EEC7", sur: ENCRE },
+  { name: "meantome", teinte: "#969FEE", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
