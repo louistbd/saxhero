@@ -744,6 +744,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1928. Partition publiée à New York par Harms en 1928 ([IMSLP](https://imslp.org/wiki/Present_Arms_(Rodgers,_Richard)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## If I Could Be with You (moyen)
+
+James P. Johnson (paroles de Henry Creamer, non utilisées), 1926. Partition publiée à New York par Jerome H. Remick en 1926 ([Morgan Library](https://themorgan.org/node/1248691), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
