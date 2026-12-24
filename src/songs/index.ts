@@ -8,6 +8,7 @@ import { chariot } from "./chariot";
 import { entertainer } from "./entertainer";
 import { facettes } from "./facettes";
 import { frankie } from "./frankie";
+import { georgia } from "./georgia";
 import { glory } from "./glory";
 import { grace } from "./grace";
 import { hongroise } from "./hongroise";
@@ -19,9 +20,12 @@ import { mapleleaf } from "./mapleleaf";
 import { minuitbleu } from "./minuitbleu";
 import { montagne } from "./montagne";
 import { motherless } from "./motherless";
+import { mybaby } from "./mybaby";
 import { riverside } from "./riverside";
 import { sable } from "./sable";
 import { saints } from "./saints";
+import { sunnyside } from "./sunnyside";
+import { sweetgeorgia } from "./sweetgeorgia";
 import { trottoir } from "./trottoir";
 import { valse } from "./valse";
 import { velours } from "./velours";
@@ -30,7 +34,7 @@ import { zigzag } from "./zigzag";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
-  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume,
-  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse,
+  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside,
+  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia,
   entertainer, montagne, cancan, hongroise, zigzag, mapleleaf,
 ];

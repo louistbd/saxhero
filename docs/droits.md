@@ -16,6 +16,13 @@ travers un moteur de recherche (extraits), car le réseau de la session bloquait
   ([Bibliothèque du Congrès](https://blogs.loc.gov/copyright/2025/12/lifecycle-of-copyright-1930-works-in-the-public-domain/),
   [Cornell](https://guides.library.cornell.edu/copyright/publicdomain)).
 
+**Règle des standards américains (« L123-12 » dans la suite).** Œuvre publiée d'abord aux États-Unis, en 1930 ou avant, par
+des auteurs qui ne sont pas ressortissants de l'Union européenne : elle est libre là-bas, donc sa protection en France ne
+dure pas plus longtemps, même si ses auteurs sont morts il y a moins de 70 ans. Limite à connaître : si une œuvre a été
+publiée dans les 30 jours au Royaume-Uni ou au Canada, un ayant droit pourrait soutenir que son pays d'origine n'est pas
+les États-Unis. Nous n'avons pas pu le contrôler titre par titre. Rien de 1931 ou après n'est ajouté avant le
+1ᵉʳ janvier de l'année où il devient libre. Ni paroles, ni solo ou arrangement de disque.
+
 ## Lumière basse, Trottoir mouillé, Boule à facettes
 
 Trois compositions originales écrites note à note pour Sax Hero en 2026 : mélodies, accords, cuivres et orchestre. Aucun
@@ -218,6 +225,27 @@ n'a pas pu être vérifiée à l'oreille.
 
 Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
 n'a pas pu être vérifiée à l'oreille.
+
+## My Baby Just Cares for Me (moyen)
+
+Walter Donaldson (paroles de Gus Kahn, non utilisées), 1930. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+Ni le piano ni la basse de la version de Nina Simone ne sont repris.
+
+## Georgia on My Mind (facile)
+
+Hoagy Carmichael (paroles de Stuart Gorrell, non utilisées), 1930. Titre cité parmi les œuvres de 1930 devenues libres en 2026 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2026/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Sweet Georgia Brown (moyen)
+
+Ben Bernie, Maceo Pinkard et Kenneth Casey, 1925. Partition publiée à New York par Jerome H. Remick en mars 1925 ([IMSLP](https://imslp.org/wiki/Sweet_Georgia_Brown_(Bernie,_Ben)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## On the Sunny Side of the Street (facile)
+
+Jimmy McHugh (paroles de Dorothy Fields, non utilisées), 1930. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
 
 ## Les sons
 
