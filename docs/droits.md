@@ -789,6 +789,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Raymond Hubbell (paroles de John L. Golden, non utilisées), 1916. Partition publiée à New York par T. B. Harms en 1916 ([Morgan Library](https://themorgan.org/node/1247996), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## I Cried for You (facile)
+
+Gus Arnheim et Abe Lyman (paroles d'Arthur Freed, non utilisées), 1923. Partition publiée à New York par Miller Music, copyright de 1923 ([université York](https://yorkspace.library.yorku.ca/items/1b2c0fe9-1869-444e-8ac4-f41206737b56/full), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

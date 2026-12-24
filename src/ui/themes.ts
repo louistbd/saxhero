@@ -159,6 +159,7 @@ const THEMES: readonly Theme[] = [
   { name: "alexander", teinte: "#9C96EE", sur: ENCRE },
   { name: "yessir", teinte: "#EEE596", sur: ENCRE },
   { name: "butterfly", teinte: "#D7EE96", sur: ENCRE },
+  { name: "icried", teinte: "#A3EE96", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
