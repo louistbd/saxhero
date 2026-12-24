@@ -473,6 +473,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/s/sweet_sue_
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### My Melancholy Baby : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/m/my_melancholy_baby.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
@@ -503,6 +509,10 @@ Le champ `playedBy` d'un morceau dit seulement que l'un d'eux l'a enregistré. R
   [Miles](https://www.wikipedia.com/wiki/The_Original_Quintet) ; *Diane* (1956),
   [article](https://stevefutterman.substack.com/p/and-speaking-of-diane) ; *Sweet Sue, Just You* (1956),
   [discographie](https://cannonball-adderley.com/miles/miles01.htm).
+- Parker, suite : *My Melancholy Baby* (6 juin 1950) : [fiche](https://musicfactsdb.com/Recording/Index/396646).
+  *I've Found a New Baby* (30 novembre 1940) : [MusicBrainz](https://musicbrainz.org/work/c088e36a-9320-3d40-be1c-59c6b6b49d25).
+  *Why Do I Love You?* (12 mars 1951) et *La Paloma* (janvier 1952) :
+  [South of the Border](https://jazzjournal.co.uk/2020/12/04/charlie-parker-south-of-the-border/).
 
 ## Mesures du son
 

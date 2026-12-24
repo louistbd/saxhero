@@ -466,6 +466,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Victor Young (paroles de Will J. Harris, non utilisées), 1928. Partition publiée à New York par Shapiro, Bernstein & Co. en 1928 ([article](https://en.wikipedia.org/wiki/Sweet_Sue,_Just_You), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## My Melancholy Baby (moyen)
+
+Ernie Burnett (paroles de George A. Norton, non utilisées), 1912. Déposé en 1911 sous le titre « Melancholy », publié aux États-Unis par Theron C. Bennett en 1912 ([IMSLP](https://imslp.org/wiki/My_Melancholy_Baby_(Burnett,_Ernie)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
