@@ -171,6 +171,7 @@ const THEMES: readonly Theme[] = [
   { name: "bill", teinte: "#96EEBC", sur: ENCRE },
   { name: "makebelieve", teinte: "#EED596", sur: ENCRE },
   { name: "squeezeme", teinte: "#EEB296", sur: ENCRE },
+  { name: "virginia", teinte: "#EEBF96", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */
