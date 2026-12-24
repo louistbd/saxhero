@@ -58,7 +58,9 @@ export function sheetsScreen(app: App): Screen {
     const listen = button("Écouter", () => { playing = !playing; hear(); });
     function hear(): void {
       listen.firstElementChild!.textContent = playing ? "Arrêter" : "Écouter";
-      if (playing) preview.play(song, true); else preview.stop();
+      // Le début est léger : on écoute à partir de l'endroit où tout l'orchestre joue, jusqu'à la fin.
+      const full = song.arrangement!.split("|").findIndex((bar) => bar.includes("groove")) + 1;
+      if (playing) preview.play({ ...song, preview: { from: Math.max(1, full), to: Infinity } }, true); else preview.stop();
     }
     function change(patch: Partial<SheetChoice>): void {
       try {
