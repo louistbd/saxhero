@@ -141,7 +141,7 @@ export function homeScreen(app: App): Screen {
   const stop = everyFrame(() => {
     if (!placed) { placed = true; center(false); }
     const song = SONGS[chosen]!;
-    lobby.draw({ song: song.id, bpm: song.bpm, at: 0.21, size: 0.72 });
+    lobby.draw({ song: song.id, bpm: song.bpm, at: 0.21, size: 0.63 });
     status.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis choisis un mode pour réessayer."
       : loading && app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : "";
   });
