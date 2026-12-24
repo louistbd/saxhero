@@ -153,6 +153,11 @@ Comparé par un script à une sonnerie « Brahms » de [rtttl-hub](https://githu
 `0c4a963`) : 74 notes sur 74, durées comprises, une fois les valeurs doublées. La partie lente du milieu et les
 changements de vitesse de l'original ne sont pas repris ; le tempo est fixe. Introduction et fin sont à nous.
 
+### Les Yeux noirs : hauteurs contrôlées, **pas d'édition ancienne**
+
+Comparé par un script à la transcription « Ochi Chornye » de [openbook](https://github.com/veltzer/openbook) : 31 notes sur 31, une quarte plus haut (la 32e y
+est la reprise). Le rythme est passé à quatre temps par nous. Le solo est à nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

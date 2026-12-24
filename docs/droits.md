@@ -143,6 +143,14 @@ Johannes Brahms, 1869, d'après une csárdás de Béla Kéler, « Bártfai emlé
 [IMSLP](https://imslp.org/wiki/B%C3%A1rtfai_Eml%C3%A9k_Cs%C3%A1rd%C3%A1s,_Op.31_(K%C3%A9ler,_B%C3%A9la))). Brahms est mort
 en 1897, Kéler en 1882 (cette date est de mémoire). Libre en France et aux États-Unis. L'orchestre électronique est à nous.
 
+## Les Yeux noirs (moyen)
+
+Air de la « Valse hommage » op. 21 de Florian Hermann, publiée en 1879
+([IMSLP](https://imslp.org/wiki/Dark_Eyes_(Folk_Songs,_Russian)),
+[Florian Hermann](https://en.wikipedia.org/wiki/Florian_Hermann)), devenue romance vers 1884 dans un arrangement de S. Gerdel.
+Libre aux États-Unis. En France, Hermann serait mort en 1892 ; cette date est donnée sans preuve, mais une œuvre de 1879
+laisse peu de doute. Pas de paroles, aucun solo de disque repris. Accords, solo et orchestre sont écrits pour le jeu.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

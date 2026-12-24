@@ -15,10 +15,11 @@ import { montagne } from "./montagne";
 import { saints } from "./saints";
 import { trottoir } from "./trottoir";
 import { velours } from "./velours";
+import { yeuxnoirs } from "./yeuxnoirs";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
   lumiere, jingle, trottoir, saints, joie, aurevoir,
-  facettes, velours, lac, carmen, grace, glory,
+  facettes, velours, lac, carmen, grace, glory, yeuxnoirs,
   entertainer, montagne, cancan, hongroise,
 ];
