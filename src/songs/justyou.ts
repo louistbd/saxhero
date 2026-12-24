@@ -40,14 +40,14 @@ export const justyou: SongSource = {
     Fm Fm7b5 | Bb | Eb | Ab Abm |
     Eb Bb7 | Bb7 | Eb Bbm6 | C7 |
     Fm Fm7b5 | Bb | Eb | Ab Abm |
-    Eb Bb7 | Bb7`,
-  arrangement: `drums | drums+ | groove | groove |
+    Eb Bb7 | Eb6`,
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
