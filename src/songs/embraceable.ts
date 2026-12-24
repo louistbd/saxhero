@@ -45,9 +45,9 @@ export const embraceable: SongSource = {
     light | light | light | light |
     light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove+ |
+    groove | break+ | groove | groove |
+    groove | groove | light | light |
+    light | light+ | light | light+ |
     light | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
