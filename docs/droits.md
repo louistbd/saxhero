@@ -459,10 +459,10 @@ de passage, orchestre et solo éventuel sont à nous.
 Paul Denniker (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée par Triangle Music en 1929 ([IMSLP](https://imslp.org/wiki/S%27posin%27_(Denniker,_Paul)), lu en extrait). Le lieu d'édition, New York, est cité de mémoire. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
-## Diane (moyen)
-
-Erno Rapee et Lew Pollack, 1927. Partition publiée à San Francisco par Sherman, Clay & Co. en 1927 ([université du Wisconsin](https://popularmusic.library.wisc.edu/catalog/pop000231), lu en extrait). Rapee, né en Hongrie, vivait aux États-Unis ; mort en 1945 (date de mémoire), il est aussi libre en France, prorogations de guerre comprises. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
-de passage, orchestre et solo éventuel sont à nous.
+**Retiré** : *Diane* (Erno Rapee et Lew Pollack, 1927), libre de droits, mais dont la seule transcription lisible ne donne
+pas la fin de façon claire ; nous avions reconstruit la seconde moitié. L'édition de 1927 est numérisée par le
+[San Francisco Sheet Music Archive](https://www.sfsma.org/diane-im-in-heaven-when-i-see-you-smile/), que nous n'avons pas pu ouvrir :
+le morceau pourra revenir une fois l'air recopié de là.
 
 ## Sweet Sue, Just You (facile)
 

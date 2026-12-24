@@ -461,12 +461,6 @@ La mélodie et la grille sont lues par un script dans `src/openbook/s/sposin.ly.
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
-### Diane : thème repris d'une transcription, **pas d'édition ancienne**
-
-La mélodie et la grille sont lues par un script dans `src/openbook/d/diane.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
-transposées ; une seconde lecture par un autre script donne les mêmes intervalles. La transcription rejoue la première partie jusqu'au bout avant la fin ; nous passons à la fin après dix mesures, ce qui rend au refrain ses 32 mesures. C'est notre lecture de la grille et de l'air, pas une partition contrôlée. La transcription elle-même n'a
-pas été comparée à la partition d'origine.
-
 ### Sweet Sue, Just You : thème repris d'une transcription, **pas d'édition ancienne**
 
 La mélodie et la grille sont lues par un script dans `src/openbook/s/sweet_sue_just_you.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
@@ -896,8 +890,8 @@ Le champ `playedBy` d'un morceau dit seulement que l'un d'eux l'a enregistré. R
   *Why Was I Born?* (mars 1958) : [Kenny Burrell & John Coltrane](https://www.wikipedia.org/wiki/Kenny_Burrell_%26_John_Coltrane).
   *Three Little Words* (15 janvier 1959) : [Bags & Trane](https://en.wikipedia.org/wiki/Bags_%26_Trane). *I'll Get By* (11 juillet
   1958) : [Standard Coltrane](https://en.wikipedia.org/wiki/Standard_Coltrane). Avec Miles Davis : *S'posin'* (16 novembre 1955),
-  [Miles](https://www.wikipedia.com/wiki/The_Original_Quintet) ; *Diane* (1956),
-  [article](https://stevefutterman.substack.com/p/and-speaking-of-diane) ; *Sweet Sue, Just You* (1956),
+  [Miles](https://www.wikipedia.com/wiki/The_Original_Quintet) ;
+  *Sweet Sue, Just You* (1956),
   [discographie](https://cannonball-adderley.com/miles/miles01.htm).
 - Parker, suite : *My Melancholy Baby* (6 juin 1950) : [fiche](https://musicfactsdb.com/Recording/Index/396646).
   *I've Found a New Baby* (30 novembre 1940) : [MusicBrainz](https://musicbrainz.org/work/c088e36a-9320-3d40-be1c-59c6b6b49d25).
