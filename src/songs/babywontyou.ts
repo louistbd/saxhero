@@ -37,15 +37,15 @@ export const babywontyou: SongSource = {
     C7 F#7 | F9 F7 | Bb D7 | G7 |
     Cm7 Eb7 | D7 | Eb6 Edim7 | Bb7 G7 |
     C7 F7 | Bb G7 | Cm7 B7 | Bb6`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break+ | shout | shout |
     shout | shout | shout | shout |
     shout | shout | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | groove | end`,
+    shout | shout+ | break | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },
