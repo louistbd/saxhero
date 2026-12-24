@@ -167,6 +167,11 @@ de Joe Primrose. Libre aux États-Unis, douteux en France.
 ([article](https://en.wikipedia.org/wiki/(Won%27t_You_Come_Home)_Bill_Bailey)). Cannon est mort en 1912
 ([DAHR](https://adp.library.ucsb.edu/names/100320)). Libre en France et aux États-Unis. Pas de paroles. Accords, solo et orchestre sont écrits pour le jeu.
 
+## Minuit bleu (facile)
+
+Composition originale écrite pour le jeu en 2026, sur les accords du blues de douze mesures, qui n'appartiennent à
+personne. Aucun thème existant n'a été repris ; la ressemblance avec un standard n'a pas pu être vérifiée à l'oreille.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

@@ -12,6 +12,7 @@ import { jingle } from "./jingle";
 import { joie } from "./joie";
 import { lac } from "./lac";
 import { lumiere } from "./lumiere";
+import { minuitbleu } from "./minuitbleu";
 import { montagne } from "./montagne";
 import { motherless } from "./motherless";
 import { saints } from "./saints";
@@ -21,7 +22,7 @@ import { yeuxnoirs } from "./yeuxnoirs";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
-  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless,
+  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu,
   facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey,
   entertainer, montagne, cancan, hongroise,
 ];

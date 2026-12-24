@@ -167,6 +167,10 @@ couplet est raccourcie de quatre mesures. Le solo est à nous.
 
 Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : 73 notes, mêmes hauteurs, mêmes places. Le solo est à nous.
 
+### Minuit bleu
+
+Composition originale : pas de source.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
