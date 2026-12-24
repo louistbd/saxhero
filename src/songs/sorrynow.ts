@@ -41,13 +41,13 @@ export const sorrynow: SongSource = {
     Bb Bdim7 | Cm7 Bb | Cm | Cm7b5 |
     Bb | G7 | C7 | Cm7b5 F7 |
     Bb | Bb`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
