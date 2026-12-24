@@ -42,13 +42,13 @@ export const sposin: SongSource = {
     Ab Db7 | Ab | Fm Ab7 | Abdim7 Dbm6/Ab |
     Ab C7/G | Fm7 Bb7 | Ab/Eb Fm | Bbm7 Eb7 |
     Ab Db7 | Ab`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
