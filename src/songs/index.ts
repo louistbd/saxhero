@@ -1,12 +1,14 @@
 import type { SongSource } from "../core/notation";
 import { afteryouvegone } from "./afteryouvegone";
 import { always } from "./always";
+import { amiblue } from "./amiblue";
 import { anatole } from "./anatole";
 import { anythinglove } from "./anythinglove";
 import { aurevoir } from "./aurevoir";
 import { avalon } from "./avalon";
 import { babywontyou } from "./babywontyou";
 import { bailey } from "./bailey";
+import { behappy } from "./behappy";
 import { birthblues } from "./birthblues";
 import { blackandblue } from "./blackandblue";
 import { blackbird } from "./blackbird";
@@ -78,6 +80,7 @@ import { nagasaki } from "./nagasaki";
 import { newbaby } from "./newbaby";
 import { nobodyknows } from "./nobodyknows";
 import { olmanriver } from "./olmanriver";
+import { onehour } from "./onehour";
 import { paloma } from "./paloma";
 import { quartdetour } from "./quartdetour";
 import { rhythm } from "./rhythm";
@@ -97,6 +100,8 @@ import { softly } from "./softly";
 import { somebodylovesme } from "./somebodylovesme";
 import { someofthesedays } from "./someofthesedays";
 import { someone } from "./someone";
+import { sometimeshappy } from "./sometimeshappy";
+import { sorrynow } from "./sorrynow";
 import { sposin } from "./sposin";
 import { stardust } from "./stardust";
 import { stlouis } from "./stlouis";
@@ -109,9 +114,11 @@ import { swonderful } from "./swonderful";
 import { teafortwo } from "./teafortwo";
 import { thatsaplenty } from "./thatsaplenty";
 import { themthere } from "./themthere";
+import { thouswell } from "./thouswell";
 import { threewords } from "./threewords";
 import { tigerrag } from "./tigerrag";
 import { timeonmyhands } from "./timeonmyhands";
+import { tookadvantage } from "./tookadvantage";
 import { troisportes } from "./troisportes";
 import { trottoir } from "./trottoir";
 import { valse } from "./valse";
@@ -128,7 +135,7 @@ import { zigzag } from "./zigzag";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
-  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering, myideal, dreamer, illgetby, diane, sweetsue, whydoilove, smiling, anythinglove, swonderful, blueheaven, always, whatllido, justyou, dosomething, manhattan, carelesslove, sheik, confessin, seeyoudreams, liza, strikeup, everybodyloves, runninwild,
-  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres, threewords, dinah, tigerrag, whyborn, sposin, melancholybaby, newbaby, paloma, coquette, hadtobeyou, olmanriver, exactlylikeyou, memoriesofyou, somebodylovesme, meantome, sweetlorraine, lovindatman, someofthesedays, morethan, timeonmyhands, blackandblue, roseroom, gethappy, themthere, drivingcrazy, chicago, birthblues, howlong, crush, withoutasong, muskrat, waydown, darktown, babywontyou,
+  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering, myideal, dreamer, illgetby, diane, sweetsue, whydoilove, smiling, anythinglove, swonderful, blueheaven, always, whatllido, justyou, dosomething, manhattan, carelesslove, sheik, confessin, seeyoudreams, liza, strikeup, everybodyloves, runninwild, sorrynow, behappy,
+  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres, threewords, dinah, tigerrag, whyborn, sposin, melancholybaby, newbaby, paloma, coquette, hadtobeyou, olmanriver, exactlylikeyou, memoriesofyou, somebodylovesme, meantome, sweetlorraine, lovindatman, someofthesedays, morethan, timeonmyhands, blackandblue, roseroom, gethappy, themthere, drivingcrazy, chicago, birthblues, howlong, crush, withoutasong, muskrat, waydown, darktown, babywontyou, thouswell, tookadvantage, onehour, sometimeshappy, amiblue,
   entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome, troisportes, fascinating, royalgarden, nobodyknows, nagasaki, thatsaplenty,
 ];

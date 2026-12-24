@@ -734,6 +734,41 @@ de passage, orchestre et solo éventuel sont à nous.
 A. Harrington Gibbs (paroles de Joe Grey et Leo Wood, non utilisées), 1922. Partition publiée à New York par Leo Feist en 1922 ([IMSLP](https://imslp.org/wiki/Runnin'_Wild!_(Gibbs,_A._Harrington)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Thou Swell (moyen)
+
+Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1927. Partition publiée à New York par Harms en 1927 ([Morgan Library](https://www.themorgan.org/node/1252401), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## You Took Advantage of Me (moyen)
+
+Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1928. Partition publiée à New York par Harms en 1928 ([IMSLP](https://imslp.org/wiki/Present_Arms_(Rodgers,_Richard)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## If I Could Be with You (moyen)
+
+James P. Johnson (paroles de Henry Creamer, non utilisées), 1926. Partition publiée à New York par Jerome H. Remick en 1926 ([Morgan Library](https://themorgan.org/node/1248691), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Who's Sorry Now? (facile)
+
+Ted Snyder (paroles de Bert Kalmar et Harry Ruby, non utilisées), 1923. Partition publiée à New York par Waterson, Berlin & Snyder en 1923 ([Morgan Library](https://themorgan.org/node/1250156), lu en extrait). Une édition de Londres porte la même année ; nous n'avons pas pu savoir si elle a paru dans les 30 jours (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## I Want to Be Happy (facile)
+
+Vincent Youmans (paroles d'Irving Caesar, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([Morgan Library](https://themorgan.org/node/1211646), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Sometimes I'm Happy (moyen)
+
+Vincent Youmans (paroles d'Irving Caesar, ou Clifford Grey et Leo Robin selon les catalogues, non utilisées), 1927. Partition publiée à New York par Harms en 1927 ([Morgan Library](https://www.themorgan.org/node/1211626), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Am I Blue? (moyen)
+
+Harry Akst (paroles de Grant Clarke, non utilisées), 1929. Partition publiée à New York par M. Witmark & Sons en 1929 ([Morgan Library](https://themorgan.org/music-manuscripts-and-printed-music/213285), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
