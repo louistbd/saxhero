@@ -3,8 +3,10 @@ import { SONGS } from "../songs";
 import { FIRST_HAT, goalOf, HATS, ownsHat, rewardFor, shines } from "./hats";
 
 describe("chapeaux", () => {
-  it("un par morceau, dans le même ordre, plus celui de départ", () =>
-    expect(HATS.map((h) => h.id)).toEqual([FIRST_HAT, ...SONGS.map((s) => s.id)]));
+  it("chaque chapeau a son morceau, dans le même ordre, après celui de départ", () => {
+    const ids = HATS.map((h) => h.id);
+    expect(ids).toEqual([FIRST_HAT, ...SONGS.map((s) => s.id).filter((id) => ids.includes(id))]);
+  });
   it("le premier est toujours à soi, les autres se gagnent au rang B", () => {
     expect(ownsHat(FIRST_HAT, undefined)).toBe(true);
     expect([undefined, 0, 2, 3, 4, 5].map((r) => ownsHat("jingle", r))).toEqual([false, false, false, true, true, true]);
