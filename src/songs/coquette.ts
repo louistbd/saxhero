@@ -40,14 +40,14 @@ export const coquette: SongSource = {
     Bbm7 Eb7 | Eb7 | Eb7 | Eb7 Ebaug |
     Ab | Bbm7b5 Ab | Ab | Ab Adim7 |
     Bbm7 Eb7 | Eb7 | Eb7 | Eb7 Ebaug |
-    Ab | Bbm7b5 Ab`,
-  arrangement: `light | light+ | groove | groove |
+    Ab | Ab6`,
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
