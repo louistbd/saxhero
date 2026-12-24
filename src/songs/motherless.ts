@@ -41,7 +41,7 @@ export const motherless: SongSource = {
     light | light | light | light |
     light | light+ | light | light |
     light | light | light | light |
-    light | light+ | groove | groove |
+    light | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove+ | light | light |
