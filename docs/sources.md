@@ -761,6 +761,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/w/way_down_y
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain de 28 mesures, puis sa dernière phrase. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Darktown Strutters' Ball : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/d/darktown_strutters_ball.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain de 20 mesures, joué deux fois. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
