@@ -50,15 +50,15 @@ export const indiana: SongSource = {
     Bbm7 | Eb7 | Ab | Gm7 C7 |
     Fm Fm/Eb | Ddim7 | Ab | Bbm7 Eb7 |
     Ab Eb7 | Ab6`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
+    groove | groove | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |

@@ -40,14 +40,14 @@ export const meantome: SongSource = {
     Cm7 Fm7 | Dbmaj7 F#7 | Abmaj7 F7 | Bbm7 Eb7 |
     Abmaj7 | Bbm7 Eb7 | Abmaj7 Fm7 | Bbm7 Eb7 |
     Cm7 Fm7 | Dbmaj7 F#7 | Abmaj7 F7 | Bbm7 Eb7 |
-    Abmaj7 | Bbm7 Eb7`,
-  arrangement: `light | light+ | groove | groove |
+    Abmaj7 | Ab6`,
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |

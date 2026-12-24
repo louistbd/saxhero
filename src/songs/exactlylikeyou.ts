@@ -41,15 +41,15 @@ export const exactlylikeyou: SongSource = {
     Eb | Eb | Eb | Eb |
     F7 | F7 F7/A | Bb7 Edim7 | Bb7/F Bb7 |
     Eb | Eb`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
+    groove | groove+ | stop | groove |
+    stop | groove | stop | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [

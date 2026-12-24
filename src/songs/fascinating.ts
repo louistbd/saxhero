@@ -41,15 +41,15 @@ export const fascinating: SongSource = {
     Ab | Ab | Db Cdim7 | Bbm7 C7 |
     Fm7 | Bb9 | Bbm7 Eb7 | Bbm7 Eb13 |
     Ab | Ab`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
+    groove | groove+ | stop | stop |
+    stop | stop | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [

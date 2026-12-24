@@ -50,19 +50,19 @@ export const threewords: SongSource = {
     Fm7 | Bb7 | Ebmaj7 | Ebmaj7 |
     Ebmaj7 | F#m7 B9 | Fm7 | Bb7 |
     Eb Ab7 | Eb6`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | shout | shout |
+    shout | break | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [

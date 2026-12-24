@@ -41,15 +41,15 @@ export const blueheaven: SongSource = {
     Ab Db | Ab Eb7 | Ab | Ab |
     Ab | F7 | Bb7 | Eb7 |
     Ab Db | Ab Eb7`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [

@@ -43,8 +43,8 @@ export const misbehavin: SongSource = {
     light | light | light | light |
     light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
+    groove | groove+ | stop | stop |
+    stop | stop | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
     shout | shout+ | groove | groove |

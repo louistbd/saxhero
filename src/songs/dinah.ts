@@ -44,17 +44,17 @@ export const dinah: SongSource = {
     Bb Dbdim7 | Cm7 F7 | Bb | Bb |
     Bb | Gm7 | Cm7 | F7 |
     Bb Eb7 | Bb6`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
-    shout | shout | shout | shout |
-    shout | shout+ | shout | shout |
+    groove | break | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [

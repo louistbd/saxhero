@@ -49,19 +49,19 @@ export const loveme: SongSource = {
     Bbmaj7 Eb7 | Bbmaj7 | Gm7 | Am7 D7 |
     Gm7 | Am7 D7 | Bbmaj7 Gm7 | C7 F7 |
     Bb Ebm6 | Bb6`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | shout | shout |
+    shout | break+ | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [

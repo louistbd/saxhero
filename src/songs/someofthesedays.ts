@@ -41,15 +41,15 @@ export const someofthesedays: SongSource = {
     Bb Cm7 | Bb | Eb | Edim7 |
     Bb/F Ab9 | G7 | C7 | F7 |
     Bb Cm7 | Bb`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [

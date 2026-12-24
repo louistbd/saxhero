@@ -41,11 +41,11 @@ export const hadtobeyou: SongSource = {
     F7 Dm | Bb Db7 | Edim7 | Cm Eb |
     Cdim7 F7 | Bb F#dim7 | Gm Edim7 | F7 Bdim7 |
     F7 Dm | Bb Db7 | Bbmaj7`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |

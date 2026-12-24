@@ -43,17 +43,17 @@ export const themthere: SongSource = {
     Ab | Ab | Eb | Eb Bb7 |
     Bb7 | Bb7 | F7 | Bb7 |
     Eb | Eb`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove+ |
+    groove | groove+ | groove | break+ |
     shout | shout | shout | shout |
-    shout | shout | shout | shout+ |
+    shout | shout | stop | stop+ |
     stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
