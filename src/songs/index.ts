@@ -29,6 +29,7 @@ import { lac } from "./lac";
 import { ladybegood } from "./ladybegood";
 import { loveforsale } from "./loveforsale";
 import { loveme } from "./loveme";
+import { lovercome } from "./lovercome";
 import { lumiere } from "./lumiere";
 import { manilove } from "./manilove";
 import { mapleleaf } from "./mapleleaf";
@@ -62,5 +63,5 @@ import { zigzag } from "./zigzag";
 export const SONGS: readonly SongSource[] = [
   lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo,
   facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove,
-  entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz,
+  entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome,
 ];
