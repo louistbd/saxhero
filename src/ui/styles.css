@@ -257,6 +257,7 @@ input[type="range"]::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-ra
 .poste .note-jouee, .poste .disposition { padding: .5rem 1rem; border-radius: 1rem; background: var(--papier); border: var(--trait) solid var(--encre); font-weight: 700; }
 .poste .note-jouee.bonne { background: #9BEBBD; }
 .libre { display: grid; grid-template: auto 1fr auto / 1fr 34%; }
+.libre .choix-sax { left: auto; right: 1rem; top: 5rem; width: 34%; justify-content: center; }
 .libre-note { grid-area: 2 / 1; } .libre .poste { grid-area: 3 / 1; }
 .libre-note { padding: 0 1.8rem; align-self: center; color: #fff; }
 .libre-note strong { font: 400 9rem/1 var(--titre); -webkit-text-stroke-width: .12em; margin-right: 1.2rem; }
