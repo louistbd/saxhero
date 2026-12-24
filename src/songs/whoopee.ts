@@ -42,7 +42,7 @@ export const whoopee: SongSource = {
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break | shout | shout |
     shout | shout | shout | shout |
     shout | shout+ | stop | end`,
   sections: [
