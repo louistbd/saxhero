@@ -201,6 +201,10 @@ change : pas de reprises ni de retour de la première partie, mélodie une octav
 Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : mêmes hauteurs et mêmes places dans les deux couplets, un ton plus
 haut. La fin et le solo sont à nous.
 
+### Valse du petit matin
+
+Composition originale : pas de source.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
