@@ -554,6 +554,72 @@ de passage, orchestre et solo éventuel sont à nous.
 Fred Ahlert (paroles de Roy Turk, non utilisées), 1929. Partition publiée à New York par De Sylva, Brown and Henderson en 1929 ([université York](https://yorkspace.library.yorku.ca/items/939a1537-4c17-4843-ae9b-6b51975b10e7), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Sweet Lorraine (moyen)
+
+Cliff Burwell (paroles de Mitchell Parish, non utilisées), 1928. Partition publiée à New York par Mills Music en 1928 ([IMSLP](https://imslp.org/wiki/Sweet_Lorraine_(Burwell,_Cliff)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Can't Help Lovin' Dat Man (moyen)
+
+Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Partition publiée à New York par T. B. Harms en 1927 ([Morgan Library](https://www.themorgan.org/node/1207871), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Some of These Days (moyen)
+
+Shelton Brooks, 1910. Partition publiée à Chicago en 1910, par William Foster puis par Will Rossiter ([Morgan Library](https://themorgan.org/node/1282356), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Fascinating Rhythm (difficile)
+
+George Gershwin (paroles d'Ira Gershwin, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([IMSLP](https://imslp.org/wiki/Fascinating_Rhythm_(Gershwin,_George)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## More Than You Know (moyen)
+
+Vincent Youmans (paroles de Billy Rose et Edward Eliscu, non utilisées), 1929. Partition publiée à New York par Vincent Youmans en 1929 ([IMSLP](https://imslp.org/wiki/More_than_You_Know_(Youmans,_Vincent)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Just You, Just Me (facile)
+
+Jesse Greer (paroles de Raymond Klages, non utilisées), 1929. Partition publiée à New York par Robbins en 1929 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/150892), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Time on My Hands (moyen)
+
+Vincent Youmans (paroles de Harold Adamson et Mack Gordon, non utilisées), 1930. Partition publiée à New York par Miller Music en 1930 ([IMSLP](https://imslp.org/wiki/Time_On_My_Hands_(Youmans,_Vincent)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## You Do Something to Me (facile)
+
+Cole Porter, 1929. Partition publiée à New York par Harms en 1929 ([Morgan Library](https://themorgan.org/node/1208691), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Manhattan (facile)
+
+Richard Rodgers (paroles de Lorenz Hart, non utilisées), 1925. Partition publiée à New York par Edward B. Marks en 1925 ([IMSLP](https://imslp.org/wiki/Manhattan_(Rodgers,_Richard)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Black and Blue (moyen)
+
+Fats Waller et Harry Brooks (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée aux États-Unis par Mills Music en 1929 ([IMSLP](https://imslp.org/wiki/Black_and_Blue_(Waller,_Fats)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Royal Garden Blues (difficile)
+
+Clarence Williams et Spencer Williams, 1919. Partition publiée par Shapiro, Bernstein & Co., de New York, en 1919 ou 1920 selon les sources ([Rag Piano](https://ragpiano.com/covers/rgblues.htm), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Careless Love (facile)
+
+Air traditionnel américain, d'auteur inconnu, noté par Howard Odum dans *The Journal of American Folk-Lore* en 1911 sous le
+titre « Kelly's Love » ([article](https://en.wikipedia.org/wiki/Careless_Love), lu en extrait). Libre en France et aux
+États-Unis. « Loveless Love » de W. C. Handy (1921) n'est pas repris. L'orchestre est à nous.
+
+## Rose Room (moyen)
+
+Art Hickman (paroles de Harry Williams, non utilisées), 1917. Partition déposée en 1917 et publiée à San Francisco par Sherman, Clay & Co. en 1918 ([IMSLP](https://imslp.org/wiki/Rose_Room_(Hickman,_Art)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

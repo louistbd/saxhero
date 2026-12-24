@@ -6,12 +6,14 @@ import { anythinglove } from "./anythinglove";
 import { aurevoir } from "./aurevoir";
 import { avalon } from "./avalon";
 import { bailey } from "./bailey";
+import { blackandblue } from "./blackandblue";
 import { blackbird } from "./blackbird";
 import { blueheaven } from "./blueheaven";
 import { blueskies } from "./blueskies";
 import { brume } from "./brume";
 import { butnotforme } from "./butnotforme";
 import { cancan } from "./cancan";
+import { carelesslove } from "./carelesslove";
 import { carmen } from "./carmen";
 import { chariot } from "./chariot";
 import { charleston } from "./charleston";
@@ -20,11 +22,13 @@ import { cucaracha } from "./cucaracha";
 import { deuxfenetres } from "./deuxfenetres";
 import { diane } from "./diane";
 import { dinah } from "./dinah";
+import { dosomething } from "./dosomething";
 import { dreamer } from "./dreamer";
 import { embraceable } from "./embraceable";
 import { entertainer } from "./entertainer";
 import { exactlylikeyou } from "./exactlylikeyou";
 import { facettes } from "./facettes";
+import { fascinating } from "./fascinating";
 import { frankie } from "./frankie";
 import { georgia } from "./georgia";
 import { glory } from "./glory";
@@ -37,12 +41,15 @@ import { illgetby } from "./illgetby";
 import { indiana } from "./indiana";
 import { jingle } from "./jingle";
 import { joie } from "./joie";
+import { justyou } from "./justyou";
 import { lac } from "./lac";
 import { ladybegood } from "./ladybegood";
 import { loveforsale } from "./loveforsale";
 import { loveme } from "./loveme";
 import { lovercome } from "./lovercome";
+import { lovindatman } from "./lovindatman";
 import { lumiere } from "./lumiere";
+import { manhattan } from "./manhattan";
 import { manilove } from "./manilove";
 import { mapleleaf } from "./mapleleaf";
 import { meantome } from "./meantome";
@@ -51,6 +58,7 @@ import { memoriesofyou } from "./memoriesofyou";
 import { minuitbleu } from "./minuitbleu";
 import { misbehavin } from "./misbehavin";
 import { montagne } from "./montagne";
+import { morethan } from "./morethan";
 import { motherless } from "./motherless";
 import { mybaby } from "./mybaby";
 import { myideal } from "./myideal";
@@ -61,6 +69,8 @@ import { quartdetour } from "./quartdetour";
 import { rhythm } from "./rhythm";
 import { ritz } from "./ritz";
 import { riverside } from "./riverside";
+import { roseroom } from "./roseroom";
+import { royalgarden } from "./royalgarden";
 import { russianlullaby } from "./russianlullaby";
 import { sable } from "./sable";
 import { saints } from "./saints";
@@ -68,17 +78,20 @@ import { singinrain } from "./singinrain";
 import { smiling } from "./smiling";
 import { softly } from "./softly";
 import { somebodylovesme } from "./somebodylovesme";
+import { someofthesedays } from "./someofthesedays";
 import { someone } from "./someone";
 import { sposin } from "./sposin";
 import { stardust } from "./stardust";
 import { stlouis } from "./stlouis";
 import { sunnyside } from "./sunnyside";
 import { sweetgeorgia } from "./sweetgeorgia";
+import { sweetlorraine } from "./sweetlorraine";
 import { sweetsue } from "./sweetsue";
 import { swonderful } from "./swonderful";
 import { teafortwo } from "./teafortwo";
 import { threewords } from "./threewords";
 import { tigerrag } from "./tigerrag";
+import { timeonmyhands } from "./timeonmyhands";
 import { troisportes } from "./troisportes";
 import { trottoir } from "./trottoir";
 import { valse } from "./valse";
@@ -93,7 +106,7 @@ import { zigzag } from "./zigzag";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
-  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering, myideal, dreamer, illgetby, diane, sweetsue, whydoilove, smiling, anythinglove, swonderful, blueheaven, always, whatllido,
-  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres, threewords, dinah, tigerrag, whyborn, sposin, melancholybaby, newbaby, paloma, coquette, hadtobeyou, olmanriver, exactlylikeyou, memoriesofyou, somebodylovesme, meantome,
-  entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome, troisportes,
+  lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering, myideal, dreamer, illgetby, diane, sweetsue, whydoilove, smiling, anythinglove, swonderful, blueheaven, always, whatllido, justyou, dosomething, manhattan, carelesslove,
+  facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres, threewords, dinah, tigerrag, whyborn, sposin, melancholybaby, newbaby, paloma, coquette, hadtobeyou, olmanriver, exactlylikeyou, memoriesofyou, somebodylovesme, meantome, sweetlorraine, lovindatman, someofthesedays, morethan, timeonmyhands, blackandblue, roseroom,
+  entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome, troisportes, fascinating, royalgarden,
 ];
