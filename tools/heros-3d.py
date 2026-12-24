@@ -648,7 +648,8 @@ CELL, COLUMNS = 800, 6        # case du héros, et cases par ligne
 CHICK, CHICK_FRAME = 320, 92.0
 CHICK_BOX = (46, 6, 276, 306) # partie gardée de l'image d'un caneton, sur 320
 #: Décor de chaque morceau (tools/decors-3d.py).
-DECORS = {"lumiere": "toit", "trottoir": "rue", "facettes": "disco", "saints": "parade", "velours": "club", "entertainer": "saloon"}
+DECORS = {"lumiere": "toit", "trottoir": "rue", "facettes": "disco", "saints": "parade", "velours": "club", "entertainer": "saloon",
+          "jingle": "village"}
 
 
 def clean(path):

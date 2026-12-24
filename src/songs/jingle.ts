@@ -9,7 +9,7 @@ export const jingle: SongSource = {
   title: "Jingle Bells",
   credit: "James Lord Pierpont, 1857",
   level: "Facile",
-  mood: "swing de Noël",
+  mood: "Swing de Noël",
   preview: { from: 5, to: 12 },
   reed: "2",
   bpm: 140,
