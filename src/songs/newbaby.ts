@@ -41,16 +41,16 @@ export const newbaby: SongSource = {
     Fm | F7 | Bb7 | Eb7 |
     Ab | C7 | Fm | C7 |
     Fm | F7 | Bb7 | Eb7 |
-    Ab | C7`,
-  arrangement: `drums | drums+ | groove | groove |
+    Ab | Ab6`,
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | shout | shout |
+    groove | break | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
