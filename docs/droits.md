@@ -867,6 +867,10 @@ de passage, orchestre et solo éventuel sont à nous.
 
 ## Classiques demandés et non ajoutés
 
+- **Dream a Little Dream of Me** : déposé fin décembre 1930, mais publié en 1931 (New York, Davis, Coots & Engel :
+  [Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/213945), lu en extrait). Le centre de Duke le dit
+  libre aux États-Unis depuis le 1ᵉʳ janvier 2026, à cause du dépôt ([Duke](https://cspd.law.duke.edu/publicdomainday/2026), lu en
+  extrait). Notre règle regarde la publication : il attend le 1ᵉʳ janvier 2027. Ses deux compositeurs sont nés dans le Wisconsin.
 - **Basin Street Blues** : le couplet a été ajouté en 1931, et la plus ancienne édition trouvée au catalogue est de 1933
   ([Morgan Library](https://themorgan.org/node/1283076), lu en extrait).
 - **High Society** : la seule transcription lisible suit une version déposée en 1931.
