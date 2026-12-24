@@ -46,15 +46,15 @@ export const butnotforme: SongSource = {
     Abmaj7 | Ebm7 Ab7 | Dbmaj7 | Dbm7 F#7 |
     Abmaj7 | Fm7 | Bbm7 | Eb7 |
     Ab Db7 | Ab6`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout+ |
