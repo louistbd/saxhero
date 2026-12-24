@@ -239,7 +239,7 @@ de passage, orchestre et solo éventuel sont à nous.
 
 ## Sweet Georgia Brown (moyen)
 
-Ben Bernie, Maceo Pinkard et Kenneth Casey, 1925. L'année est de mémoire, elle n'a pas été contrôlée. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+Ben Bernie, Maceo Pinkard et Kenneth Casey, 1925. Partition publiée à New York par Jerome H. Remick en mars 1925 ([IMSLP](https://imslp.org/wiki/Sweet_Georgia_Brown_(Bernie,_Ben)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
 ## On the Sunny Side of the Street (facile)
