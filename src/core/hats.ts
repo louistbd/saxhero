@@ -14,13 +14,18 @@ export const HATS: readonly Hat[] = [
   { id: "jingle", name: "le bonnet de Noël" },
   { id: "trottoir", name: "le chapeau de pluie" },
   { id: "saints", name: "la casquette de fanfare" },
+  { id: "joie", name: "la perruque en bataille" },
+  { id: "aurevoir", name: "le cône de fête" },
   { id: "facettes", name: "le casque à facettes" },
   { id: "velours", name: "le feutre bleu nuit" },
   { id: "lac", name: "le cygne couronné" },
   { id: "carmen", name: "le chapeau andalou" },
+  { id: "grace", name: "la petite auréole" },
+  { id: "glory", name: "le bob du pêcheur" },
   { id: "entertainer", name: "le canotier" },
   { id: "montagne", name: "la couronne de cristaux" },
   { id: "cancan", name: "le haut-de-forme" },
+  { id: "hongroise", name: "la toque à plumes" },
 ];
 
 /** Rang de 0 (E) à 5 (S). */
