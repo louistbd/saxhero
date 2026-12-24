@@ -45,13 +45,13 @@ export const sable: SongSource = {
     groove | groove | groove | groove |
     groove | groove | groove | groove+ |
     groove | groove | groove | groove |
-    groove | groove | groove | groove+ |
+    groove | groove | groove | break+ |
     shout | shout | shout | shout |
     shout | shout | shout | shout+ |
     shout | shout | shout | shout |
     shout | shout | shout | shout+ |
     groove | groove | groove | groove |
-    groove | groove | groove+ | end`,
+    groove | groove | light+ | end`,
   sections: [
     { name: "Introduction", from: 1, to: 4 },
     { name: "Thème", from: 5, to: 20 },
