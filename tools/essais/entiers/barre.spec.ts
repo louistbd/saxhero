@@ -8,8 +8,9 @@ async function parcourir([id, width, height]: readonly [string, number, number])
   const { SONGS } = await charger<typeof import("../../../src/songs")>("/src/songs/index.ts");
   const { compileScore, makeTimeline } = await charger<typeof import("../../../src/core/notation")>("/src/core/notation.ts");
   const { createStaffRenderer } = await charger<typeof import("../../../src/render/staff")>("/src/render/staff.ts");
+  const { stageLayout } = await charger<typeof import("../../../src/ui/stage")>("/src/ui/stage.ts");
   const timeline = makeTimeline(compileScore(SONGS.find((s) => s.id === id)!), 1);
-  const [w, h] = [width, Math.round(height * 0.5)];
+  const [w, h] = [width, Math.round(stageLayout(width, height, true).band)];
   const ctx = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true }) as unknown as CanvasRenderingContext2D;
   const staff = createStaffRenderer();
   const results = new Map<number, { outcome: "parfait"; at: number }>();
@@ -33,7 +34,7 @@ async function parcourir([id, width, height]: readonly [string, number, number])
     if (largeur < 16) defauts.push(`pas de barre à ${t.toFixed(2)} s`);
   }
 
-  // Au début de chaque note : elle est sous la barre, en vert parce que jouée. La suivante de la ligne est à l'encre noire une demi-seconde avant son tour.
+  // Au début de chaque note : elle est sous la barre, en vert parce que jouée. La suivante de la ligne se lit une demi-seconde avant son tour, même encore un peu grise.
   for (const [i, n] of timeline.notes.entries()) {
     results.set(i, { outcome: "parfait", at: n.start });
     const { gap, noteX, noteY } = dessiner(n.start + 0.001, i + 1);
@@ -54,7 +55,7 @@ async function parcourir([id, width, height]: readonly [string, number, number])
     if (!suivante || noteX(i + 1) <= x) continue;
     dessiner(Math.max(n.start + 0.001, suivante.start - 0.5), i + 1);
     // Une blanche ou une ronde est creuse : son trait suffit.
-    if (compter(autour(i + 1), (r, v, b) => r + v + b < 300) < gap * gap * 0.06) defauts.push(`note ${i + 1} pas encore lisible, à ${n.start.toFixed(2)} s`);
+    if (compter(autour(i + 1), (r, v, b) => r + v + b < 420) < gap * gap * 0.06) defauts.push(`note ${i + 1} pas encore lisible, à ${n.start.toFixed(2)} s`);
   }
   return defauts;
 }

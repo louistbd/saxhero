@@ -15,7 +15,8 @@ Ils jouent un morceau d'essai de 10 notes : changer les vrais morceaux ne les ca
 npm run essais:entiers
 ```
 
-Tous les vrais morceaux en entier et une longue séance (`entiers/`), environ cinq minutes, avec la fluidité mesurée.
+Tous les vrais morceaux en entier et une longue séance (`entiers/`), plus d'une heure, avec la fluidité mesurée. `PARTITION=fixe` les joue en partition fixe.
+La barre jaune de la partition fixe se contrôle seule, sur tous les morceaux, en six minutes : `npm run essais:entiers -- barre` ne suffit pas (tout `entiers/` partirait), il faut `npx playwright test -c tools/essais entiers/barre`.
 
 Pour un seul essai, ajouter `-- -g "mauvais doigté"`.
 
