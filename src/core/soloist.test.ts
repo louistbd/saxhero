@@ -43,8 +43,9 @@ describe("le soliste", () => {
   it("sépare deux notes pareilles", () => {
     expect(line(play([note(0, SI, 0.5, 1), note(1, SI, 1, 1.5)], () => SI, 2))).toBe("71@0.50 -@0.95 71@1.00 -@1.50");
   });
-  it("ne laisse aucun bruit parasite avec des doigts humains, sur tous les morceaux", () => {
-    for (const song of SONGS) for (const early of [0, -0.04, 0.05]) {
+  // Un test par morceau : tous ensemble, ils finissaient par dépasser le délai d'un test.
+  it.each(SONGS.map((song) => [song.title, song] as const))("ne laisse aucun bruit parasite avec des doigts humains : %s", (_, song) => {
+    for (const early of [0, -0.04, 0.05]) {
       const { notes } = makeTimeline(compileScore(song), 1);
       let seed = 7;
       const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;

@@ -89,6 +89,16 @@ const THEMES: readonly Theme[] = [
   { name: "whispering", teinte: "#BFE3C8", sur: ENCRE },
   { name: "dinah", teinte: "#F7B2A0", sur: ENCRE },
   { name: "tigerrag", teinte: "#FFA24D", sur: ENCRE },
+  { name: "myideal", teinte: "#96EEC8", sur: ENCRE },
+  { name: "dreamer", teinte: "#B096EE", sur: ENCRE },
+  { name: "whyborn", teinte: "#96EEBC", sur: ENCRE },
+  { name: "illgetby", teinte: "#96E4EE", sur: ENCRE },
+  { name: "sposin", teinte: "#EEC496", sur: ENCRE },
+  { name: "diane", teinte: "#96B2EE", sur: ENCRE },
+  { name: "sweetsue", teinte: "#96D9EE", sur: ENCRE },
+  { name: "melancholybaby", teinte: "#99EE96", sur: ENCRE },
+  { name: "newbaby", teinte: "#B596EE", sur: ENCRE },
+  { name: "whydoilove", teinte: "#96EEC0", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

@@ -428,6 +428,59 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Original Dixieland Jazz Band, 1917. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
+## My Ideal (facile)
+
+Richard Whiting et Newell Chase (paroles de Leo Robin, non utilisées), 1930. Partition publiée à New York par Famous Music en 1930 ([IMSLP](https://imslp.org/wiki/Playboy_of_Paris_(Whiting,_Richard_Armstrong)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## I'm a Dreamer, Aren't We All (facile)
+
+Ray Henderson (paroles de B. G. DeSylva et Lew Brown, non utilisées), 1929. Partition publiée à New York par DeSylva, Brown and Henderson en 1929 ([Morgan Library](https://www.themorgan.org/node/1210526), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Why Was I Born? (moyen)
+
+Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1929. Partition publiée à New York par T. B. Harms en 1929 ([Morgan Library](https://themorgan.org/node/1208231), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+**Écartés du même lot** : *Vilia* (Franz Lehár, 1905), car les prorogations de guerre françaises pourraient encore courir pour
+un compositeur mort en 1948 ; *How Am I to Know* (1929), car la transcription compte 31 mesures et perd le fil de la forme.
+
+## I'll Get By (facile)
+
+Fred Ahlert (paroles de Roy Turk, non utilisées), 1928. Partition publiée à New York par Irving Berlin Inc. en 1928 ([Morgan Library](https://themorgan.org/node/1248726), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## S'posin' (moyen)
+
+Paul Denniker (paroles d'Andy Razaf, non utilisées), 1929. Partition publiée par Triangle Music en 1929 ([IMSLP](https://imslp.org/wiki/S%27posin%27_(Denniker,_Paul)), lu en extrait). Le lieu d'édition, New York, est cité de mémoire. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Diane (facile)
+
+Erno Rapee et Lew Pollack, 1927. Partition publiée à San Francisco par Sherman, Clay & Co. en 1927 ([université du Wisconsin](https://popularmusic.library.wisc.edu/catalog/pop000231), lu en extrait). Rapee, né en Hongrie, vivait aux États-Unis ; mort en 1945 (date de mémoire), il est aussi libre en France par les 70 ans. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Sweet Sue, Just You (facile)
+
+Victor Young (paroles de Will J. Harris, non utilisées), 1928. Partition publiée à New York par Shapiro, Bernstein & Co. en 1928 ([article](https://en.wikipedia.org/wiki/Sweet_Sue,_Just_You), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## My Melancholy Baby (moyen)
+
+Ernie Burnett (paroles de George A. Norton, non utilisées), 1912. Déposé en 1911 sous le titre « Melancholy », publié aux États-Unis par Theron C. Bennett en 1912 ([IMSLP](https://imslp.org/wiki/My_Melancholy_Baby_(Burnett,_Ernie)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## I've Found a New Baby (moyen)
+
+Jack Palmer et Spencer Williams, 1926. Partition publiée à New York par Clarence Williams en 1926 ([IMSLP](https://imslp.org/wiki/I%27ve_Found_a_New_Baby_(Various)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
+## Why Do I Love You? (facile)
+
+Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Chanson de *Show Boat*, dont des extraits ont été publiés à New York par T. B. Harms en 1927 ; la mention d'édition recopiée dans la transcription donne aussi 1927 ([IMSLP](https://imslp.org/wiki/Show_Boat_(Kern,_Jerome)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

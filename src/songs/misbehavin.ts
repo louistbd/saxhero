@@ -7,7 +7,7 @@ import type { SongSource } from "../core/notation";
 export const misbehavin: SongSource = {
   id: "misbehavin",
   title: "Ain't Misbehavin'",
-  credit: "Fats Waller, 1929",
+  credit: "Fats Waller et Harry Brooks, 1929",
   level: "Moyen",
   mood: "Swing nonchalant",
   preview: { from: 3, to: 10 },

@@ -7,7 +7,7 @@ import type { SongSource } from "../core/notation";
 export const sweetgeorgia: SongSource = {
   id: "sweetgeorgia",
   title: "Sweet Georgia Brown",
-  credit: "Bernie, Pinkard et Casey, 1925",
+  credit: "Ben Bernie, Maceo Pinkard et Kenneth Casey, 1925",
   level: "Moyen",
   mood: "Swing qui sautille",
   preview: { from: 3, to: 10 },
