@@ -191,6 +191,12 @@ paroles. Accords et orchestre sont écrits pour le jeu.
 Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
 n'a pas pu être vérifiée à l'oreille.
 
+## Zigzag (difficile)
+
+Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
+n'a pas pu être vérifiée à l'oreille.
+Sa grille est faite d'enchaînements communs à beaucoup de morceaux de be-bop, qui n'appartiennent à personne.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

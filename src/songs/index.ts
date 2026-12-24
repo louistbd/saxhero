@@ -22,10 +22,11 @@ import { saints } from "./saints";
 import { trottoir } from "./trottoir";
 import { velours } from "./velours";
 import { yeuxnoirs } from "./yeuxnoirs";
+import { zigzag } from "./zigzag";
 
 /** Du plus facile au plus difficile. Le premier sert aussi à l'écran titre et à la première visite. */
 export const SONGS: readonly SongSource[] = [
   lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot,
   facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable,
-  entertainer, montagne, cancan, hongroise,
+  entertainer, montagne, cancan, hongroise, zigzag,
 ];
