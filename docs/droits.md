@@ -804,6 +804,15 @@ de passage, orchestre et solo éventuel sont à nous.
 Bob Carleton, 1918. Partition publiée à New York par Leo Feist en 1918 ([IMSLP](https://imslp.org/wiki/Ja-Da_(Carleton,_Bob)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## St. James Infirmary (moyen)
+
+Chant ancien, sans auteur certain : il circulait déjà sous le titre « Gambler's Blues », enregistré en 1927
+([article](https://en.wikipedia.org/wiki/St._James_Infirmary_Blues), lu en extrait). Irving Mills l'a déposé en 1929 sous le nom
+de Joe Primrose ; première édition datée de 1930 par [IMSLP](https://imslp.org/wiki/St._James%27_Infirmary_(Mills,_Irving)) (lu en extrait).
+Libre aux États-Unis dans les deux cas (1930 ou avant). En France : L123-12, même en retenant Mills comme auteur. IMSLP le dit
+encore protégé dans l'Union européenne, mais son avis applique les seuls 70 ans après la mort. Il avait d'abord été écarté,
+avant que cette règle soit établie. Accords, solo et orchestre sont écrits pour le jeu.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

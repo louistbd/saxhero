@@ -863,6 +863,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/j/ja_da.ly.t
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Le refrain, joué deux fois. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### St. James Infirmary : contrôlé, **pas d'édition ancienne**
+
+La mélodie est lue par un script dans `src/openbook/s/st_james_infirmary_blues.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis comparée à une seconde
+lecture indépendante. Deux couplets, puis le dernier. La transcription ne donne les accords que du premier couplet ; nous les
+reprenons sous les autres. Le solo du milieu est à nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
