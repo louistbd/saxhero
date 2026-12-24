@@ -350,6 +350,11 @@ Air anglais traditionnel, connu depuis la fin du XVIᵉ siècle (de mémoire). L
 George Gershwin (paroles d'Ira Gershwin, non utilisées), 1930. Titre cité parmi les œuvres de 1930 devenues libres en 2026 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2026/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
+## Russian Lullaby (facile)
+
+Irving Berlin, 1927. Partition publiée à New York par Irving Berlin Inc. en 1927 ([IMSLP](https://imslp.org/wiki/Russian_Lullaby_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

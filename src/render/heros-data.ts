@@ -74,6 +74,7 @@ export const DECORS: Readonly<Record<string, string>> = {
   anatole: "decors/cave.webp",
   greensleeves: "decors/village.webp",
   butnotforme: "decors/terrasse.webp",
+  russianlullaby: "decors/salon.webp",
   "partition-swing": "decors/cave.webp",
   "partition-bossa": "decors/terrasse.webp",
   "partition-manouche": "decors/auberge.webp",
