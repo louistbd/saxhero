@@ -481,6 +481,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Jerome Kern (paroles d'Oscar Hammerstein II, non utilisées), 1927. Chanson de *Show Boat*, dont des extraits ont été publiés à New York par T. B. Harms en 1927 ; la mention d'édition recopiée dans la transcription donne aussi 1927 ([IMSLP](https://imslp.org/wiki/Show_Boat_(Kern,_Jerome)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## La Paloma (moyen)
+
+Habanera de Sebastián Iradier (1809-1865), publiée à Madrid vers 1859 ([IMSLP](https://imslp.org/wiki/La_paloma_(Yradier,_Sebasti%C3%A1n)),
+lu en extrait). Libre en France et aux États-Unis. Pas de paroles. L'orchestre est à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
