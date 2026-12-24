@@ -41,11 +41,11 @@ export const drivingcrazy: SongSource = {
     Ab Bdim7 | Eb7 Ebaug | Abmaj7 | Cm7 F7 |
     Bbm7 Eb7 | Eb7 | Bbm7 | Eb7 |
     Abmaj7 E7 | Ab`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
