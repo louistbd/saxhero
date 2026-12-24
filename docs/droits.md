@@ -232,6 +232,11 @@ Walter Donaldson (paroles de Gus Kahn, non utilisées), 1930. L'année vient de 
 de passage, orchestre et solo éventuel sont à nous.
 Ni le piano ni la basse de la version de Nina Simone ne sont repris.
 
+## Georgia on My Mind (facile)
+
+Hoagy Carmichael (paroles de Stuart Gorrell, non utilisées), 1930. Titre cité parmi les œuvres de 1930 devenues libres en 2026 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2026/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
