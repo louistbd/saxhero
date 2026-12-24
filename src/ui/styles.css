@@ -236,7 +236,6 @@ input[type="range"]::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-ra
 .depot input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .depot:hover, .depot.vise { background: var(--or); }
 .depot:focus-within { outline: .22rem solid var(--aigu); outline-offset: .15rem; }
-.marche { margin: 0; padding-left: 1.5rem; display: grid; gap: .5rem; font-weight: 700; }
 .partitions .ligne { display: flex; align-items: center; gap: .8rem; font-weight: 700; }
 .partitions .ligne > span { flex: 1; }
 .partitions .ligne > span:first-child:not(:has(b)) { flex: 0 0 9rem; }

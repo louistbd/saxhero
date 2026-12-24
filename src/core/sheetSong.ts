@@ -7,10 +7,18 @@ import { compileScore, makeTimeline, parseChords, TICKS, type Level, type Sectio
 import { ALTO_TRANSPOSITION, HIGHEST_WRITTEN, LOWEST_WRITTEN, parsePitch, pitchToMidi } from "./pitch";
 
 export type Style = SongSource["style"];
+/** L'instrument pour lequel une partition est écrite : ce qui sépare la note lue de la note entendue. */
+export type Written = "mib" | "do" | "sib";
+const HEARD: Record<Written, number> = { mib: ALTO_TRANSPOSITION, do: 0, sib: -2 };
+/** Le fichier ne dit pas pour quel instrument il est écrit : c'est le cas d'une page photographiée. */
+export const saysNothing = (part: SheetPart): boolean => part.transpose === 0;
+
 /** Ce que le joueur peut changer avant d'ajouter sa partition. */
 export interface SheetChoice {
   readonly title: string;
   readonly part: number;
+  /** Ne sert que si la partie ne le dit pas elle-même. */
+  readonly written: Written;
   readonly style: Style;
   /** Temps par minute, une fois la partition ramenée à trois ou quatre temps. */
   readonly bpm: number;
@@ -171,9 +179,18 @@ export function firstChoice(sheet: Sheet, fileName = ""): SheetChoice {
   const { scale } = meterOf(sheet.parts[part]!);
   const slow = /ballad|lent|slow/.test(about);
   return {
-    part, style, title: (sheet.title || fileName.replace(/\.\w+$/, "").replace(/[_-]+/g, " ")).trim().slice(0, 60) || "Ma partition",
+    part, written: writtenFor(sheet, part), style, title: (sheet.title || fileName.replace(/\.\w+$/, "").replace(/[_-]+/g, " ")).trim().slice(0, 60) || "Ma partition",
     bpm: Math.min(300, Math.max(40, Math.round(sheet.bpm !== undefined ? sheet.bpm * scale : slow ? 72 : STYLES[style].bpm))),
   };
+}
+
+/** Pour qui une partie muette est écrite : son armure comparée à celle du piano, ou à défaut les mots de la page. */
+function writtenFor(sheet: Sheet, index: number): Written {
+  const part = sheet.parts[index]!;
+  if (sheet.parts.length > 1) return ({ 3: "mib", 2: "sib" } as const)[(((part.fifths - sheet.parts.at(-1)!.fifths) % 12) + 12) % 12] ?? "do";
+  const who = `${part.name} ${sheet.title} ${sheet.words}`.toLowerCase();
+  return /alto sax|sax\w* alto|\bmi ?(♭|b\b|bémol)|\be ?(♭|b\b|-?flat)/.test(who) ? "mib"
+    : /t[eé]nor sax|sax\w* t[eé]nor|soprano sax|sax\w* soprano|trumpet|trompette|clarinet|\bsi ?(♭|b\b|bémol)|\bb ?(♭|b\b|-?flat)/.test(who) ? "sib" : "do";
 }
 
 /** Même contenu, même identifiant : une partition ajoutée deux fois garde ses records. Le style y est, pour le décor. */
@@ -189,9 +206,10 @@ export const isMine = (song: { readonly id: string }): boolean => song.id.starts
 const INTRO = 2;
 const LONGEST = 500;
 
-export function songFromSheet(sheet: Sheet, choice: SheetChoice): SongSource {
-  const part = sheet.parts[choice.part];
-  if (!part) throw new SheetError("Cette partie n'existe pas.");
+export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
+  if (!file.parts[choice.part]) throw new SheetError("Cette partie n'existe pas.");
+  const sheet = saysNothing(file.parts[choice.part]!) ? heardAs(file, file.parts[choice.part]!.fifths, HEARD[choice.written]) : file;
+  const part = sheet.parts[choice.part]!;
   const { scale, beats } = meterOf(part);
   const style = beats === 3 ? "swing" : choice.style;
   const bar = beats * TICKS;
@@ -266,6 +284,13 @@ export function songFromSheet(sheet: Sheet, choice: SheetChoice): SongSource {
   const level = levelOf(song);
   return { ...song, level, reed: { Facile: "2", Moyen: "2½", Difficile: "3" }[level] as SongSource["reed"] };
 }
+
+/** La même partition, pour un instrument qui sonne `heard` demi-tons plus haut que ce qu'il lit. Le piano, lui, a une autre armure. */
+const heardAs = (sheet: Sheet, fifths: number, heard: number): Sheet => ({
+  ...sheet, parts: sheet.parts.map((p) => ({
+    ...p, transpose: p.transpose || (p.fifths === fifths ? heard : 0), chordTranspose: p.chordTranspose || (p.chordFifths === fifths ? heard : 0),
+  })),
+});
 
 interface Frame {
   at(tick: number): number;

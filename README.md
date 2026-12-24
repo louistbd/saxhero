@@ -36,8 +36,9 @@ Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui 
 ## Jouer ses propres partitions
 
 À l'accueil, « Mes partitions » ouvre un fichier MusicXML (`.musicxml`, `.mxl` ou `.xml`), le format qu'exportent
-[MuseScore](https://musescore.org) et les autres logiciels de partition. Le jeu transpose la mélodie pour l'alto, lit les accords
-et invente l'orchestre. Le fichier reste dans le navigateur : rien n'est envoyé.
+[MuseScore](https://musescore.org), les autres logiciels de partition et les applications qui lisent une page photographiée.
+Le jeu transpose la mélodie pour l'alto, lit les accords et invente l'orchestre. Pour une page déjà écrite pour sax alto, choisir
+« Écrite pour : sax alto » : les notes restent celles de la page. Le fichier reste dans le navigateur : rien n'est envoyé.
 
 ## Les touches
 

@@ -25,6 +25,8 @@ test("une partition déposée se règle, s'ajoute, se joue et se retire", async 
   await titre.fill("");
   await titre.pressSequentially("Sax du quai");
   await expect(titre).toHaveValue("Sax du quai");
+  // Une page photographiée pour sax alto garde ses notes telles quelles.
+  await page.getByLabel("Écrite pour").selectOption({ label: "Sax alto, en mi♭" });
   await page.getByRole("button", { name: "Bossa" }).click();
   await expect(page.getByRole("button", { name: "Bossa" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".resume")).toContainText("11 mesures, 22 notes");
@@ -32,6 +34,8 @@ test("une partition déposée se règle, s'ajoute, se joue et se retire", async 
   await expect(page.getByRole("button", { name: "Arrêter" })).toBeVisible();
   await page.getByRole("button", { name: "Ajouter au jeu" }).click();
 
+  const [garde] = await page.evaluate(() => JSON.parse(localStorage.getItem("saxhero.partitions")!) as { fifths: number; melody: string; style: string }[]);
+  expect([garde!.fifths, garde!.style, garde!.melody.split(" | ")[2]]).toEqual([0, "bossa", "C5:4 D5:4 E5:4 G5:4"]);
   const choisi = page.locator(".morceau.choisi .morceau-tete b");
   await expect(choisi).toHaveText("Sax du quai");
   await page.getByRole("button", { name: "À moi (1)" }).click();

@@ -1,7 +1,7 @@
 /** « Mes partitions » : ouvrir un fichier MusicXML, choisir le style et la vitesse, écouter, puis l'ajouter aux morceaux. */
 import { readMusicXml, SheetError, type Sheet } from "../core/musicxml";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
-import { firstChoice, isWaltz, songFromSheet, type SheetChoice, type Style } from "../core/sheetSong";
+import { firstChoice, isWaltz, saysNothing, songFromSheet, type SheetChoice, type Style, type Written } from "../core/sheetSong";
 import type { App, Screen } from "./app";
 import { h } from "./dom";
 import { chooseSong, homeScreen } from "./home";
@@ -14,6 +14,9 @@ import { backdrop, themeNamed, wear } from "./themes";
 const STYLES: readonly (readonly [Style, string])[] = [
   ["swing", "Swing"], ["bossa", "Bossa"], ["manouche", "Manouche"], ["nouvelle-orleans", "Nouvelle-Orléans"],
   ["ragtime", "Ragtime"], ["soul", "Soul"], ["funk", "Funk"], ["house", "House"],
+];
+const WRITTEN: readonly (readonly [Written, string])[] = [
+  ["mib", "Sax alto, en mi♭"], ["do", "Piano, chant ou flûte, en do"], ["sib", "Sax ténor ou trompette, en si♭"],
 ];
 const about = (song: SongSource): string => `${song.level}. ${minutes(makeTimeline(compileScore(song), 1).duration)}.`;
 
@@ -58,6 +61,7 @@ export function sheetsScreen(app: App): Screen {
         say(e instanceof SheetError ? e.message : "Cette partie n'a pas pu être lue.", true);
         return;
       }
+      writtenRow.hidden = !saysNothing(sheet.parts[now.part]!);
       const score = compileScore(song);
       summary.textContent = `${about(song)} ${score.measures.length} mesures, ${score.notes.length} notes.`;
       if (playing) hear();
@@ -65,6 +69,9 @@ export function sheetsScreen(app: App): Screen {
     const title = h("input", { type: "text", class: "champ", maxLength: 60, value: now.title, oninput: () => change({ title: title.value }) });
     const parts = h("select", { onchange: () => { change({ part: parts.selectedIndex }); parts.blur(); } },
       ...sheet.parts.map((p, i) => h("option", { selected: i === now.part }, `${p.name}, ${p.notes.length} notes`)));
+    const written = h("select", { onchange: () => { change({ written: WRITTEN[written.selectedIndex]![0] }); written.blur(); } },
+      ...WRITTEN.map(([key, name]) => h("option", { selected: key === now.written }, name)));
+    const writtenRow = h("label", { class: "ligne" }, h("span", {}, "Écrite pour"), written);
     const styles = STYLES.map(([style, name]) => h("button", {
       type: "button", class: "mode", aria: { pressed: String(style === now.style) },
       onclick: () => { change({ style }); styles.forEach((b, k) => b.setAttribute("aria-pressed", String(STYLES[k]![0] === style))); },
@@ -73,6 +80,7 @@ export function sheetsScreen(app: App): Screen {
       h("h2", {}, "Ta partition"),
       h("label", { class: "ligne" }, h("span", {}, "Titre"), title),
       ...(sheet.parts.length > 1 ? [h("label", { class: "ligne" }, h("span", {}, "Partie à jouer"), parts)] : []),
+      writtenRow,
       h("div", { class: "disposition", role: "group", aria: { label: "Style de l'orchestre" } }, h("span", {}, "Orchestre"), ...(isWaltz(sheet) ? [h("b", {}, "Valse jazz")] : styles)),
       slider("Vitesse", now.bpm, { min: 40, max: 320, step: 1 }, (v) => `♩ = ${v}`, (bpm) => change({ bpm })),
       summary,
@@ -113,10 +121,8 @@ export function sheetsScreen(app: App): Screen {
   h("div", { class: "colonnes" },
     h("section", { class: "fiche" }, h("h2", {}, "Ajouter une partition"), drop, message,
       h("h2", {}, "Comment avoir le fichier"),
-      h("ol", { class: "marche" },
-        h("li", {}, "Prends une partition que tu as : achetée, ou recopiée par toi."),
-        h("li", {}, "Ouvre-la dans MuseScore, un logiciel gratuit."),
-        h("li", {}, "Fichier, Exporter, MusicXML. Dépose le fichier ici.")),
+      h("p", {}, h("b", {}, "Elle est dans MuseScore"), " (gratuit). Fichier, Exporter, MusicXML."),
+      h("p", {}, h("b", {}, "Elle est sur papier ou en PDF."), " Photographie-la avec une application comme PlayScore 2 (payante), puis exporte-la en MusicXML."),
       h("p", { class: "credit" }, "Elle reste dans ce navigateur : rien n'est envoyé sur internet.")),
     work));
   wear(el, theme);

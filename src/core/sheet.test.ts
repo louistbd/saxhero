@@ -69,6 +69,23 @@ describe("partition lue", () => {
     const [part] = readMusicXml(sheet(["G4:2", PLAIN, "G4:4 A4:2", "B4:2", PLAIN])).parts;
     expect([part!.pickup, part!.ticks]).toEqual([48, 48 + 3 * 192]);
   });
+  it("garde les barres en place quand une mesure est mal lue : trop courte, trop longue, même à la reprise", () => {
+    const again = '<barline location="right"><repeat direction="backward"/></barline>';
+    const [part] = readMusicXml(sheet([PLAIN, "G4:2 A4:2 B4:2 C5:3 D5:2", PLAIN, "G4:2 A4:2 B4:1", `${notes("G4:2 A4:2 B4:2 C5:1")}${again}`, "E4:8"])).parts;
+    expect(part!.ticks).toBe(11 * 192);
+    const starts = part!.notes.map((n) => n.tick);
+    for (const bar of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) expect(starts).toContain(bar * 192);
+    // Une liaison passe par-dessus une mesure trop courte.
+    const tied = [PLAIN, notes("G4:4 A4:3~"), notes("A4:4 G4:4").replace("</note>", '<tie type="stop"/></note>')];
+    expect(readMusicXml(sheet(tied)).parts[0]!.notes.slice(4).map((n) => [n.pitch.step, n.tick, n.ticks])).toEqual([["G", 192, 96], ["A", 288, 192], ["G", 480, 96]]);
+    // Ce qui dépasse est coupé à la barre.
+    expect(part!.notes.filter((n) => n.tick >= 192 && n.tick < 384).map((n) => [n.pitch.step, n.tick - 192, n.ticks])).toEqual([["G", 0, 48], ["A", 48, 48], ["B", 96, 48], ["C", 144, 48]]);
+  });
+  it("devine la mesure quand le fichier ne la donne pas", () => {
+    const untimed = (measures: readonly string[]): string => sheet(measures).replace(/<time>[\s\S]*?<\/time>/, "");
+    const beats = (measures: readonly string[]): number => readMusicXml(untimed(measures)).parts[0]!.beats;
+    expect([beats([PLAIN, "G4:8", PLAIN]), beats(["G4:2 A4:2 B4:2", "C5:6", "G4:6", "G4:5"])]).toEqual([4, 3]);
+  });
   it("explique ce qui ne va pas", () => {
     expect(() => readMusicXml("Bonjour")).toThrow(SheetError);
     expect(() => readMusicXml("<html></html>")).toThrow("Ce fichier n'est pas une partition MusicXML.");
@@ -89,6 +106,23 @@ describe("morceau tiré d'une partition", () => {
   it("laisse une partie d'alto telle quelle et rend ses accords réels", () => {
     const s = song(sheet([chord("G", "major") + notes(PLAIN)], { fifths: 1, transpose: -9 }));
     expect([s.fifths, bars(s.melody)[2], bars(s.chords)[2]]).toEqual([1, "G4:4 A4:4 B4:4 C5:4", "Bb"]);
+  });
+  it("croit le joueur quand le fichier ne dit pas pour qui il est écrit, comme une page photographiée", () => {
+    const page = (name: string): string => sheet([chord("A", "minor-seventh") + notes(PLAIN), notes(PLAIN)], { name, fifths: 1 });
+    const as = (name: string, change = {}): unknown[] => { const s = song(page(name), change); return [bars(s.melody)[2], bars(s.chords)[2], s.fifths]; };
+    // Sax alto : les notes de la page, telles quelles, et l'orchestre une sixte plus bas.
+    expect(as("Alto Sax")).toEqual(["G4:4 A4:4 B4:4 C5:4", "Cm7", 1]);
+    expect(as("Flûte", { written: "mib" })).toEqual(as("E♭ part"));
+    expect(as("Flûte")).toEqual(["E5:4 F#5:4 G#5:4 A5:4", "Am7", 4]);
+    expect(as("Tenor Sax")).toEqual(["D5:4 E5:4 F#5:4 G5:4", "Gm7", 2]);
+    // Une page de sax et piano : les deux armures suffisent, et le piano garde la sienne.
+    const duo = sheet([chord("A", "minor-seventh") + notes(PLAIN), notes(PLAIN)], { name: "Partie 1", fifths: 3 })
+      .replace("</part-list>", '<score-part id="P2"><part-name>Partie 2</part-name></score-part></part-list>')
+      .replace("</score-partwise>", `<part id="P2"><measure number="1"><attributes><divisions>2</divisions><key><fifths>0</fifths></key></attributes>${notes("C3:8")}</measure></part></score-partwise>`);
+    expect([firstChoice(readMusicXml(duo)).written, bars(song(duo).melody)[2], bars(song(duo).chords)[2]]).toEqual(["mib", "G4:4 A4:4 B4:4 C5:4", "Cm7"]);
+    expect(firstChoice(readMusicXml(duo.replace("<fifths>3</fifths>", "<fifths>0</fifths>"))).written).toBe("do");
+    // Un fichier qui le dit est toujours cru.
+    expect(song(sheet([PLAIN], { transpose: -9 }), { written: "do" }).melody).toBe(song(sheet([PLAIN], { transpose: -9 })).melody);
   });
   it("met la levée à la fin de l'introduction", () => {
     const s = song(sheet(["G4:2", PLAIN], { transpose: -9 }));

@@ -168,6 +168,8 @@ interface RawPart {
   readonly bars: readonly Bar[];
   /** Mesure en vigueur à chaque mesure. */
   readonly meters: readonly Meter[];
+  /** Le fichier donne un chiffrage (3/4, 4/4…). */
+  readonly timed: boolean;
 }
 
 function readPart(part: XmlNode, name: string, found: Found): RawPart {
@@ -175,6 +177,7 @@ function readPart(part: XmlNode, name: string, found: Found): RawPart {
   let transpose = 0;
   let fifths: number | undefined;
   let meter: Meter = { beats: 4, beatType: 4 };
+  let timed = false;
   const meters: Meter[] = [];
   const bars: Bar[] = [];
   let ending: readonly number[] | undefined;
@@ -209,7 +212,7 @@ function readPart(part: XmlNode, name: string, found: Found): RawPart {
         const time = child(e, "time");
         const [beats, beatType] = [textAt(time, "beats"), Number(textAt(time, "beat-type"))];
         // « 3+2 » : les groupes s'ajoutent.
-        if (beats && beatType) meter = { beats: beats.split("+").reduce((sum, x) => sum + Number(x), 0), beatType };
+        if (beats && beatType) { meter = { beats: beats.split("+").reduce((sum, x) => sum + Number(x), 0), beatType }; timed = true; }
         const move = child(e, "transpose");
         if (move) transpose = (Number(textAt(move, "chromatic")) || 0) + 12 * (Number(textAt(move, "octave-change")) || 0);
       } else if (e.name === "note") {
@@ -271,11 +274,18 @@ function readPart(part: XmlNode, name: string, found: Found): RawPart {
     meters.push(meter);
     bars.push(bar);
   }
-  return { name, transpose, fifths: fifths ?? 0, bars, meters };
+  return { name, transpose, fifths: fifths ?? 0, bars, meters, timed };
 }
 
 const hasTie = (note: XmlNode, type: string): boolean => all(note, "tie").some((t) => t.attributes.get("type") === type);
 const lengthOf = (m: Meter): number => (m.beats * TICKS * 4) / m.beatType;
+
+/** Sans chiffrage dans le fichier, la durée la plus courante des mesures le donne. */
+function usualMeter(filled: readonly number[]): Meter {
+  const beats = filled.map((f) => Math.round(f / TICKS)).filter((b) => b >= 2 && b <= 4);
+  const count = (b: number): number => beats.filter((x) => x === b).length;
+  return { beats: [4, 3, 2].reduce((best, b) => (count(b) > count(best) ? b : best)), beatType: 4 };
+}
 
 /** Déroule une partie dans l'ordre joué. `lengths` : durée de chaque mesure du fichier. */
 function unroll(raw: RawPart, order: readonly number[], lengths: readonly number[]): Pick<SheetPart, "notes" | "everything" | "chords" | "marks"> {
@@ -284,18 +294,25 @@ function unroll(raw: RawPart, order: readonly number[], lengths: readonly number
   const chords: SheetChord[] = [];
   const marks: { tick: number; name: string }[] = [];
   let at = 0;
+  /** Début de la mesure précédente. */
+  let before = 0;
   for (const index of order) {
     const bar = raw.bars[index];
-    for (const n of [...(bar?.notes ?? [])].sort((a, b) => a.tick - b.tick)) {
+    const length = lengths[index]!;
+    for (const x of [...(bar?.notes ?? [])].sort((a, b) => a.tick - b.tick)) {
+      if (x.tick > length - 1e-6) continue;
+      const n = { ...x, ticks: Math.min(x.ticks, length - x.tick) };
       const tick = at + n.tick;
-      // Certains logiciels n'écrivent que le début de la liaison, ou que la fin.
-      const held = notes.findLastIndex((x) => (n.tieStop || x.tieStart) && heightOf(x.pitch) === heightOf(n.pitch) && Math.abs(x.tick + x.ticks - tick) < 1e-6);
-      if (held >= 0) notes[held] = { ...notes[held]!, ticks: notes[held]!.ticks + n.ticks, tieStart: n.tieStart };
+      // Certains logiciels n'écrivent que le début de la liaison, ou que la fin. Avec les deux, elle passe par-dessus une mesure trop courte.
+      const held = notes.findLastIndex((x) => (n.tieStop || x.tieStart) && heightOf(x.pitch) === heightOf(n.pitch)
+        && (Math.abs(x.tick + x.ticks - tick) < 1e-6 || (n.tieStop && x.tieStart && n.tick === 0 && x.tick >= before && x.tick < at)));
+      if (held >= 0) notes[held] = { ...notes[held]!, ticks: tick + n.ticks - notes[held]!.tick, tieStart: n.tieStart };
       else notes.push({ ...n, tick });
     }
     for (const c of bar?.chords ?? []) chords.push({ ...c, tick: at + c.tick });
     for (const m of bar?.marks ?? []) marks.push({ tick: at, name: m });
-    at += lengths[index]!;
+    before = at;
+    at += length;
   }
   const voice = notes.length > 0 ? leadVoice(notes) : "";
   return { notes: topLine(notes.filter((n) => n.voice === voice)), everything: notes, chords: chords.sort((a, b) => a.tick - b.tick), marks };
@@ -313,18 +330,21 @@ export function readMusicXml(text: string): Sheet {
   // Reprises et renvois ne sont parfois écrits que sur une partie : ils valent pour toutes.
   const longest = raws.reduce((best, r) => (r.bars.length > best.bars.length ? r : best));
   const flow = longest.bars.map((_, i) => raws.reduce<Flow>((f, r) => ({ ...f, ...r.bars[i]?.flow }), {}));
-  const whole = longest.meters.map(lengthOf);
   const filled = longest.bars.map((_, i) => Math.max(...raws.map((r) => r.bars[i]?.filled ?? 0)));
-  /** Une mesure coupée en deux, par exemple par une reprise : 3 temps, puis 1. */
+  const meters = raws.some((r) => r.timed) ? longest.meters : filled.map(() => usualMeter(filled));
+  const whole = meters.map(lengthOf);
+  /** Une mesure coupée en deux, par exemple par une reprise : 3 temps ici, 1 là. */
   const halves = (i: number, j: number): boolean => filled[i]! > 0 && filled[j]! > 0 && Math.abs(filled[i]! + filled[j]! - whole[i]!) < 1e-6;
-  // Une levée ou une mesure coupée garde sa vraie longueur ; ailleurs, on complète par du silence.
+  const jumps = (i: number): boolean => flow[i]!.repeatEnd !== undefined && filled.some((_, j) => (j === 0 || flow[j]!.repeatStart) && halves(i, j));
+  // Une levée ou une mesure coupée garde sa vraie longueur. Les autres sont complétées par du silence, ou coupées si elles
+  // dépassent : une note mal lue sur une photo ne doit pas décaler tout le reste du morceau.
   const lengths = filled.map((f, i) => {
-    const cut = i === 0 || raws.some((r) => r.bars[i]?.partial) || flow[i]!.repeatEnd !== undefined || halves(i, i + 1) || halves(i - 1, i);
-    return f > 0 && (cut || f > whole[i]!) ? f : whole[i]!;
+    const cut = i === 0 || raws.some((r) => r.bars[i]?.partial) || jumps(i) || halves(i, i + 1) || halves(i - 1, i);
+    return f > 0 && f < whole[i]! && cut ? f : Math.max(1, Math.round(f / whole[i]!)) * whole[i]!;
   });
   const order = playOrder(flow);
-  const count = (m: Meter): number => longest.meters.filter((x) => x.beats === m.beats && x.beatType === m.beatType).length;
-  const main = longest.meters.reduce((best, m) => (count(m) > count(best) ? m : best));
+  const count = (m: Meter): number => meters.filter((x) => x.beats === m.beats && x.beatType === m.beatType).length;
+  const main = meters.reduce((best, m) => (count(m) > count(best) ? m : best));
   const pickup = lengths[0]! < whole[0]! - 1e-6 ? lengths[0]! : 0;
   const ticks = order.reduce((sum, i) => sum + lengths[i]!, 0);
 
