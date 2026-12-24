@@ -460,17 +460,16 @@ export function arrange(score: Score): BandEvent[] {
     const t = bar.tick;
     const full = bar.mode !== "light";
     const shout = bar.mode === "shout";
-    const { chord, next } = chordAt(t);
-    const root = nearest(chord.bass, 34, 28, 40);
-    const goal = nearest(next.bass, 34, 28, 40);
+    const root = (tick: number): number => nearest(chordAt(tick).chord.bass, 34, 28, 40);
+    const goal = root(t + measureTicks);
     if (full)
       for (let b = 0; b < 4; b++) {
-        electric(t + b * beat, 18, root, 0.85);
-        electric(t + b * beat + 24, 16, b === 3 ? (goal > root ? goal - 1 : goal + 2) : root + 12, 0.66);
+        electric(t + b * beat, 18, root(t + b * beat), 0.85);
+        electric(t + b * beat + 24, 16, b === 3 ? (goal > root(t + 144) ? goal - 1 : goal + 2) : root(t + b * beat) + 12, 0.66);
       }
-    else for (const [at, long] of [[0, 60], [72, 20], [108, 60]] as const) electric(t + at, long, root, 0.8);
+    else for (const [at, long] of [[0, 60], [72, 20], [108, 60]] as const) electric(t + at, long, root(t + at), 0.8);
     for (const [at, long] of full ? ([[0, 24], [36, 24], [72, 40], [132, 40]] as const) : ([[0, 60], [72, 90]] as const))
-      strum("keys", t + at, long, handAt("keys", t, 53, 74), full ? 0.44 : 0.42, 0.003);
+      strum("keys", t + at, long, handAt("keys", t + at, 53, 74), full ? 0.44 : 0.42, 0.003);
     for (let b = 0; b < 4; b++) {
       hit("kick", t + b * beat, full ? 0.72 : 0.6);
       hit("open", t + b * beat + 24, full ? 0.34 : 0.2);
