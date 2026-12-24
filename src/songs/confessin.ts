@@ -47,11 +47,11 @@ export const confessin: SongSource = {
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove+ |
-    groove | end`,
+    groove | groove+ | stop | stop |
+    stop | stop | groove | groove+ |
+    light | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Refrain", from: 3, to: 18 },
