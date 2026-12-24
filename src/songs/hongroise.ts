@@ -9,7 +9,7 @@ export const hongroise: SongSource = {
   title: "Danse hongroise n° 5",
   credit: "Johannes Brahms, 1869",
   level: "Difficile",
-  mood: "Électro tzigane",
+  mood: "Électro de Budapest",
   preview: { from: 11, to: 18 },
   reed: "3",
   bpm: 138,
