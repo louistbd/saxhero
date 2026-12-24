@@ -92,6 +92,8 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 - Facile : When the Saints Go Marching In. Moyen : un blues original de 12 mesures.
   Difficile : The Entertainer (Scott Joplin, 1902).
 - Chaque morceau note pourquoi il est libre en France et aux États-Unis ([droits.md](droits.md)).
+- Quatre saxophones au choix, à l'accueil et dans Jeu libre : alto chantant, soprano rêveur, ténor feutré et canard.
+  **L'alto chantant est celui de départ** : choix validé, ne pas le changer.
 
 ## Visuel
 
