@@ -749,6 +749,11 @@ de passage, orchestre et solo éventuel sont à nous.
 James P. Johnson (paroles de Henry Creamer, non utilisées), 1926. Partition publiée à New York par Jerome H. Remick en 1926 ([Morgan Library](https://themorgan.org/node/1248691), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Who's Sorry Now? (facile)
+
+Ted Snyder (paroles de Bert Kalmar et Harry Ruby, non utilisées), 1923. Partition publiée à New York par Waterson, Berlin & Snyder en 1923 ([Morgan Library](https://themorgan.org/node/1250156), lu en extrait). Une édition de Londres porte la même année ; nous n'avons pas pu savoir si elle a paru dans les 30 jours (voir la limite de la règle). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
