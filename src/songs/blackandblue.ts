@@ -41,12 +41,12 @@ export const blackandblue: SongSource = {
     Eb Ab7 | Eb | Cm | Fm/C |
     Cm | F9 | Eb/Bb Edim7 | Bb7/F Bb9 |
     Eb Ab7 | Eb`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
