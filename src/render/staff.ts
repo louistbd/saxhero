@@ -124,12 +124,23 @@ export function createStaffRenderer(): StaffRenderer {
         const cursor = { ...strip(line), playX: Math.max(lineX, strip(line).playX) };
         drawPlayLine(cursor);
         if (near) drawPlayLine({ ...f, playX: lineX }, near);
-        for (let i = 0; i < cells.length;) {
+        const at = (l: number, cell: number): number => origin + l * page.line + cell * page.cell;
+        // Comme sur une feuille d'exercice : seul le passage est écrit, le reste de sa dernière ligne est blanc.
+        const passage = view.loop ?? { from: 0, to: timeline.duration };
+        const stop = origin + Math.ceil((passage.to - origin) / page.bar - 1e-6) * page.bar;
+        const written = cells.map((c, i) => (at(c.line, i) < stop - 1e-6 ? c : undefined));
+        const part = (l: number, from: number, to: number): Frame => ({
+          ...strip(l), span: { from: Math.max(at(l, from), passage.from) * pps, to: Math.min(at(l, to), passage.to) * pps, opens: from === 0 },
+        });
+        for (let i = 0; i < written.length;) {
+          const c = written[i];
           let to = i + 1;
-          while (cells[to]?.line === cells[i]!.line) to++;
-          drawLine(strip, cells, i, to, (l, cell) => origin + l * page.line + cell * page.cell);
+          while (to < written.length && written[to]?.line === c?.line) to++;
+          if (c) drawLine(part(c.line, i, to), strip, written, i, to, at);
           i = to;
         }
+        // Les noms passent en dernier : celui d'une fin de mesure déborde un peu sur la suivante, rien ne doit le couper.
+        written.forEach((c, i) => c && drawLabels(part(c.line, i, i + 1), 1 - c.veil));
         drawSignature(f);
         markerY = drawMarker(cursor, e.spelling, markerY);
         ctx.restore();
@@ -141,6 +152,8 @@ export function createStaffRenderer(): StaffRenderer {
       drawPlayLine(f);
       drawStaffLines(f, box.x, right);
       drawMusic(f);
+      drawLabels(f);
+      if (view.loop) drawLoop(f, view.loop);
       // Ce qui est passé s'efface sous la clé et l'armure, qui ne bougent pas.
       const fade = ctx.createLinearGradient(box.x + fixedWidth, 0, playX - m.gap * 1.2, 0);
       fade.addColorStop(0, PAPER);
@@ -163,18 +176,14 @@ function scrollSpeed({ notes, speed }: Timeline): number {
 }
 
 function drawMusic(f: Frame): void {
-  drawBarlines(f);
   drawTails(f);
+  drawBarlines(f);
   drawNotes(f);
-  drawLabels(f);
-  if (f.view.loop) drawLoop(f, f.view.loop);
 }
 
 /** Les parts `from` à `to` d'une ligne de la partition fixe, entre leurs barres, avec leur voile. */
-function drawLine(strip: Strip, cells: readonly PageCell[], from: number, to: number, at: (line: number, cell: number) => number): void {
+function drawLine(f: Frame, strip: Strip, cells: readonly (PageCell | undefined)[], from: number, to: number, at: (line: number, cell: number) => number): void {
   const { line } = cells[from]!;
-  const whole = strip(line);
-  const f: Frame = { ...whole, span: { from: at(line, from) * whole.e.pps, to: at(line, to) * whole.e.pps, opens: from === 0 } };
   const { ctx, box, m, e } = f;
   const { barlines, glyphs } = e.layout;
   /** Bord gauche d'une part : sa barre de mesure, ou un peu avant sa première note. */
@@ -186,9 +195,9 @@ function drawLine(strip: Strip, cells: readonly PageCell[], from: number, to: nu
     return strip(of).toX(x) - m.gap * (glyphs.some((g) => g.accidental && Math.abs(g.x - x) < 1) ? 2.2 : 1.1);
   };
   const after = cells[to];
-  const left = from ? edge(from) - m.gap * 0.15 : f.toX(f.span!.from) - m.gap * 2.8;
+  const left = from ? edge(from) - m.gap * 0.15 : f.toX(at(line, 0) * e.pps) - m.gap * 2.8;
   const end = f.toX(barlines.at(-1)!.x) + m.gap * 0.55;
-  const right = Math.min(end, after ? Math.min(edge(to), edge(to, after.line)) - m.gap * 0.15 : edge(to) + m.gap * 0.2);
+  const right = Math.min(end, after ? Math.min(edge(to), edge(to, after.line)) - m.gap * 0.15 : edge(to) + Math.max(2, m.gap * 0.15));
   if (right <= left) return;
   ctx.save();
   ctx.beginPath();
@@ -310,7 +319,7 @@ function drawNotes(f: Frame): void {
   const { box, right } = f;
   const { layout } = f.e;
   const seen = (from: number, to: number): boolean => f.toX(to) > box.x - 60 && f.toX(from) < right + 60;
-  for (const t of layout.ties) if (seen(t.from.x, t.to.x)) drawTie(f, t);
+  for (const t of layout.ties) if (seen(t.from.x, t.to.x) && (onLine(f, t.from.x) || onLine(f, t.to.x))) drawTie(f, t);
   for (const g of layout.glyphs) if (seen(g.x, g.x) && onLine(f, g.x)) drawStem(f, g);
   for (const g of layout.groups) if (seen(g.glyphs[0]!.x, g.glyphs.at(-1)!.x) && onLine(f, g.glyphs[0]!.x)) drawBeams(f, g);
   for (const g of layout.glyphs) if (seen(g.x, g.x) && onLine(f, g.x)) drawHead(f, g);
@@ -443,7 +452,7 @@ const LEFT: readonly SaxKey[] = ["g1", "g2", "g3"];
 const RIGHT: readonly SaxKey[] = ["d1", "d2", "d3"];
 
 /** Nom de la note et touches à enfoncer, alignés sous elle. */
-function drawLabels(f: Frame): void {
+function drawLabels(f: Frame, strength = 1): void {
   const { ctx, box, view, m, e, toX, right } = f;
   if (!m.nameSize && !m.row) return;
   for (const n of view.timeline.notes) {
@@ -453,7 +462,7 @@ function drawLabels(f: Frame): void {
     const state = stateOf(view, n.index);
     const next = n.index === view.next && state === "à venir";
     // La prochaine se lit d'abord ; les autres attendent en gris.
-    ctx.globalAlpha = next ? 1 : state === "à venir" ? 0.55 : 0.2;
+    ctx.globalAlpha = strength * (next ? 1 : state === "à venir" ? 0.55 : 0.2);
     if (m.nameSize) {
       const name = frenchName(view.timeline.score.notes[n.index]!.pitch);
       const size = Math.min(m.nameSize * (next ? 1.2 : 1), (slot - 4) / letteringWidth(ctx, name, 1));
@@ -533,10 +542,9 @@ function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLC
   return canvas;
 }
 
-/** Passage en boucle : le reste du morceau dans l'ombre. */
-function drawLoop({ ctx, box, m, e, toX, right, span }: Frame, loop: { from: number; to: number }): void {
-  // Sur la partition fixe, la première ligne s'ouvre sur le passage : rien à mettre dans l'ombre avant lui.
-  const from = span && loop.from * e.pps < span.from + 1 ? box.x : toX(loop.from * e.pps) - m.gap * 1.6;
+/** Partition qui défile, passage en boucle : le reste du morceau dans l'ombre. */
+function drawLoop({ ctx, box, m, e, toX, right }: Frame, loop: { from: number; to: number }): void {
+  const from = toX(loop.from * e.pps) - m.gap * 1.6;
   const to = toX(loop.to * e.pps) - m.gap * 0.6;
   ctx.fillStyle = withAlpha(mix(PAPER, INK, 0.5), 0.6);
   if (from > box.x) ctx.fillRect(box.x, box.y, Math.min(from, right) - box.x, box.height);
