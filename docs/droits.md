@@ -143,6 +143,60 @@ Johannes Brahms, 1869, d'après une csárdás de Béla Kéler, « Bártfai emlé
 [IMSLP](https://imslp.org/wiki/B%C3%A1rtfai_Eml%C3%A9k_Cs%C3%A1rd%C3%A1s,_Op.31_(K%C3%A9ler,_B%C3%A9la))). Brahms est mort
 en 1897, Kéler en 1882 (cette date est de mémoire). Libre en France et aux États-Unis. L'orchestre électronique est à nous.
 
+## Les Yeux noirs (moyen)
+
+Air de la « Valse hommage » op. 21 de Florian Hermann, publiée en 1879
+([IMSLP](https://imslp.org/wiki/Dark_Eyes_(Folk_Songs,_Russian)),
+[Florian Hermann](https://en.wikipedia.org/wiki/Florian_Hermann)), devenue romance vers 1884 dans un arrangement de S. Gerdel.
+Libre aux États-Unis. En France, Hermann serait mort en 1892 ; cette date est donnée sans preuve, mais une œuvre de 1879
+laisse peu de doute. Pas de paroles, aucun solo de disque repris. Accords, solo et orchestre sont écrits pour le jeu.
+
+## Motherless Child (facile)
+
+Chant traditionnel afro-américain, d'auteur inconnu, chanté dès les années 1870, imprimé en 1899 par W. E. Barton
+([SecondHandSongs](https://secondhandsongs.com/work/63932/adaptations),
+[article](https://en.wikipedia.org/wiki/Sometimes_I_Feel_Like_a_Motherless_Child)). Libre en France et aux États-Unis.
+Pas de paroles ; l'arrangement de Burleigh (1918) n'est pas repris. Accords, solo et orchestre sont écrits pour le jeu.
+
+**St. James Infirmary** a été écarté : chant ancien sans doute anonyme, mais déposé en 1929 par Irving Mills sous le nom
+de Joe Primrose. Libre aux États-Unis, douteux en France.
+
+## Bill Bailey (moyen)
+
+« Bill Bailey, Won't You Please Come Home », Hughie Cannon, New York, Howley, Haviland & Dresser, 1902
+([article](https://en.wikipedia.org/wiki/(Won%27t_You_Come_Home)_Bill_Bailey)). Cannon est mort en 1912
+([DAHR](https://adp.library.ucsb.edu/names/100320)). Libre en France et aux États-Unis. Pas de paroles. Accords, solo et orchestre sont écrits pour le jeu.
+
+## Minuit bleu (facile)
+
+Composition originale écrite pour le jeu en 2026, sur les accords du blues de douze mesures, qui n'appartiennent à
+personne. Aucun thème existant n'a été repris ; la ressemblance avec un standard n'a pas pu être vérifiée à l'oreille.
+
+## Down by the Riverside (moyen)
+
+Chant traditionnel afro-américain, d'auteur inconnu, antérieur à la guerre de Sécession, imprimé en 1918 dans *Plantation
+Melodies* de Rodeheaver ([article](https://en.wikipedia.org/wiki/Down_by_the_Riverside),
+[Ballad Index](https://balladindex.org/Ballads/San480.html)). Libre en France et aux États-Unis. Pas de paroles. Accords, solo et orchestre sont écrits pour le jeu.
+
+**Joshua Fit the Battle of Jericho**, prévu à cette place, a été écarté : aucune source lisible pour contrôler l'air.
+
+## Swing Low, Sweet Chariot (facile)
+
+Chant traditionnel afro-américain, souvent attribué à Wallace Willis, imprimé en 1872 dans *Jubilee Songs* des Fisk Jubilee
+Singers ([Hymnology Archive](https://hymnologyarchive.com/swing-low-sweet-chariot)). Libre en France et aux États-Unis. Pas de
+paroles. Accords et orchestre sont écrits pour le jeu.
+
+## Sable tiède (moyen)
+
+Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
+n'a pas pu être vérifiée à l'oreille.
+
+## Zigzag (difficile)
+
+Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a été repris ; la ressemblance avec un standard
+n'a pas pu être vérifiée à l'oreille.
+Sa grille est faite d'enchaînements communs à beaucoup de morceaux de be-bop, qui n'appartiennent à personne.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

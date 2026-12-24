@@ -153,6 +153,43 @@ Comparé par un script à une sonnerie « Brahms » de [rtttl-hub](https://githu
 `0c4a963`) : 74 notes sur 74, durées comprises, une fois les valeurs doublées. La partie lente du milieu et les
 changements de vitesse de l'original ne sont pas repris ; le tempo est fixe. Introduction et fin sont à nous.
 
+### Les Yeux noirs : hauteurs contrôlées, **pas d'édition ancienne**
+
+Comparé par un script à la transcription « Ochi Chornye » de [openbook](https://github.com/veltzer/openbook) : 31 notes sur 31, une quarte plus haut (la 32e y
+est la reprise). Le rythme est passé à quatre temps par nous. Le solo est à nous.
+
+### Motherless Child : contrôlé, **pas d'édition ancienne**
+
+Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : les 34 premières notes sont les mêmes, durées comprises. La fin du
+couplet est raccourcie de quatre mesures. Le solo est à nous.
+
+### Bill Bailey : refrain contrôlé, **pas d'édition ancienne**
+
+Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : 73 notes, mêmes hauteurs, mêmes places. Le solo est à nous.
+
+### Minuit bleu
+
+Composition originale : pas de source.
+
+### Down by the Riverside : contrôlé, **pas d'édition ancienne**
+
+Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : couplet et refrain, 89 notes, mêmes hauteurs, mêmes places. Accords,
+solo et fin sont à nous.
+
+### Swing Low, Sweet Chariot : hauteurs contrôlées, **pas d'édition ancienne**
+
+Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : refrain et couplet, 71 notes, mêmes hauteurs. Les doubles croches y
+sont inégales ; ici elles deviennent des croches, plus faciles, donc 46 notes tombent un peu ailleurs dans le temps. Le
+dernier refrain a quelques ornements à nous.
+
+### Sable tiède
+
+Composition originale : pas de source.
+
+### Zigzag
+
+Composition originale : pas de source.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

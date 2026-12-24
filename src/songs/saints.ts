@@ -18,6 +18,7 @@ export const saints: SongSource = {
   swing: 2 / 3,
   fifths: -1,
   style: "nouvelle-orleans",
+  genre: "jazz",
   melody: `r:1 | r:1 | r:1 | r:1 |
     r:4 F4:4 A4:4 Bb4:4 | C5:1 | r:4 F4:4 A4:4 Bb4:4 | C5:1 |
     r:4 F4:4 A4:4 Bb4:4 | C5:2 A4:2 | F4:2 A4:2 | G4:1 |

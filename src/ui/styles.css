@@ -70,7 +70,9 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .entete h1:not(.logo) { font-size: 2.5rem; color: #fff; }
 .entete nav { display: flex; gap: .8rem; }
 /* La roue des morceaux : elle défile, et ses bords s'effacent. */
-.morceaux { position: absolute; right: 1.3rem; top: 4.9rem; bottom: 3.9rem; width: min(47.8rem, 58%); display: flex; flex-direction: column; justify-content: safe center; gap: .75rem; padding: 1rem .5rem 1.2rem; overflow: hidden auto; scrollbar-width: none; mask-image: linear-gradient(transparent, #000 1.1rem, #000 calc(100% - 1.4rem), transparent); }
+.filtres { position: absolute; right: 1.8rem; top: 5.4rem; width: min(43.4rem, calc(58% - 4.4rem)); display: flex; gap: .7rem; }
+.morceau[hidden] { display: none; }
+.morceaux { position: absolute; right: 1.3rem; top: 8.2rem; bottom: 3.9rem; width: min(47.8rem, 58%); display: flex; flex-direction: column; justify-content: safe center; gap: .75rem; padding: 1rem .5rem 1.2rem; overflow: hidden auto; scrollbar-width: none; mask-image: linear-gradient(transparent, #000 1.1rem, #000 calc(100% - 1.4rem), transparent); }
 .morceau { flex: none; }
 .morceau { border: var(--trait) solid var(--encre); border-radius: 1.3rem; background: var(--teinte); color: var(--sur); box-shadow: 0 .4rem 0 var(--encre); margin-left: 3.4rem; transition: margin .16s ease-out; }
 .morceau.choisi { margin-left: 0; box-shadow: 0 .5rem 0 var(--encre), 0 0 0 .28rem #fff, 0 .5rem 0 .28rem #fff; }

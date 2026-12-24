@@ -18,6 +18,7 @@ export const velours: SongSource = {
   swing: 2 / 3,
   fifths: 1,
   style: "swing",
+  genre: "jazz",
   melody: `r:1 | r:1 | r:1 | r:1 |
     r:8 D4:8 G4:8 A4:8 Bb4:8 B4:4 D5:8~ | D5:4 E5:8 D5:8 r:8 Bb4:8 G4:4 |
     r:8 D4:8 G4:8 A4:8 Bb4:8 B4:4 D5:8~ | D5:4 F5:8 D5:8 r:8 B4:8 G4:4 |
