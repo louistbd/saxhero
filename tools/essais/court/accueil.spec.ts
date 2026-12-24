@@ -26,8 +26,15 @@ for (const [width, height] of [[1280, 720], [1440, 810]] as const)
     await expect(choisi).toHaveText(premier);
     await enPlace(page);
 
+    // Chaque filtre montre des morceaux, et le morceau choisi en fait partie. Sur un petit écran, le nombre disparaît.
+    for (const filtre of [/^Parker/, /^Coltrane/, /^Tous/]) {
+      await page.getByRole("button", { name: filtre }).click();
+      expect(await page.locator(".morceau:visible").count()).toBeGreaterThan(1);
+      await enPlace(page);
+    }
+
     // Au milieu du jazz, on joue puis on quitte : même morceau, même filtre.
-    await page.getByRole("button", { name: /^Jazz \(/ }).click();
+    await page.getByRole("button", { name: /^Jazz/ }).click();
     for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowDown");
     await enPlace(page);
     const joue = await choisi.innerText();
