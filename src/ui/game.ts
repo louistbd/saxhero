@@ -1,16 +1,15 @@
-import { createRival } from "../core/rival";
 import { goalOf, HATS, rewardFor } from "../core/hats";
 import type { JudgeEvent } from "../core/judge";
-import { compileScore, makeTimeline, type SongSource } from "../core/notation";
+import { compileScore, type SongSource } from "../core/notation";
 import type { Screen } from "./app";
 import type { App } from "./app";
 import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
 import { choice as button, hatIcon, medal, overlay, slider, toggle } from "./parts";
 import { Run, type Mode } from "./run";
-import { HAT_LANDING, paintFace } from "../render/scene";
+import { HAT_LANDING } from "../render/scene";
 import { createStage, HAT_DELAY } from "./stage";
-import { bestOf, rankOf, saveBest, saveRank } from "./store";
+import { rankOf, saveBest, saveRank } from "./store";
 import { latencyScreen } from "./latency";
 import { themeOf, wear } from "./themes";
 
@@ -34,19 +33,6 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
   const practice: Practice = { speed: 0.7, from: firstPassage.from, to: firstPassage.to, metronome: true };
   const stage = createStage(app, song);
   let demo = false;
-  // Le duel : contre ton record, ou contre un rival tant que tu n'en as pas.
-  const rivalName = h("small", {});
-  const [myFace, rivalFace] = [h("canvas", { class: "tete" }), h("canvas", { class: "tete rival" })];
-  const duel = h("div", { class: "duel", role: "img", aria: { label: "Duel" } }, myFace, h("div", {}, h("span", { class: "duel-barre" }, h("i", {})), h("p", {}, h("small", {}, "Toi"), rivalName)), rivalFace);
-  let rival = newRival();
-  let leading = false;
-  function newRival(): ReturnType<typeof createRival> {
-    const best = bestOf(song.id, app.settings.autoBreath)?.points;
-    rivalName.textContent = best ? "Ton record" : "Rival";
-    void paintFace(myFace, app.hat.id);
-    void paintFace(rivalFace, song.id);
-    return createRival(makeTimeline(score, 1).notes, best);
-  }
   let run = create();
 
   const points = h("strong", {}, "0");
@@ -82,8 +68,6 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
   function restart(listen = false): void {
     run.stop();
     demo = listen;
-    rival = newRival();
-    leading = false;
     run = create();
     run.onEvent = onEvent;
     run.onFinish = onFinish;
@@ -155,7 +139,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     app.audio.effect(record && s.points > 0 ? "record" : "foule");
     const total = h("strong", {}, "0");
     panel.open(["Aïe, les oreilles !", "Ça vient !", "Pas mal !", "Bien joué !", "Superbe !", "Magnifique !"][s.pearls]!,
-      h("div", { class: "resultat" }, medal(s.pearls), h("p", { class: "total" }, total, h("span", {}, s.points > rival.total ? `Duel gagné !${record ? " Nouveau record !" : ""}` : `Il te manque ${(rival.total - s.points + 1).toLocaleString("fr-FR")} points pour gagner le duel.`))),
+      h("div", { class: "resultat" }, medal(s.pearls), h("p", { class: "total" }, total, h("span", {}, record ? "Nouveau record !" : "points"))),
       reward ? h("p", { class: "gain" }, hatIcon(song.id, true), h("span", {}, h("b", {}, reward === "chapeau" ? "Nouveau chapeau !" : "Il brille !"),
         reward === "chapeau" ? `Tu gagnes ${hatName}. Il est aussi au vestiaire.` : `Rang S : ${hatName} scintille.`))
         : !!goal && h("p", { class: "gain a-venir" }, hatIcon(song.id, goal.rank === "S"), h("span", {}, `Rang ${goal.rank} pour ${goal.text}.`)),
@@ -196,7 +180,6 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
   const el: HTMLElement = h("main", { class: `ecran jeu ${mode}` }, stage.canvas,
     h("section", { class: "bord" }, pauseButton,
       h("div", { class: "titre-jeu" }, h("h1", {}, song.title), h("p", {}, `${MODE_NAME[mode]}, `, measure)),
-      mode === "jouer" && duel,
       mode === "jouer" ? h("div", { class: "compteurs" }, h("p", { class: "points" }, points),
         h("p", { class: "serie" }, multiplier, h("span", { class: "crans", aria: { hidden: "true" } }, ...pips)))
         : practiceBar()),
@@ -230,16 +213,6 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     else if (verdict.classList.contains("decompte")) verdict.textContent = "";
     const at = score.measures.findLastIndex((m) => run.timeline.seconds(m.tick) <= Math.max(0, run.time) + 1e-6) + 1;
     measure.textContent = `mesure ${Math.max(1, at)} sur ${last}`;
-    if (mode === "jouer" && !demo && !finale) {
-      const side = rival.balance(run.score.points, run.time);
-      duel.style.setProperty("--part", side.toFixed(3));
-      // Une petite marge évite de changer de tête à chaque note.
-      if (leading ? side < 0.48 : side > 0.52) {
-        leading = !leading;
-        duel.classList.toggle("devant", leading);
-        if (leading) app.audio.effect("serie");
-      }
-    }
     points.textContent = run.score.points.toLocaleString("fr-FR");
     // La salle s'enflamme avec la série. Une note ratée la refroidit.
     const level = mode === "jouer" && !demo ? run.score.multiplier : 1;

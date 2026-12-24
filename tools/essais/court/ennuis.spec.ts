@@ -101,7 +101,7 @@ test("redimensionner en pleine partie : la piste suit et rien n'est perdu", asyn
     await page.waitForTimeout(600);
     await page.setViewportSize({ width, height });
     await expect.poll(() => page.evaluate(() =>
-      [...document.querySelectorAll<HTMLCanvasElement>("canvas:not(.tete)")].filter((c) => c.checkVisibility()).every((c) => Math.abs(c.width - c.clientWidth * devicePixelRatio) <= 1 && Math.abs(c.height - c.clientHeight * devicePixelRatio) <= 1 && c.clientHeight > 100),
+      [...document.querySelectorAll("canvas")].filter((c) => c.checkVisibility()).every((c) => Math.abs(c.width - c.clientWidth * devicePixelRatio) <= 1 && Math.abs(c.height - c.clientHeight * devicePixelRatio) <= 1 && c.clientHeight > 100),
     )).toBe(true);
   }
   const b = await bilan(page);
@@ -121,7 +121,7 @@ for (const [width, height] of [[1024, 600], [1280, 640], [1280, 720]] as const)
     for (const mode of ["apprendre", "entrainer", "jouer"] as const) {
       await lancer(page, mode);
       expect(await debord(), mode).toEqual({ large: 0, haut: 0 });
-      for (const c of await page.locator("canvas:not(.tete)").all()) expect((await c.boundingBox())!.height, mode).toBeGreaterThan(150);
+      for (const c of await page.locator("canvas").all()) expect((await c.boundingBox())!.height, mode).toBeGreaterThan(150);
       for (const bouton of await page.locator("button:visible").all()) await expect(bouton, mode).toBeInViewport({ ratio: 1 });
       await quitter(page);
     }

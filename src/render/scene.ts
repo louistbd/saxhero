@@ -234,14 +234,6 @@ export function drawHero(ctx: Ctx, x: number, y: number, height: number, view: H
   ctx.restore();
 }
 
-/** La tête du canard dans une vignette, avec ce chapeau. */
-export async function paintFace(canvas: HTMLCanvasElement, hat: string): Promise<void> {
-  await loadScene("", hat);
-  canvas.width = canvas.height = 160;
-  const ctx = canvas.getContext("2d");
-  if (ctx) drawHero(ctx, 78, 398, 400, { act: "attente", beat: 0, calm: true, hat: { id: hat, shiny: false } });
-}
-
 /** Où sort le son : le pavillon, pour un canard posé en (x, y). */
 export const bellOf = (x: number, y: number, height: number): readonly [number, number] => [
   x + (HERO.bellX - HERO.footX) * (height / HERO.tall), y + (HERO.bellY - HERO.footY) * (height / HERO.tall),

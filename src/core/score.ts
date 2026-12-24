@@ -7,9 +7,6 @@ const HALF = 50;
 const STREAK_STEP = 10;
 const MAX_MULTIPLIER = 4;
 
-/** Multiplicateur après tant de notes réussies à la suite. */
-export const multiplierAt = (streak: number): number => Math.min(MAX_MULTIPLIER, 1 + Math.floor(streak / STREAK_STEP));
-
 export interface Summary {
   readonly points: number;
   readonly bestStreak: number;
@@ -43,7 +40,7 @@ export class ScoreKeeper {
   }
 
   get multiplier(): number {
-    return multiplierAt(this.streak);
+    return Math.min(MAX_MULTIPLIER, 1 + Math.floor(this.streak / STREAK_STEP));
   }
 
   add(e: JudgeEvent): void {

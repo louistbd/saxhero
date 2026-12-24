@@ -119,17 +119,8 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 /* En jeu */
 .bord { position: absolute; inset: 0 0 auto; height: var(--haut, 5.6rem); display: flex; align-items: center; gap: 1.1rem; padding: 0 1.5rem; }
 .titre-jeu { flex: 1; color: #fff; min-width: 0; }
-.titre-jeu h1 { font-size: 1.7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: .15em .1em; margin: -.15em -.1em; }
+.titre-jeu h1 { font-size: 1.7rem; white-space: nowrap; }
 .titre-jeu p { font-weight: 800; }
-.duel { --part: .5; display: flex; align-items: center; gap: .3rem; width: clamp(12rem, 27vw, 30rem); color: #fff; }
-.duel > div { flex: 1; }
-.duel p { display: flex; justify-content: space-between; padding: 0 .3rem; font: 400 .95rem/1.2 var(--titre); }
-.duel small { font-size: inherit; -webkit-text-stroke: .28em var(--encre); paint-order: stroke fill; }
-.duel-barre { display: block; height: 1.3rem; border-radius: 1rem; border: var(--trait) solid var(--encre); background: #A143F0; overflow: hidden; }
-.duel-barre i { display: block; height: 100%; width: calc(var(--part) * 100%); background: var(--or); border-right: .2rem solid var(--encre); transition: width .15s linear; }
-.tete { flex: none; width: 4rem; height: 4rem; border-radius: 50%; border: var(--trait) solid var(--encre); background: #fff; transition: scale .2s; }
-.tete.rival { background: #E3B8FF; transform: scaleX(-1); filter: hue-rotate(150deg); }
-.duel.devant .tete:not(.rival), .duel:not(.devant) .tete.rival { scale: 1.12; }
 .compteurs { display: flex; align-items: center; gap: 1.4rem; }
 .points { font: 400 3rem/1 var(--titre); color: #fff; font-variant-numeric: tabular-nums; -webkit-text-stroke-width: .2em; }
 .serie { display: grid; justify-items: center; gap: .3rem; width: 7.5rem; }
