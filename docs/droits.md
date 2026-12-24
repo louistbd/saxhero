@@ -197,6 +197,11 @@ Composition originale écrite pour le jeu en 2026. Aucun thème existant n'a ét
 n'a pas pu être vérifiée à l'oreille.
 Sa grille est faite d'enchaînements communs à beaucoup de morceaux de be-bop, qui n'appartiennent à personne.
 
+## Maple Leaf Rag (difficile)
+
+Scott Joplin, publié par John Stark en 1899 ; Joplin est mort en 1917. Libre en France et aux États-Unis. La gravure lue
+(Mutopia n° 2011/11/13-23, d'après l'édition d'origine) est sous licence CC0. Les paroles ajoutées en 1950 ne sont pas utilisées.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

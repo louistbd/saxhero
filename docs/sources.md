@@ -190,6 +190,12 @@ Composition originale : pas de source.
 
 Composition originale : pas de source.
 
+### Maple Leaf Rag : écrit d'après la gravure
+
+Source : gravure Mutopia n° 2011/11/13-23 de l'édition de 1899 ([dépôt](https://github.com/MutopiaProject/MutopiaProject),
+`ftp/JoplinS/maple/`). La mélodie (note du haut de la main droite) et la main gauche en sont tirées par un script. Ce qui
+change : pas de reprises ni de retour de la première partie, mélodie une octave plus bas, mesures 7 à 12 repliées.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

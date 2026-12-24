@@ -13,6 +13,7 @@ import { jingle } from "./jingle";
 import { joie } from "./joie";
 import { lac } from "./lac";
 import { lumiere } from "./lumiere";
+import { mapleleaf } from "./mapleleaf";
 import { minuitbleu } from "./minuitbleu";
 import { montagne } from "./montagne";
 import { motherless } from "./motherless";
@@ -28,5 +29,5 @@ import { zigzag } from "./zigzag";
 export const SONGS: readonly SongSource[] = [
   lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot,
   facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable,
-  entertainer, montagne, cancan, hongroise, zigzag,
+  entertainer, montagne, cancan, hongroise, zigzag, mapleleaf,
 ];
