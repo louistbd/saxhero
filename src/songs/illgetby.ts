@@ -39,12 +39,12 @@ export const illgetby: SongSource = {
     Cm C7 | C7 Caug | Fm7 | Fm7 Bb7 |
     Eb6 B6 | Emaj7 Eb6 | Fm7 G7 | G7 |
     Cm C7 | C7 Caug | Fm7 | Fm7 Bb7 |
-    Eb6 B6 | Emaj7 Eb6`,
-  arrangement: `light | light+ | groove | groove |
+    Eb6 B6 | Eb6`,
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove+ | shout | shout |
