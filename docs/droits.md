@@ -655,6 +655,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Jimmie Cox, 1923. Déposé aux États-Unis le 17 décembre 1923, n° 24658 ([article](https://en.wikipedia.org/wiki/Nobody_Knows_You_When_You%27re_Down_and_Out), lu en extrait) ; la date de la première édition imprimée n'a pas été trouvée. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Chicago (moyen)
+
+Fred Fisher, 1922. Partition publiée à New York par Fred Fisher en 1922 ([IMSLP](https://imslp.org/wiki/Chicago_(Fisher,_Fred)), lu en extrait). Fisher, né à Cologne, est mort en 1942 ([Morgan Library](https://themorgan.org/node/1273606), lu en extrait) : son œuvre est donc aussi libre en France par la durée, prorogations de guerre comprises. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
