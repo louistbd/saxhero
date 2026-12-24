@@ -333,6 +333,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Composition originale écrite pour le jeu en 2026, sur les accords du blues de douze mesures, une suite d'accords qui n'appartient à personne. Aucun thème
 existant n'a été repris ; la ressemblance avec un standard ou un solo de disque n'a pas pu être vérifiée à l'oreille.
 
+## Anatole prend le train (moyen)
+
+Composition originale écrite pour le jeu en 2026, sur un anatole, une suite d'accords qui n'appartient à personne. Aucun thème
+existant n'a été repris ; la ressemblance avec un standard ou un solo de disque n'a pas pu être vérifiée à l'oreille.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

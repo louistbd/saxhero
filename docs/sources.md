@@ -333,6 +333,10 @@ pas été comparée à la partition d'origine.
 
 Composition originale : pas de source.
 
+### Anatole prend le train
+
+Composition originale : pas de source.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
