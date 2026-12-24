@@ -412,6 +412,12 @@ l'oreille.
 Harry Ruby (paroles de Bert Kalmar, non utilisées), 1930. Partition publiée à New York par Harms en 1930 ([IMSLP](https://imslp.org/wiki/Three_Little_Words_(Ruby,_Harry)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
+## Whispering (facile)
+
+John Schonberger et Vincent Rose (paroles de Richard Coburn, non utilisées), 1920. Partition publiée à San Francisco par Sherman, Clay & Co. en 1920 ([IMSLP](https://imslp.org/wiki/Whispering_(Schonberger,_John)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
+Le thème be-bop « Groovin' High », bâti sur la même grille, est protégé et n'est pas repris.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
