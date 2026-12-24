@@ -49,9 +49,9 @@ export const zigzag: SongSource = {
     Cm7 F7 | Bb6 | Bb6 G7 | Cm7 F7 |
     Dm7 G7 | Cm7 F7 | Bb7 | Eb7 Edim7 |
     Cm7 F7 | Bb6`,
-  arrangement: `drums | drums+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
@@ -61,9 +61,9 @@ export const zigzag: SongSource = {
     shout | shout | shout | shout |
     shout | shout+ | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | groove | groove |
-    groove | groove | groove | groove |
-    groove+ | end`,
+    shout | break+ | shout | shout |
+    shout | shout | shout | shout |
+    stop | end`,
   sections: [
     { name: "Introduction", from: 1, to: 2 },
     { name: "Thème", from: 3, to: 18 },
