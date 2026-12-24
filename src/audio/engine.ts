@@ -16,8 +16,8 @@ interface Planned {
   play(at: number): AudioBufferSourceNode | undefined;
 }
 
-/** Tout ce qu'une reprise doit jouer, daté en secondes du contexte et trié. `part` isole un instrument (mesures). */
-export function planBand(studio: Studio, r: BandRequest & { readonly part?: string }, out: ReturnType<Studio["openBand"]>): Planned[] {
+/** Tout ce qu'une reprise doit jouer, daté en secondes du contexte et trié. */
+export function planBand(studio: Studio, r: BandRequest, out: ReturnType<Studio["openBand"]>): Planned[] {
   const { timeline, fromTick, toTick } = r;
   const { score } = timeline;
   const zero = r.startAt - timeline.seconds(fromTick);

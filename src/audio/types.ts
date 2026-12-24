@@ -1,5 +1,6 @@
 /** Contrat entre le son et le reste du jeu. Implémenté par `createAudioEngine()` dans `engine.ts`. */
 import type { PlayerState } from "../core/judge";
+import type { BandEvent } from "./band";
 import type { Timeline } from "../core/notation";
 
 export interface BandRequest {
@@ -15,6 +16,8 @@ export interface BandRequest {
   readonly melody: boolean;
   /** Ajoute un clic sur chaque temps. */
   readonly metronome: boolean;
+  /** Un seul instrument de l'orchestre, au lieu de tous. */
+  readonly part?: BandEvent["part"];
 }
 
 export interface BandHandle {

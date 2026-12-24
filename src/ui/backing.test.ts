@@ -35,6 +35,18 @@ describe("orchestre du jeu libre", () => {
     const at = (bar: number): number => { audio.now = started[0]!.startAt + bar * BAR + 0.05; return backing.measure(); };
     expect([at(0), at(1), at(11), at(35), at(36), at(40)]).toEqual([0, 1, 11, 35, 0, 4]);
   });
+  it("joue la batterie seule, avec le métronome, et date les gestes depuis le premier temps", () => {
+    const { audio, started } = studio();
+    const backing = createBacking(audio);
+    expect(backing.since(audio.now)).toBe(-Infinity);
+    backing.start(blues.song, { part: "drums", metronome: true });
+    expect(started.map((r) => [r.part, r.metronome])).toEqual([["drums", true]]);
+    const first = started[0]!.startAt;
+    // Le temps ne repart pas à zéro à chaque tour : l'air peut être plus long que la boucle.
+    for (audio.now = first; audio.now < first + 1.5 * BARS * BAR; audio.now += 0.1) backing.measure();
+    expect(started.map((r) => r.part)).toEqual(["drums", "drums"]);
+    expect([backing.since(first - 0.5), backing.since(first + 100)].map((t) => Math.round(t * 1000))).toEqual([-500, 100_000]);
+  });
   it("s'arrête d'un coup, et ne rejoue pas les tours manqués quand l'onglet était caché", () => {
     const { audio, started, stopped } = studio();
     const backing = createBacking(audio);
