@@ -369,6 +369,11 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Nacio Herb Brown (paroles d'Arthur Freed, non utilisées), 1929. Titre cité parmi les œuvres de 1929 devenues libres en 2025 ([Duke](https://web.law.duke.edu/cspd/publicdomainday/2025/), lu à travers la presse). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Tea for Two (facile)
+
+Vincent Youmans (paroles d'Irving Caesar, non utilisées), 1924. Partition publiée à New York par Harms en 1924 ([IMSLP](https://imslp.org/wiki/Tea_for_Two_(Youmans,_Vincent)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
