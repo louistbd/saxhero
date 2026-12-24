@@ -298,6 +298,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Walter Donaldson (paroles de Gus Kahn, non utilisées), 1928. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
+## Star Dust (moyen)
+
+Hoagy Carmichael (paroles de Mitchell Parish, non utilisées), composée en 1927. Partition publiée par Mills Music en 1929, manuscrit déposé en janvier 1928 ([IMSLP](https://imslp.org/wiki/Star_Dust_(Carmichael,_Hoagy)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
