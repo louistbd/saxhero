@@ -328,6 +328,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Irving Berlin, 1927. Partition publiée à New York par Irving Berlin Inc. en 1927 ([IMSLP](https://imslp.org/wiki/Blue_Skies_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Quart de tour (moyen)
+
+Composition originale écrite pour le jeu en 2026, sur les accords du blues de douze mesures, une suite d'accords qui n'appartient à personne. Aucun thème
+existant n'a été repris ; la ressemblance avec un standard ou un solo de disque n'a pas pu être vérifiée à l'oreille.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
