@@ -433,6 +433,11 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 Richard Whiting et Newell Chase (paroles de Leo Robin, non utilisées), 1930. Partition publiée à New York par Famous Music en 1930 ([IMSLP](https://imslp.org/wiki/Playboy_of_Paris_(Whiting,_Richard_Armstrong)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## I'm a Dreamer, Aren't We All (facile)
+
+Ray Henderson (paroles de B. G. DeSylva et Lew Brown, non utilisées), 1929. Partition publiée à New York par DeSylva, Brown and Henderson en 1929 ([Morgan Library](https://www.themorgan.org/node/1210526), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
