@@ -19,11 +19,17 @@ import { themeOf, wear } from "./themes";
 import { wardrobeScreen } from "./wardrobe";
 
 let chosen = 0;
-/** Ne montrer que le jazz. */
-let jazzOnly = false;
-const shown = (i: number): boolean => !jazzOnly || SONGS[i]!.genre === "jazz";
+interface Filter { readonly name: string; readonly what: string; readonly keep: (song: SongSource) => boolean }
+const FILTERS: readonly Filter[] = [
+  { name: "Tous", what: "Tous les morceaux", keep: () => true },
+  { name: "Jazz", what: "Le jazz", keep: (s) => s.genre === "jazz" },
+  { name: "Parker", what: "Ce que Charlie Parker a enregistré", keep: (s) => s.playedBy?.includes("Charlie Parker") ?? false },
+  { name: "Coltrane", what: "Ce que John Coltrane a enregistré", keep: (s) => s.playedBy?.includes("John Coltrane") ?? false },
+];
+let filtered = FILTERS[0]!;
+const shown = (i: number): boolean => filtered.keep(SONGS[i]!);
 /** Le morceau sur lequel l'accueil s'ouvrira. */
-export const chooseSong = (id: string): void => { chosen = Math.max(0, SONGS.findIndex((s) => s.id === id)); if (!shown(chosen)) jazzOnly = false; };
+export const chooseSong = (id: string): void => { chosen = Math.max(0, SONGS.findIndex((s) => s.id === id)); if (!shown(chosen)) filtered = FILTERS[0]!; };
 
 const MODES: readonly { mode: Mode; name: string; what: string }[] = [
   { mode: "jouer", name: "Jouer", what: "À la vraie vitesse, pour le score" },
@@ -63,8 +69,10 @@ export function homeScreen(app: App): Screen {
     return { el, head };
   });
 
-  const filters = [{ name: "Tous", jazz: false }, { name: "Jazz", jazz: true }].map(({ name, jazz }) =>
-    h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("choix"); filter(jazz); filters.forEach((b) => b.blur()); } }, `${name} (${SONGS.filter((s) => !jazz || s.genre === "jazz").length})`));
+  // Un filtre sans morceau n'est pas montré.
+  const filters = FILTERS.map((f) => ({ f, count: SONGS.filter(f.keep).length })).filter(({ count }) => count > 0).map(({ f, count }) => ({
+    f, el: h("button", { type: "button", class: "lien", title: f.what, onclick: (e) => { app.audio.effect("choix"); filter(f); (e.currentTarget as HTMLElement).blur(); } }, `${f.name} (${count})`),
+  }));
   const list = h("section", { class: "morceaux", aria: { label: "Morceaux" } }, ...cards.map((c) => c.el));
   const voice = voicePicker(app);
 
@@ -76,16 +84,15 @@ export function homeScreen(app: App): Screen {
         h("button", { type: "button", class: "lien", onclick: go(freePlayScreen) }, "Jeu libre"),
         h("button", { type: "button", class: "lien", onclick: go(chartScreen) }, "Tablature"),
         h("button", { type: "button", class: "lien", onclick: go(settingsScreen) }, "Réglages"))),
-    // Sans morceau de jazz, il n'y a rien à trier.
-    SONGS.some((s) => s.genre === "jazz") && h("div", { class: "filtres", role: "group", aria: { label: "Style des morceaux" } }, ...filters),
+    filters.length > 1 && h("div", { class: "filtres", role: "group", aria: { label: "Choix des morceaux" } }, ...filters.map(({ el: b }) => b)),
     list,
     voice.el,
     h("p", { class: "aide-touches" }, h("kbd", {}, "X"), h("kbd", {}, "C"), " sax ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
     status);
 
-  function filter(jazz: boolean): void {
-    jazzOnly = jazz;
-    filters.forEach((b, k) => b.setAttribute("aria-current", String((k === 1) === jazz)));
+  function filter(f: Filter): void {
+    filtered = f;
+    filters.forEach(({ f: other, el: b }) => b.setAttribute("aria-current", String(other === f)));
     cards.forEach((c, i) => { c.el.hidden = !shown(i); });
     if (!shown(chosen)) step(1); else center(false);
   }
@@ -152,7 +159,7 @@ export function homeScreen(app: App): Screen {
     if (down && !e.repeat) void start(MODES[mode]!.mode);
     return true;
   });
-  filter(jazzOnly);
+  filter(filtered);
   select(chosen);
   pick(0);
 

@@ -47,6 +47,8 @@ export interface SongSource {
   readonly style: "nouvelle-orleans" | "swing" | "manouche" | "bossa" | "ragtime" | "soul" | "funk" | "house";
   /** Famille du morceau, pour le filtre de l'accueil. */
   readonly genre?: "jazz";
+  /** Grands saxophonistes qui l'ont enregistré, pour les filtres de l'accueil. */
+  readonly playedBy?: readonly ("Charlie Parker" | "John Coltrane")[];
   /** Une consigne par mesure pour l'orchestre, séparées par « | » (voir `src/audio/band.ts`). */
   readonly arrangement?: string;
   /** Contre-chant des cuivres, en notes RÉELLES, une case par mesure. Accords entre crochets. */
