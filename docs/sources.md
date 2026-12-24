@@ -350,9 +350,16 @@ Le champ `playedBy` d'un morceau dit seulement que l'un d'eux l'a enregistré. R
   [catalogue Frémeaux](https://www.fremeaux.com/fr/6528-integrale-charlie-parker-intcp.html). *Sweet Georgia Brown* :
   [disque Verve de 1977](https://search.library.wisc.edu/catalog/999816536402121). *Embraceable You* (Dial, 28 octobre 1947) :
   [séances Savoy et Dial](https://www.wikipedia.org/wiki/Charlie_Parker%27s_Savoy_and_Dial_Sessions).
+  *Indiana* (avec Dizzy Gillespie et Don Byas, 1943) : même catalogue Frémeaux, lu en extrait. *Love for Sale* (Verve, 1954) :
+  [article](https://en.wikipedia.com/wiki/The_Cole_Porter_Songbook). *La Cucaracha* (23 janvier 1952) :
+  [article](https://en.wikipedia.com/wiki/South_of_the_Border_(Charlie_Parker_album)).
 - Coltrane : *Softly, as in a Morning Sunrise* (Village Vanguard, 2 novembre 1961) :
   [fiche de l'enregistrement](https://musicfactsdb.com/Recording/Index/424837). *Bye Bye Blackbird* (Helsinki, 20 novembre 1962) :
   [fiche du concert](https://www.last.fm/music/John+Coltrane/Live+At+Kulttuuritalo,+Helsinki,+Finland,+November+20,+1962).
+  *Greensleeves* (23 mai 1961) : [Africa/Brass](https://wikipedia.com/wiki/Africa/Brass). *Russian Lullaby* (7 février 1958) :
+  [Soultrane](https://www.wikipedia.org/wiki/Soultrane). *Star Dust* (1958) et *Lover, Come Back to Me* :
+  [disques Prestige](https://librarycatalog.ecu.edu/catalog/4851789) (le second titre est coupé dans l'extrait lu).
+  *But Not for Me* (Atlantic, 1960) : [fiche](https://www.allsolos.com/recording/379/but-not-for-me).
 
 ## Mesures du son
 

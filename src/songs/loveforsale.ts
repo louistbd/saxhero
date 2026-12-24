@@ -19,6 +19,7 @@ export const loveforsale: SongSource = {
   fifths: 2,
   style: "swing",
   genre: "jazz",
+  playedBy: ["Charlie Parker"],
   melody: `r:1 | r:1 | B4:1~ | B4:2. Ab4:4 |
     Gb4:1~ | Gb4:1 | r:4 B4:8 B4:8 B4:4 B4:4 | E5:4 Db5:4 B4:4 Ab4:4 |
     Gb4:1~ | Gb4:2. r:4 | r:4 B4:8 B4:8 B4:4 B4:4 | B4:4 Db5:4 Db5:2 |
