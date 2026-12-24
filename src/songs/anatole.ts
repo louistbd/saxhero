@@ -49,11 +49,11 @@ export const anatole: SongSource = {
     Bb F7 | Bb F7 | Bb Gm7 | Cm7 F7 |
     Dm7 G7 | Cm7 F7 | Bb Bb7 | Eb Ebm6 |
     Bb F7 | Bb6`,
-  arrangement: `drums | drums+ | groove | groove |
+  arrangement: `drums | drums+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
@@ -61,7 +61,7 @@ export const anatole: SongSource = {
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
     shout | shout | shout | shout |
-    shout | shout+ | groove | groove |
+    shout | break | groove | groove |
     groove | groove | groove | groove+ |
     stop | end`,
   sections: [
