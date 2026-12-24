@@ -32,4 +32,8 @@ export const DECORS: Readonly<Record<string, string>> = {
   velours: "decors/club.webp",
   entertainer: "decors/saloon.webp",
   jingle: "decors/village.webp",
+  lac: "decors/lac.webp",
+  carmen: "decors/place.webp",
+  montagne: "decors/grotte.webp",
+  cancan: "decors/cabaret.webp",
 };
