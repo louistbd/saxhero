@@ -52,12 +52,12 @@ export const singinrain: SongSource = {
     light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
-    groove | groove | groove | groove |
+    groove | groove | stop | stop |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
-    groove | groove | groove | groove+ |
-    groove | end`,
+    groove | break | shout | shout |
+    shout | shout | stop | stop |
+    break+ | end`,
   sections: [
     { name: "Introduction", from: 1, to: 1 },
     { name: "Refrain", from: 2, to: 18 },
