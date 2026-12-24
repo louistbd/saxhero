@@ -79,7 +79,8 @@ export class Run {
   #listenFrom = -Infinity;
   /** Les mains ont pu bouger sans que le juge le voie (pause, nouveau tour). */
   #stale = false;
-  #lastClock = 0;
+  /** Heure de l'image d'avant ; après un arrêt, la première image ne fait rien avancer. */
+  #lastFrame = Infinity;
 
   constructor(score: Score, audio: AudioEngine, options: RunOptions) {
     this.#audio = audio;
@@ -171,7 +172,7 @@ export class Run {
   start(): void {
     if (this.phase !== "pret") return;
     this.phase = "joue";
-    this.#lastClock = this.#audio.clock();
+    this.#lastFrame = Infinity;
     if (this.options.mode !== "apprendre") this.#launch(this.#fromTick);
   }
 
@@ -184,7 +185,7 @@ export class Run {
   resume(): void {
     if (this.phase !== "pause") return;
     this.phase = "joue";
-    this.#lastClock = this.#audio.clock();
+    this.#lastFrame = Infinity;
     if (this.options.mode === "apprendre") return;
     // On repart au début de la mesure, après un décompte.
     const paused = Math.max(this.time, this.#from);
@@ -216,11 +217,10 @@ export class Run {
     this.#sound();
   }
 
-  /** À appeler à chaque image. */
-  frame(): void {
-    const clock = this.#audio.clock();
-    const dt = Math.min(0.1, Math.max(0, clock - this.#lastClock));
-    this.#lastClock = clock;
+  /** À appeler à chaque image, avec son heure. On montre l'heure lissée, on juge à l'heure entendue. */
+  frame(frameMs: number): void {
+    const dt = Math.min(0.1, Math.max(0, frameMs - this.#lastFrame) / 1000);
+    this.#lastFrame = frameMs;
     if (this.phase !== "joue") return;
     if (this.options.mode === "apprendre") {
       this.#learn();
@@ -230,9 +230,9 @@ export class Run {
       if (this.#guide.done && this.#to - this.time < 0.05) this.#finish();
       return;
     }
-    this.time = this.#audio.heard() - this.#zero;
+    this.time = this.#audio.shownAt(frameMs) - this.#zero;
     if (!this.options.demo) {
-      const judged = this.time - this.options.latency - EVENT_GRACE;
+      const judged = this.#audio.heard() - this.#zero - this.options.latency - EVENT_GRACE;
       if (judged >= this.#listenFrom) {
         if (this.#stale) this.#catchUp(this.#listenFrom);
         this.#report(this.#judge.advance(judged));

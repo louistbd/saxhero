@@ -47,3 +47,29 @@ test("le dessin d'une image laisse de la marge", async ({ page }) => {
   // À 60 images par seconde, on a 16,7 ms. Firefox sans carte graphique dessine dans ce temps-là : environ 7 ms.
   expect(f.code).toBeLessThan(12);
 });
+
+test("la partition défile sans à-coups, même quand l'heure du son en a", async ({ page }) => {
+  await ouvrir(page);
+  await lancer(page, "jouer");
+  await page.waitForTimeout(1500);
+  const sauts = await page.evaluate(async () => {
+    const { app, run } = window.saxhero;
+    const partie = run();
+    const dessiner = partie.frame.bind(partie);
+    const images: { ms: number; montree: number; entendue: number }[] = [];
+    partie.frame = (ms) => {
+      dessiner(ms);
+      images.push({ ms, montree: partie.time, entendue: app.audio.heard() });
+    };
+    await new Promise((r) => setTimeout(r, 3000));
+    // D'une image à l'autre, la musique doit avancer d'autant que l'écran. En millisecondes.
+    const ecarts = (heure: "montree" | "entendue"): number[] => images.slice(1)
+      .map((im, i) => Math.abs((im[heure] - images[i]![heure]) * 1000 - (im.ms - images[i]!.ms))).sort((a, b) => a - b);
+    const resumer = (l: number[]) => ({ milieu: l[l.length >> 1]!, presque: l[Math.floor(l.length * 0.95)]! });
+    return { montree: resumer(ecarts("montree")), entendue: resumer(ecarts("entendue")), images: images.length };
+  });
+  const dire = (r: { milieu: number; presque: number }): string => `${r.milieu.toFixed(2)} ms, 95 % sous ${r.presque.toFixed(2)} ms`;
+  noter(`à-coups d'une image à l'autre : heure du son ${dire(sauts.entendue)} ; partition ${dire(sauts.montree)} (${sauts.images} images)`);
+  expect(sauts.images).toBeGreaterThan(30);
+  expect(sauts.montree.presque).toBeLessThan(0.7);
+});

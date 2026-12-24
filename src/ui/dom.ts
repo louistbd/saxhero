@@ -57,11 +57,11 @@ export function surface(className: string, label: string): Surface {
   };
 }
 
-/** Rappelle `draw` à chaque image jusqu'à l'arrêt. */
-export function everyFrame(draw: () => void): () => void {
-  let id = requestAnimationFrame(function loop() {
+/** Rappelle `draw` à chaque image jusqu'à l'arrêt, avec l'heure de l'image : elle avance plus régulièrement que `performance.now()`. */
+export function everyFrame(draw: (frameMs: number) => void): () => void {
+  let id = requestAnimationFrame(function loop(frameMs) {
     id = requestAnimationFrame(loop);
-    draw();
+    draw(frameMs);
   });
   return () => cancelAnimationFrame(id);
 }

@@ -61,6 +61,8 @@ export interface AudioEngine {
   heard(): number;
   /** Même chose pour un instant de `event.timeStamp` ou `performance.now()`. */
   heardAt(performanceMs: number): number;
+  /** La même heure pour une image, sans les à-coups du son : pour dessiner, jamais pour juger. `frameMs` vient de `requestAnimationFrame`. */
+  shownAt(frameMs: number): number;
   /**
    * Le sax du joueur, tout de suite. `breath` 0 = silence ; un nouveau numéro = nouvelle attaque ;
    * même numéro et autre note = note liée. Appelable à chaque image : sans changement, ne fait rien.

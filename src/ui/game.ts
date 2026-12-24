@@ -207,8 +207,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
   // Pour les essais automatiques, en développement seulement.
   if (import.meta.env.DEV) Object.assign(window, { saxhero: { app, run: () => run } });
 
-  const stop = everyFrame(() => {
-    run.frame();
+  const stop = everyFrame((frameMs) => {
+    run.frame(frameMs);
     if (performance.now() >= hatLands) { hatLands = Infinity; app.audio.effect("serie"); }
     const count = run.countdown;
     if (count > 0) { verdict.getAnimations().forEach((a) => a.cancel()); verdict.className = "verdict decompte"; verdict.textContent = String(count); }

@@ -14,6 +14,7 @@ function fakeAudio(): AudioEngine & { now: number; bands: BandRequest[]; stopped
     clock: () => a.now,
     heard: () => a.now - 0.04,
     heardAt: (ms: number) => ms / 1000 - 0.04,
+    shownAt: (ms: number) => ms / 1000 - 0.04,
     play: (s: PlayerState) => { const l = a.played.at(-1); if (l?.breath !== s.breath || l?.pitch !== s.pitch) a.played.push(s); },
     startBand: (r: BandRequest) => { a.bands.push(r); return { stop: () => { a.stopped++; } }; },
     click: () => {}, setVolumes: () => {}, setVoice: async () => {}, effect: () => {},
@@ -46,7 +47,7 @@ function robot(run: Run, audio: ReturnType<typeof fakeAudio>, shift = 0, until =
       played = note.index;
       run.input(audio.now * 1000, { state: { breath: ++breath, pitch: note.midi }, keys: primaryFingering(note.midi) });
     }
-    run.frame();
+    run.frame(audio.now * 1000);
   }
 }
 
@@ -103,7 +104,7 @@ describe("une partie", () => {
     const audio = fakeAudio();
     const run = new Run(score, audio, options());
     run.start();
-    for (let i = 0; i < 4000 && run.phase === "joue"; i++) { audio.now += 0.02; run.frame(); }
+    for (let i = 0; i < 4000 && run.phase === "joue"; i++) { audio.now += 0.02; run.frame(audio.now * 1000); }
     expect(run.phase).toBe("fini");
     expect(run.score.summary().counts).toMatchObject({ raté: score.notes.length, couac: 0 });
   });
@@ -111,18 +112,18 @@ describe("une partie", () => {
     const audio = fakeAudio();
     const run = new Run(score, audio, options());
     run.start();
-    for (let i = 0; i < 600; i++) { audio.now += 0.01; run.frame(); }
+    for (let i = 0; i < 600; i++) { audio.now += 0.01; run.frame(audio.now * 1000); }
     const before = run.results.size;
     const at = run.time;
     run.pause();
     expect(audio.stopped).toBe(1);
     audio.now += 5;
-    run.frame();
+    run.frame(audio.now * 1000);
     expect(run.time).toBe(at);
     run.resume();
     expect(audio.bands[1]!.fromTick).toBeGreaterThan(0);
     expect(run.time).toBeLessThan(at);
-    for (let i = 0; i < 100; i++) { audio.now += 0.01; run.frame(); }
+    for (let i = 0; i < 100; i++) { audio.now += 0.01; run.frame(audio.now * 1000); }
     expect(run.results.size).toBe(before);
   });
   it("juge jusqu'au bout un passage pris à la fin du morceau", () => {
@@ -139,7 +140,7 @@ describe("une partie", () => {
     const audio = fakeAudio();
     const run = new Run(score, audio, options({ mode: "entrainer", loop: true, fromMeasure: 2, toMeasure: 3, speed: 0.5 }));
     run.start();
-    for (let i = 0; i < 3000; i++) { audio.now += 0.01; run.frame(); }
+    for (let i = 0; i < 3000; i++) { audio.now += 0.01; run.frame(audio.now * 1000); }
     expect(run.laps).toBeGreaterThanOrEqual(1);
     expect(audio.bands.every((b) => b.fromTick === score.measures[1]!.tick)).toBe(true);
     expect(run.noteCount).toBe(4);
@@ -151,12 +152,12 @@ describe("une partie", () => {
     // Pause juste avant le la : les doigts étaient sur le fa.
     const [f, a] = [run.timeline.notes[0]!, run.timeline.notes[1]!];
     run.input(audio.now * 1000, { state: { breath: 0, pitch: f.midi }, keys: primaryFingering(f.midi) });
-    while (run.time < a.start - 0.1) { audio.now += 0.01; run.frame(); }
+    while (run.time < a.start - 0.1) { audio.now += 0.01; run.frame(audio.now * 1000); }
     run.pause();
     run.resume();
     // Pendant le décompte, le joueur pose le la et ne bouge plus.
     run.input(audio.now * 1000, { state: { breath: 0, pitch: a.midi }, keys: primaryFingering(a.midi) });
-    while (run.time < a.end) { audio.now += 0.01; run.frame(); }
+    while (run.time < a.end) { audio.now += 0.01; run.frame(audio.now * 1000); }
     expect(run.results.get(1)?.outcome).toBe("parfait");
   });
   it("ne crédite pas une tenue lâchée pendant la pause", () => {
@@ -164,15 +165,15 @@ describe("une partie", () => {
     const run = new Run(score, audio, options());
     run.start();
     const long = run.timeline.notes[3]!;
-    while (run.time < long.start) { audio.now += 0.01; run.frame(); }
+    while (run.time < long.start) { audio.now += 0.01; run.frame(audio.now * 1000); }
     run.input(audio.now * 1000, { state: { breath: 1, pitch: long.midi }, keys: primaryFingering(long.midi) });
     let held: number | undefined;
     run.onEvent = (e) => { if (e.type === "held") held = e.ratio; };
-    while (run.time < long.start + 0.3) { audio.now += 0.01; run.frame(); }
+    while (run.time < long.start + 0.3) { audio.now += 0.01; run.frame(audio.now * 1000); }
     run.pause();
     run.input(audio.now * 1000, { state: { breath: 0, pitch: 73 }, keys: new Set() });
     run.resume();
-    while (held === undefined) { audio.now += 0.01; run.frame(); }
+    while (held === undefined) { audio.now += 0.01; run.frame(audio.now * 1000); }
     expect(held).toBeLessThan(0.3);
     expect(run.score.summary().counts.couac).toBe(0);
   });
@@ -184,7 +185,7 @@ describe("une partie", () => {
     run.input(audio.now * 1000, { state: { breath: 0, pitch: 72 }, keys: primaryFingering(72) });
     const outcomes: string[] = [];
     run.onEvent = (e) => { if (e.type === "hit" || e.type === "miss") outcomes.push(e.type); };
-    while (run.laps < 3) { audio.now += 0.01; run.frame(); }
+    while (run.laps < 3) { audio.now += 0.01; run.frame(audio.now * 1000); }
     expect(outcomes).toEqual(["hit", "hit", "hit"]);
   });
 });
@@ -194,13 +195,13 @@ describe("Apprendre", () => {
     const audio = fakeAudio();
     const run = new Run(score, audio, options({ mode: "apprendre", autoBreath: true }));
     run.start();
-    for (let i = 0; i < 300; i++) { audio.now += 0.02; run.frame(); }
+    for (let i = 0; i < 300; i++) { audio.now += 0.02; run.frame(audio.now * 1000); }
     expect(run.next).toBe(0);
     for (let i = 0; i < 20000 && run.phase === "joue"; i++) {
       audio.now += 0.02;
       const note = run.timeline.notes[run.next];
       if (note) run.input(0, { state: { breath: 0, pitch: note.midi }, keys: primaryFingering(note.midi) });
-      run.frame();
+      run.frame(audio.now * 1000);
     }
     expect(run.phase).toBe("fini");
     expect(run.results.size).toBe(score.notes.length);
@@ -216,7 +217,7 @@ describe("Apprendre", () => {
       audio.now += 0.02;
       const note = run.timeline.notes[run.next];
       if (note) run.input(0, { state: { breath: 0, pitch: note.midi }, keys: primaryFingering(note.midi) });
-      run.frame();
+      run.frame(audio.now * 1000);
     }
     expect(run.phase).toBe("fini");
     expect([...run.results.keys()]).toEqual([4, 5, 6]);

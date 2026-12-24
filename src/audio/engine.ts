@@ -2,7 +2,7 @@
 import { publicFile } from "../files";
 import { TICKS } from "../core/notation";
 import { arrange } from "./band";
-import { heardTime } from "./clock";
+import { heardTime, SteadyClock } from "./clock";
 import { modelNotes, Studio } from "./studio";
 import { SAX_VOICES } from "./timbre";
 import type { AudioEngine, BandHandle, BandRequest } from "./types";
@@ -62,6 +62,7 @@ export function createAudioEngine(): AudioEngine {
   /** Dernière voix demandée : une demande plus ancienne, encore en chargement, s'efface. */
   let wanted: string | undefined;
 
+  const steady = new SteadyClock();
   const latency = (): number => ctx.outputLatency || ctx.baseLatency || 0;
   const heardAt = (ms: number): number => {
     // À l'arrêt, l'heure du contexte ne bouge plus : la sienne non plus.
@@ -83,6 +84,7 @@ export function createAudioEngine(): AudioEngine {
     clock: () => ctx.currentTime,
     heard: () => heardAt(performance.now()),
     heardAt,
+    shownAt: (ms) => steady.at(heardAt(ms), ms),
     play: (state) => studio.play(state),
     async setVoice(id) {
       const voice = SAX_VOICES.find((v) => v.id === id);
