@@ -1,6 +1,8 @@
 /** Morceaux d'écran réutilisés. */
+import { SAX_VOICES } from "../audio/timbre";
 import { KEY_INFO, type Fingering, type SaxKey } from "../core/keys";
 import type { Box } from "../render/types";
+import type { App } from "./app";
 import { h, type Surface } from "./dom";
 import { keysToTouch } from "./keyboard";
 
@@ -74,3 +76,22 @@ export function overlay(): Overlay {
 
 export const choice = (text: string, onclick: () => void, main = false): HTMLButtonElement =>
   h("button", { type: "button", class: main ? "mode jouer" : "mode", onclick }, h("b", {}, text));
+
+/** Le choix du sax, comme on choisit un personnage. `turn(1)` passe au suivant. */
+export function voicePicker(app: App): { readonly el: HTMLElement; turn(step: number): void } {
+  const name = h("b", {});
+  const what = h("small", {});
+  const show = (): void => { name.textContent = app.voice.name; what.textContent = app.voice.what; };
+  function turn(step: number): void {
+    const at = SAX_VOICES.findIndex((v) => v.id === app.voice.id);
+    app.update({ voice: SAX_VOICES[(at + step + SAX_VOICES.length) % SAX_VOICES.length]!.id });
+    show();
+  }
+  const arrow = (text: string, label: string, step: number): HTMLElement => {
+    const b = h("button", { type: "button", class: "rond", aria: { label }, onclick: () => { b.blur(); turn(step); } }, text);
+    return b;
+  };
+  show();
+  return { turn, el: h("section", { class: "choix-sax", aria: { label: "Saxophone" } },
+    arrow("‹", "Sax précédent", -1), h("p", { aria: { live: "polite" } }, name, what), arrow("›", "Sax suivant", 1)) };
+}

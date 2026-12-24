@@ -6,7 +6,7 @@ import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
 import { createLobby } from "./lobby";
 import { createKeyboard } from "./keyboard";
-import { toggle } from "./parts";
+import { toggle, voicePicker } from "./parts";
 import { themeNamed, wear } from "./themes";
 
 export function freePlayScreen(app: App): Screen {
@@ -20,6 +20,15 @@ export function freePlayScreen(app: App): Screen {
   const key = (action: Action): string => actionLabel(app.settings.bindings, action);
   const explain = (): string => `Essaie : ${key("g1")} fait un si, ${key("g2")} un do, ${key("g1")} et ${key("g2")} un la. ${key("octave")}, au pouce, monte d'une octave. `
     + (app.settings.autoBreath ? `Rien d'enfoncé, c'est do♯ : écoute-le avec ${key("souffle")}.` : `Souffle avec ${key("souffle")}.`);
+
+  // On compare les sax en jouant : les flèches changent de son sans lâcher la note.
+  const voice = voicePicker(app);
+  app.onKey((e, down) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.code];
+    if (!step) return false;
+    if (down && !e.repeat) voice.turn(step);
+    return true;
+  });
 
   const layoutName = h("span", {});
   const layoutButton = h("button", { type: "button", class: "lien", onclick: () => {
@@ -37,6 +46,7 @@ export function freePlayScreen(app: App): Screen {
   const el = h("main", { class: "ecran libre" }, lobby.canvas,
     h("header", { class: "entete" }, h("h1", {}, "Jeu libre"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+    voice.el,
     h("section", { class: "libre-note" }, h("p", { class: "note-jouee", aria: { live: "off" } }, name, register), hint),
     h("section", { class: "poste" }, keyboard.el,
       h("div", { class: "disposition" }, layoutName, layoutButton,
