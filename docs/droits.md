@@ -12,6 +12,9 @@ travers un moteur de recherche (extraits), car le réseau de la session bloquait
   ([article L123-1](https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006069414/)). Pour une œuvre dont
   le pays d'origine est hors de l'Union européenne, la durée est celle de ce pays, sans dépasser 70 ans
   ([article L123-12](https://www.legifrance.gouv.fr/codes/id/LEGIARTI000006278947/2007-01-01)).
+  Pour la musique, les prorogations de guerre s'ajoutent : 8 ans et 120 jours pour une œuvre parue avant 1948. Le « Boléro »
+  de Ravel, mort en 1937, n'est libre que depuis 2016 ([Livres Hebdo](https://www.livreshebdo.fr/article/le-bolero-et-la-duree-des-droits),
+  lu en extrait). Un auteur européen mort après 1947 n'est donc pas libre en France par les seuls 70 ans.
 - **États-Unis** : ce qui a été publié en 1930 ou avant est libre depuis le 1ᵉʳ janvier 2026
   ([Bibliothèque du Congrès](https://blogs.loc.gov/copyright/2025/12/lifecycle-of-copyright-1930-works-in-the-public-domain/),
   [Cornell](https://guides.library.cornell.edu/copyright/publicdomain)).
@@ -283,7 +286,7 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 
 ## Softly, as in a Morning Sunrise (difficile)
 
-Sigmund Romberg (paroles d'Oscar Hammerstein II, non utilisées), 1928. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Romberg, né en Hongrie, vivait aux États-Unis ; il est mort en 1951, donc il est aussi libre en France par les 70 ans (date de mémoire). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+Sigmund Romberg (paroles d'Oscar Hammerstein II, non utilisées), 1928. L'année vient de la mention d'édition recopiée dans la transcription ; elle n'a pas été contrôlée ailleurs. Romberg, né en Hongrie, est devenu citoyen américain ([Encyclopedia.com](https://www.encyclopedia.com/people/literature-and-arts/music-history-composers-and-performers-biographies/sigmund-romberg), lu en extrait) : c'est ce qui permet L123-12. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 
 ## Makin' Whoopee (facile)
@@ -386,7 +389,7 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 
 ## Avalon (facile)
 
-Vincent Rose (paroles d'Al Jolson et Buddy DeSylva, non utilisées), 1920. L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Son début ressemble à un air de « Tosca » de Puccini, mort en 1924, donc libre aussi. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+Vincent Rose (paroles d'Al Jolson et Buddy DeSylva, non utilisées), 1920. Rose, né à Palerme, était citoyen américain ([répertoire](https://www.traditionalmusic.co.uk/music-search/music-songs-composers%20-%200521.htm), lu en extrait). L'année vient de la fiche de la transcription ; elle n'a pas été contrôlée ailleurs. Son début ressemble à un air de « Tosca » de Puccini, mort en 1924, donc libre aussi. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
 ## Someone to Watch Over Me (facile)
@@ -414,7 +417,7 @@ de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à
 
 ## Whispering (facile)
 
-John Schonberger et Vincent Rose (paroles de Richard Coburn, non utilisées), 1920. Partition publiée à San Francisco par Sherman, Clay & Co. en 1920 ([IMSLP](https://imslp.org/wiki/Whispering_(Schonberger,_John)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+John Schonberger et Vincent Rose, citoyen américain (voir Avalon ; paroles de Richard Coburn, non utilisées), 1920. Partition publiée à San Francisco par Sherman, Clay & Co. en 1920 ([IMSLP](https://imslp.org/wiki/Whispering_(Schonberger,_John)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous. Le solo est écrit note à note pour le jeu sur la grille ; il n'a pas été comparé à une base de solos ou de thèmes connus.
 Le thème be-bop « Groovin' High », bâti sur la même grille, est protégé et n'est pas repris.
 
@@ -458,7 +461,7 @@ de passage, orchestre et solo éventuel sont à nous.
 
 ## Diane (facile)
 
-Erno Rapee et Lew Pollack, 1927. Partition publiée à San Francisco par Sherman, Clay & Co. en 1927 ([université du Wisconsin](https://popularmusic.library.wisc.edu/catalog/pop000231), lu en extrait). Rapee, né en Hongrie, vivait aux États-Unis ; mort en 1945 (date de mémoire), il est aussi libre en France par les 70 ans. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+Erno Rapee et Lew Pollack, 1927. Partition publiée à San Francisco par Sherman, Clay & Co. en 1927 ([université du Wisconsin](https://popularmusic.library.wisc.edu/catalog/pop000231), lu en extrait). Rapee, né en Hongrie, vivait aux États-Unis ; mort en 1945 (date de mémoire), il est aussi libre en France, prorogations de guerre comprises. Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
 ## Sweet Sue, Just You (facile)
