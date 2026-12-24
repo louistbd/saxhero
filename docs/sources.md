@@ -158,6 +158,11 @@ changements de vitesse de l'original ne sont pas repris ; le tempo est fixe. Int
 Comparé par un script à la transcription « Ochi Chornye » de [openbook](https://github.com/veltzer/openbook) : 31 notes sur 31, une quarte plus haut (la 32e y
 est la reprise). Le rythme est passé à quatre temps par nous. Le solo est à nous.
 
+### Motherless Child : contrôlé, **pas d'édition ancienne**
+
+Comparé par un script à la transcription d'[openbook](https://github.com/veltzer/openbook) : les 34 premières notes sont les mêmes, durées comprises. La fin du
+couplet est raccourcie de quatre mesures. Le solo est à nous.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

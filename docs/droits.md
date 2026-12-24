@@ -151,6 +151,16 @@ Air de la « Valse hommage » op. 21 de Florian Hermann, publiée en 1879
 Libre aux États-Unis. En France, Hermann serait mort en 1892 ; cette date est donnée sans preuve, mais une œuvre de 1879
 laisse peu de doute. Pas de paroles, aucun solo de disque repris. Accords, solo et orchestre sont écrits pour le jeu.
 
+## Motherless Child (facile)
+
+Chant traditionnel afro-américain, d'auteur inconnu, chanté dès les années 1870, imprimé en 1899 par W. E. Barton
+([SecondHandSongs](https://secondhandsongs.com/work/63932/adaptations),
+[article](https://en.wikipedia.org/wiki/Sometimes_I_Feel_Like_a_Motherless_Child)). Libre en France et aux États-Unis.
+Pas de paroles ; l'arrangement de Burleigh (1918) n'est pas repris. Accords, solo et orchestre sont écrits pour le jeu.
+
+**St. James Infirmary** a été écarté : chant ancien sans doute anonyme, mais déposé en 1929 par Irving Mills sous le nom
+de Joe Primrose. Libre aux États-Unis, douteux en France.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
