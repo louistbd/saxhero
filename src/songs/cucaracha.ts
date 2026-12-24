@@ -54,7 +54,7 @@ export const cucaracha: SongSource = {
     light | light | light | light |
     light | light+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
@@ -63,7 +63,7 @@ export const cucaracha: SongSource = {
     groove+ | shout | shout | shout |
     shout | shout | shout | shout |
     shout+ | shout | shout | shout |
-    shout | shout | shout | shout+ |
+    shout | shout | shout | stop |
     end`,
   sections: [
     { name: "Introduction", from: 1, to: 1 },
