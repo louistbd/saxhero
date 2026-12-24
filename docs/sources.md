@@ -839,6 +839,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/a/alexanders
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Le refrain, puis sa dernière phrase. **Accords corrigés par nous** : la transcription garde un seul accord pendant six mesures de la reprise, alors que l'air est celui du début ; nous y remettons les accords du début. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Yes Sir, That's My Baby : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/y/yes_sir_thats_my_baby.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. La transcription elle-même n'a
+pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

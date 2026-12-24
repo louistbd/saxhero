@@ -157,6 +157,7 @@ const THEMES: readonly Theme[] = [
   { name: "amiblue", teinte: "#D7EE96", sur: ENCRE },
   { name: "rockinchair", teinte: "#C096EE", sur: ENCRE },
   { name: "alexander", teinte: "#9C96EE", sur: ENCRE },
+  { name: "yessir", teinte: "#EEE596", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

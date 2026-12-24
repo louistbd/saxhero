@@ -779,6 +779,11 @@ de passage, orchestre et solo éventuel sont à nous.
 Irving Berlin, 1911. Partition publiée à New York par Ted Snyder en 1911 ([IMSLP](https://imslp.org/wiki/Alexander's_Ragtime_Band_(Berlin,_Irving)), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
 
+## Yes Sir, That's My Baby (facile)
+
+Walter Donaldson (paroles de Gus Kahn, non utilisées), 1925. Partition publiée à New York par Irving Berlin Inc. en 1925 ([Morgan Library](https://themorgan.org/node/1250201), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
+de passage, orchestre et solo éventuel sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
