@@ -45,6 +45,7 @@ async function eleve(page: Page): Promise<void> {
 declare global {
   interface Window {
     eleve: { poser(cles: readonly SaxKey[]): void; voulu(): SaxKey[]; jouer(): void; arreter(): void };
+    etapes: string[];
   }
 }
 
@@ -57,9 +58,17 @@ for (const autoBreath of [true, false])
     await page.waitForTimeout(800);
     expect(await page.evaluate(() => window.saxhero.run().next)).toBe(0);
     await eleve(page);
-    await page.evaluate(() => window.eleve.jouer());
-    await expect(page.locator(".etape-nom")).toHaveText(/^Phrase 1/, { timeout: 25_000 });
-    await expect(page.locator(".etape-nom")).toHaveText(/^Tout enchaîner/, { timeout: 40_000 });
+    // L'élève passe une phrase en moins d'une seconde : la page note elle-même chaque étape, pour n'en manquer aucune.
+    await page.evaluate(() => {
+      const nom = document.querySelector(".etape-nom")!;
+      window.etapes = [nom.textContent!];
+      new MutationObserver(() => { if (nom.textContent !== window.etapes.at(-1)) window.etapes.push(nom.textContent!); }).observe(nom, { childList: true, characterData: true, subtree: true });
+      window.eleve.jouer();
+    });
+    await expect(page.locator(".etape-nom")).toHaveText(/^Tout enchaîner/, { timeout: 60_000 });
+    expect(await page.evaluate(() => window.etapes)).toEqual([
+      "Notes nouvelles : fa, la", "Notes nouvelles : si♭, sol", "Phrase 1 sur 2", "Notes nouvelles : do, do♯, ré", "Phrase 2 sur 2", "Tout enchaîner, au ralenti",
+    ]);
     await expect(page.getByRole("heading", { name: "Ça s'enchaîne" })).toBeVisible({ timeout: 25_000 });
     await page.getByRole("button", { name: "Continuer" }).click();
     await expect(page.getByRole("heading", { name: "Tu connais le morceau" })).toBeVisible();
