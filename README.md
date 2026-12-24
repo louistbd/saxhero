@@ -2,6 +2,7 @@
 
 Un jeu de rythme pour saxophonistes, dans le navigateur. On joue du sax alto avec le clavier de
 l'ordinateur et les vrais doigtés, avec un orchestre : soul, funk, disco, fanfare, blues ou ragtime.
+Onze morceaux : nos compositions, et des airs célèbres comme Jingle Bells, Le Lac des cygnes ou le French Cancan.
 
 ![Un canard saxophoniste, une partition géante et des notes qui arrivent](docs/images/partie.jpg)
 
