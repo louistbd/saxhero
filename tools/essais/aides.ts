@@ -99,7 +99,10 @@ export const sonsPrets = (page: Page): Promise<void> =>
 
 export async function lancer(page: Page, mode: "apprendre" | "entrainer" | "jouer", titre?: string): Promise<void> {
   const tetes = page.locator(".morceau-tete");
-  await (titre === undefined ? tetes.first() : tetes.filter({ has: page.getByText(titre, { exact: true }) })).click();
+  const tete = titre === undefined ? tetes.first() : tetes.filter({ has: page.getByText(titre, { exact: true }) });
+  // L'accueil s'ouvre sur les grands classiques : les autres morceaux sont sous « Tous ».
+  if (!(await tete.isVisible())) await page.getByRole("button", { name: /^Tous/ }).click();
+  await tete.click();
   await page.locator(`.mode.${mode}`).click();
   await expect(page.locator(".jeu")).toBeVisible();
 }

@@ -20,7 +20,7 @@ for (const [width, height] of [[1024, 600], [1280, 720], [1440, 810]] as const)
 
     // La flèche du haut, sur le premier, mène au dernier ; celle du bas en revient.
     await page.keyboard.press("ArrowUp");
-    await expect(choisi).toHaveText(await page.locator(".morceau-tete b").last().innerText());
+    await expect(choisi).toHaveText(await page.locator(".morceau:visible .morceau-tete b").last().innerText());
     await enPlace(page);
     await page.keyboard.press("ArrowDown");
     await expect(choisi).toHaveText(premier);
