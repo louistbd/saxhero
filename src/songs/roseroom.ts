@@ -45,17 +45,17 @@ export const roseroom: SongSource = {
     Eb | Eb | Ebm | Ebm |
     Bb | G7 | C7 | F7 |
     Bb | Bb`,
-  arrangement: `light | light+ | groove | groove |
+  arrangement: `light | light+ | light | light |
+    light | light | light | light |
+    light | light+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | groove | groove |
     groove | groove | groove | groove |
-    groove | groove+ | groove | groove |
+    groove | break | groove | groove |
     groove | groove | groove | groove |
     groove | groove+ | shout | shout |
-    shout | shout | shout | shout |
-    shout | shout | shout | shout |
     shout | shout | shout | shout+ |
     stop | end`,
   sections: [
