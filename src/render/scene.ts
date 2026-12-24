@@ -120,6 +120,35 @@ export interface HatView {
 /** Le nouveau chapeau tombe du ciel et touche la tête à cet instant, en secondes. */
 export const HAT_LANDING = 0.42;
 
+const hatBoxes = new Map<string, readonly Box[]>();
+/** Où est vraiment le chapeau dans chacune de ses cases : mesuré une fois, sur une copie quatre fois plus petite. */
+function hatBox(id: string, img: HTMLImageElement, frame: number): Box {
+  const { width, height } = HATS[id]!;
+  let boxes = hatBoxes.get(id);
+  if (!boxes) {
+    const k = 4;
+    const small = document.createElement("canvas");
+    small.width = Math.ceil(img.naturalWidth / k);
+    small.height = Math.ceil(img.naturalHeight / k);
+    const ctx = small.getContext("2d", { willReadFrequently: true })!;
+    ctx.drawImage(img, 0, 0, img.naturalWidth / k, img.naturalHeight / k);
+    const { data } = ctx.getImageData(0, 0, small.width, small.height);
+    boxes = Array.from({ length: HERO.columns * Math.round(img.naturalHeight / height) }, (_, i) => {
+      const [x0, y0] = [((i % HERO.columns) * width) / k, (Math.floor(i / HERO.columns) * height) / k];
+      let [left, top, right, bottom] = [width, height, 0, 0];
+      for (let y = Math.ceil(y0); y < Math.floor(y0 + height / k); y++)
+        for (let x = Math.ceil(x0); x < Math.floor(x0 + width / k); x++) {
+          if (data[(y * small.width + x) * 4 + 3]! < 40) continue;
+          [left, top] = [Math.min(left, (x - x0) * k), Math.min(top, (y - y0) * k)];
+          [right, bottom] = [Math.max(right, (x + 1 - x0) * k), Math.max(bottom, (y + 1 - y0) * k)];
+        }
+      return right > left ? { x: left, y: top, width: right - left, height: bottom - top } : { x: 0, y: 0, width, height };
+    });
+    hatBoxes.set(id, boxes);
+  }
+  return boxes[frame] ?? boxes[0]!;
+}
+
 /** Le chapeau, dans le repère du canard : pieds en (0, 0). `frame` est la case du canard. */
 function drawHat(ctx: Ctx, id: string, frame: number, scale: number, height: number, shine: number | undefined): void {
   const sheet = HATS[id];
@@ -129,11 +158,13 @@ function drawHat(ctx: Ctx, id: string, frame: number, scale: number, height: num
   const [x, y] = [(sheet.x - HERO.footX) * scale, (sheet.y - HERO.footY) * scale];
   ctx.drawImage(img, (frame % HERO.columns) * w, Math.floor(frame / HERO.columns) * h, w, h, x, y, w * scale, h * scale);
   if (shine === undefined) return;
+  const box = hatBox(id, img, frame);
+  const [left, top] = [x + box.x * scale, y + box.y * scale];
   for (let i = 0; i < 6; i++) {
     // Chaque étoile s'allume à son tour, sur deux temps.
     const t = (((shine / 2 + i / 6) % 1) + 1) % 1;
     const size = Math.sin(t * Math.PI) ** 2 * height * [0.05, 0.03, 0.042][i % 3]!;
-    star(ctx, x + w * scale * [0.08, 0.5, 0.92, 0.24, 0.76, 0.98][i]!, y + h * scale * [0.4, 0.1, 0.32, 0.12, 0.62, 0.7][i]!, size, t, i % 2 ? PALETTE.or : "#FFF3B8");
+    star(ctx, left + box.width * scale * [0.02, 0.5, 0.96, 0.2, 0.78, 1.02][i]!, top + box.height * scale * [0.5, -0.04, 0.3, 0.08, 0.66, 0.8][i]!, size, t, i % 2 ? PALETTE.or : "#FFF3B8");
   }
 }
 
@@ -147,24 +178,12 @@ export async function paintHat(canvas: HTMLCanvasElement, id: string, owned: boo
   const img = picture(sheet.file);
   const ctx = canvas.getContext("2d");
   if (!img || !ctx) return;
-  // La case laisse de la place aux mouvements : on cadre au plus près du chapeau de la première image.
-  const { width, height } = sheet;
-  canvas.width = width;
-  canvas.height = height;
-  ctx.drawImage(img, 0, 0, width, height, 0, 0, width, height);
-  const alpha = ctx.getImageData(0, 0, width, height).data;
-  let [left, top, right, bottom] = [width, height, 0, 0];
-  for (let i = 0; i < width * height; i++) {
-    if (alpha[i * 4 + 3]! < 40) continue;
-    const [x, y] = [i % width, Math.floor(i / width)];
-    [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x + 1), Math.max(bottom, y + 1)];
-  }
-  if (right <= left) return;
+  const box = hatBox(id, img, 0);
   canvas.width = ICON.width;
   canvas.height = ICON.height;
-  const zoom = Math.min(ICON.width / (right - left), ICON.height / (bottom - top)) * 0.96;
-  const [w, h] = [(right - left) * zoom, (bottom - top) * zoom];
-  ctx.drawImage(img, left, top, right - left, bottom - top, (ICON.width - w) / 2, (ICON.height - h) / 2, w, h);
+  const zoom = Math.min(ICON.width / box.width, ICON.height / box.height) * 0.96;
+  const [w, h] = [box.width * zoom, box.height * zoom];
+  ctx.drawImage(img, box.x, box.y, box.width, box.height, (ICON.width - w) / 2, (ICON.height - h) / 2, w, h);
   if (owned) return;
   ctx.globalCompositeOperation = "source-in";
   ctx.fillStyle = INK;
