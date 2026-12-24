@@ -94,7 +94,6 @@ export const DECORS: Readonly<Record<string, string>> = {
   whyborn: "decors/cave.webp",
   illgetby: "decors/terrasse.webp",
   sposin: "decors/club.webp",
-  diane: "decors/concert.webp",
   sweetsue: "decors/place.webp",
   melancholybaby: "decors/salon.webp",
   newbaby: "decors/parade.webp",

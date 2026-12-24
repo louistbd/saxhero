@@ -59,6 +59,16 @@ test("une partition déposée se règle, s'ajoute, se joue et se retire", async 
   await expect(page.locator(".morceau")).toHaveCount(1);
 });
 
+test("une partition compressée (.mxl) s'ouvre et s'ajoute", async ({ page }) => {
+  await ouvrir(page);
+  await page.getByRole("button", { name: "Mes partitions" }).click();
+  // Une vraie archive : le navigateur doit savoir la décompresser.
+  await page.locator(".depot input").setInputFiles("tools/essais/court/essai.mxl");
+  await expect(page.getByLabel("Titre")).toHaveValue("Rue du port, compressée");
+  await page.getByRole("button", { name: "Ajouter au jeu" }).click();
+  await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port, compressée");
+});
+
 test("un autre fichier est refusé, avec la marche à suivre", async ({ page }) => {
   await ouvrir(page);
   await page.getByRole("button", { name: "Mes partitions" }).click();
