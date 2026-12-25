@@ -380,7 +380,7 @@ input[type="range"]::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-ra
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* Fiche à imprimer */
-.relecture-page { background: #fff; }
+body.papier { background: #fff; overflow: auto; }
 .relecture { max-width: 190mm; margin: 0 auto; padding: 8mm 0; font-size: 11pt; line-height: 1.35; }
 .relecture h1 { font-size: 22pt; margin-bottom: 3mm; }
 .relecture h2 { font-size: 15pt; color: inherit; margin: 7mm 0 2mm; break-after: avoid; }

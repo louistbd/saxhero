@@ -151,6 +151,9 @@ test("La fiche à relire montre les 33 notes, et rend sa couleur au jeu en parta
   await page.getByRole("button", { name: "Tablature" }).click();
   await page.getByRole("button", { name: "Fiche à relire" }).click();
   await expect(page.locator(".relecture-note")).toHaveCount(33);
+  await expect(page.locator("body"), "du papier blanc, pour lire l'encre noire").toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await page.locator(".relecture-note").last().scrollIntoViewIfNeeded();
+  await expect(page.locator(".relecture-note").last()).toBeInViewport();
   await page.getByRole("button", { name: "Retour" }).click();
   await expect(page.locator(".tablature")).toBeVisible();
   await expect(page.locator("body")).not.toHaveClass(/papier/);
