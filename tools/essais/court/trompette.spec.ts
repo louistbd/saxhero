@@ -121,6 +121,7 @@ test("on crée un air à la trompette, et on le rejoue au saxophone", async ({ p
   await expect(page.locator(".morceau.choisi")).toContainText("Mon morceau");
   await page.getByRole("button", { name: "Saxophone" }).click();
   await page.locator(".morceau.choisi .mode.jouer").click();
+  await expect(page.locator(".jeu.jouer")).toBeVisible();
   const notes = (): Promise<number[]> => page.evaluate(() => window.saxhero.run().timeline.notes.slice(0, 3).map((n) => n.midi));
   await expect.poll(notes).toEqual([67, 69, 72]);
   await expect(page.locator(".pupitre .piston")).toHaveCount(0);
