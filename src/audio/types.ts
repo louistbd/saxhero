@@ -2,6 +2,7 @@
 import type { PlayerState } from "../core/judge";
 import type { BandEvent } from "./band";
 import type { Timeline } from "../core/notation";
+import type { TakeSound } from "../core/take";
 
 export interface BandRequest {
   readonly timeline: Timeline;
@@ -79,6 +80,13 @@ export interface AudioEngine {
   /** Joue tout de suite un petit son de l'interface. Rien à charger. */
   effect(name: EffectName): void;
   startBand(request: BandRequest): BandHandle;
+  /** Rejoue ce qu'a joué le joueur, avec sa voix du moment. `zero` : heure du contexte où tombe l'instant 0 de la prise. */
+  startTake(sounds: readonly TakeSound[], zero: number): BandHandle;
+  /**
+   * Calcule un fichier WAV sans rien faire entendre : l'orchestre et la prise, avec les volumes du joueur.
+   * Toutes les heures sont en secondes du fichier : `startAt` des orchestres, et `zero` de la prise.
+   */
+  recordTake(o: { readonly bands: readonly BandRequest[]; readonly sounds: readonly TakeSound[]; readonly zero: number; readonly seconds: number }, onProgress?: (ratio: number) => void): Promise<Blob>;
   /** Un clic isolé, pour régler la latence. */
   click(at: number, accent: boolean): void;
   setVolumes(volumes: Volumes): void;

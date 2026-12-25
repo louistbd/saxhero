@@ -1,11 +1,13 @@
 /** Le son du jeu dans le navigateur. Tout est daté par l'horloge du contexte audio. */
 import { publicFile } from "../files";
 import { TICKS } from "../core/notation";
+import type { TakeSound } from "../core/take";
 import { arrange } from "./band";
 import { heardTime, SteadyClock } from "./clock";
 import { modelNotes, Studio } from "./studio";
 import { VOICES } from "./timbre";
 import type { AudioEngine, BandHandle, BandRequest } from "./types";
+import { wav } from "./wav";
 
 /** On programme d'avance : un ralentissement de l'écran plus court que ça ne s'entend pas. */
 const AHEAD = 1.2;
@@ -48,6 +50,19 @@ export function planBand(studio: Studio, r: BandRequest, out: ReturnType<Studio[
   return plan.sort((a, b) => a.at - b.at);
 }
 
+/** Tout ce que rejoue une prise, daté en secondes du contexte. */
+export function planTake(studio: Studio, sounds: readonly TakeSound[], zero: number, out: AudioNode): Planned[] {
+  const line = studio.openLine(out);
+  return sounds.map((s) => ({ at: zero + s.at, play: (at) => studio.perform(line, s, at) }));
+}
+
+/** Niveau de la plus forte valeur du fichier : aussi fort que possible, sans saturer. */
+const PEAK = 0.89;
+/** Le fichier se calcule par tranches de ce temps. */
+const STEP = 1;
+/** Le fichier s'éteint doucement sur ce temps. */
+const FADE = 1.2;
+
 /** Va chercher un fichier de `public/sons`. */
 async function readSound(file: string): Promise<ArrayBuffer> {
   const response = await fetch(publicFile(`sons/${file}`));
@@ -69,6 +84,38 @@ export function createAudioEngine(): AudioEngine {
     if (ctx.state !== "running") return ctx.currentTime - latency();
     return heardTime({ currentTime: ctx.currentTime, latency: latency(), now: performance.now(), stamp: ctx.getOutputTimestamp?.() }, ms);
   };
+
+  /** Joue un plan au fil du temps, par sa propre sortie : l'arrêter n'arrête que lui. */
+  function start(planned: (out: ReturnType<Studio["openBand"]>) => Planned[]): BandHandle {
+    const out = studio.openBand();
+    const plan = planned(out);
+    const live = new Set<AudioBufferSourceNode>();
+    let next = 0;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    // La minuterie ne fait que remplir l'avance ; l'heure de chaque son vient du contexte audio.
+    const feed = (): void => {
+      const now = ctx.currentTime;
+      while (next < plan.length && plan[next]!.at < now + AHEAD) {
+        const p = plan[next++]!;
+        if (p.at < now - 0.03) continue; // trop tard : mieux vaut un trou qu'un paquet
+        const source = p.play(Math.max(p.at, now));
+        if (!source) continue;
+        live.add(source);
+        source.addEventListener("ended", () => live.delete(source));
+      }
+      if (next >= plan.length) clearInterval(timer);
+    };
+    timer = setInterval(feed, PERIOD_MS);
+    feed();
+    return {
+      stop() {
+        clearInterval(timer);
+        next = plan.length;
+        out.close();
+        for (const source of live) source.stop(ctx.currentTime + 0.02);
+      },
+    };
+  }
 
   return {
     load(onProgress) {
@@ -95,35 +142,29 @@ export function createAudioEngine(): AudioEngine {
       if (wanted === id) studio.useVoice(voice);
     },
     effect: (name) => studio.effect(name),
-    startBand(request): BandHandle {
-      const out = studio.openBand();
-      const plan = planBand(studio, request, out);
-      const live = new Set<AudioBufferSourceNode>();
+    startBand: (request) => start((out) => planBand(studio, request, out)),
+    startTake: (sounds, zero) => start((out) => planTake(studio, sounds, zero, out.model)),
+    async recordTake({ bands, sounds, zero, seconds }, onProgress) {
+      const offline = new OfflineAudioContext(2, Math.ceil(seconds * ctx.sampleRate), ctx.sampleRate);
+      const fade = offline.createGain();
+      fade.gain.setValueAtTime(1, Math.max(0, seconds - FADE));
+      fade.gain.linearRampToValueAtTime(0, seconds);
+      fade.connect(offline.destination);
+      const twin = studio.twin(offline, fade);
+      const plan = [...bands.flatMap((r) => planBand(twin, r, twin.openBand())), ...planTake(twin, sounds, zero, twin.openBand().model)]
+        .filter((p) => p.at < seconds).sort((a, b) => a.at - b.at);
       let next = 0;
-      let timer: ReturnType<typeof setInterval> | undefined;
-      // La minuterie ne fait que remplir l'avance ; l'heure de chaque son vient du contexte audio.
-      const feed = (): void => {
-        const now = ctx.currentTime;
-        while (next < plan.length && plan[next]!.at < now + AHEAD) {
-          const p = plan[next++]!;
-          if (p.at < now - 0.03) continue; // trop tard : mieux vaut un trou qu'un paquet
-          const source = p.play(Math.max(p.at, now));
-          if (!source) continue;
-          live.add(source);
-          source.addEventListener("ended", () => live.delete(source));
-        }
-        if (next >= plan.length) clearInterval(timer);
-      };
-      timer = setInterval(feed, PERIOD_MS);
-      feed();
-      return {
-        stop() {
-          clearInterval(timer);
-          next = plan.length;
-          out.close();
-          for (const source of live) source.stop(ctx.currentTime + 0.02);
-        },
-      };
+      const feed = (until: number): void => { while (next < plan.length && plan[next]!.at < until) { const p = plan[next++]!; p.play(Math.max(0, p.at)); } };
+      // Tout programmer d'un coup ralentit beaucoup le calcul. Firefox ne sait pas s'arrêter en route.
+      const stops = "suspend" in offline;
+      if (stops) for (let t = STEP; t < seconds; t += STEP) void offline.suspend(t).then(() => {
+        onProgress?.(t / seconds);
+        feed(t + STEP + AHEAD);
+        return offline.resume();
+      });
+      feed(stops ? STEP + AHEAD : Infinity);
+      const sound = await offline.startRendering();
+      return new Blob([wav([sound.getChannelData(0), sound.getChannelData(1)], sound.sampleRate, PEAK)], { type: "audio/wav" });
     },
     click: (at, accent) => void studio.click(at, accent),
     setVolumes: (v) => studio.setVolumes(v),

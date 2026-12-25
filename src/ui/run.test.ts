@@ -5,15 +5,16 @@ import type { PlayerState } from "../core/judge";
 import { VALVES_ONLY } from "../core/instruments";
 import { fingering, type Key } from "../core/keys";
 import { compileScore, type SongSource } from "../core/notation";
+import type { TakeSound } from "../core/take";
 import { songFor } from "../core/transpose";
 import { trumpetNotes } from "../core/trumpet";
 import { saints } from "../songs/saints";
 import { Run, type RunOptions } from "./run";
 
 /** Faux moteur : une horloge qu'on avance à la main, avec 40 ms de latence de sortie. */
-function fakeAudio(): AudioEngine & { now: number; bands: BandRequest[]; stopped: number; played: PlayerState[] } {
+function fakeAudio(): AudioEngine & { now: number; bands: BandRequest[]; takes: { sounds: readonly TakeSound[]; zero: number }[]; stopped: number; played: PlayerState[] } {
   const a = {
-    now: 10, bands: [] as BandRequest[], stopped: 0, played: [] as PlayerState[],
+    now: 10, bands: [] as BandRequest[], takes: [] as { sounds: readonly TakeSound[]; zero: number }[], stopped: 0, played: [] as PlayerState[],
     load: async () => {}, unlock: async () => {},
     clock: () => a.now,
     heard: () => a.now - 0.04,
@@ -21,6 +22,8 @@ function fakeAudio(): AudioEngine & { now: number; bands: BandRequest[]; stopped
     shownAt: (ms: number) => ms / 1000 - 0.04,
     play: (s: PlayerState) => { const l = a.played.at(-1); if (l?.breath !== s.breath || l?.pitch !== s.pitch) a.played.push(s); },
     startBand: (r: BandRequest) => { a.bands.push(r); return { stop: () => { a.stopped++; } }; },
+    startTake: (sounds: readonly TakeSound[], zero: number) => { a.takes.push({ sounds, zero }); return { stop: () => { a.stopped++; } }; },
+    recordTake: async () => new Blob(),
     click: () => {}, setVolumes: () => {}, setVoice: async () => {}, effect: () => {},
   };
   return a;

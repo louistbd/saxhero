@@ -58,6 +58,18 @@ interface Voice {
   opened: { at: number; level: number; ramp: number };
 }
 
+/** Un instrument à vent tenu par quelqu'un : une note à la fois, et ce qu'il faut savoir pour jouer la suivante. */
+export interface WindLine {
+  state: SaxGesture;
+  voice: Voice | undefined;
+  /** Début de la phrase en cours, et fin de la dernière note : pour la nuance. */
+  phrase: number;
+  quiet: number;
+  /** Où va le son ; sans rien, au sax du joueur. */
+  readonly out?: AudioNode;
+}
+const newLine = (out?: AudioNode): WindLine => ({ state: { breath: 0, pitch: 0 }, voice: undefined, phrase: 0, quiet: -10, ...(out && { out }) });
+
 interface Player {
   readonly voice: SaxVoice;
   readonly input: GainNode;
@@ -84,15 +96,13 @@ export class Studio {
   #transposition = PLAYED.sax.transposition;
   readonly #players = new Map<string, Player>();
   #taken = 0;
-  /** Début de la phrase en cours, et fin de la dernière note : pour la nuance. */
-  #phrase = 0;
-  #quiet = -10;
+  /** Ce que joue le joueur en ce moment. */
+  readonly #live = newLine();
   readonly #notes = new Map<string, Map<number, Loaded<Sound>>>();
   readonly #kit = new Map<Drum, Loaded<Sound>[]>();
+  #volumes: Volumes = { sax: 1, band: 1, clicks: 1 };
   readonly #places = new WeakMap<AudioNode, Map<number, AudioNode>>();
   readonly #made = new Map<string, AudioBuffer>();
-  #state: SaxGesture = { breath: 0, pitch: 0 };
-  #voice: Voice | undefined;
 
   constructor(ctx: BaseAudioContext, destination: AudioNode = ctx.destination) {
     this.ctx = ctx;
@@ -135,6 +145,22 @@ export class Studio {
     this.#effects.connect(this.#master);
   }
 
+  /** Le même studio dans un autre contexte, sans rien recharger : mêmes sons, même voix, mêmes volumes. */
+  twin(ctx: BaseAudioContext, destination: AudioNode): Studio {
+    const twin = new Studio(ctx, destination);
+    for (const [name, sounds] of this.#notes) twin.#notes.set(name, sounds);
+    for (const [name, takes] of this.#kit) twin.#kit.set(name, takes);
+    for (const [name, buffer] of this.#made) twin.#made.set(name, buffer);
+    twin.#timbre = this.#timbre;
+    twin.#transposition = this.#transposition;
+    for (const [midi, sound] of this.#player(this.#timbre).sounds) twin.#player(this.#timbre).sounds.set(midi, sound);
+    const { sax, band, clicks } = (twin.#volumes = this.#volumes);
+    twin.#sax.gain.value = twin.#saxWet.gain.value = sax;
+    twin.#band.gain.value = band;
+    twin.#clicks.gain.value = clicks;
+    return twin;
+  }
+
   /** Ce qu'il faut à une voix pour jouer : une entrée (vers le sax et sa salle), un balancement et ses sons. */
   #player(voice: SaxVoice): Player {
     const known = this.#players.get(voice.id);
@@ -158,15 +184,15 @@ export class Studio {
   useInstrument(id: InstrumentId): void {
     const { transposition } = PLAYED[id];
     if (transposition === this.#transposition) return;
-    this.play({ breath: 0, pitch: this.#state.pitch });
+    this.play({ breath: 0, pitch: this.#live.state.pitch });
     this.#transposition = transposition;
   }
   /** Met une voix en place ; une note en cours est reprise avec elle. */
   useVoice(voice: SaxVoice): void {
     if (voice === this.#timbre) return;
     this.useInstrument(voice.instrument);
-    const { breath, pitch, seconds } = this.#state;
-    const sounding = this.#voice !== undefined;
+    const { breath, pitch, seconds } = this.#live.state;
+    const sounding = this.#live.voice !== undefined;
     if (sounding) this.play({ breath: 0, pitch });
     this.#timbre = voice;
     if (sounding) this.play({ breath, pitch, ...(seconds === undefined ? {} : { seconds }) });
@@ -197,6 +223,7 @@ export class Studio {
 
   setVolumes(v: Volumes): void {
     const t = this.ctx.currentTime;
+    this.#volumes = v;
     this.#sax.gain.setTargetAtTime(v.sax, t, 0.01);
     this.#saxWet.gain.setTargetAtTime(v.sax, t, 0.01);
     this.#band.gain.setTargetAtTime(v.band, t, 0.01);
@@ -311,47 +338,56 @@ export class Studio {
   /** Ferme une voix ; `time` est la constante de temps de la chute, `hold` ce que la note tient encore avant. */
   #close(voice: Voice, at: number, time: number, hold = 0): void {
     const g = voice.gain.gain;
+    const { at: from, level, ramp } = voice.opened;
+    const reached = level * Math.max(0, Math.min(1, (at - from) / ramp));
     if (at <= this.ctx.currentTime + 0.001) {
-      const { at: from, level, ramp } = voice.opened;
-      const now = level * Math.max(0, Math.min(1, (at - from) / ramp));
       g.cancelScheduledValues(at);
-      g.setValueAtTime(now, at);
+      g.setValueAtTime(reached, at);
+    } else if (at < from + ramp) {
+      // Fermée d'avance, avant même d'être ouverte en grand : elle monte jusque-là, et pas plus.
+      g.cancelScheduledValues(at);
+      g.linearRampToValueAtTime(reached, at);
     }
     g.setTargetAtTime(0, at + hold, time);
     voice.source.stop(at + hold + time * 8);
   }
 
   play(next: SaxGesture): void {
-    const before = this.#state;
+    this.perform(this.#live, next, this.ctx.currentTime);
+  }
+  /** Quelqu'un d'autre que le joueur, avec la même voix. Le son sort par `out`. */
+  openLine(out: AudioNode): WindLine {
+    return newLine(out);
+  }
+
+  /** Fait jouer un geste, maintenant ou plus tard, mais dans l'ordre. Rend la source pour pouvoir l'arrêter. */
+  perform(line: WindLine, next: SaxGesture, at: number): AudioBufferSourceNode | undefined {
+    const { state: before, voice: old } = line;
     const wrong = (next.wrong ?? false) !== (before.wrong ?? false);
-    if (next.breath === before.breath && ((next.pitch === before.pitch && !wrong) || next.breath === 0)) {
-      // La durée prévue peut changer pendant la note : elle sert à la suivante.
-      this.#state = next;
-      return;
-    }
-    this.#state = next;
-    const t = this.ctx.currentTime;
-    const old = this.#voice;
+    // La durée prévue peut changer pendant la note : elle sert à la suivante.
+    line.state = next;
+    if (next.breath === before.breath && ((next.pitch === before.pitch && !wrong) || next.breath === 0)) return undefined;
     const { tongue, slur, slurHold, release, level } = this.#timbre;
-    this.#voice = undefined;
+    const out = line.out ?? this.#player(this.#timbre).input;
+    line.voice = undefined;
     if (next.breath === 0) {
-      if (old) this.#close(old, t, release);
-      this.#quiet = t;
-      return;
+      if (old) this.#close(old, at, release);
+      line.quiet = at;
+      return undefined;
     }
     const concert = next.pitch + this.#transposition;
     if (next.wrong) {
-      if (old) this.#close(old, t, tongue);
-      this.#shot(this.#quack(duckPitch(concert)), t, MIX.quack, this.#player(this.#timbre).input);
-      return;
+      if (old) this.#close(old, at, tongue);
+      return this.#shot(this.#quack(duckPitch(concert)), at, MIX.quack, out);
     }
-    if (!old && t - this.#quiet > 0.3) this.#phrase = t;
+    if (!old && at - line.quiet > 0.3) line.phrase = at;
     const attack = next.breath !== before.breath || !old;
-    const voice = this.#saxVoice(concert, t, attack, this.#player(this.#timbre).input,
+    const voice = this.#saxVoice(concert, at, attack, out,
       attack ? { seconds: next.seconds } : { seconds: next.seconds, from: before.pitch + this.#transposition });
-    if (old) this.#close(old, t, attack ? tongue : slur * 0.6, attack ? 0 : slurHold);
-    if (voice) this.#open(voice, t, MIX.sax * level * nuance(concert, t - this.#phrase), attack);
-    this.#voice = voice;
+    if (old) this.#close(old, at, attack ? tongue : slur * 0.6, attack ? 0 : slurHold);
+    if (voice) this.#open(voice, at, MIX.sax * level * nuance(concert, at - line.phrase), attack);
+    line.voice = voice;
+    return voice?.source;
   }
 
   #quack(midi: number): AudioBuffer {
