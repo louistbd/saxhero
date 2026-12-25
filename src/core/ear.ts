@@ -100,8 +100,20 @@ const loudness = (hz: number): number => {
   return (1.2588 * 148693636 * f * f) / ((f + 424.36) * Math.sqrt((f + 11599.29) * (f + 544496.41)) * (f + 148693636));
 };
 
-/** Une note fait sonner toute une échelle de fréquences, ses harmoniques : chacune plaide pour les notes dont elle peut venir. */
-const HARMONICS = Array.from({ length: 16 }, (_, i) => ({ down: 12 * Math.log2(i + 1), weight: 0.82 ** i }));
+/**
+ * Une note fait sonner toute une échelle de fréquences, ses harmoniques : chacune plaide pour les notes dont elle peut venir.
+ * Ce qui sonne ENTRE les barreaux de l'échelle plaide contre : sans cela, une note se confond avec son octave.
+ */
+const HARMONICS = Array.from({ length: 16 }, (_, i) => i + 1)
+  .flatMap((n) => [
+    { ratio: n, weight: 0.85 ** (n - 1) },
+    { ratio: n + 1 / 2, weight: -0.4 * 0.85 ** n },
+    { ratio: n + 1 / 3, weight: -0.3 * 0.85 ** n },
+    { ratio: n + 2 / 3, weight: -0.3 * 0.85 ** n },
+  ])
+  .filter(({ ratio }) => ratio <= 16)
+  .map(({ ratio, weight }) => ({ down: 12 * Math.log2(ratio), weight }))
+  .sort((a, b) => a.down - b.down);
 
 /** Écoute toutes les hauteurs. `cents` : l'écart d'accord du disque. */
 export function* pitchesOf(left: Float32Array, right: Float32Array, cents: number): Work<Pitches> {
@@ -111,10 +123,10 @@ export function* pitchesOf(left: Float32Array, right: Float32Array, cents: numbe
   /** Les sommets de `from` à `to` hertz plaident pour leurs notes ; `each` reçoit la case et le poids. */
   const plead = ({ count, hz, force }: Peaks, from: number, to: number, each: (note: number, weight: number) => void): void => {
     let top = 0;
-    const heard = Array.from({ length: count }, (_, i) => { const v = force[i]! * loudness(hz[i]!) ** 0.3; top = Math.max(top, v); return v; });
+    const heard = Array.from({ length: count }, (_, i) => { const v = force[i]! * loudness(hz[i]!) ** 0.4; top = Math.max(top, v); return v; });
     for (let i = 0; i < count; i++) {
       if (hz[i]! < from || hz[i]! >= to || heard[i]! < top * 0.02 || heard[i] === 0) continue;
-      const pitch = midi(hz[i]!), power = heard[i]! ** 0.7;
+      const pitch = midi(hz[i]!), power = heard[i]! ** 0.6;
       for (const { down, weight } of HARMONICS) {
         const near = Math.round(pitch - down);
         if (near < LOW) break;
@@ -143,13 +155,18 @@ export function* pitchesOf(left: Float32Array, right: Float32Array, cents: numbe
     }
   }), 0, 0.6);
   yield* within(scan(left, right, 2048, HOP, (t, centre) => plead(centre, 700, 6000, (note, weight) => { strength[t * COUNT + note]! += weight; })), 0.6, 1);
+  for (let i = 0; i < strength.length; i++) if (strength[i]! < 0) strength[i] = 0;
   return { frames, strength, chords, bass };
 }
 
 /** L'air ne descend pas sous le do dièse grave d'un ténor, ni au-dessus du do aigu d'un soprano. */
 const [FROM, TO] = [49 - LOW, 84 - LOW];
 /** Ce que coûte de changer de note, et ce que rapporte de se taire : à régler ensemble. */
-const JUMP = 0.8, QUIET = 0.45;
+const JUMP = 0.6, QUIET = 0.25;
+/** Un air va surtout par petits pas : au-delà d'une quarte, chaque demi-ton de plus se paie. */
+const leap = (steps: number): number => 0.1 * Math.max(0, steps - 5);
+/** Une voix reste dans son registre : au-delà d'une quinte autour de sa hauteur habituelle, chaque demi-ton se paie aussi. */
+const stray = (steps: number): number => 0.04 * Math.max(0, steps - 7);
 
 /** Suit la voix la plus en avant : la suite de hauteurs la plus forte, sans sauter à tout bout de champ. */
 function follow({ frames, strength }: Pitches, { all }: Attacks): { readonly note: number; readonly from: number; readonly to: number }[] {
@@ -158,30 +175,48 @@ function follow({ frames, strength }: Pitches, { all }: Attacks): { readonly not
   const usual = [...tops].sort((a, b) => a - b)[Math.floor(frames * 0.8)] ?? 0;
   if (usual === 0) return [];
   const REST = TO - FROM + 1, WAYS = REST + 1;
-  let best = new Float64Array(WAYS), next = new Float64Array(WAYS);
-  const from = new Uint8Array(frames * WAYS);
   const ratio = FINE / FRAMES;
-  for (let t = 0; t < frames; t++) {
-    // Changer de note au milieu de rien coûte plus cher que sur une attaque.
-    let hit = 0;
-    for (let i = Math.round((t - 1) * ratio); i <= (t + 1.5) * ratio; i++) hit = Math.max(hit, all[i] ?? 0);
-    const jump = JUMP * (1 + 2 * Math.max(0, 1 - hit / 1.5));
-    let top = 0;
-    for (let k = 1; k < WAYS; k++) if (best[k]! > best[top]!) top = k;
-    for (let k = 0; k < WAYS; k++) {
-      let who = k, score = best[k]!;
-      const jumped = best[top]! - (top === REST || k === REST ? jump * 0.6 : jump);
-      if (jumped > score) { score = jumped; who = top; }
-      const started = best[REST]! - jump * 0.6;
-      if (started > score) { score = started; who = REST; }
-      next[k] = score + (k === REST ? QUIET : Math.min(1.5, strength[t * COUNT + FROM + k]! / usual));
-      from[t * WAYS + k] = who;
+  /** Le meilleur chemin ; `home` : la hauteur habituelle de la voix à chaque instant, si on la connaît déjà. */
+  const walk = (home?: Float32Array): Uint8Array => {
+    let best = new Float64Array(WAYS), next = new Float64Array(WAYS);
+    const from = new Uint8Array(frames * WAYS);
+    for (let t = 0; t < frames; t++) {
+      // Changer de note au milieu de rien coûte plus cher que sur une attaque.
+      let hit = 0;
+      for (let i = Math.round((t - 1) * ratio); i <= (t + 1.5) * ratio; i++) hit = Math.max(hit, all[i] ?? 0);
+      const jump = JUMP * (1 + 2 * Math.max(0, 1 - hit / 1.5));
+      for (let k = 0; k < WAYS; k++) {
+        let who = k, score = best[k]!;
+        for (let p = 0; p < WAYS; p++) {
+          const moved = best[p]! - (p === REST || k === REST ? jump * 0.6 : jump + leap(Math.abs(p - k)));
+          if (moved > score) { score = moved; who = p; }
+        }
+        next[k] = score + (k === REST ? QUIET : Math.min(1.5, strength[t * COUNT + FROM + k]! / usual) - (home ? stray(Math.abs(k - home[t]!)) : 0));
+        from[t * WAYS + k] = who;
+      }
+      [best, next] = [next, best];
     }
-    [best, next] = [next, best];
-  }
-  const path = new Uint8Array(frames);
-  let k = best.indexOf(Math.max(...best));
-  for (let t = frames - 1; t >= 0; t--) { path[t] = k; k = from[t * WAYS + k]!; }
+    const path = new Uint8Array(frames);
+    let k = best.indexOf(Math.max(...best));
+    for (let t = frames - 1; t >= 0; t--) { path[t] = k; k = from[t * WAYS + k]!; }
+    return path;
+  };
+  /** Hauteur habituelle : la moyenne des quatre secondes d'avant et d'après, tirée vers celle de tout le morceau. */
+  const homeOf = (path: Uint8Array): Float32Array => {
+    const near = Math.round(4 * FRAMES);
+    const sum = new Float64Array(frames + 1), count = new Float64Array(frames + 1);
+    path.forEach((k, t) => {
+      sum[t + 1] = sum[t]! + (k === REST ? 0 : k);
+      count[t + 1] = count[t]! + (k === REST ? 0 : 1);
+    });
+    const middle = sum[frames]! / (count[frames]! || 1);
+    return Float32Array.from(path, (_, t) => {
+      const a = Math.max(0, t - near), b = Math.min(frames, t + near);
+      return (sum[b]! - sum[a]! + (middle * near) / 2) / (count[b]! - count[a]! + near / 2);
+    });
+  };
+  // On suit une première fois pour connaître le registre de la voix, puis pour de bon.
+  const path = walk(homeOf(walk()));
   const out: { note: number; from: number; to: number }[] = [];
   for (let t = 0; t < frames;) {
     let end = t + 1;

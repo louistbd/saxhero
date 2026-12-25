@@ -161,9 +161,11 @@ Demandée par Louis : « un mode trompette complet ». Les mêmes écrans et les
   Le joueur choisit peu, moyen ou toutes les notes, double ou divise la vitesse, décale le premier temps, corrige l'air note par note, ou
   le joue lui-même sur la chanson et le jeu l'écrit. S'entraîner ralentit la musique sans la rendre plus grave (`src/audio/stretch.ts`).
   Le fichier est gardé dans le navigateur (`src/ui/musicFiles.ts`), jamais envoyé ; un morceau partagé n'en contient que les notes et les
-  temps, et le jeu redemande le même fichier à l'ami. Contrôle : sur 17 morceaux du jeu transformés en fichiers son, neuf notes sur dix
-  sont justes et à leur place. Sur une vraie chanson chantée, les temps et la mesure sont bons, mais l'air ne suit la voix qu'un peu plus d'une
-  fois sur deux : c'est pour cela qu'il se corrige.
+  temps, et le jeu redemande le même fichier à l'ami. L'oreille (`src/core/ear.ts`) pèse pour chaque note ce qui parle pour elle, ses
+  harmoniques, et ce qui parle contre, tout ce qui sonne entre elles ; puis elle suit la voix, qui va par petits pas et garde son registre.
+  Contrôle : sur 17 morceaux du jeu transformés en fichiers son, plus de neuf notes sur dix sont justes et à leur place. Sur une vraie chanson
+  chantée, les temps et la mesure sont bons, et l'air suit la voix sept fois sur dix ; un peu moins de six quand l'orchestre joue aussi fort
+  qu'elle. C'est pour cela qu'il se corrige.
 - **Accords trouvés seuls** (`src/core/harmony.ts`) : pour un air sans grille (MIDI, morceau créé, partition sans accords), le jeu
   cherche la suite d'accords la plus probable, d'après les habitudes des grilles du jeu (`tools/apprendre-accords.mjs`). Avec un
   accompagnement à écouter, neuf temps sur dix retrouvent le bon accord ; avec le sax seul, un peu moins d'un sur deux : une autre grille, qui sonne avec l'air.

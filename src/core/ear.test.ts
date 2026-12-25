@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findBars, leadOf, pitchesOf, tuningOf, type Heard } from "./ear";
 import { TICKS } from "./notation";
-import { attacksOf, findBeats } from "./pulse";
+import { attacksOf, findBeats, RATE } from "./pulse";
 import { band, type Piece, type Rendered } from "./sound.fixture";
 import type { TuneNote } from "./transcribe";
 import { finish } from "./work";
@@ -14,6 +14,17 @@ const AIR: readonly TuneNote[] = [
   [72, 768, 72], [71, 840, 24], [69, 864, 48], [67, 912, 48], [64, 960, 96], [64, 1056, 96],
   [62, 1152, 48], [64, 1200, 24], [65, 1224, 24], [67, 1248, 48], [59, 1296, 48], [60, 1344, 192],
 ].map(([midi, tick, ticks]) => ({ midi: midi!, tick: tick!, ticks: ticks! }));
+
+/** Ajoute une note à un enregistrement : `partials`, la force de chaque harmonique. */
+const add = (sounds: readonly Float32Array[], midi: number, from: number, to: number, level: number, partials: readonly number[]): void => {
+  const hz = 440 * 2 ** ((midi - 69) / 12);
+  for (const sound of sounds) {
+    for (let i = Math.round(from * RATE); i < to * RATE; i++) {
+      const t = i / RATE - from, shape = Math.min(1, t / 0.01, (to - from - t) / 0.02);
+      partials.forEach((p, k) => { sound[i]! += level * p * shape * Math.sin(2 * Math.PI * hz * (k + 1) * t); });
+    }
+  }
+};
 
 const listen = (piece: Omit<Piece, "melody"> & { melody?: readonly TuneNote[] }): { played: Rendered; heard: readonly Heard[] } => {
   const played = band(piece);
@@ -32,6 +43,17 @@ describe("l'accord d'un enregistrement", () => {
   });
 });
 
+describe("la hauteur d'une note", () => {
+  // Certaines voyelles étouffent une harmonique sur deux : ce qui reste ressemble à la note d'au-dessus.
+  it.each([50, 55, 60, 64, 67])("ne se confond pas avec son octave (%i)", (midi) => {
+    const sound = new Float32Array(RATE);
+    add([sound], midi, 0, 1, 0.3, [0.05, 1, 0.15, 0.7, 0.1, 0.4, 0.08, 0.25]);
+    const { frames, strength } = finish(pitchesOf(sound, sound, 0));
+    const notes = strength.length / frames, middle = Math.floor(frames / 2) * notes;
+    expect(strength.subarray(middle, middle + notes).indexOf(Math.max(...strength.subarray(middle, middle + notes))) + 40).toBe(midi);
+  });
+});
+
 describe("l'air d'un enregistrement", () => {
   it("se retrouve par-dessus l'orchestre, notes répétées comprises", () => {
     const heard = listen({ bpm: 112, beats: 4, bars: 8, melody: AIR });
@@ -46,6 +68,17 @@ describe("l'air d'un enregistrement", () => {
   it("se retrouve chanté dans le grave", () => {
     const low = AIR.map((n) => ({ ...n, midi: n.midi - 7 }));
     expect(found(low, listen({ bpm: 112, beats: 4, bars: 8, melody: low }))).toBeGreaterThanOrEqual(AIR.length - 2);
+  });
+
+  it.each([82, 50])("ne saute pas sur une cloche qui sonne très loin de lui (%i)", (far) => {
+    const played = band({ bpm: 112, beats: 4, bars: 8, melody: AIR });
+    for (const beat of [1.5, 5.5, 9.5, 14.5, 17.5, 21.5, 25.5, 29.5]) {
+      const from = played.seconds(beat * TICKS);
+      add([played.left, played.right], far, from, from + 0.3, far > 69 ? 0.25 : 0.4, [1, 0.3, 0.1]);
+    }
+    const heard = leadOf(finish(pitchesOf(played.left, played.right, 0)), finish(attacksOf(mono(played))));
+    expect(heard.filter((n) => n.midi === far)).toEqual([]);
+    expect(found(AIR, { played, heard })).toBe(AIR.length);
   });
 
   it("laisse les silences", () => {
