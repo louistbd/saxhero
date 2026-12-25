@@ -55,7 +55,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
   const advice = h("p", { class: "conseil", aria: { live: "polite" } });
   const pauseButton = h("button", { type: "button", class: "lien", onclick: () => { pauseButton.blur(); togglePause(); } }, "Pause");
   const listenButton = h("button", { type: "button", class: "lien", onclick: () => { listenButton.blur(); restart(!demo); } }, "Écouter");
-  const skipButton = h("button", { type: "button", class: "lien", onclick: () => { skipButton.blur(); goTo(at + 1); } }, "Passer cette étape");
+  const skipButton = h("button", { type: "button", class: "lien", title: "Aller à l'étape suivante", onclick: () => { skipButton.blur(); goTo(at + 1); } }, "Passer");
 
   const step = (): Step => steps[at]!.step;
   const phrasesOf = (s: Step): number => chapters.find((c) => c.steps.includes(s))!.steps.filter((x) => x.kind === "phrase").length;

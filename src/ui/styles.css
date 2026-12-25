@@ -201,6 +201,7 @@ select { border: .16rem solid var(--encre); border-radius: .5rem; background: #f
 .apprendre .bord { flex-wrap: nowrap; }
 .apprendre .bord nav { display: flex; gap: .5rem; }
 .apprendre .titre-jeu { flex: none; }
+@media (max-width: 1100px) { .apprendre .bord { gap: .8rem; } .apprendre .bord .lien { padding-inline: .6rem; font-size: .92rem; } }
 .apprendre .passages { flex-wrap: nowrap; }
 .parcours { flex: 1; display: grid; justify-items: center; gap: .3rem; }
 .etape-nom { color: #fff; font: 400 1.25rem/1.1 var(--titre); -webkit-text-stroke: .28em var(--encre); paint-order: stroke fill; text-align: center; }
@@ -212,6 +213,7 @@ select { border: .16rem solid var(--encre); border-radius: .5rem; background: #f
 .consignes { display: grid; gap: .6rem; }
 .lecon { padding: .8rem 1.1rem; border-radius: 1.2rem; background: var(--papier); border: var(--trait) solid var(--encre); box-shadow: 0 .4rem 0 var(--encre); }
 .lecon:empty, .conseil:empty { display: none; }
+.lecon-note { display: flex; align-items: baseline; gap: .7rem; }
 .lecon h2, .lecon strong { font: 400 1.8rem/1.1 var(--titre); }
 .apprendre .conseil { padding: .5rem .9rem; border-radius: 1rem; background: var(--or); border: var(--trait) solid var(--encre); font-weight: 700; }
 /* À l'entraînement, l'atelier occupe la place du verdict : il va en haut à droite, où il n'y a pas de score. */

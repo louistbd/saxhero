@@ -57,7 +57,8 @@ export function settingsScreen(app: App): Screen {
   const range = { min: 0, max: 1, step: 0.05 };
   const el = h("main", { class: "ecran page" }, backdrop(themeNamed("velours")),
     h("header", { class: "entete" }, h("h1", {}, "Réglages"),
-      h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+      h("nav", {}, ...([["Tester le clavier", keyboardTestScreen], ["Régler la latence", latencyScreen], ["Crédits", creditsScreen], ["Retour", homeScreen]] as const)
+        .map(([name, screen]) => h("button", { type: "button", class: "lien", onclick: () => app.show(screen) }, name)))),
     h("div", { class: "colonnes" },
       h("section", { class: "fiche" },
         instrumentPicker(app, (id) => { app.update({ instrument: id }); app.show(settingsScreen); }).el,
@@ -82,12 +83,7 @@ export function settingsScreen(app: App): Screen {
         slider(app.instrument === "sax" ? "Saxophone" : "Trompette", v().sax, range, percent, (x) => app.update({ volumes: { ...v(), sax: x } })),
         slider("Orchestre", v().band, range, percent, (x) => app.update({ volumes: { ...v(), band: x } })),
         slider("Métronome", v().clicks, range, percent, (x) => app.update({ volumes: { ...v(), clicks: x } })),
-        h("h2", {}, "Matériel"),
-        h("div", { class: "modes" },
-          h("button", { type: "button", class: "mode", onclick: () => app.show(keyboardTestScreen) }, h("b", {}, "Tester le clavier")),
-          h("button", { type: "button", class: "mode", onclick: () => app.show(latencyScreen) }, h("b", {}, "Régler la latence"))),
-        h("p", { class: "credit" }, `Latence retirée : ${Math.round(app.settings.latency * 1000)} ms.`),
-        h("button", { type: "button", class: "lien", onclick: () => app.show(creditsScreen) }, "Crédits")),
+        h("p", { class: "credit" }, `Latence retirée : ${Math.round(app.settings.latency * 1000)} ms.`)),
       h("section", { class: "fiche" }, h("h2", {}, "Touches"), note, keys,
         h("button", { type: "button", class: "lien", onclick: () => { app.update({ bindings: originalKeys(app.settings.bindings, app.instrument) }); showKeys(); } }, "Remettre les touches d'origine"))));
   wear(el, themeNamed("velours"));
