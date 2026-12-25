@@ -37,15 +37,16 @@ npm run verifier
 
 - `src/core` : doigtés, notation, jugement, score. **Aucun accès au navigateur**, tout est testé.
 - `src/input` : clavier, touches modifiables, test du clavier.
-- `src/audio` : horloge, sax, piano, basse, batterie, accompagnement.
-- `src/render` : dessin sur Canvas (portée, sax, schémas de doigté). Ne lit jamais l'horloge lui-même.
+- `src/audio` : horloge, sax, trompettes, piano, basse, batterie, accompagnement.
+- `src/render` : dessin sur Canvas (portée, sax, trompette, schémas de doigté). Ne lit jamais l'horloge lui-même.
 - `src/songs` : les morceaux, en données.
 - `src/ui` : écrans et boucle de jeu.
 - `src/files.ts` : adresse des fichiers de `public`, pour que le jeu tienne aussi dans un seul fichier.
 - `tools` : scripts qui fabriquent les sons et les polices.
 
 Règles de code : TypeScript strict, identifiants en anglais, commentaires et textes en français.
-Les hauteurs sont des numéros MIDI **écrits** pour l'alto ; le son réel vaut `écrit - 9`.
+Les hauteurs sont des numéros MIDI **écrits** pour l'instrument ; le son réel vaut `écrit - 9` à l'alto, `écrit - 2` à la trompette.
+Les morceaux du jeu sont écrits pour l'alto ; `songFor` (`src/core/transpose.ts`) les passe à la trompette.
 L'horloge audio est la seule référence de temps : jamais `Date.now()` ni `setTimeout` pour juger ou jouer.
 
 ## Périmètres quand plusieurs sessions travaillent
@@ -70,4 +71,4 @@ Pour changer un fichier d'un autre périmètre : petit changement, commit sépar
 ## Honnêteté
 
 Dire ce qui est vérifié et ce qui ne l'est pas. La justesse des doigtés et le plaisir de jeu doivent
-être confirmés par un saxophoniste.
+être confirmés par un saxophoniste, et par un trompettiste pour la trompette.

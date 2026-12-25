@@ -1,7 +1,7 @@
 # Sax Hero
 
-Un jeu de rythme pour saxophonistes, dans le navigateur. On joue du sax alto avec le clavier de
-l'ordinateur et les vrais doigtés, avec un orchestre : swing, bossa, manouche, blues, ragtime, soul ou funk.
+Un jeu de rythme pour saxophonistes et trompettistes, dans le navigateur. On joue du sax alto ou de la trompette avec le
+clavier de l'ordinateur et les vrais doigtés, avec un orchestre : swing, bossa, manouche, blues, ragtime, soul ou funk.
 Plus de cent morceaux : de grands standards de jazz comme Georgia on My Mind, I Got Rhythm ou Star Dust, nos compositions,
 et des airs célèbres comme Jingle Bells ou Le Lac des cygnes. On peut aussi y déposer ses propres partitions.
 
@@ -42,6 +42,8 @@ Le jeu transpose la mélodie pour l'alto, lit les accords et invente l'orchestre
 
 ## Les touches
 
+### Saxophone
+
 | Note | Touches |
 | --- | --- |
 | do | D |
@@ -56,7 +58,24 @@ Le jeu transpose la mélodie pour l'alto, lit les accords et invente l'orchestre
 Les autres clés sont écrites sur le clavier dessiné du jeu libre. Les lettres suivent un clavier QWERTY ou AZERTY,
 au choix dans les réglages. Sans le souffle automatique, chaque note se lance avec N.
 
-Tout se change dans les réglages. Échap met en pause. Pour débuter, garde le souffle automatique.
+### Trompette
+
+À l'accueil, clique sur « Trompette », ou appuie sur V. La main droite tient les pistons, la main gauche souffle.
+
+| Geste | Touches |
+| --- | --- |
+| pistons 1, 2 et 3 | J, K et L |
+| souffler | Espace |
+| sol, do, mi médium | Espace seul |
+| la, mi grave | J K et Espace |
+| fa, si♭, ré médium | J et Espace |
+| si | K et Espace |
+| ré grave | J L et Espace |
+
+Chaque note demande un souffle : relâche Espace, puis appuie de nouveau. Pour débuter, garde les lèvres automatiques : le jeu
+choisit la bonne hauteur. Sans elles, Espace, A, S, D, F et G soufflent du plus grave au plus aigu.
+
+Tout se change dans les réglages. Échap met en pause. Pour débuter, garde le souffle ou les lèvres automatiques.
 
 ## Mettre en ligne sur Vercel
 
@@ -74,7 +93,7 @@ npm run verifier
 
 vérifie les types, lance les tests et construit le site.
 
-Pour faire relire les doigtés par un saxophoniste : écran « Tablature », puis « Fiche à relire », et imprimer.
+Pour faire relire les doigtés par un saxophoniste ou un trompettiste : écran « Tablature », puis « Fiche à relire », et imprimer.
 
 - [Conception](docs/conception.md)
 - [Règles du dépôt](AGENTS.md)

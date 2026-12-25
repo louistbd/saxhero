@@ -12,7 +12,7 @@ apprendre les notes, s'entraîner, ou juste s'amuser.
 ## Principes
 
 - Ordinateur uniquement, sans compte. Interface en français, notes en do ré mi.
-- Saxophone alto en mi♭ : le son réel est 9 demi-tons **sous** la note écrite.
+- Saxophone alto en mi♭ : le son réel est 9 demi-tons **sous** la note écrite. La trompette a son chapitre plus bas.
 - Les doigts choisissent la note, la touche souffle la déclenche. En mode débutant, le souffle est automatique.
 - Un mauvais doigté produit la mauvaise note, comme sur un vrai sax.
 - Trois modes : **Apprendre** (note par note, le jeu attend), **S'entraîner** (ralenti, passage en boucle),
@@ -68,6 +68,34 @@ Le jeu ne compare pas une liste : il **simule la colonne d'air** (premier trou o
 Toute combinaison produit donc une note, et les doigtés alternatifs réels marchent d'eux-mêmes. La table
 des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.md).
 
+## La trompette
+
+Demandée par Louis : « un mode trompette complet ». Les mêmes écrans et les mêmes morceaux, avec un autre instrument. On la choisit
+à la première visite, à l'accueil (touche V) ou dans les réglages. Le saxophone reste l'instrument de départ, et rien n'a changé pour lui.
+
+- Trompette en si♭ : le son réel est un ton **sous** la note écrite. Étendue écrite : du fa♯ grave au do aigu.
+- La main droite tient les trois pistons, la main gauche souffle, du plus grave au plus aigu :
+
+| Geste | QWERTY | AZERTY | `event.code` |
+| --- | --- | --- | --- |
+| pistons 1, 2 et 3 | J, K, L | J, K, L | KeyJ, KeyK, KeyL |
+| souffler le do grave | Espace | Espace | Space |
+| souffler le sol, le do, le mi | A, S, D | Q, S, D | KeyA, KeyS, KeyD |
+| souffler le sol aigu, le do aigu | F, G | F, G | KeyF, KeyG |
+
+- À vide, les lèvres donnent do, sol, do, mi, sol, do. Un piston baissé allonge le tuyau : le 2 baisse la note d'un demi-ton, le 1
+  d'un ton, le 3 d'un ton et demi. Toute la tablature en découle ; deux tableaux publiés la contrôlent ([sources.md](sources.md)).
+- **Lèvres automatiques**, d'origine : pour débuter, n'importe quelle touche de souffle convient, et le jeu prend la note la plus
+  proche de celle qu'on attend. Un mauvais piston reste une mauvaise note. Sans elles, la main gauche choisit la hauteur.
+  Dans Jeu libre, Tablature et Créer, aucune note n'est attendue : la main gauche choisit toujours.
+- Pas de souffle automatique : do, mi et sol se jouent tous à vide, seul le souffle les sépare. Un souffle par note ; changer de
+  pistons dans le même souffle lie les notes, comme sur l'instrument.
+- Le joueur lit les mêmes notes qu'au sax, et c'est l'orchestre qui change de ton (`src/core/transpose.ts`). Seuls deux morceaux
+  montent trop haut (*Le Roi de la montagne* et la *Danse hongroise n° 5*) : ils descendent d'une quarte.
+- Chaque instrument a ses records, chaque façon de jouer aussi. Les chapeaux gagnés servent aux deux.
+- Cinq sons au choix : trompette chantante (au départ), de velours, de fanfare, bouchée, et canard.
+- **À confirmer par un trompettiste** : les touches du souffle, la justesse des doigtés et le plaisir de jeu.
+
 ## Le jugement
 
 - Le début d'une note est le plus tardif de deux instants : le souffle et l'arrivée du bon doigté.
@@ -91,8 +119,8 @@ des doigtés publiés sert de référence aux tests. Voir [sources.md](sources.m
 - TypeScript strict, Vite, Vitest, Canvas et Web Audio, sans moteur de jeu.
 - `src/core` (doigtés, notation, jugement, score) ne touche jamais au navigateur et se teste seul.
 - L'horloge audio est la seule référence de temps. La latence est compensée et réglable.
-- Sons : échantillons libres retravaillés pour les sax et l'orchestre, le reste est calculé. La liste, les licences et
-  les modifications sont dans [CREDITS.md](../CREDITS.md). Seul le sax choisi se charge.
+- Sons : échantillons libres retravaillés pour les sax, les trompettes et l'orchestre, le reste est calculé. La liste, les
+  licences et les modifications sont dans [CREDITS.md](../CREDITS.md). Seul l'instrument choisi se charge.
 
 ## Musique
 

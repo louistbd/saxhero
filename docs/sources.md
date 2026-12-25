@@ -40,6 +40,18 @@ donner un mi un peu haut. À confirmer par un saxophoniste.
 **Ce que le modèle simplifie.** Le jeu prend le premier trou ouvert. Un vrai sax peut baisser,
 étouffer ou faire canarder certaines combinaisons fautives.
 
+### Trompette
+
+- Première table : `@pepperhorn/fingering-components` 0.2.2 (npm, licence MIT), `fingerings/trumpet.json`, notes écrites, du fa♯
+  grave au do aigu, un doigté par note.
+- Deuxième table, indépendante : [`trumpet-figering-diagram`](https://www.npmjs.com/package/trumpet-figering-diagram) 1.0.2
+  (npm, licence ISC, de Takayoshi Aoyagi), fichier `js/trumpet.js`, avec des doigtés de rechange.
+- **Les deux donnent le même doigté habituel** pour chacune des 31 notes. Elles sont recopiées dans `src/core/trumpet.test.ts`, à
+  part du code, qui calcule les siens à partir de la longueur du tuyau.
+- La deuxième donne aussi « 3 seul » à la place de 1 et 2, pour la et mi. Le jeu l'étend au do♯ médium : c'est **calculé**, sans source.
+- Le si♭ aigu à vide existe sur l'instrument, trop bas pour servir : le jeu ne le propose pas.
+- Aucun trompettiste n'a encore relu ces doigtés : « Fiche à relire », dans la Tablature, s'imprime pour ça.
+
 ## Mélodies
 
 ### The Entertainer : contrôlé note à note
@@ -998,6 +1010,9 @@ Le sax est un modèle 3D original. Photos regardées pour les proportions et la 
 
 Écarts voulus : les nacres regardent un peu plus vers le joueur que sur un vrai sax, et les clés descendent
 un peu plus, pour rester lisibles en petit.
+
+La trompette est aussi un modèle original, aux dimensions courantes d'une trompette en si♭ (48,5 cm de long, pavillon de 12,2 cm).
+Aucune photo n'a servi. Entre les mains du canard, elle est plus courte et plus ronde : c'est un dessin animé.
 
 **À confirmer par un saxophoniste** : l'ordre des trois clés de paume (fa, ré, mi♭ de haut en bas) et celui de do♯ et
 si graves, côte à côte sous l'auriculaire gauche.
