@@ -15,7 +15,7 @@ export type Style = SongSource["style"];
 export type Written = "mib" | "do" | "sib";
 const HEARD: Record<Written, number> = { mib: ALTO_TRANSPOSITION, do: 0, sib: -2 };
 /** Le fichier ne dit pas pour quel instrument il est écrit : c'est le cas d'une page photographiée. */
-export const saysNothing = (part: SheetPart): boolean => part.transpose === 0;
+export const saysNothing = (sheet: Sheet, part: number): boolean => !sheet.concert && sheet.parts[part]!.transpose === 0;
 
 /** Ce que le joueur peut changer avant d'ajouter sa partition. */
 export interface SheetChoice {
@@ -198,7 +198,7 @@ function cellOf(names: readonly string[]): string {
 const OWN: Readonly<Record<InstrumentId, RegExp>> = { sax: /sax|melod|mélod|voice|voix|chant|lead|solo/i, trompette: /trumpet|trompette|cornet|bugle|fl[uü]gel/i };
 /** Premiers réglages : la partie à jouer, si elle est nommée, et le style écrit sur la partition. */
 export function firstChoice(sheet: Sheet, fileName = "", instrument: InstrumentId = "sax"): SheetChoice {
-  const part = Math.max(0, [OWN[instrument], OWN.sax].map((own) => sheet.parts.findIndex((p) => own.test(p.name))).find((i) => i >= 0) ?? 0);
+  const part = sheet.concert ? 0 : Math.max(0, [OWN[instrument], OWN.sax].map((own) => sheet.parts.findIndex((p) => own.test(p.name))).find((i) => i >= 0) ?? 0);
   const about = `${sheet.words} ${sheet.title.toLowerCase()}`;
   const style: Style = /bossa|samba|latin/.test(about) ? "bossa" : /ragtime|\brag\b/.test(about) ? "ragtime" : /manouche|gypsy/.test(about) ? "manouche"
     : /funk/.test(about) ? "funk" : /soul|r ?& ?b|gospel/.test(about) ? "soul" : /dixie|new orleans|march/.test(about) ? "nouvelle-orleans" : "swing";
@@ -216,6 +216,7 @@ export function firstChoice(sheet: Sheet, fileName = "", instrument: InstrumentI
 
 /** Pour qui une partie muette est écrite : son armure comparée à celle du piano, ou à défaut les mots de la page. */
 function writtenFor(sheet: Sheet, index: number): Written {
+  if (sheet.concert) return "do";
   const part = sheet.parts[index]!;
   if (sheet.parts.length > 1) return ({ 3: "mib", 2: "sib" } as const)[(((part.fifths - sheet.parts.at(-1)!.fifths) % 12) + 12) % 12] ?? "do";
   const who = `${part.name} ${sheet.title} ${sheet.words}`.toLowerCase();
@@ -238,7 +239,7 @@ const LONGEST = 500;
 
 export function songFromSheet(file: Sheet, choice: SheetChoice, instrument: InstrumentId = "sax"): SongSource {
   if (!file.parts[choice.part]) throw new SheetError("Cette partie n'existe pas.");
-  const once = saysNothing(file.parts[choice.part]!) ? heardAs(file, file.parts[choice.part]!.fifths, HEARD[choice.written]) : file;
+  const once = saysNothing(file, choice.part) ? heardAs(file, file.parts[choice.part]!.fifths, HEARD[choice.written]) : file;
   const loop = loopOf(once.parts[choice.part]!);
   const sheet = replayed(once, choice.part, choice.times);
   const part = sheet.parts[choice.part]!;

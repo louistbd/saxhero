@@ -43,10 +43,11 @@ export function sheetsScreen(app: App): Screen {
       return app.show((a) => editScreen(a, tune));
     }
     try {
-      const sheet = readMusicXml(await openSheet(await file.arrayBuffer()));
+      const sheet = await openSheet(await file.arrayBuffer());
       const first = firstChoice(sheet, file.name, app.instrument);
       songFromSheet(sheet, first, app.instrument);
-      say(`« ${file.name} » est lue.`);
+      // Un fichier MIDI ne dit pas où est l'air : le jeu devine, et peut se tromper.
+      say(`« ${file.name} » est lu.${sheet.concert && sheet.parts.length > 1 ? " Si ce n'est pas le bon air, change la partie à jouer." : ""}`);
       showForm(sheet, first);
     } catch (e) {
       if (!(e instanceof SheetError)) console.warn(e);
@@ -81,7 +82,7 @@ export function sheetsScreen(app: App): Screen {
         say(e instanceof SheetError ? e.message : "Cette partie n'a pas pu être lue.", true);
         return;
       }
-      writtenRow.hidden = !saysNothing(sheet.parts[now.part]!);
+      writtenRow.hidden = !saysNothing(sheet, now.part);
       const score = compileScore(song);
       summary.textContent = `${about(song)} ${score.measures.length} mesures, ${score.notes.length} notes.`;
       if (playing) hear();
@@ -137,8 +138,8 @@ export function sheetsScreen(app: App): Screen {
     })));
   }
 
-  const input = h("input", { type: "file", accept: ".musicxml,.mxl,.xml,.saxhero", onchange: () => { void open(input.files?.[0]); input.value = ""; } });
-  const drop = h("label", { class: "depot" }, input, h("b", {}, "Dépose ta partition ici"), h("span", {}, "ou clique pour choisir un fichier .musicxml, .mxl ou .xml, ou le morceau d'un ami, en .saxhero"));
+  const input = h("input", { type: "file", accept: ".musicxml,.mxl,.xml,.mid,.midi,.kar,.rmi,.saxhero", onchange: () => { void open(input.files?.[0]); input.value = ""; } });
+  const drop = h("label", { class: "depot" }, input, h("b", {}, "Dépose ta partition ici"), h("span", {}, "ou clique pour choisir un fichier .musicxml, .mxl, .xml ou .mid, ou le morceau d'un ami, en .saxhero"));
   const el = h("main", {
     class: "ecran page",
     ondragover: (e) => { e.preventDefault(); drop.classList.add("vise"); },
@@ -152,6 +153,7 @@ export function sheetsScreen(app: App): Screen {
       h("h2", {}, "Comment avoir le fichier"),
       h("p", {}, h("b", {}, "Tu connais l'air."), " Pas besoin de fichier : joue-le, et le jeu écrit les notes. ", h("button", { type: "button", class: "lien", onclick: () => app.show(createScreen) }, "Créer")),
       h("p", {}, h("b", {}, "Elle est dans MuseScore"), " (gratuit). Fichier, Exporter, MusicXML."),
+      h("p", {}, h("b", {}, "C'est un fichier MIDI"), " (.mid). Dépose-le tel quel : le jeu y cherche l'air et les accords."),
       h("p", {}, h("b", {}, "Elle est sur papier ou en PDF."), " Photographie-la avec une application comme PlayScore 2 (payante), puis exporte-la en MusicXML."),
       h("p", { class: "credit" }, "Elle reste dans ce navigateur : rien n'est envoyé sur internet.")),
     work));

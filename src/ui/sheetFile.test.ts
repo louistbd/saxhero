@@ -3,11 +3,12 @@ import { expect, it } from "vitest";
 import { readMusicXml } from "../core/musicxml";
 import { firstChoice, songFromSheet } from "../core/sheetSong";
 import { exampleSheet } from "./exampleSheet";
-import { openSheet } from "./sheetFile";
+import { midiFile, tune } from "../core/midi.fixture";
+import { openSheet, openText } from "./sheetFile";
 
-const bytes = (b: Buffer): ArrayBuffer => new Uint8Array(b).buffer;
+const bytes = (b: Buffer): Uint8Array<ArrayBuffer> => new Uint8Array(b);
 /** Une petite archive zip : chaque fichier est compressé, ou rangé tel quel. */
-function zip(files: readonly { name: string; text: string; packed?: boolean }[]): ArrayBuffer {
+function zip(files: readonly { name: string; text: string; packed?: boolean }[]): Uint8Array<ArrayBuffer> {
   const parts: Buffer[] = [];
   const list: Buffer[] = [];
   let at = 0;
@@ -38,26 +39,37 @@ function zip(files: readonly { name: string; text: string; packed?: boolean }[])
 const SUMMARY = { name: "META-INF/container.xml", text: '<container><rootfiles><rootfile full-path="b.xml"/></rootfiles></container>' };
 
 it("ouvre une partition en clair, en UTF-8 comme en UTF-16", async () => {
-  expect(await openSheet(bytes(Buffer.from("<é/>")))).toBe("<é/>");
-  expect(await openSheet(bytes(Buffer.from("\ufeff<é/>")))).toBe("<é/>");
-  expect(await openSheet(bytes(Buffer.from("\ufeff<é/>", "utf16le")))).toBe("<é/>");
+  expect(await openText(bytes(Buffer.from("<é/>")))).toBe("<é/>");
+  expect(await openText(bytes(Buffer.from("\ufeff<é/>")))).toBe("<é/>");
+  expect(await openText(bytes(Buffer.from("\ufeff<é/>", "utf16le")))).toBe("<é/>");
 });
 it("ouvre une archive .mxl, et y suit le sommaire", async () => {
   const [a, b] = [{ name: "a.xml", text: "<a/>" }, { name: "b.xml", text: "<b/>".repeat(50), packed: true }];
-  expect(await openSheet(zip([a, b, SUMMARY]))).toBe(b.text);
-  expect(await openSheet(zip([a, b]))).toBe("<a/>");
+  expect(await openText(zip([a, b, SUMMARY]))).toBe(b.text);
+  expect(await openText(zip([a, b]))).toBe("<a/>");
 });
 it("dit quoi faire d'un autre fichier", async () => {
-  await expect(openSheet(bytes(Buffer.from("%PDF-1.7 …")))).rejects.toThrow("C'est un PDF");
-  await expect(openSheet(bytes(Buffer.from("MThd\0\0")))).rejects.toThrow("C'est un fichier MIDI");
-  await expect(openSheet(zip([{ name: "x.mscx", text: "<museScore/>" }]))).rejects.toThrow("C'est un fichier MuseScore");
+  await expect(openText(bytes(Buffer.from("%PDF-1.7 …")))).rejects.toThrow("C'est un PDF");
+  await expect(openText(zip([{ name: "x.mscx", text: "<museScore/>" }]))).rejects.toThrow("C'est un fichier MuseScore");
   // Un vrai fichier MuseScore a lui aussi un sommaire, qui commence par ses réglages.
   const own = ["style.mss", "x.mscx"].map((name) => ({ name, text: "<museScore/>" }));
   const list = { name: "META-INF/container.xml", text: `<container><rootfiles>${own.map((f) => `<rootfile full-path="${f.name}"/>`).join("")}</rootfiles></container>` };
-  await expect(openSheet(zip([list, ...own]))).rejects.toThrow("C'est un fichier MuseScore");
-  await expect(openSheet(bytes(Buffer.from('<?xml version="1.0"?>\n<museScore version="4.20">')))).rejects.toThrow("C'est un fichier MuseScore");
-  await expect(openSheet(zip([{ name: "x.txt", text: "rien" }]))).rejects.toThrow("Il n'y a pas de partition");
-  await expect(openSheet(bytes(Buffer.from("PK\u0003\u0004 abîmé")))).rejects.toThrow("Il n'y a pas de partition");
+  await expect(openText(zip([list, ...own]))).rejects.toThrow("C'est un fichier MuseScore");
+  await expect(openText(bytes(Buffer.from('<?xml version="1.0"?>\n<museScore version="4.20">')))).rejects.toThrow("C'est un fichier MuseScore");
+  await expect(openText(zip([{ name: "x.txt", text: "rien" }]))).rejects.toThrow("Il n'y a pas de partition");
+  await expect(openText(bytes(Buffer.from("PK\u0003\u0004 abîmé")))).rejects.toThrow("Il n'y a pas de partition");
+});
+it("ouvre un fichier MIDI, seul ou dans une enveloppe .rmi", async () => {
+  const midi = midiFile({ title: "Petit air", tracks: [{ name: "Alto Sax", program: 65, notes: tune("C5:4 D5:4 E5:2") }] });
+  const riff = new Uint8Array(20 + midi.length);
+  riff.set(new TextEncoder().encode("RIFF????RMIDdata????"));
+  riff.set(midi, 20);
+  for (const file of [midi, riff]) {
+    const sheet = await openSheet(file.buffer);
+    expect([sheet.title, sheet.parts[0]!.name, sheet.parts[0]!.notes.length]).toEqual(["Petit air", "Alto Sax", 3]);
+  }
+  // Tout le reste passe par MusicXML.
+  expect((await openSheet(new TextEncoder().encode(exampleSheet()).buffer)).parts[0]!.notes.length).toBeGreaterThan(10);
 });
 it("propose un exemple : les Saints en bossa, transposés pour l'alto", () => {
   const sheet = readMusicXml(exampleSheet());

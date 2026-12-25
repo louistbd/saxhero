@@ -40,6 +40,9 @@ Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui 
 Le jeu transpose la mélodie pour l'alto, lit les accords et invente l'orchestre. Pour une page déjà écrite pour sax alto, choisir
 « Écrite pour : sax alto » : les notes restent celles de la page. Le fichier reste dans le navigateur : rien n'est envoyé.
 
+Un fichier MIDI (`.mid`) marche aussi. Il ne dit ni où est l'air ni quels sont les accords : le jeu les cherche. S'il se trompe d'air,
+changer « Partie à jouer ».
+
 ## Se réécouter
 
 À la fin d'un morceau, « Réécouter » rejoue ta partie avec l'orchestre, et « Garder le son » en fait un fichier WAV dans tes

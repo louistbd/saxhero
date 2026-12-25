@@ -1,5 +1,6 @@
-/** « Mes partitions » : un fichier MusicXML devient un morceau, qui reste là après rechargement. */
+/** « Mes partitions » : un fichier MusicXML ou MIDI devient un morceau, qui reste là après rechargement. */
 import type { Page } from "@playwright/test";
+import { midiFile, tune } from "../../../src/core/midi.fixture";
 import { expect, ouvrir, test } from "../aides";
 
 const note = (step: string, octave: number, duration = 1): string => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${duration}</duration></note>`;
@@ -72,6 +73,34 @@ test("une partition compressée (.mxl) s'ouvre et s'ajoute", async ({ page }) =>
   await expect(page.getByLabel("Titre")).toHaveValue("Rue du port, compressée");
   await page.getByRole("button", { name: "Ajouter au jeu" }).click();
   await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port, compressée");
+});
+
+test("un fichier MIDI s'ouvre sans rien demander : l'air, les accords et l'orchestre se trouvent seuls", async ({ page }) => {
+  await ouvrir(page);
+  await page.getByRole("button", { name: "Mes partitions" }).click();
+  // Un air à nous, sa basse et ses accords, comme les écrirait un logiciel de musique.
+  const air = "C5:4 E5:4 G5:4 E5:4 A5:2 G5:2 F5:4 E5:4 D5:4 G5:4 E5:1 ".repeat(2);
+  const midi = midiFile({
+    title: "Le Vieux Pont", bpm: 132, tracks: [
+      { name: "Bass", program: 32, notes: tune("C2:2 G2:2 A2:2 E2:2 D2:2 G2:2 C2:2 G2:2 ".repeat(2)) },
+      { name: "Trumpet", program: 56, notes: tune(air) }, { name: "Piano", program: 0, notes: ["E4:1 E4:1 F4:2 F4:2 E4:1 ", "G4:1 G4:1 A4:2 B4:2 G4:1 "].flatMap((voix) => tune(voix.repeat(2))) },
+    ],
+  });
+  await page.locator(".depot input").setInputFiles({ name: "pont.mid", mimeType: "audio/midi", buffer: Buffer.from(midi) });
+  await expect(page.locator(".consigne")).toHaveText("« pont.mid » est lu. Si ce n'est pas le bon air, change la partie à jouer.");
+  await expect(page.getByLabel("Titre")).toHaveValue("Le Vieux Pont");
+  await expect(page.getByLabel("Partie à jouer")).toHaveValue("Trumpet, 22 notes");
+  // Les hauteurs sont celles qu'on entend : rien à préciser.
+  await expect(page.getByLabel("Écrite pour")).toBeHidden();
+  await page.getByRole("button", { name: "Swing" }).click();
+  await page.getByRole("button", { name: "1 fois" }).click();
+  await page.getByRole("button", { name: "Ajouter au jeu" }).click();
+  await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Le Vieux Pont");
+  const [garde] = await page.evaluate(() => JSON.parse(localStorage.getItem("saxhero.partitions")!) as { fifths: number; bpm: number; melody: string; chords: string }[]);
+  expect([garde!.fifths, garde!.bpm, garde!.melody.split(" | ")[2]]).toEqual([3, 132, "A4:4 C#5:4 E5:4 C#5:4"]);
+  expect(garde!.chords.split(" | ").slice(2, 6)).toEqual(["C", "Am7 Em7", "Dm7 G7", "C"]);
+  await page.locator(".morceau.choisi .mode.jouer").click();
+  await expect(page.locator(".jeu")).toBeVisible();
 });
 
 test("un autre fichier est refusé, avec la marche à suivre", async ({ page }) => {

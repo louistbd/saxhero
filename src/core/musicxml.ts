@@ -54,6 +54,8 @@ export interface Sheet {
   readonly bpm: number | undefined;
   /** Indications écrites (« Medium swing »), en minuscules. */
   readonly words: string;
+  /** Vient d'un fichier MIDI : les hauteurs sont celles qu'on entend, même pour un alto, et la première partie est la plus chantante. */
+  readonly concert?: boolean;
   readonly parts: readonly SheetPart[];
 }
 

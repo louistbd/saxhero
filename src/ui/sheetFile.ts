@@ -1,5 +1,6 @@
-/** Ouvre un fichier de partition : MusicXML en clair (.musicxml, .xml) ou compressé (.mxl, une archive zip). */
-import { SheetError } from "../core/musicxml";
+/** Ouvre un fichier de partition : MusicXML en clair (.musicxml, .xml) ou compressé (.mxl, une archive zip), ou MIDI (.mid). */
+import { readMidi } from "../core/midi";
+import { readMusicXml, SheetError, type Sheet } from "../core/musicxml";
 
 const textOf = (bytes: Uint8Array): string => {
   // Certains logiciels écrivent en UTF-16 : deux octets de repère au début.
@@ -38,13 +39,19 @@ function entries(bytes: Uint8Array<ArrayBuffer>): Map<string, () => Promise<stri
 
 const MUSESCORE = "C'est un fichier MuseScore. Ouvre-le dans MuseScore, puis Fichier, Exporter, MusicXML.";
 
-/** Le texte MusicXML d'un fichier. */
-export async function openSheet(buffer: ArrayBuffer): Promise<string> {
+/** Un fichier MIDI commence par MThd, ou par RIFF quand il est dans une enveloppe .rmi. */
+const isMidi = (bytes: Uint8Array): boolean => /^(MThd|RIFF[^]{4}RMID)/.test(String.fromCharCode(...bytes.subarray(0, 12)));
+
+export async function openSheet(buffer: ArrayBuffer): Promise<Sheet> {
   const bytes = new Uint8Array(buffer);
+  return isMidi(bytes) ? readMidi(bytes) : readMusicXml(await openText(bytes));
+}
+
+/** Le texte MusicXML d'un fichier. */
+export async function openText(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
     const start = textOf(bytes.slice(0, 400));
     if (start.startsWith("%PDF")) throw new SheetError("C'est un PDF. Il me faut le fichier MusicXML : dans MuseScore, Fichier, Exporter, MusicXML.");
-    if (start.startsWith("MThd")) throw new SheetError("C'est un fichier MIDI. Ouvre-le dans MuseScore, puis Fichier, Exporter, MusicXML.");
     if (start.includes("<museScore")) throw new SheetError(MUSESCORE);
     return textOf(bytes);
   }
