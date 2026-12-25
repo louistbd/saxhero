@@ -54,7 +54,7 @@ export function firstStepsScreen(app: App): Screen {
   const shown = SHOWN[app.instrument];
   let index = 0;
   let since = 0;
-  const sounding = freePlay(app, undefined, () => lessons[Math.min(index, lessons.length - 1)]!.midi);
+  const sounding = freePlay(app, { aim: () => lessons[Math.min(index, lessons.length - 1)]!.midi });
   const lobby = createLobby(app);
   const order = h("h2", { aria: { live: "polite" } });
   const name = h("strong", {});

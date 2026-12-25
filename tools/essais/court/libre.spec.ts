@@ -57,3 +57,33 @@ test("en jeu libre, l'orchestre tourne, la grille avance et les bonnes notes s'a
   await page.getByRole("button", { name: "Retour" }).click();
   await expect.poll(async () => (await orchestres()).every((o) => o.arrete)).toBe(true);
 });
+
+test("en jeu libre, on réécoute ce qu'on vient d'improviser, puis l'orchestre revient", async ({ page }) => {
+  await ouvrir(page);
+  await sonsPrets(page);
+  await page.getByRole("button", { name: "Jeu libre" }).click();
+  const reecouter = page.getByRole("button", { name: "Réécouter" });
+  await expect(reecouter).toBeHidden();
+  await page.getByRole("button", { name: "Funk", exact: true }).click();
+  await expect(page.locator(".accords .ici")).toHaveCount(1);
+  for (const code of ["KeyS", "KeyD", "KeyS", "KeyD", "KeyS"]) {
+    await page.keyboard.down(code);
+    await page.waitForTimeout(220);
+    await page.keyboard.up(code);
+    await page.waitForTimeout(120);
+  }
+  await reecouter.click();
+  await expect(reecouter).toBeHidden();
+  // Les touches s'enfoncent et le canard joue, sans que personne ne touche au clavier.
+  await expect(page.locator(".ecran.libre.souffle")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".note-jouee strong")).toHaveText(/^(si|do)$/);
+  await expect(page.locator(".accords .ici")).toHaveCount(1);
+  await page.getByRole("button", { name: "Arrêter" }).click();
+  // L'orchestre compte une mesure et repart ; la prise reste là.
+  await expect(page.locator(".accords .ici")).toHaveCount(0);
+  await expect(page.locator(".accords li").first()).toHaveClass("ici", { timeout: 15_000 });
+  await expect(reecouter).toBeVisible();
+  const fichier = page.waitForEvent("download", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Garder le son" }).click();
+  expect((await fichier).suggestedFilename()).toBe("mon-improvisation.wav");
+});

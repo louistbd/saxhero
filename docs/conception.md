@@ -158,6 +158,7 @@ Demandée par Louis : « un mode trompette complet ». Les mêmes écrans et les
 - Chaque morceau note pourquoi il est libre en France et aux États-Unis ([droits.md](droits.md)).
 - **Jeu libre** : le sax seul, ou avec l'orchestre qui tourne en boucle sur une de nos grilles (blues, bossa, ballade, manouche,
   funk, house). La grille s'affiche, avec cinq notes qui sonnent bien du début à la fin. On improvise : ni score, ni fausse note.
+  Ce qu'on vient de jouer se réécoute avec le même orchestre et se garde en fichier : les deux dernières minutes et demie au plus.
 - Quatre saxophones au choix, à l'accueil et dans Jeu libre : alto chantant, soprano rêveur, ténor feutré et canard.
   **L'alto chantant est celui de départ** : choix validé, ne pas le changer.
 

@@ -10,6 +10,8 @@ export interface Backing {
   /** Compte une mesure, puis joue. Le son doit être débloqué et chargé. `part` : un seul instrument. */
   start(song: SongSource, options?: Pick<BandRequest, "part"> & { readonly metronome?: boolean }): void;
   stop(): void;
+  /** Ce que l'orchestre joue à chaque tour. */
+  readonly turn: Timeline | undefined;
   /** Secondes depuis le premier temps, sans repartir à chaque tour, pour une heure du contexte. Négatif pendant le décompte. */
   since(heard: number): number;
   /** À appeler à chaque image. Rend la mesure qu'on entend, à partir de 0, ou -1 avant la première et à l'arrêt. */
@@ -37,6 +39,7 @@ export function createBacking(audio: Pick<AudioEngine, "clock" | "heard" | "star
 
   return {
     stop,
+    get turn() { return playing?.timeline; },
     start(song, { part, metronome = false } = {}) {
       stop();
       const timeline = makeTimeline(compileScore(song), 1);

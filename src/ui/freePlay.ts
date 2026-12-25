@@ -10,7 +10,8 @@ import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
 import { createLobby } from "./lobby";
 import { createKeyboard } from "./keyboard";
-import { handsOf, keycap, toggle, voicePicker } from "./parts";
+import { createImprovisation } from "./improvisation";
+import { handsOf, keepSoundButton, keycap, toggle, voicePicker } from "./parts";
 import { themeNamed, wear } from "./themes";
 
 /** Un accord réel, nommé comme le lit l'instrument : « Cm7 » devient « la m7 » à l'alto, « ré m7 » à la trompette. */
@@ -48,7 +49,12 @@ export function freePlayScreen(app: App): Screen {
   app.freeLips();
   const lobby = createLobby(app);
   const keyboard = createKeyboard(app, true);
-  const sounding = freePlay(app);
+  const backing = createBacking(app.audio);
+  const impro = createImprovisation(app.audio);
+  /** L'instant où le joueur entend ce qu'il joue, depuis le premier temps de l'orchestre s'il est là. */
+  const since = (): number => { const t = app.audio.heard() - app.settings.latency; return backing.turn ? backing.since(t) : t; };
+  const sounding = freePlay(app, { sound: (heard) => impro.sound(since(), heard) });
+  app.onHands((_, hands) => impro.hands(since(), hands));
   const name = h("strong", {});
   const register = h("span", {});
   const hint = h("p", { class: "indice" });
@@ -58,7 +64,6 @@ export function freePlayScreen(app: App): Screen {
     + `Les pistons ${key("p1")}, ${key("p2")} et ${key("p3")} baissent la note. Change-les sans lâcher le souffle : les notes se lient.` : `Essaie : ${key("g1")} fait un si, ${key("g2")} un do, ${key("g1")} et ${key("g2")} un la. ${key("octave")}, au pouce, monte d'une octave. `
     + (app.settings.autoBreath ? `Rien d'enfoncé, c'est do♯ : écoute-le avec ${key("souffle")}.` : `Souffle avec ${key("souffle")}.`));
 
-  const backing = createBacking(app.audio);
   const sheet = createSheet(app);
   const choices: readonly (Jam | undefined)[] = [undefined, ...JAMS];
   let jam: Jam | undefined;
@@ -69,16 +74,35 @@ export function freePlayScreen(app: App): Screen {
   });
   function choose(next: Jam | undefined): void {
     jam = next;
-    backing.stop();
+    halt();
     sheet.show(jam);
     orchestras.forEach((b, i) => b.setAttribute("aria-pressed", String(choices[i] === jam)));
     el.classList.toggle("accompagne", !!jam);
     wear(el, themeNamed(jam?.decor ?? "facettes"));
     if (jam) void (async () => {
       await app.audio.unlock();
-      if ((await app.loading) && jam === next && el.isConnected) backing.start(jam!.song);
+      if (!(await app.loading) || jam !== next || !el.isConnected) return;
+      backing.start(jam!.song);
+      impro.begin(backing.turn);
     })();
   }
+  /** Plus rien ne joue ; ce qui a été improvisé reste à réécouter. */
+  function halt(): void {
+    backing.stop();
+    impro.begin(undefined);
+  }
+
+  const hearButton = h("button", { type: "button", class: "lien", hidden: true, onclick: () => { hearButton.blur(); hear(); } }, "Réécouter");
+  const keepButton = keepSoundButton((onProgress) => impro.keep(onProgress), () => "mon-improvisation.wav");
+  /** Réécoute ce qu'on vient de jouer, ou revient à son instrument. */
+  function hear(): void {
+    listening = !impro.playing;
+    // L'orchestre repart de son premier temps, pour une nouvelle improvisation.
+    if (!listening) return choose(jam);
+    backing.stop();
+    impro.play();
+  }
+  let listening = false;
 
   // On compare les sons en jouant : les flèches changent de son sans lâcher la note. Haut et bas : l'orchestre.
   const voice = voicePicker(app);
@@ -108,7 +132,7 @@ export function freePlayScreen(app: App): Screen {
 
   const el = h("main", { class: "ecran libre" }, lobby.canvas,
     h("header", { class: "entete" }, h("h1", {}, "Jeu libre"),
-      h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+      h("nav", {}, keepButton, hearButton, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
     voice.el,
     h("section", { class: "libre-note" },
       h("div", { class: "orchestres", role: "group", aria: { label: "Orchestre" } }, ...orchestras),
@@ -119,17 +143,24 @@ export function freePlayScreen(app: App): Screen {
   wear(el, themeNamed("facettes"));
 
   const stop = everyFrame(() => {
-    const { keys, state } = app.hands;
-    const heard = sounding();
-    const blows = heard !== undefined;
-    name.textContent = frenchNameOfMidi(state.pitch);
-    register.textContent = app.player.registerOf(state.pitch);
+    const live = sounding();
+    const again = impro.shown();
+    if (listening && !impro.playing) hear(); // finie toute seule : l'orchestre revient
+    hearButton.hidden = keepButton.hidden = !impro.ready;
+    hearButton.textContent = impro.playing ? "Arrêter" : "Réécouter";
+    // On peut jouer par-dessus sa réécoute : ses propres doigts passent alors devant.
+    const mine = live !== undefined || !again;
+    const { keys, state: { breath } } = app.hands;
+    const pitch = mine ? app.hands.state.pitch : again.pitch;
+    const blows = mine ? live !== undefined : again.blowing;
+    name.textContent = frenchNameOfMidi(pitch);
+    register.textContent = app.player.registerOf(pitch);
     el.classList.toggle("souffle", blows);
     hint.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis recharge la page."
       : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : jam ? "" : explain();
-    keyboard.draw({ pressed: keys, blowing: state.breath > 0 });
-    sheet.draw(backing.measure(), blows ? state.pitch : undefined);
+    keyboard.draw({ pressed: mine ? keys : again.keys, blowing: mine ? breath > 0 : again.blowing });
+    sheet.draw(again?.measure ?? backing.measure(), blows ? pitch : undefined);
     lobby.draw({ song: jam?.decor ?? "facettes", bpm: jam?.song.bpm ?? 100, at: 0.8, size: app.instrument === "sax" ? 0.74 : 0.62, act: blows ? "joue" : "attente" });
   });
-  return { el, destroy: () => { stop(); backing.stop(); lobby.destroy(); } };
+  return { el, destroy: () => { stop(); backing.stop(); impro.stop(); lobby.destroy(); } };
 }

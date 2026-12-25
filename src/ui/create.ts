@@ -116,10 +116,10 @@ function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = {}): Sc
   let recorder = new Recorder();
   /** Instant d'un geste, depuis le premier temps. */
   const since = (heard: number): number => backing.since(heard) - app.settings.latency;
-  const sounding = freePlay(app, (at, breath, pitch) => {
+  const sounding = freePlay(app, { gesture: (at, breath, pitch) => {
     const t = since(app.audio.heardAt(at));
     if (Number.isFinite(t)) recorder.input(t, breath, pitch);
-  });
+  } });
 
   let timeline: Timeline;
   let written: string | undefined;
@@ -287,11 +287,11 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
   /** Le joueur a posé de nouveaux doigts ici : ceux qui restaient de l'écran d'avant ne comptent pas. */
   let ready = app.hands.keys.size === 0;
   let gesture: { readonly breath: number; readonly pitch: number; readonly at: number } | undefined;
-  const sounding = freePlay(app, (_, breath, pitch) => {
+  const sounding = freePlay(app, { gesture: (_, breath, pitch) => {
     ghost = undefined;
     if (app.hands.keys.size === 0 && !breath) ready = true;
     gesture = ready && breath && !playing ? { breath, pitch, at: app.audio.clock() } : undefined;
-  });
+  } });
 
   function listen(): void {
     if (playing) return stopListening();

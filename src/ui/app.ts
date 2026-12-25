@@ -211,12 +211,17 @@ export class App {
 /** Temps laissé aux doigts pour finir de bouger, en secondes. */
 const LIFT = 0.045;
 
-/**
- * Jeu libre : on entend ce qu'on joue, sans morceau. À appeler à chaque image ; rend la note qui sonne, ou rien.
- * `gesture` reçoit chaque geste à son heure exacte : 0 pour le silence, un nouveau numéro à chaque souffle.
- * `aim` : la note que visent les lèvres automatiques de la trompette.
- */
-export function freePlay(app: App, gesture?: (performanceMs: number, breath: number, pitch: number) => void, aim: () => number = () => 67): () => number | undefined {
+export interface FreePlayOptions {
+  /** Reçoit chaque geste à son heure exacte. `breath` : 0 pour le silence, un nouveau numéro à chaque souffle. */
+  readonly gesture?: (performanceMs: number, breath: number, pitch: number) => void;
+  /** Reçoit ce qu'on entend, à chaque image et à chaque geste. */
+  readonly sound?: (heard: { readonly breath: number; readonly pitch: number }) => void;
+  /** La note que visent les lèvres automatiques de la trompette. */
+  readonly aim?: () => number;
+}
+
+/** Jeu libre : on entend ce qu'on joue, sans morceau. À appeler à chaque image ; rend la note qui sonne, ou rien. */
+export function freePlay(app: App, { gesture, sound, aim = () => 67 }: FreePlayOptions = {}): () => number | undefined {
   const trumpet = app.instrument === "trompette";
   let last = app.hands;
   let breath = 0;
@@ -243,7 +248,9 @@ export function freePlay(app: App, gesture?: (performanceMs: number, breath: num
     last = hands;
     wanted = next;
     if (breath && now - movedAt >= LIFT) pitch = wanted;
-    app.audio.play({ breath, pitch: breath ? pitch : wanted });
+    const heard = { breath, pitch: breath ? pitch : wanted };
+    app.audio.play(heard);
+    sound?.(heard);
     return breath ? pitch : undefined;
   };
   app.onHands((at) => {
