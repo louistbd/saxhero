@@ -92,8 +92,6 @@ function written(real: readonly number[], instrument: Instrument): number[] {
   });
 }
 
-/** L'introduction la plus longue avant la première note, en mesures ; et ce qu'on entend encore après la dernière. */
-const [BEFORE, AFTER] = [8, 2];
 const fine = (seconds: number): number => Math.round(seconds * 10000) / 10000;
 
 /** La partition d'un enregistrement, avec les réglages du joueur. */
@@ -115,12 +113,9 @@ export function recordedTune(heard: Listening, wish: Wish, file: Pick<Recording,
   const notes = thin(writeDown(heard.heard.map((n) => ({ ...n, start: second(n.start), end: second(n.end) })), { bpm, swing }, 0.03), gap, bar);
   if (notes.length === 0) throw new Error("Aucune note dans cet enregistrement");
 
-  const [first, last] = [notes[0]!, notes.at(-1)!];
-  const entry = Math.floor(first.tick / bar);
-  const opening = Math.ceil(place(0) / beats - 0.02);
-  const from = entry < opening ? entry : Math.max(opening, entry - BEFORE);
-  const done = Math.ceil((last.tick + last.ticks) / bar);
-  const to = Math.max(done, Math.min(Math.ceil(place(seconds) / beats), done + AFTER));
+  // De la première mesure entière du fichier, ou de la levée qui la précède, jusqu'à la fin.
+  const from = Math.min(Math.floor(notes[0]!.tick / bar), Math.ceil(place(0) / beats - 0.02));
+  const to = Math.ceil(place(seconds) / beats);
   const midis = written(heard.heard.length === 0 ? [] : notes.map((n) => n.midi), INSTRUMENTS[instrument]);
   return {
     title: wish.title, beats, bpm, style, times: 1,
@@ -151,23 +146,37 @@ function sectionsOf(count: number, beats: number, recording: Recording): Section
   });
 }
 
+/** L'introduction la plus longue avant la première note, en mesures ; et ce qu'on entend encore après la dernière. */
+const [BEFORE, AFTER] = [8, 2];
+const barsOf = ({ beats, recording }: RecordedTune): number => Math.ceil((recording.beats.length - 1) / beats);
+
+/** Toute la musique, sans une note écrite : pour jouer son air dessus. */
+export const wholeSong = (tune: RecordedTune): SongSource => songOf(tune, layNotes([], barsOf(tune), tune.beats * TICKS), tune.recording, barsOf(tune), 0);
+
 export function recordedSong(tune: RecordedTune): SongSource {
-  const { title, beats, bpm, style, notes, recording, instrument, swing = 0.5 } = tune;
+  const { beats, recording } = tune;
   const bar = beats * TICKS;
-  const last = notes.at(-1)!;
-  const count = Math.max(Math.ceil((last.tick + last.ticks) / bar), Math.round((recording.beats.length - 1) / beats));
+  const [head, tail] = [tune.notes[0]!, tune.notes.at(-1)!];
+  const from = Math.max(0, Math.floor(head.tick / bar) - BEFORE);
+  const done = Math.ceil((tail.tick + tail.ticks) / bar);
+  const count = Math.max(done, Math.min(barsOf(tune), done + AFTER)) - from;
+  const notes = tune.notes.map((n) => ({ ...n, tick: n.tick - from * bar }));
   const { fifths, minor } = keyFor(notes);
   const melody = layNotes(notes.map((n) => ({ from: n.tick, to: n.tick + n.ticks, name: pitchText(namePitch(n.midi, fifths, minor) as Pitch) })), count, bar);
+  const song = songOf(tune, melody, { ...recording, beats: recording.beats.slice(from * beats, (from + count) * beats + 1) }, count, fifths);
   // À l'accueil, on fait entendre les huit mesures les plus vivantes.
   const busy = Array.from({ length: Math.max(1, count - 7) }, (_, i) => notes.filter((n) => n.tick >= i * bar && n.tick < (i + 8) * bar).length);
   const best = busy.indexOf(Math.max(...busy)) + 1;
-  const song: SongSource = {
+  const level = levelFor(effortOf(song));
+  return { ...song, preview: { from: best, to: Math.min(count, best + 7) }, level, reed: { Facile: "2", Moyen: "2½", Difficile: "3" }[level] as SongSource["reed"], tune };
+}
+
+function songOf({ title, beats, bpm, style, swing = 0.5, instrument }: RecordedTune, melody: string, recording: Recording, count: number, fifths: number): SongSource {
+  return {
     id: idOf(style, title + recording.id + melody), title: title.trim().slice(0, 60) || "Ma musique", credit: "Sur ta musique", level: "Moyen", mood: "Ta musique",
-    preview: { from: best, to: Math.min(count, best + 7) }, reed: "2½", bpm, beats, beatUnit: 4, swing, fifths, melody,
+    preview: { from: 1, to: 1 }, reed: "2½", bpm, beats, beatUnit: 4, swing, fifths, melody,
     // La musique joue ses propres accords : ceux-ci ne servent qu'à remplir la grille.
-    chords: Array.from({ length: count }, () => "C").join(" | "), sections: sectionsOf(count, beats, recording), style, recording, tune,
+    chords: Array.from({ length: count }, () => "C").join(" | "), sections: sectionsOf(count, beats, recording), style, recording,
     ...(instrument !== undefined && instrument !== "sax" && { instrument }),
   };
-  const level = levelFor(effortOf(song));
-  return { ...song, level, reed: { Facile: "2", Moyen: "2½", Difficile: "3" }[level] as SongSource["reed"] };
 }

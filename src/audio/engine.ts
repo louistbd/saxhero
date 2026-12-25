@@ -4,6 +4,8 @@ import { TICKS } from "../core/notation";
 import type { TakeSound } from "../core/take";
 import { arrange } from "./band";
 import { heardTime, SteadyClock } from "./clock";
+import { cueOf } from "./music";
+import { Stretcher } from "./stretch";
 import { modelNotes, Studio } from "./studio";
 import { VOICES } from "./timbre";
 import type { AudioEngine, BandHandle, BandRequest } from "./types";
@@ -15,7 +17,55 @@ const PERIOD_MS = 120;
 
 interface Planned {
   readonly at: number;
+  /** En retard, il se joue quand même : il sait rattraper le temps perdu. */
+  readonly late?: true;
   play(at: number): AudioBufferSourceNode | undefined;
+}
+
+/** Au ralenti, la musique du joueur se calcule par tranches de ce temps. */
+const SLICE = 0.5;
+/** Deux tranches se croisent sur ces quelques échantillons : le raccord ne claque jamais. */
+const SEAM = 64;
+
+/** La musique du joueur, à la place de l'orchestre : d'un trait à sa vitesse, tranche par tranche au ralenti. */
+function planMusic(studio: Studio, r: BandRequest, out: AudioNode): Planned[] {
+  const { score, speed } = r.timeline;
+  const { id, gain } = score.song.recording!;
+  if (studio.music?.id !== id) return [];
+  const { ctx, music: { sound } } = studio;
+  const cue = cueOf(r.timeline, r);
+  const shape = ctx.createGain();
+  const fade = Math.max(cue.full, cue.fade);
+  shape.gain.value = 0;
+  shape.gain.setValueAtTime(0, cue.at);
+  shape.gain.linearRampToValueAtTime(gain, cue.full);
+  shape.gain.setValueAtTime(gain, fade);
+  shape.gain.linearRampToValueAtTime(0, Math.max(fade + 0.01, cue.end));
+  shape.connect(out);
+  if (speed === 1)
+    return [{ at: cue.at, late: true, play: (at) => studio.playSound(sound, at, shape, { from: cue.from + (at - cue.at) * cue.pace, rate: cue.pitch, end: cue.end + 0.05 }) }];
+
+  const rate = sound.sampleRate;
+  const slice = Math.round(SLICE * rate);
+  // Les tranches partent sur des échantillons entiers, pour se suivre sans un trou.
+  const first = Math.ceil(cue.at * rate);
+  const sides = Array.from({ length: sound.numberOfChannels }, (_, i) => sound.getChannelData(i));
+  const slow = new Stretcher(sides, rate, { ...cue, from: cue.from + (first / rate - cue.at) * cue.pace });
+  const seconds = Math.min(cue.end - cue.at, (sound.duration - cue.from) / cue.pace);
+  return Array.from({ length: Math.max(0, Math.ceil(seconds / SLICE)) }, (_, k) => ({
+    at: (first + k * slice) / rate,
+    play: (at) => {
+      const part = ctx.createBuffer(sides.length, slice + SEAM, rate);
+      slow.read(k * slice, slice + SEAM).forEach((side, i) => {
+        for (let j = 0; j < SEAM; j++) {
+          if (k > 0) side[j]! *= j / SEAM;
+          side[slice + j]! *= 1 - j / SEAM;
+        }
+        part.copyToChannel(side, i);
+      });
+      return studio.playSound(part, at, shape);
+    },
+  }));
 }
 
 /** Tout ce qu'une reprise doit jouer, daté en secondes du contexte et trié. */
@@ -35,7 +85,8 @@ export function planBand(studio: Studio, r: BandRequest, out: ReturnType<Studio[
   if (r.metronome)
     for (let tick = Math.ceil(fromTick / beat) * beat; tick < toTick; tick += beat)
       plan.push({ at: when(tick), play: (at) => studio.click(at, tick % score.measures[0]!.ticks === 0, out.clicks) });
-  for (const e of arrange(score)) {
+  if (score.song.recording) plan.push(...planMusic(studio, r, out.music));
+  else for (const e of arrange(score)) {
     if (!inside(e.tick) || (r.part && e.part !== r.part)) continue;
     const start = when(e.tick) + e.delay;
     const seconds = e.part === "drums" ? 0 : Math.max(0.05, Math.min(until, when(e.tick + e.ticks)) - start);
@@ -97,7 +148,7 @@ export function createAudioEngine(): AudioEngine {
       const now = ctx.currentTime;
       while (next < plan.length && plan[next]!.at < now + AHEAD) {
         const p = plan[next++]!;
-        if (p.at < now - 0.03) continue; // trop tard : mieux vaut un trou qu'un paquet
+        if (p.at < now - 0.03 && !p.late) continue; // trop tard : mieux vaut un trou qu'un paquet
         const source = p.play(Math.max(p.at, now));
         if (!source) continue;
         live.add(source);
@@ -133,6 +184,13 @@ export function createAudioEngine(): AudioEngine {
     heardAt,
     shownAt: (ms) => steady.at(heardAt(ms), ms),
     play: (state) => studio.play(state),
+    get music() { return studio.music?.id; },
+    async openMusic(id, bytes) {
+      // L'ancienne s'en va d'abord : deux musiques décodées, c'est beaucoup.
+      studio.music = undefined;
+      const sound = await ctx.decodeAudioData(bytes);
+      studio.music = { id, sound };
+    },
     async setVoice(id) {
       const voice = Object.values(VOICES).flat().find((v) => v.id === id);
       if (!voice) return;

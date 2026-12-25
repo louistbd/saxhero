@@ -79,7 +79,12 @@ export interface AudioEngine {
   setVoice(id: string): Promise<void>;
   /** Joue tout de suite un petit son de l'interface. Rien à charger. */
   effect(name: EffectName): void;
+  /** Joue l'orchestre du morceau ou, si le morceau est posé sur la musique du joueur, cette musique. Pas encore ouverte, elle se tait. */
   startBand(request: BandRequest): BandHandle;
+  /** L'empreinte de la musique du joueur qui est ouverte. */
+  readonly music: string | undefined;
+  /** Ouvre la musique du joueur, à la place de la précédente. `bytes` est vidé. Échoue si le navigateur ne sait pas lire ce fichier. */
+  openMusic(id: string, bytes: ArrayBuffer): Promise<void>;
   /** Rejoue ce qu'a joué le joueur, avec sa voix du moment. `zero` : heure du contexte où tombe l'instant 0 de la prise. */
   startTake(sounds: readonly TakeSound[], zero: number): BandHandle;
   /**

@@ -41,3 +41,14 @@ export function rulerOf(beats: readonly number[]): Ruler {
 
 /** L'instant du fichier qui sonne à la seconde `t` du morceau. */
 export const fileTime = (recording: Recording, speed: number, t: number): number => recording.beats[0]! + t * speed * rateOf(recording);
+
+/** L'empreinte d'un fichier : le même fichier a toujours la même, un autre en a une autre. */
+export function fingerprint(bytes: Uint8Array): string {
+  let a = 0x811c9dc5 ^ bytes.length, b = 0x9747b28c;
+  for (let i = 0; i < bytes.length; i++) {
+    a = Math.imul(a ^ bytes[i]!, 0x01000193);
+    b = Math.imul(b ^ bytes[i]!, 0x5bd1e995);
+    b ^= b >>> 15;
+  }
+  return [a ^ (a >>> 13), b].map((v) => (v >>> 0).toString(36).padStart(7, "0")).join("");
+}

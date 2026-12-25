@@ -28,6 +28,8 @@ const PLAYERS = {
 const DRUM_LEVEL = 0.92;
 const PANS: Partial<Record<Drum, number>> = { hat: 0.3, open: 0.3, foot: 0.3, ride: -0.35, bell: -0.35, crash: -0.2, shaker: 0.5, sweep: 0.5, wood: 0.35, tom: -0.2, rim: 0.05 };
 const BAND_REVERB = 0.09;
+/** La sortie de tout le jeu. */
+const MASTER = 0.5;
 
 /** Petites différences d'une attaque à la suivante : début du son (s), niveau, hauteur (cents). */
 const TAKES = [[0, 1, 0], [0.004, 0.93, 2], [0.001, 1.05, -2], [0.005, 0.97, -3], [0.002, 0.9, 1]] as const;
@@ -87,6 +89,8 @@ export class Studio {
   /** Même volume que le sax, pour ce qui revient de ses salles. */
   readonly #saxWet: GainNode;
   readonly #band: GainNode;
+  /** La musique du joueur : au volume de l'orchestre, mais sans rien y changer. */
+  readonly #music: GainNode;
   readonly #clicks: GainNode;
   readonly #room: ConvolverNode;
   readonly #effects: GainNode;
@@ -103,6 +107,8 @@ export class Studio {
   #volumes: Volumes = { sax: 1, band: 1, clicks: 1 };
   readonly #places = new WeakMap<AudioNode, Map<number, AudioNode>>();
   readonly #made = new Map<string, AudioBuffer>();
+  /** La musique du joueur, décodée. Une seule à la fois : quelques minutes pèsent cent fois plus que tous les sons du jeu. */
+  music: { readonly id: string; readonly sound: AudioBuffer } | undefined;
 
   constructor(ctx: BaseAudioContext, destination: AudioNode = ctx.destination) {
     this.ctx = ctx;
@@ -110,7 +116,7 @@ export class Studio {
     // Sécurité sans latence : droit jusqu'à 0,8, puis arrondi au lieu d'écrêter.
     const clip = ctx.createWaveShaper();
     clip.curve = softClip();
-    this.#master.gain.value = 0.5;
+    this.#master.gain.value = MASTER;
     const back = ctx.createGain();
     back.gain.value = 1;
     this.#master.connect(clip).connect(back).connect(destination);
@@ -119,6 +125,9 @@ export class Studio {
     this.#saxWet = ctx.createGain();
     this.#saxWet.connect(this.#master);
     this.#band = ctx.createGain();
+    this.#music = ctx.createGain();
+    this.#music.gain.value = 1 / MASTER;
+    this.#music.connect(this.#master);
     this.#clicks = ctx.createGain();
     this.#room = this.#makeRoom(this.#master);
     const send = ctx.createGain();
@@ -153,10 +162,12 @@ export class Studio {
     for (const [name, buffer] of this.#made) twin.#made.set(name, buffer);
     twin.#timbre = this.#timbre;
     twin.#transposition = this.#transposition;
+    twin.music = this.music;
     for (const [midi, sound] of this.#player(this.#timbre).sounds) twin.#player(this.#timbre).sounds.set(midi, sound);
     const { sax, band, clicks } = (twin.#volumes = this.#volumes);
     twin.#sax.gain.value = twin.#saxWet.gain.value = sax;
     twin.#band.gain.value = band;
+    twin.#music.gain.value = band / MASTER;
     twin.#clicks.gain.value = clicks;
     return twin;
   }
@@ -227,6 +238,7 @@ export class Studio {
     this.#sax.gain.setTargetAtTime(v.sax, t, 0.01);
     this.#saxWet.gain.setTargetAtTime(v.sax, t, 0.01);
     this.#band.gain.setTargetAtTime(v.band, t, 0.01);
+    this.#music.gain.setTargetAtTime(v.band / MASTER, t, 0.01);
     this.#clicks.gain.setTargetAtTime(v.clicks, t, 0.01);
   }
 
@@ -401,17 +413,19 @@ export class Studio {
   }
 
   /** Sortie d'une reprise d'orchestre : la couper n'arrête qu'elle. */
-  openBand(): { readonly band: GainNode; readonly clicks: GainNode; readonly model: GainNode; close(): void } {
+  openBand(): { readonly band: GainNode; readonly music: GainNode; readonly clicks: GainNode; readonly model: GainNode; close(): void } {
     const band = this.ctx.createGain();
+    const music = this.ctx.createGain();
     const clicks = this.ctx.createGain();
     const model = this.ctx.createGain();
     band.connect(this.#band);
+    music.connect(this.#music);
     clicks.connect(this.#clicks);
     model.connect(this.#player(this.#timbre).input);
     return {
-      band, clicks, model,
+      band, music, clicks, model,
       close: () => {
-        for (const g of [band, clicks, model]) {
+        for (const g of [band, music, clicks, model]) {
           g.gain.setValueAtTime(1, this.ctx.currentTime);
           g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.012);
         }
@@ -438,6 +452,17 @@ export class Studio {
       return this.#shot(buffer, at, e.gain * level, place, { seconds, rise, release: fall, rate: 2 ** ((e.midi - found.midi) / 12), offset: Math.max(0, LEAD + shift) });
     }
     return this.#wind(e.midi, at, seconds, true, e.gain * MIX.horn, place, 1500);
+  }
+
+  /** Joue un son tel quel, de l'instant `from` jusqu'à l'heure `end`. */
+  playSound(sound: AudioBuffer, at: number, out: AudioNode, { from = 0, rate = 1, end = Infinity } = {}): AudioBufferSourceNode {
+    const source = this.ctx.createBufferSource();
+    source.buffer = sound;
+    source.playbackRate.value = rate;
+    source.connect(out);
+    source.start(at, from);
+    if (end < Infinity) source.stop(end);
+    return source;
   }
 
   /** Une place fixe entre la gauche et la droite, sous la sortie donnée. */

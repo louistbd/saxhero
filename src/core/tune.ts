@@ -87,9 +87,9 @@ export function readTune(value: unknown): Tune | undefined {
 }
 
 /** Version du format : un vieux jeu refuse un fichier qu'il ne comprendrait qu'à moitié. */
-const VERSION = 1;
-/** Le fichier qu'on envoie à un ami. Il ne contient que les notes et les réglages. */
-export const tuneFile = (tune: Tune): string => JSON.stringify({ saxhero: VERSION, tune });
+const versionOf = ({ recording }: Tune): number => (recording ? 2 : 1);
+/** Le fichier qu'on envoie à un ami. Il ne contient que les notes et les réglages, jamais la musique. */
+export const tuneFile = (tune: Tune): string => JSON.stringify({ saxhero: versionOf(tune), tune });
 export const tuneFileName = ({ title }: Pick<Tune, "title">): string => `${plainName(title)}.saxhero`;
 /** Un titre sans accent ni signe, pour nommer un fichier. */
 export const plainName = (title: string): string =>
@@ -98,7 +98,8 @@ export const plainName = (title: string): string =>
 export function openTuneFile(text: string): Tune | undefined {
   try {
     const file = JSON.parse(text) as { saxhero?: unknown; tune?: unknown } | null;
-    return file?.saxhero === VERSION ? readTune(file.tune) : undefined;
+    const tune = readTune(file?.tune);
+    return tune && file?.saxhero === versionOf(tune) ? tune : undefined;
   } catch {
     return undefined;
   }

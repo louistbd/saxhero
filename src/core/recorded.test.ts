@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Heard } from "./ear";
 import { INSTRUMENTS } from "./instruments";
 import { compileScore, makeTimeline, TICKS } from "./notation";
-import { firstWish, recordedTune, titleOf, type Listening, type Wish } from "./recorded";
+import { firstWish, recordedTune, titleOf, wholeSong, type Listening, type RecordedTune, type Wish } from "./recorded";
 import { fileTime } from "./recording";
 import { openTuneFile, readTune, tuneFile, tuneFor, tuneSong } from "./tune";
 
@@ -51,13 +51,26 @@ describe("un enregistrement devient un morceau", () => {
     const late = recordedTune(music({ seconds: 200, beats: Array.from({ length: 390 }, (_, i) => ZERO - 2 * BEAT + i * BEAT), heard: AIR.map((n) => ({ ...n, start: n.start + 80, end: n.end + 80 })) }), wish(), FILE, "sax");
     const first = compileScore(tuneSong(late)).notes[0]!;
     expect(first.measure).toBe(8);
-    expect(late.recording!.beats[0]).toBeCloseTo(ZERO + 80 + 16 * BEAT - 8 * 4 * BEAT);
+    expect(tuneSong(late).recording!.beats[0]).toBeCloseTo(ZERO + 80 + 16 * BEAT - 8 * 4 * BEAT);
+  });
+  it("garde tous les temps du fichier, pour pouvoir jouer dessus d'un bout à l'autre", () => {
+    const { beats } = tune.recording!;
+    expect(beats[0]).toBeCloseTo(ZERO);
+    expect(beats.at(-1)!).toBeGreaterThan(58);
+    const all = wholeSong(tune as RecordedTune);
+    expect(all.recording!.beats).toEqual(beats);
+    const whole = compileScore(all);
+    expect(whole.notes).toEqual([]);
+    expect(whole.measures.length).toBe(Math.ceil((beats.length - 1) / 4));
+    expect(makeTimeline(whole, 1).seconds(8 * TICKS)).toBeCloseTo(8 * BEAT);
+    const waltz = compileScore(wholeSong(recordedTune(heard, wish({ beats: 3 }), FILE, "sax") as RecordedTune));
+    expect(waltz.measures.every((m) => m.ticks === 3 * TICKS)).toBe(true);
   });
   it("une levée avant la première mesure a la place de se jouer", () => {
     const early = recordedTune(music({ heard: [note(55, -1, 1), ...AIR.slice(0, 3).map((n) => ({ ...n, start: n.start - 8, end: n.end - 8 }))] }), wish(), FILE, "sax");
     const [first] = compileScore(tuneSong(early)).notes;
     expect(first!.tick).toBe(3 * TICKS);
-    expect(early.recording!.beats[0]).toBeCloseTo(ZERO - 4 * BEAT);
+    expect(tuneSong(early).recording!.beats[0]).toBeCloseTo(ZERO - 4 * BEAT);
   });
 });
 
@@ -111,6 +124,8 @@ describe("garder et partager", () => {
   it("se relit tel quel, sans la musique elle-même", () => {
     expect(readTune(JSON.parse(JSON.stringify(tune)))).toEqual(tune);
     expect(openTuneFile(tuneFile(tune))).toEqual(tune);
+    // Un jeu plus ancien le refuse, au lieu d'en faire un morceau sans sa musique.
+    expect(JSON.parse(tuneFile(tune))).toMatchObject({ saxhero: 2 });
   });
   it.each([
     ["des temps à l'envers", { beats: [1, 0.5, 2] }], ["des temps absents", { beats: [] }], ["un volume absurde", { gain: 400 }],

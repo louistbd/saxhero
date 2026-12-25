@@ -15,7 +15,7 @@ import { Run, type RunOptions } from "./run";
 function fakeAudio(): AudioEngine & { now: number; bands: BandRequest[]; takes: { sounds: readonly TakeSound[]; zero: number }[]; stopped: number; played: PlayerState[] } {
   const a = {
     now: 10, bands: [] as BandRequest[], takes: [] as { sounds: readonly TakeSound[]; zero: number }[], stopped: 0, played: [] as PlayerState[],
-    load: async () => {}, unlock: async () => {},
+    music: undefined, openMusic: async () => {}, load: async () => {}, unlock: async () => {},
     clock: () => a.now,
     heard: () => a.now - 0.04,
     heardAt: (ms: number) => ms / 1000 - 0.04,

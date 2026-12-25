@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileTime, rateOf, rulerOf } from "./recording";
+import { fileTime, fingerprint, rateOf, rulerOf } from "./recording";
 
 describe("la règle des temps", () => {
   const { at, beat } = rulerOf([1, 2, 4]);
@@ -19,5 +19,18 @@ describe("le fichier du joueur", () => {
   it("sait quel instant du fichier sonne", () => {
     expect(fileTime(recording, 1, 0)).toBeCloseTo(0.8);
     expect(fileTime(recording, 0.5, 10)).toBeCloseTo(0.8 + 5 * 2 ** (-50 / 1200));
+  });
+});
+
+describe("l'empreinte d'un fichier", () => {
+  const bytes = Uint8Array.from({ length: 5000 }, (_, i) => (i * 31) % 251);
+  it("est toujours la même pour le même fichier", () => {
+    expect(fingerprint(bytes)).toBe(fingerprint(bytes.slice()));
+    expect(fingerprint(bytes)).toMatch(/^[a-z0-9]{8,}$/);
+  });
+  it("change dès qu'un octet change, même le dernier, ou s'il en manque un", () => {
+    const seen = new Set([fingerprint(bytes), fingerprint(bytes.subarray(1)), fingerprint(bytes.subarray(0, -1)), fingerprint(new Uint8Array(0))]);
+    for (const i of [0, 1, 2500, 4999]) { const other = bytes.slice(); other[i]! ^= 1; seen.add(fingerprint(other)); }
+    expect(seen.size).toBe(8);
   });
 });
