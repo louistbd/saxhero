@@ -5,8 +5,9 @@
 import type { Sheet } from "./musicxml";
 import { swingTick, TICKS, type SongSource } from "./notation";
 import { INSTRUMENTS, type InstrumentId } from "./instruments";
-import { midiToPitch, parsePitch, pitchText, pitchToMidi } from "./pitch";
-import { layNotes, placeOfPc, spell } from "./sheetSong";
+import { midiToPitch, pitchText } from "./pitch";
+import { layNotes } from "./sheetSong";
+import { namePitch } from "./spelling";
 
 /** Une note entendue, en secondes depuis le premier temps. Négatif : pendant le décompte. */
 export interface Played {
@@ -77,26 +78,30 @@ function tidy(played: readonly Played[], shortest: number): Played[] {
   return out;
 }
 
-/** Écart habituel d'un doigt humain, en secondes. */
+/** Écart habituel d'un doigt sur un clavier d'ordinateur, en secondes. */
 const HUMAN = 0.045;
 /** Découpages d'un temps. Un découpage serré doit nettement mieux coller que les croches pour être choisi, sauf s'il vient de servir. */
 const GRIDS = [{ step: 24, price: 0 }, { step: 16, price: 6 }, { step: 12, price: 6 }] as const;
+/** Un triolet de noires, étalé sur deux temps : ses tiers ne se balancent pas. */
+const WIDE = { step: 32, price: 4 } as const;
 /** Prix d'une note qu'on n'arrive pas à placer. */
 const LOST = 40;
 
 /** Place entendue d'une position écrite dans le temps, de 0 à 48. */
 const heardAt = (slot: number, swing: number): number => (slot === TICKS ? TICKS : swingTick(slot, swing));
 
+/** Un découpage : des places tous les `step` tics jusqu'à `to`, et l'endroit où on les entend. */
+interface Ruler { readonly step: number; readonly to: number; readonly sigma: number; heard(slot: number): number }
 /** La meilleure façon de ranger des attaques sur un découpage, dans l'ordre et sans en mettre deux au même endroit. */
-function fit(xs: readonly number[], step: number, from: number, swing: number, sigma: number): { cost: number; slots: (number | undefined)[] } {
+function fit(xs: readonly number[], ruler: Ruler, from: number): { cost: number; slots: (number | undefined)[] } {
   const [x, ...rest] = xs;
   if (x === undefined) return { cost: 0, slots: [] };
-  const lost = fit(rest, step, from, swing, sigma);
+  const lost = fit(rest, ruler, from);
   let best = { cost: lost.cost + LOST, slots: [undefined, ...lost.slots] as (number | undefined)[] };
-  for (let slot = from; slot <= TICKS; slot += step) {
-    const cost = ((x - heardAt(slot, swing)) / sigma) ** 2;
+  for (let slot = from; slot <= ruler.to; slot += ruler.step) {
+    const cost = ((x - ruler.heard(slot)) / ruler.sigma) ** 2;
     if (cost >= best.cost) continue;
-    const then = fit(rest, step, slot + step, swing, sigma);
+    const then = fit(rest, ruler, slot + ruler.step);
     if (cost + then.cost < best.cost) best = { cost: cost + then.cost, slots: [slot, ...then.slots] };
   }
   return best;
@@ -111,24 +116,34 @@ function place(ticks: readonly number[], swing: number, sigma: number): (number 
   }
   /** `full` : le premier temps qui suit est déjà pris. */
   interface Path { readonly cost: number; readonly slots: readonly (number | undefined)[]; readonly full: number | undefined; readonly step: number }
-  let paths: readonly Path[] = [{ cost: 0, slots: [], full: undefined, step: 24 }];
-  for (const [beat, xs] of beats) {
+  const list = [...beats];
+  /** Pour chaque temps, le meilleur chemin de chaque façon d'y arriver. */
+  const ways = Array.from({ length: list.length + 1 }, () => new Map<string, Path>());
+  const arrive = (i: number, path: Path): void => {
+    const key = `${path.step}${path.full !== undefined}`;
+    if (path.cost < (ways[i]!.get(key)?.cost ?? Infinity)) ways[i]!.set(key, path);
+  };
+  arrive(0, { cost: 0, slots: [], full: undefined, step: 24 });
+  list.forEach(([beat, xs], i) => {
     // Cinq notes par temps suffisent à tout le jazz ; au-delà, on ne garde que les premières.
     const [kept, more] = [xs.slice(0, 6), xs.slice(6)];
-    /** Le meilleur chemin pour chaque façon de quitter ce temps. */
-    const best = new Map<string, Path>();
-    for (const p of paths) for (const { step, price } of GRIDS) {
-      const { cost, slots } = fit(kept, step, p.full === beat ? step : 0, swing, sigma);
-      const path: Path = {
-        cost: p.cost + cost + (p.step === step ? price / 2 : price), full: slots.includes(TICKS) ? beat + 1 : undefined, step,
-        slots: [...p.slots, ...slots.map((s) => (s === undefined ? undefined : beat * TICKS + s)), ...more.map(() => undefined)],
-      };
-      const key = `${step}${path.full !== undefined}`;
-      if (path.cost < (best.get(key)?.cost ?? Infinity)) best.set(key, path);
+    const next = list[i + 1];
+    const both = next?.[0] === beat + 1 ? [...xs, ...next[1].map((x) => x + TICKS)] : [];
+    for (const p of ways[i]!.values()) {
+      for (const { step, price } of GRIDS) {
+        const { cost, slots } = fit(kept, { step, to: TICKS, sigma, heard: (slot) => heardAt(slot, swing) }, p.full === beat ? step : 0);
+        arrive(i + 1, {
+          cost: p.cost + cost + (p.step === step ? price / 2 : price), full: slots.includes(TICKS) ? beat + 1 : undefined, step,
+          slots: [...p.slots, ...slots.map((s) => (s === undefined ? undefined : beat * TICKS + s)), ...more.map(() => undefined)],
+        });
+      }
+      if (both.length < 2 || both.length > 4) continue;
+      const { cost, slots } = fit(both, { step: WIDE.step, to: 2 * TICKS, sigma, heard: (slot) => slot }, p.full === beat ? WIDE.step : 0);
+      if (slots.includes(undefined) || !slots.includes(WIDE.step) || !slots.includes(2 * WIDE.step)) continue;
+      arrive(i + 2, { cost: p.cost + cost + (p.step === WIDE.step ? WIDE.price / 2 : WIDE.price), full: slots.includes(2 * TICKS) ? beat + 2 : undefined, step: WIDE.step, slots: [...p.slots, ...slots.map((s) => beat * TICKS + s!)] });
     }
-    paths = [...best.values()];
-  }
-  return [...paths.reduce((a, b) => (b.cost < a.cost ? b : a)).slots];
+  });
+  return [...[...ways.at(-1)!.values()].reduce((a, b) => (b.cost < a.cost ? b : a)).slots];
 }
 
 /** Retard régulier des doigts sur l'orchestre, en tics. Avec trop peu de notes, on ne peut pas savoir. */
@@ -138,13 +153,14 @@ function lateness(ticks: readonly number[], swing: number, sigma: number): numbe
   return gaps[Math.floor(gaps.length / 2)] ?? 0;
 }
 
-export function writeDown(played: readonly Played[], { bpm, swing }: Tempo): TuneNote[] {
+/** `human` : écart habituel de celui qui joue, en secondes. */
+export function writeDown(played: readonly Played[], { bpm, swing }: Tempo, human = HUMAN): TuneNote[] {
   /** Tics par seconde. */
   const second = (bpm / 60) * TICKS;
   const notes = tidy(played, Math.min(0.075, 12 / bpm)).sort((a, b) => a.start - b.start);
   const starts = notes.map((n) => n.start * second);
-  const late = lateness(starts, swing, HUMAN * second);
-  const slots = place(starts.map((t) => t - late), swing, HUMAN * second);
+  const late = lateness(starts, swing, human * second);
+  const slots = place(starts.map((t) => t - late), swing, human * second);
   const kept = notes.flatMap((n, i) => (slots[i] === undefined ? [] : [{ midi: n.midi, tick: slots[i]!, start: n.start, end: n.end }]));
   return kept.map(({ midi, tick, end }, i) => {
     const next = kept[i + 1];
@@ -198,13 +214,7 @@ export function tuneSheet(notes: readonly TuneNote[], o: { readonly title: strin
   const { fifths, minor } = keyFor(notes);
   const start = Math.min(from * bar, Math.floor(notes[0]!.tick / TICKS) * TICKS);
   const end = (from + count) * bar;
-  const pitchOf = (midi: number): Sheet["parts"][number]["notes"][number]["pitch"] => {
-    const near = placeOfPc(midi % 12, fifths);
-    // En mineur, la note qui mène à la tonique garde son dièse : sol♯ en la mineur, pas la♭.
-    const name = spell(minor && near === fifths - 4 ? near + 12 : near, -8, 12);
-    return { step: name[0]!, alter: name[1] === "#" ? 1 : name[1] === "b" ? -1 : 0, octave: Math.round((midi - pitchToMidi(parsePitch(`${name}0`))) / 12) };
-  };
-  const written = notes.filter((n) => n.tick < end).map((n) => ({ tick: n.tick - start, ticks: Math.min(n.ticks, end - n.tick), pitch: pitchOf(n.midi) }));
+  const written = notes.filter((n) => n.tick < end).map((n) => ({ tick: n.tick - start, ticks: Math.min(n.ticks, end - n.tick), pitch: namePitch(n.midi, fifths, minor) }));
   return {
     title: o.title, composer: "Joué par toi", bpm: o.bpm, words: "",
     parts: [{

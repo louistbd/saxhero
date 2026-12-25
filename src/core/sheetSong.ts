@@ -3,10 +3,12 @@
  * fin et passages à travailler. L'orchestre, lui, s'invente dans `src/audio/band.ts`.
  */
 import { effortOf, levelFor } from "./effort";
+import { findChords, type HeardNote } from "./harmony";
 import { INSTRUMENTS, type Instrument, type InstrumentId } from "./instruments";
-import { SheetError, SUS, type Sheet, type SheetChord, type SheetPart } from "./musicxml";
+import { SheetError, SUS, type Sheet, type SheetChord, type SheetNote, type SheetPart } from "./musicxml";
 import { parseChords, TICKS, type Section, type SongSource } from "./notation";
 import { ALTO_TRANSPOSITION, parsePitch, pitchToMidi } from "./pitch";
+import { fifthsUp, placeOf, spell } from "./spelling";
 
 export type Style = SongSource["style"];
 /** L'instrument pour lequel une partition est écrite : ce qui sépare la note lue de la note entendue. */
@@ -39,22 +41,6 @@ export const isStyle = (name: unknown): name is Style => typeof name === "string
 export const swingOf = (style: Style, bpm: number): number => (style === "swing" && bpm > 200 ? 0.56 : STYLES[style].swing);
 
 // ── Hauteurs ──────────────────────────────────────────────────────────────────────────────────────────────────
-
-const LINE = "FCGDAEB";
-/** Place sur la ligne des quintes : do = 0, sol = 1, fa = -1, fa♯ = 6. Transposer revient à ajouter un nombre. */
-export const placeOf = (step: string, alter: number): number => LINE.indexOf(step) - 1 + 7 * alter;
-export function spell(place: number, low: number, high: number): string {
-  let p = place;
-  while (p > high) p -= 12;
-  while (p < low) p += 12;
-  return LINE[(p + 8) % 7]! + (["b", "", "#"][Math.floor((p + 1) / 7) + 1] ?? "");
-}
-/** Quintes à ajouter pour monter de tant de demi-tons, sans dépasser six altérations à la clé. */
-export function fifthsUp(fifths: number, semitones: number): number {
-  let to = fifths + (((semitones * 7) % 12) + 12) % 12;
-  while (to > 6) to -= 12;
-  return to - fifths;
-}
 
 /** L'armure du fichier. S'il n'en donne aucune, celle qui demande bien moins d'altérations : beaucoup de grilles sont écrites sans. */
 function keyOf(part: SheetPart): number {
@@ -199,43 +185,6 @@ export function layNotes(notes: readonly { readonly from: number; readonly to: n
 
 // ── Grille ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const QUALITIES: readonly (readonly [quality: string, pcs: readonly number[]])[] = [
-  ["", [0, 4, 7]], ["m", [0, 3, 7]], ["7", [0, 4, 7, 10]], ["m7", [0, 3, 7, 10]], ["maj7", [0, 4, 7, 11]], ["m7b5", [0, 3, 6, 10]],
-];
-/** Sans accords écrits : pour chaque mesure, l'accord qui contient le mieux ce qui s'y joue. `fifths` : armure réelle. */
-function harmonise(notes: readonly { readonly at: number; readonly end: number; readonly pc: number }[], count: number, bar: number, fifths: number): string[] {
-  const tonic = (((fifths * 7) % 12) + 12) % 12;
-  const scale = [0, 2, 4, 5, 7, 9, 11].map((i) => (tonic + i) % 12);
-  const favourites = new Set([`${tonic}`, `${(tonic + 7) % 12}7`, `${(tonic + 5) % 12}`, `${(tonic + 2) % 12}m7`, `${(tonic + 9) % 12}m7`, `${(tonic + 9) % 12}m`]);
-  let before = "";
-  return Array.from({ length: count }, (_, i) => {
-    const weight = Array.from({ length: 12 }, () => 0);
-    for (const n of notes) {
-      const shared = Math.min(n.end, (i + 1) * bar) - Math.max(n.at, i * bar);
-      if (shared > 0) weight[n.pc]! += shared * (n.at === i * bar ? 1.6 : 1);
-    }
-    const sum = weight.reduce((a, b) => a + b, 0);
-    if (sum === 0) return before;
-    let best = "";
-    let most = -Infinity;
-    for (let root = 0; root < 12; root++)
-      for (const [quality, pcs] of QUALITIES) {
-        const tones = pcs.map((x) => (root + x) % 12);
-        const inside = tones.reduce((s, pc) => s + weight[pc]!, 0) / sum;
-        const strange = tones.filter((pc) => !scale.includes(pc)).length;
-        const name = `${root}${quality}`;
-        const score = inside + weight[root]! / sum / 4 - strange * 0.12 - (pcs.length > 3 ? 0.06 : 0) + (favourites.has(name) ? 0.14 : 0);
-        if (score > most) { most = score; best = spell(placeOfPc(root, fifths), -6, 6) + quality; }
-      }
-    return (before = best);
-  });
-}
-/** L'orthographe d'une note la plus proche de l'armure. */
-export function placeOfPc(pc: number, fifths: number): number {
-  const place = (((pc * 7) % 12) + 12) % 12;
-  return place > fifths + 6 ? place - 12 : place;
-}
-
 /** Les accords d'une mesure, un par moitié ou par temps seulement s'ils changent. */
 function cellOf(names: readonly string[]): string {
   if (names.every((n) => n === names[0])) return names[0]!;
@@ -375,7 +324,7 @@ interface Frame {
 }
 
 function gridOf(sheet: Sheet, part: SheetPart, f: Frame): string[] {
-  const { tune, count, bar, beats, concertFifths } = f;
+  const { tune, count, beats, concertFifths } = f;
   const up = fifthsUp(part.chordFifths, part.chordTranspose);
   const rootOf = (r: SheetChord["root"]): string => spell(placeOf(r.step, r.alter) + up, -6, 6);
   // Do7sus4 = sol mineur 7 sur une basse de do.
@@ -391,12 +340,15 @@ function gridOf(sheet: Sheet, part: SheetPart, f: Frame): string[] {
       return now;
     })));
   } else {
-    const everything = sheet.parts.flatMap((p) => p.everything.map((n) => ({
-      at: f.at(n.tick), end: f.at(n.tick + n.ticks), pc: (((pitchToMidi(parsePitch(`${n.pitch.step}4`)) + n.pitch.alter + p.transpose) % 12) + 12) % 12,
-    })));
-    cells = harmonise(everything, count, bar, concertFifths);
-    const first = cells.find((c) => c !== "") ?? spell(concertFifths, -6, 6);
-    cells = cells.map((c) => c || first);
+    // Sans accords écrits, on les cherche dans tout ce qui sonne.
+    const heard = (p: SheetPart, notes: readonly SheetNote[]): HeardNote[] => notes.map((n) => ({
+      at: f.at(n.tick), end: f.at(n.tick + n.ticks), midi: pitchToMidi(parsePitch(`${n.pitch.step}4`)) + n.pitch.alter + 12 * (n.pitch.octave - 4) + p.transpose,
+    }));
+    const melody = heard(part, part.notes);
+    const own = new Set(melody.map((n) => `${n.at} ${n.midi}`));
+    const band = sheet.parts.flatMap((p) => heard(p, p.everything)).filter((n) => !own.has(`${n.at} ${n.midi}`));
+    const names = findChords(melody, band, { beats, count, fifths: concertFifths });
+    cells = Array.from({ length: count }, (_, i) => cellOf(names.slice(i * beats, (i + 1) * beats)));
   }
 
   const start = cells[tune]!.split(" ")[0]!;

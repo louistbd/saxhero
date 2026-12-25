@@ -152,6 +152,9 @@ Demandée par Louis : « un mode trompette complet ». Les mêmes écrans et les
   lui invente un orchestre et des passages à travailler. L'orchestre suit le plan des classiques du jeu : début léger,
   silence avant le retour, final plus fort, fin nette. Un thème court se rejoue, de une à quatre fois. Le fichier reste dans son navigateur : rien n'est envoyé ni publié.
   Une page photographiée pour sax alto garde ses notes telles quelles. Un exemple est prêt pour essayer sans fichier.
+- **Accords trouvés seuls** (`src/core/harmony.ts`) : pour un air sans grille (morceau créé, partition sans accords), le jeu
+  cherche la suite d'accords la plus probable, d'après les habitudes des grilles du jeu (`tools/apprendre-accords.mjs`). Avec un
+  accompagnement à écouter, neuf temps sur dix retrouvent le bon accord ; avec le sax seul, un peu moins d'un sur deux : une autre grille, qui sonne avec l'air.
 - Un champ « Chercher », à l'accueil, trouve un titre, un auteur, un musicien ou un style (« bossa », « valse »).
 - L'orchestre s'écarte devant le sax : quand il tient une note, aucun accord ne joue sa voisine d'un demi-ton.
 - Durée : d'une minute à une minute trente, pour avoir envie de recommencer.

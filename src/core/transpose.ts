@@ -2,7 +2,7 @@
 import { INSTRUMENTS, instrumentOf, type Instrument, type InstrumentId } from "./instruments";
 import type { SongSource } from "./notation";
 import { parsePitch, pitchToMidi } from "./pitch";
-import { fifthsUp, placeOf, spell } from "./sheetSong";
+import { fifthsUp, placeOf, spell } from "./spelling";
 
 const NOTE = /[A-G][#b]?\d/g;
 

@@ -44,6 +44,12 @@ describe("notes écrites", () => {
     expect(ticks(writeDown(human(played([0, 1, 4 / 3, 5 / 3, 2])), SWING))).toEqual([0, 48, 64, 80, 96]);
     expect(ticks(writeDown(human(played([0, 0.25, 0.5, 0.75, 1, 1.75, 2])), STRAIGHT))).toEqual([0, 12, 24, 36, 48, 84, 96]);
   });
+  it("reconnaît un triolet de noires, étalé sur deux temps", () => {
+    const beats = [0, 2 / 3, 4 / 3, 2, 3, 4, 14 / 3, 16 / 3, 6, 6.5, 7];
+    const written = beats.map((b) => Math.round(b * 48));
+    expect(ticks(writeDown(played(beats), STRAIGHT))).toEqual(written);
+    expect(ticks(writeDown(human(played(beats.map((b) => (b === 6.5 ? 6 + SWING.swing : b)))), SWING))).toEqual(written);
+  });
   it("oublie les notes de passage, quand les doigts n'arrivent pas ensemble", () => {
     const notes: Played[] = [
       { midi: 71, start: 0, end: 0.03, legato: false }, { midi: 69, start: 0.03, end: 0.05, legato: true }, { midi: 67, start: 0.05, end: 0.5, legato: true },
