@@ -126,7 +126,8 @@ const FANFARE: SaxVoice = {
 const SOURDINE: SaxVoice = {
   ...TROMPETTE,
   id: "sourdine", name: "Trompette bouchée", what: "avec une sourdine, comme au club", sounds: SOURDINE_SOUNDS, file: "sourdine",
-  level: 1.25,
+  /** Perçante : à niveau égal, l'oreille l'entend plus fort que les autres. */
+  level: 0.95,
   reverb: 0.13,
   vibrato: { ...TROMPETTE.vibrato, after: 0.6, depth: 0.003, level: 0.04 },
   bright: { low: 7000, high: 14000, partials: 20 },
