@@ -20,6 +20,9 @@ export const HERO = {
   } as Record<HeroAct, Act>,
 } as const;
 
+/** Le même canard à la trompette : mêmes cases et mêmes poses que HERO, donc mêmes chapeaux. */
+export const TRUMPETER = { file: "heros/trompette.webp", right: 740, bellX: 710, bellY: 371 } as const;
+
 /** Décor de chaque morceau, par identifiant. */
 export const DECORS: Readonly<Record<string, string>> = {
   lumiere: "decors/toit.webp",

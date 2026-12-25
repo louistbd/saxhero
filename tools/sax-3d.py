@@ -265,6 +265,7 @@ TOP, JOINT = 57.0, 8.6
 BOW = 4.15
 BELL_X = 2 * BOW
 CAMERA_PHI = 55.0
+CAMERA_TILT = 6
 
 
 def body_radius(z):
@@ -973,7 +974,7 @@ def setup_scene(height, samples):
     cam.angle = 2 * math.atan(HEIGHT_CM / 2 / distance)
     cam.clip_end = 1000
     o = bpy.data.objects.new("cam", cam)
-    position = target + d * distance * math.cos(rad(6)) + UP * distance * math.sin(rad(6))
+    position = target + d * distance * math.cos(rad(CAMERA_TILT)) + UP * distance * math.sin(rad(CAMERA_TILT))
     o.location = position
     o.rotation_euler = (Vector(target) - Vector(position)).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(o)

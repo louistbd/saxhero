@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Le héros du jeu en 3D : un canard colvert qui joue du saxophone, et ses canetons.
+"""Le héros du jeu en 3D : un canard colvert qui joue du saxophone ou de la trompette, et ses canetons.
 
     pip install bpy==5.3.1 pillow scipy scikit-image        (Python 3.13)
     python3 tools/heros-3d.py apercu sortie.png pose taille échantillons
     python3 tools/heros-3d.py fixe                     public/heros/fixe.webp
     python3 tools/heros-3d.py boucles                  planche.webp, et src/render/heros-data.ts
+    python3 tools/heros-3d.py boucles DOSSIER trompette   trompette.webp : le même canard à la trompette
     python3 tools/heros-3d.py canetons                 public/heros/canetons.webp
 
 Personnage et modèle entièrement originaux. Les formes molles (corps, tête, ailes) sont des volumes fondus
@@ -361,9 +362,10 @@ class Hero(sax3d.Builder):
             self.cup(foot + n * 1.0, n, 2.7, 0.7)
 
     # ---- aile qui sert de bras
-    def wing(self, shoulder, hand, side, fingers, thumb, speculum):
+    def wing(self, shoulder, hand, side, fingers, thumb, speculum, bend=(-3.5, 7.5, -7.5)):
+        """`bend` : où part le coude, vers l'avant, vers l'extérieur et en hauteur."""
         shoulder, hand = np.asarray(shoulder, float), np.asarray(hand, float)
-        elbow = (shoulder + hand) / 2 + V(-3.5, side * 7.5, -7.5)
+        elbow = (shoulder + hand) / 2 + V(bend[0], side * bend[1], bend[2])
         back = unit(V(-0.55, side * 0.5, -0.8))
         fore = unit(hand - elbow)
         roots = lambda k: elbow + fore * (k * 5.6 - 4)
@@ -407,7 +409,14 @@ class Hero(sax3d.Builder):
         self.crown = (head @ Matrix.Translation((2.5, -2.5, 78.6 + q.hat)) @ turned(9, -8, 0))
         if self.dressed:
             self.part("chapeau", self.hat, self.crown)
+        self.hold(q, torso, turn, head)
+        if q.feathers:
+            self.flying(q)
+        self.group = None
+        return self
 
+    def hold(self, q, torso, turn, head):
+        """Le sax, et les ailes qui le tiennent."""
         tip = put(head, BEAK) if q.lift is None else np.asarray(q.lift, float)
         spin = turn @ turned(q.roll, q.pitch, 0) if q.lift is None else turned(q.roll, q.pitch, 0)
         if q.raised:
@@ -420,25 +429,23 @@ class Hero(sax3d.Builder):
         self.group = "ailes"
         if q.raised:
             self.cheering(q, torso, there)
-            return self
+            return
         f = lambda k: 0.9 if q.fingers & (1 << k) else 0
         # Main gauche en haut, derrière le tube ; main droite en bas, devant.
         self.wing(put(torso, (7, 15.5, 38)), there(-4.2, 3.6, -11), 1,
                   [(there(-1.0, 5.2 + f(k), -8.6 - 3.3 * k), there(3.6, 2.4 + f(k), -8.4 - 3.3 * k)) for k in range(3)], there(-4.4, -2.6, -9.5), False)
         self.wing(put(torso, (7, -15.5, 38)), there(-4.6, -5.4, -21), -1,
                   [(there(-1.4, -7.4 - f(3 + k), -18.2 - 3.6 * k), there(3.4, -6.2 - f(3 + k), -18.0 - 3.6 * k)) for k in range(3)], there(-5.4, 1.0, -19), True)
-        if q.feathers:
-            self.flying(q)
-        self.group = None
-        return self
 
     def cheering(self, q, torso, there):
         """Une aile brandit le sax, l'autre salue."""
         self.wing(put(torso, (4, 15.5, 40)), there(-4.4, 3.4, -16), 1,
                   [(there(-1.0, 5.4, -13.4 - 3.4 * k), there(3.6, 2.6, -13.2 - 3.4 * k)) for k in range(3)], there(-4.4, -2.6, -14), False)
+        self.waving(q, torso)
+
+    def waving(self, q, torso):
         free = put(torso, (2, -37 - q.tilt / 3, 72 + q.tilt / 2))
         self.wing(put(torso, (4, -15.5, 40)), free, -1, [(free + V(0.5, -2.6 * k, 4.8), free + V(1, -4.6 * k, 9.4 - 1.2 * abs(k))) for k in (-1, 0, 1)], free + V(3.5, 4.5, 1.5), True)
-        self.group = None
 
     def flying(self, q):
         """Plumes arrachées par le couac."""
@@ -454,6 +461,83 @@ class Hero(sax3d.Builder):
             s = np.linspace(0, 1, 14)
             self.painted_sweep([c + way * 11 * (u - 0.5) + bend * 1.8 * math.sin(math.pi * u) for u in s],
                                3.0 * np.interp(s, [0, 0.12, 0.45, 0.85, 1], [0.12, 0.45, 1, 0.8, 0.15]), (AILE, CREME, BLEU)[k % 3], "plume", flat=0.4, flat_dir=front)
+
+
+class Trumpeter(Hero):
+    """Le même canard, les mêmes poses, donc les mêmes chapeaux ; il tient une trompette."""
+    VALVES = (14.0, 18.4, 22.8)
+    LENGTH, HIGH, SIDE, TUBE = 42.0, 8.5, 2.7, 1.3    # longueur, écart entre les deux étages, écart au milieu, rayon du tube
+
+    def trumpet(self):
+        """Embouchure à l'origine, pavillon vers x, pistons vers le haut. Branche d'embouchure à droite (−y), pavillon à gauche."""
+        high, side, tube, valves = self.HIGH, self.SIDE, self.TUBE, self.VALVES
+        x = V(1, 0, 0)
+        bow = lambda cx, y, front: [V(cx + (1 if front else -1) * math.sin(a) * high / 2, y, -high / 2 + math.cos(a) * high / 2) for a in np.linspace(0, math.pi, 28)]
+        ring = lambda at, axis, r, w=0.7: self.lathe([(r - 0.2, -w), (r + 0.35, -w * 0.8), (r + 0.55, 0), (r + 0.35, w * 0.8), (r - 0.2, w)], at, axis, "cle", 48)
+        # Embouchure : un petit bol, puis la queue.
+        self.lathe([(0.001, 1.6), (1.7, 0.9), (2.35, 0.1), (2.6, -0.1), (2.75, 0.3), (2.55, 1.5), (1.9, 3.0), (1.25, 4.4), (1.1, 7.0), (0.001, 7.0)], V(0, -side, 0), x, "cle", 48)
+        ring(V(6.6, -side, 0), x, tube, 1.0)
+        # Branche d'embouchure, coulisse d'accord, retour au troisième piston.
+        self.sweep([V(6, -side, 0), *bow(31.5, -side, True), V(valves[2] + 1, -side * 0.7, -high)], tube, "laiton", 32)
+        for z in (0, -high):
+            self.sweep([V(28.4, -side, z), V(31.0, -side, z)], tube + 0.42, "cle", 32)
+        # Pavillon : du premier piston vers l'arrière, une courbe, puis tout droit vers l'avant.
+        back = [V(valves[0] - 1, side * 0.7, -high), *reversed(bow(9.0, side, False))]
+        self.sweep([*back, V(24, side, 0)], tube, "laiton", 32)
+        flare = [(t, tube + 0.9 * t + 1.3 * t ** 3 + 6.0 * t ** 11) for t in np.linspace(0, 1, 70)]
+        bell = [(V(20 + (self.LENGTH - 20) * t, side, 0), x, r) for t, r in flare]
+        sax3d.Sax.skin(self, bell, "laiton", 72)
+        sax3d.Sax.skin(self, [(c, d, max(0.2, r - 0.3)) for c, d, r in reversed(bell)], "interieur", 72)
+        rim = flare[-1][1]
+        self.sweep([V(self.LENGTH, side + rim * math.cos(a), rim * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 90, endpoint=False)], 0.75, "cle", 16, closed=True)
+        # Trois pistons : corps, capuchons, tige et bouton de nacre.
+        for v in valves:
+            self.sweep([V(v, 0, -12.4), V(v, 0, 3.6)], 2.05, "laiton", 40)
+            for z, w in ((3.4, 1.0), (-12.2, 1.1)):
+                ring(V(v, 0, z), UP, 2.1, w)
+            self.lathe([(2.1, 0), (1.9, 0.9), (0.7, 1.3), (0.001, 1.3)], V(v, 0, 4.1), UP, "cle", 40)
+            self.lathe([(2.0, 0), (1.8, 0.9), (0.6, 1.6), (0.001, 1.6)], V(v, 0, -12.9), -UP, "cle", 40)
+            self.rod(V(v, 0, 4), V(v, 0, 7.0), 0.62)
+            self.lathe([(0.6, -0.5), (1.75, -0.2), (1.85, 0.3), (1.6, 0.55)], V(v, 0, 7.1), UP, "cle", 40)
+            self.pearl(V(v, 0, 7.4), UP, 1.5)
+        for a, b in zip(valves, valves[1:]):
+            for z in (0, -high):
+                self.sweep([V(a, 0, z), V(b, 0, z)], tube, "laiton", 28)
+        # Coulisses du premier et du troisième piston, avec leurs anneaux.
+        for v, way, reach in ((valves[0], -1, 5.0), (valves[2], 1, 6.6)):
+            u = [V(v + way * (1 + reach + math.sin(a) * 1.5), -0.4, -4.3 + math.cos(a) * 1.5) for a in np.linspace(0, math.pi, 16)]
+            self.sweep([V(v, -0.4, -2.8), *u, V(v, -0.4, -5.8)], 0.85, "cle", 24)
+        self.sweep([V(valves[2] + 4.6 + 1.5 * math.cos(a), -0.4, -8.7 + 1.5 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 30, endpoint=False)], 0.36, "cle", 12, closed=True)
+        # Entretoises et crochet du petit doigt.
+        for at in (11.0, 28.0):
+            self.rod(V(at, -side, 0), V(at, side, 0), 0.55)
+        self.sweep(sax3d.spline([V(25.6, -side, 1), V(26.2, -side, 3.2), V(27.8, -side, 3.9), V(29.0, -side, 2.6)], 16), 0.42, "cle", 12)
+
+    def hold(self, q, torso, turn, head):
+        # Un peu de côté : on voit la trompette en longueur, pas de face.
+        aside = turned(0, 0, 34 + q.look)
+        if q.raised:
+            spin = turned(0, -38 + q.pitch, 14)
+            tip = put(torso, (17, 34, 70)) - put(spin, V(18.4, 0, -6))
+        elif q.lift is None:
+            spin, tip = turn @ aside @ turned(q.roll, q.pitch - 12, 0), put(head, (38.2, 1.0, 58.4))
+        else:
+            spin, tip = turned(q.roll, q.pitch + 2, 22), np.asarray(q.lift, float) + V(-13, 1, -4)
+        place = Matrix.Translation(Vector(tip)) @ spin @ Matrix.Scale(1.1, 4) @ Matrix.Translation((0, self.SIDE, 0))
+        self.part("trompette", self.trumpet, place)
+        self.bell = put(place, (self.LENGTH, self.SIDE, 0))
+        there = lambda *p: put(place, p)
+        self.group = "ailes"
+        # L'aile gauche serre les pistons par-dessous, les doigts passent devant.
+        grip = [(there(24.6 - 0.6 * k, 3.4, -2.2 - 3.4 * k), there(24.0 - 0.6 * k, -2.4, -2.6 - 3.4 * k)) for k in range(3)]
+        self.wing(put(torso, (7, 15.5, 38)), there(18.4, 5.6, -5.6), 1, grip, there(15.0, 3.2, -1.6), False, (-2, 7, -13))
+        if q.raised:
+            self.waving(q, torso)
+            return
+        # Trois doigts de l'aile droite sur les boutons.
+        f = lambda k: 1.5 if q.fingers & (0b1001 << k) else 0
+        press = [(there(v - 0.4, -4.2, 9.2 + f(k)), there(v, -0.4, 8.6 + f(k))) for k, v in enumerate(self.VALVES)]
+        self.wing(put(torso, (7, -15.5, 38)), there(17.6, -6.6, 2.6), -1, press, there(13.4, -4.6, -1.6), True, (2, 9, -15))
 
 
 class Duckling(Hero):
@@ -544,6 +628,9 @@ def cheer(k, n):
 LOOPS = {"attente": (idle, 6, 1), "joue": (playing, 8, 2), "couac": (quack, 3, 1), "fete": (cheer, 6, 1)}
 
 
+PLAYERS = {"sax": Hero, "trompette": Trumpeter}
+
+
 def pose_named(name):
     """« fixe », ou une image d'une boucle : « joue3 »."""
     if name == "fixe":
@@ -622,9 +709,9 @@ def stage(size, samples, frame=FRAME, centre=CENTRE, phi=PHI, tilt=TILT):
     bpy.context.view_layer.update()
 
 
-def scene_of(pose, size, samples, fine, dressed=True):
+def scene_of(pose, size, samples, fine, dressed=True, player=Hero):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    hero = Hero(make_materials(), fine, dressed).build(pose)
+    hero = player(make_materials(), fine, dressed).build(pose)
     stage(size, samples)
     return hero
 
@@ -662,9 +749,11 @@ def clean(path):
 
 #: Dans heros-data.ts, tout ce qui suit KEPT_MARK est recopié tel quel : décors, attribués à la main, et chapeaux, écrits par tools/chapeaux-3d.py.
 KEPT_MARK, HATS_MARK = "\n/** Décor de chaque morceau", "\n/** Chapeaux du canard"
+#: Entre TRUMPET_MARK et KEPT_MARK : ce qui change quand il tient une trompette.
+TRUMPET_MARK = "\n/** Le même canard à la trompette"
 
 
-def loops(work):
+def loops(work, player="sax"):
     """Rend chaque image dans `work` (reprend où il s'était arrêté), tête nue, puis assemble la planche."""
     work = Path(work)
     work.mkdir(parents=True, exist_ok=True)
@@ -675,7 +764,7 @@ def loops(work):
         for k in range(count):
             raw, pose = work / f"{name}{k}.png", make(k, count)
             if not (raw.exists() and raw.with_suffix(".txt").exists()):
-                hero = scene_of(pose, CELL, 72, 0.45, dressed=False)
+                hero = scene_of(pose, CELL, 72, 0.45, dressed=False, player=PLAYERS[player])
                 sax3d.render(raw)
                 on_ground(raw, pose.hop).save(raw)
                 raw.with_suffix(".txt").write_text("%f %f" % tuple(sax3d.project([hero.bell])[0]))
@@ -685,9 +774,22 @@ def loops(work):
     sheet = Image.new("RGBA", (COLUMNS * CELL, -(-len(frames) // COLUMNS) * CELL))
     for k, image in enumerate(frames):
         sheet.paste(image, (k % COLUMNS * CELL, k // COLUMNS * CELL))
-    sheet.save(HEROS / "planche.webp", quality=84, alpha_quality=90, method=6)
+    sheet.save(HEROS / ("planche.webp" if player == "sax" else f"{player}.webp"), quality=84, alpha_quality=90, method=6)
     first, count, _ = acts["joue"]
-    write_data(acts, np.mean(bells["joue"], axis=0), *measure(frames[first:first + count]))
+    bell, marks = np.mean(bells["joue"], axis=0), measure(frames[first:first + count])
+    if player == "sax":
+        write_data(acts, bell, *marks)
+    else:
+        write_trumpet(bell, marks[2])
+
+
+def write_trumpet(bell, right):
+    data = sax3d.ROOT / "src" / "render" / "heros-data.ts"
+    old = data.read_text()
+    start = old.index(TRUMPET_MARK) if TRUMPET_MARK in old else old.index(KEPT_MARK)
+    data.write_text(old[:start] + "\n".join([
+        TRUMPET_MARK + " : mêmes cases et mêmes poses que HERO, donc mêmes chapeaux. */",
+        f'export const TRUMPETER = {{ file: "heros/trompette.webp", right: {right:.0f}, bellX: {bell[0]:.0f}, bellY: {bell[1]:.0f} }} as const;', ""]) + old[old.index(KEPT_MARK):])
 
 
 def measure(frames):
@@ -706,7 +808,7 @@ def write_data(acts, bell, middle, sole, right):
     rows = [f"    {name}: {{ first: {first}, frames: {count}, beats: {beats} }}," for name, (first, count, beats) in acts.items()]
     data = sax3d.ROOT / "src" / "render" / "heros-data.ts"
     old = data.read_text()
-    kept = old[old.index(KEPT_MARK):]
+    kept = old[old.index(TRUMPET_MARK if TRUMPET_MARK in old else KEPT_MARK):]
     data.write_text("\n".join([
         "/** Planches d'images des personnages : tailles des cases et repères, en pixels de l'image.",
         " *  Écrit par tools/heros-3d.py : ne pas modifier à la main. */",
@@ -748,11 +850,11 @@ if __name__ == "__main__":
     if sys.argv[1] == "fixe":
         still()
     elif sys.argv[1] == "boucles":
-        loops(sys.argv[2] if len(sys.argv) > 2 else sax3d.ROOT / "captures" / "heros")
+        loops(sys.argv[2] if len(sys.argv) > 2 else sax3d.ROOT / "captures" / "heros", *sys.argv[3:4])
     elif sys.argv[1] == "canetons":
         ducklings(*(int(a) for a in sys.argv[2:4]), *sys.argv[4:5])
     else:
         path, name, size, samples = sys.argv[2:6]
-        scene_of(pose_named(name), int(size), int(samples), 0.9 if int(size) < 600 else 0.5)
+        scene_of(pose_named(name), int(size), int(samples), 0.9 if int(size) < 600 else 0.5, player=PLAYERS[sys.argv[6] if len(sys.argv) > 6 else "sax"])
         sax3d.render(path)
         on_ground(path).save(path)
