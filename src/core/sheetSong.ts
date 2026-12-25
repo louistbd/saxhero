@@ -52,7 +52,7 @@ function keyOf(part: SheetPart): number {
 }
 
 /** Octaves à ajouter pour tenir dans l'étendue. Une partie déjà écrite pour l'instrument y reste, si elle y tient presque toute. */
-function octavesFor(midis: readonly number[], { lowest, highest }: Instrument, own: boolean): number {
+export function octavesFor(midis: readonly number[], { lowest, highest }: Instrument, own: boolean): number {
   const mean = midis.reduce((a, b) => a + b, 0) / midis.length;
   const outside = (k: number): number => midis.filter((m) => m + 12 * k < lowest || m + 12 * k > highest).length / midis.length;
   if (own && outside(0) < 0.15) return 0;
@@ -225,7 +225,7 @@ function writtenFor(sheet: Sheet, index: number): Written {
 }
 
 /** Même contenu, même identifiant : une partition ajoutée deux fois garde ses records. Le style y est, pour le décor. */
-function idOf(style: Style, text: string): string {
+export function idOf(style: Style, text: string): string {
   let hash = 5381;
   for (const c of text) hash = (Math.imul(hash, 33) ^ c.codePointAt(0)!) >>> 0;
   return `${MINE}${style}-${hash.toString(36)}`;

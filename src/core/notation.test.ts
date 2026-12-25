@@ -70,6 +70,50 @@ describe("temps", () => {
   });
 });
 
+describe("temps musical", () => {
+  it("compte les temps, balancement ou pas, même avant le début", () => {
+    const t = makeTimeline(compileScore(song({ swing: 0.6 })), 0.5);
+    expect(t.beat(t.seconds(3 * TICKS))).toBeCloseTo(3);
+    expect(t.beat(t.seconds(-4 * TICKS))).toBeCloseTo(-4);
+  });
+  it("compte des croches à six huit et des blanches à deux deux", () => {
+    const six = makeTimeline(compileScore(song({ beats: 6, beatUnit: 8, melody: "C5:4. D5:4. | r:2.", chords: "C | C" })), 1);
+    expect(six.beat(six.seconds(3 * TICKS))).toBeCloseTo(6);
+    const two = makeTimeline(compileScore(song({ beats: 2, beatUnit: 2 })), 1);
+    expect(two.beat(two.seconds(4 * TICKS))).toBeCloseTo(2);
+  });
+});
+
+describe("un morceau posé sur un enregistrement", () => {
+  /** Un temps par demi-seconde, puis la musique ralentit. */
+  const recording = { id: "essai", file: "essai.mp3", seconds: 8, gain: 1, cents: 0, beats: [0.5, 1, 1.5, 2.1, 2.7, 3.3, 3.9, 4.5] };
+  const on = (over: Partial<typeof recording> = {}, speed = 1, swing = 0.5) => makeTimeline(compileScore(song({ swing, recording: { ...recording, ...over } })), speed);
+
+  it("suit chaque temps du fichier", () => {
+    const t = on();
+    expect([0, 1, 2, 3, 4, 7].map((k) => t.seconds(k * TICKS)).map((v) => Math.round(v * 1000) / 1000)).toEqual([0, 0.5, 1, 1.6, 2.2, 4]);
+    expect(t.notes[1]!.start).toBeCloseTo(0.5);
+    expect(t.notes[2]!.end).toBeCloseTo(2.2);
+  });
+  it("garde la vitesse du bout au-delà des temps connus", () => {
+    const t = on();
+    expect(t.seconds(-2 * TICKS)).toBeCloseTo(-1);
+    expect(t.seconds(9 * TICKS)).toBeCloseTo(5.2);
+    expect(t.duration).toBeCloseTo(4.6);
+  });
+  it("balance les croches entre deux vrais temps", () => {
+    expect(on({}, 1, 0.6).seconds(2.5 * TICKS)).toBeCloseTo(1 + 0.6 * 0.6);
+  });
+  it("s'étire quand on ralentit, et quand le disque est trop haut", () => {
+    expect(on({}, 0.5).seconds(3 * TICKS)).toBeCloseTo(3.2);
+    expect(on({ cents: 100 }).seconds(3 * TICKS)).toBeCloseTo(1.6 * 2 ** (1 / 12));
+  });
+  it("sait à quel temps on en est, partout", () => {
+    const t = on({ cents: -20 }, 0.7);
+    for (const k of [-3, 0, 0.5, 2.25, 6, 9]) expect(t.beat(t.seconds(k * TICKS))).toBeCloseTo(k);
+  });
+});
+
 describe("accords", () => {
   it("répartit les accords dans la mesure", () => {
     const s = compileScore(song({ chords: "Ab Db7 | Bbm7" }));

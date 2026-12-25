@@ -2,6 +2,7 @@
 import { INSTRUMENTS, instrumentOf, type Instrument, type InstrumentId } from "./instruments";
 import type { SongSource } from "./notation";
 import { parsePitch, pitchToMidi } from "./pitch";
+import { isRecorded, recordedFor, recordedSong } from "./recorded";
 import { fifthsUp, placeOf, spell } from "./spelling";
 
 const NOTE = /[A-G][#b]?\d/g;
@@ -39,6 +40,8 @@ export function songFor(song: SongSource, to: InstrumentId): SongSource {
   const from = instrumentOf(song);
   const target = INSTRUMENTS[to];
   if (from === target) return song;
+  // Un enregistrement ne change pas de ton : c'est la partition qui change. Le morceau reste le même, avec ses records.
+  if (song.tune && isRecorded(song.tune)) return { ...recordedSong(recordedFor(song.tune, to)), id: song.id, tune: song.tune };
   const midis = [...song.melody.matchAll(NOTE)].map(([name]) => pitchToMidi(parsePitch(name)));
   const shift = shiftFor(midis, song.fifths, target);
   const up = fifthsUp(song.fifths, shift);

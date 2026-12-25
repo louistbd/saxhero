@@ -468,3 +468,40 @@ describe("la réécoute", () => {
     expect(takes).toEqual([4, 5]);
   });
 });
+
+describe("une partie sur la musique du joueur", () => {
+  /** Une demi-seconde par temps pendant huit mesures, puis tout ralentit. */
+  const beats = Array.from({ length: 64 }, (_, i) => 0.3 + (i < 32 ? i * 0.5 : 16 + (i - 32) * 0.8));
+  const recorded = compileScore({ ...couplet, recording: { id: "essai", file: "essai.mp3", seconds: 45, gain: 1, cents: 0, beats } });
+
+  it("compte à la vitesse de l'endroit où elle part", () => {
+    const audio = fakeAudio();
+    const run = new Run(recorded, audio, options({ mode: "entrainer", fromMeasure: 11, toMeasure: 12 }));
+    run.start();
+    const [band] = audio.bands;
+    // Quatre temps à 0,8 s, et non à la vitesse du début.
+    expect(band!.startAt - audio.now).toBeCloseTo(4 * 0.8 + 0.15);
+    expect(run.countdown).toBe(5);
+    audio.now += 0.15 + 0.04 + 0.02;
+    run.frame(audio.now * 1000);
+    expect(run.countdown).toBe(4);
+    audio.now += 0.8 * 3;
+    run.frame(audio.now * 1000);
+    expect(run.countdown).toBe(1);
+  });
+  it("bat la mesure avec elle, même quand sa vitesse change", () => {
+    const audio = fakeAudio();
+    const run = new Run(recorded, audio, options());
+    run.start();
+    audio.now = audio.bands[0]!.startAt + 0.04 + 16 + 4 * 0.8;
+    run.frame(audio.now * 1000);
+    expect(run.beat).toBeCloseTo(36);
+  });
+  it("se joue aussi juste que les autres", () => {
+    const audio = fakeAudio();
+    const run = new Run(recorded, audio, options());
+    run.start();
+    robot(run, audio);
+    expect(run.score.summary().counts).toMatchObject({ parfait: recorded.notes.length, raté: 0 });
+  });
+});

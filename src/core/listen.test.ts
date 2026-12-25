@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { INSTRUMENTS } from "./instruments";
+import { listen, loudnessOf, NoMusic } from "./listen";
+import { compileScore, TICKS } from "./notation";
+import { firstWish, recordedTune } from "./recorded";
+import { band } from "./sound.fixture";
+import type { TuneNote } from "./transcribe";
+import { tuneSong } from "./tune";
+import { finish } from "./work";
+
+const LOUD = 0.065;
+const AIR: readonly TuneNote[] = [
+  [64, 0, 48], [67, 48, 48], [69, 96, 96], [67, 192, 24], [64, 216, 24], [62, 240, 48], [60, 288, 96],
+  [62, 384, 48], [62, 432, 48], [64, 480, 48], [65, 528, 48], [67, 576, 192],
+].map(([midi, tick, ticks]) => ({ midi: midi!, tick: tick! + 2 * 192, ticks: ticks! }));
+const twice = [...AIR, ...AIR.map((n) => ({ ...n, tick: n.tick + 4 * 192 }))];
+
+describe("le jeu écoute un enregistrement", () => {
+  const played = band({ bpm: 116, beats: 4, bars: 12, melody: twice, start: 0.7, cents: 20 });
+
+  it("et en tire une partition qu'on peut jouer par-dessus", () => {
+    const heard = finish(listen(played.left, played.right));
+    expect(heard.meter.beats).toBe(4);
+    expect(Math.abs(heard.cents - 20)).toBeLessThan(5);
+    const song = tuneSong(recordedTune(heard, { ...firstWish(heard, "essai.mp3"), amount: "toutes" }, { id: "a", file: "essai.mp3" }, "sax"));
+    expect(Math.abs(song.bpm - 116)).toBeLessThanOrEqual(2);
+    const { notes } = compileScore(song);
+    const same = twice.filter((n) => notes.some((m) => m.tick === n.tick && (m.midi + INSTRUMENTS.sax.transposition - n.midi) % 12 === 0));
+    expect(same.length).toBeGreaterThanOrEqual(twice.length - 2);
+    expect(notes.length).toBeLessThanOrEqual(twice.length + 4);
+    expect(notes.every((n) => n.tick % (TICKS / 4) === 0 || n.tick % 16 === 0)).toBe(true);
+  });
+
+  it("dit où il en est, sans jamais reculer", () => {
+    const steps = [...listen(played.left.subarray(0, 22050 * 8), played.right.subarray(0, 22050 * 8))];
+    expect(steps.length).toBeGreaterThan(10);
+    expect(steps[0]).toBeLessThan(0.1);
+    expect(steps.at(-1)).toBeGreaterThan(0.9);
+    for (const [i, v] of steps.entries()) expect(v).toBeGreaterThanOrEqual(steps[i - 1] ?? 0);
+  });
+
+  it("refuse le silence", () => {
+    const nothing = new Float32Array(22050 * 10);
+    expect(() => finish(listen(nothing, nothing))).toThrow(NoMusic);
+  });
+});
+
+describe("le volume", () => {
+  const wave = (level: number): Float32Array => Float32Array.from({ length: 22050 * 6 }, (_, i) => level * Math.sin(i / 10));
+  it("ramène tous les enregistrements au même niveau", () => {
+    for (const level of [0.03, 0.1, 0.9]) {
+      const w = wave(level);
+      expect(loudnessOf(w, w) * (level / Math.SQRT2)).toBeCloseTo(LOUD, 2);
+    }
+  });
+  it("ne compte pas les silences", () => {
+    const w = wave(0.4);
+    const holes = Float32Array.from([...w, ...new Float32Array(22050 * 6)]);
+    expect(loudnessOf(holes, holes)).toBeCloseTo(loudnessOf(w, w), 2);
+  });
+  it("ne pousse jamais jusqu'à saturer", () => {
+    const quiet = new Float32Array(22050 * 6).map((_, i) => (i % 22050 === 0 ? 0.9 : 0.01 * Math.sin(i / 10)));
+    expect(loudnessOf(quiet, quiet) * 0.9).toBeLessThan(0.701);
+  });
+});

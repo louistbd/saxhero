@@ -8,6 +8,7 @@
  */
 import type { InstrumentId } from "./instruments";
 import { parsePitch, pitchToMidi, type Alter, type Pitch, type Step } from "./pitch";
+import { rateOf, rulerOf, type Recording, type Ruler } from "./recording";
 import type { Tune } from "./tune";
 
 /** Résolution : tics par noire. Divisible par 3 (triolets) et par 16. */
@@ -61,6 +62,8 @@ export interface SongSource {
   readonly leftHand?: string;
   /** Morceau créé dans le jeu : l'air d'origine, pour le retoucher ou l'envoyer. */
   readonly tune?: Tune;
+  /** La musique du joueur : elle remplace l'orchestre, et la partition suit ses temps. */
+  readonly recording?: Recording;
 }
 
 export type NoteValue = 1 | 2 | 4 | 8 | 16 | 32;
@@ -264,6 +267,8 @@ export interface Timeline {
   readonly duration: number;
   /** Secondes depuis le début du morceau pour une position en tics, balancement compris. */
   seconds(tick: number): number;
+  /** Combien de temps de la mesure ont passé à cet instant du morceau. Négatif avant le début. */
+  beat(seconds: number): number;
 }
 
 /** Balancement : retarde les croches et doubles binaires, laisse les temps et les triolets. */
@@ -278,13 +283,23 @@ export function swingTick(tick: number, swing: number): number {
   return beat + (inside <= half ? (inside / half) * long : long + ((inside - half) / half) * (TICKS - long));
 }
 
+/** Noires et secondes du morceau. Un orchestre joue au métronome ; un enregistrement, comme il veut. */
+function clockOf({ bpm, recording }: SongSource, speed: number): Ruler {
+  if (!recording) return { at: (beat) => (beat * 60) / (bpm * speed), beat: (at) => (at * bpm * speed) / 60 };
+  const { at, beat } = rulerOf(recording.beats);
+  const [zero, pace] = [recording.beats[0]!, rateOf(recording) * speed];
+  return { at: (b) => (at(b) - zero) / pace, beat: (t) => beat(t * pace + zero) };
+}
+
 export function makeTimeline(score: Score, speed: number): Timeline {
-  const secondsPerTick = 60 / (score.song.bpm * speed * TICKS);
-  const seconds = (tick: number): number => swingTick(tick, score.song.swing) * secondsPerTick;
+  const { song } = score;
+  const clock = clockOf(song, speed);
+  const seconds = (tick: number): number => clock.at(swingTick(tick, song.swing) / TICKS);
   return {
     score,
     speed,
     seconds,
+    beat: (t) => (clock.beat(t) * song.beatUnit) / 4,
     duration: seconds(score.ticks),
     notes: score.notes.map((n) => ({
       index: n.index, midi: n.midi, start: seconds(n.tick), end: seconds(n.tick + n.ticks),

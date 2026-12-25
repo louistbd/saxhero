@@ -177,7 +177,7 @@ const scaleOf = (fifths: number): number[] => [0, 2, 4, 5, 7, 9, 11].map((i) => 
 const tonicOf = (fifths: number): number => (((fifths * 7) % 12) + 12) % 12;
 
 /** L'armure qui demande le moins d'altérations. Un air finit souvent chez lui : la dernière note départage. */
-function keyFor(notes: readonly TuneNote[]): { fifths: number; minor: boolean } {
+export function keyFor(notes: readonly TuneNote[]): { fifths: number; minor: boolean } {
   const last = notes.at(-1)!.midi % 12;
   const total = notes.reduce((s, n) => s + n.ticks, 0);
   const score = (f: number): number => {

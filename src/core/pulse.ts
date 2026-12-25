@@ -231,7 +231,7 @@ export function findBeats({ all, frames }: Attacks, seconds: number): number[] {
 }
 
 /** Place de la deuxième croche dans le temps, comme `swing` dans un morceau : l'endroit où démarrent le plus de notes, vers le milieu. */
-export function offBeat(beats: readonly number[], { all }: Attacks): number {
+export function offBeat(beats: readonly number[], { all }: Pick<Attacks, "all">): number {
   const FROM = 0.44, COUNT = 28;
   const heard = Array.from({ length: COUNT }, () => 0);
   for (let i = 0; i + 1 < beats.length; i++) {
@@ -242,5 +242,5 @@ export function offBeat(beats: readonly number[], { all }: Attacks): number {
   const place = Math.round(100 * FROM + best) / 100;
   // Rien de net au milieu des temps, ou à un cheveu du milieu : croches égales.
   const usual = soft.reduce((s, v) => s + v, 0) / COUNT;
-  return soft[best]! < 1.3 * usual || Math.abs(place - 0.5) < 0.025 ? 0.5 : place;
+  return soft[best]! > 1.3 * usual && Math.abs(place - 0.5) >= 0.025 ? place : 0.5;
 }

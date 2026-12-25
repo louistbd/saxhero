@@ -1,6 +1,8 @@
 /** Un air créé dans le jeu : ce qu'on en garde, ce qu'il devient avec l'orchestre, et les retouches de ses notes. */
 import { INSTRUMENTS, isInstrument, type Instrument, type InstrumentId } from "./instruments";
 import { compileScore, TICKS, type SongSource } from "./notation";
+import { isRecorded, recordedFor, recordedSong } from "./recorded";
+import type { Recording } from "./recording";
 import { isStyle, MOST_TIMES, songFromSheet, type Style } from "./sheetSong";
 import { tuneSheet, type TuneNote } from "./transcribe";
 import { songFor } from "./transpose";
@@ -16,9 +18,13 @@ export interface Tune {
   readonly notes: readonly TuneNote[];
   /** L'instrument qui l'a joué. Absent : le sax. */
   readonly instrument?: InstrumentId;
+  /** La musique du joueur sous ses notes, et la place de sa deuxième croche. */
+  readonly recording?: Recording;
+  readonly swing?: number;
 }
 
 export function tuneSong(tune: Tune): SongSource {
+  if (isRecorded(tune)) return recordedSong(tune);
   const { title, style, bpm, times, instrument } = tune;
   return { ...songFromSheet(tuneSheet(tune.notes, tune), { title, part: 0, written: "mib", style, bpm, times }, instrument), mood: "Ton morceau", tune };
 }
@@ -27,24 +33,41 @@ export function tuneSong(tune: Tune): SongSource {
 export function tuneFor(tune: Tune, to: InstrumentId): Tune {
   const { instrument = "sax", ...air } = tune;
   if (instrument === to) return tune;
+  if (isRecorded(tune)) return recordedFor(tune, to);
   const there = compileScore(songFor(tuneSong({ ...tune, times: 1 }), to)).notes;
   return { ...air, notes: tune.notes.map((n, i) => ({ ...n, midi: there[i]!.midi })), ...(to !== "sax" && { instrument: to }) };
 }
 
 const SLOWEST = 40;
 const FASTEST = 300;
-const MOST_BARS = 400;
+const MOST_BARS = 800;
 /** Triolets et doubles croches tombent tous sur un multiple de quatre tics. */
 const GRID = 4;
 
 const whole = (v: unknown, low: number, high: number): v is number => Number.isInteger(v) && (v as number) >= low && (v as number) <= high;
+const real = (v: unknown, low: number, high: number): v is number => Number.isFinite(v) && (v as number) >= low && (v as number) <= high;
+const clean = (text: string): string => text.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+
+/** La plus longue musique qu'on ouvre, en secondes. */
+export const LONGEST_MUSIC = 720;
+function readRecording(value: unknown): Recording | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { id, file, seconds, beats, gain, cents } = value as Record<string, unknown>;
+  if (typeof id !== "string" || !/^[a-z0-9]{1,40}$/.test(id) || typeof file !== "string") return undefined;
+  if (!real(seconds, 1, LONGEST_MUSIC) || !real(gain, 0, 20) || !real(cents, -100, 100) || !Array.isArray(beats) || beats.length < 2 || beats.length > MOST_BARS * 5) return undefined;
+  // Les temps avancent toujours, et restent près du fichier.
+  if (!beats.every((b: unknown, i) => real(b, -60, LONGEST_MUSIC + 60) && (i === 0 || b > beats[i - 1]))) return undefined;
+  return { id, file: clean(file).slice(0, 200), seconds, beats: beats as number[], gain, cents };
+}
 
 /** Relit un air venu d'un fichier ou du navigateur. On ne garde que ce qu'on connaît ; au moindre doute, rien. */
 export function readTune(value: unknown): Tune | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { title, beats, bpm, style, times, notes, instrument = "sax" } = value as Record<string, unknown>;
+  const { title, beats, bpm, style, times, notes, instrument = "sax", recording, swing } = value as Record<string, unknown>;
   if (typeof title !== "string" || (beats !== 3 && beats !== 4 && beats !== 5) || !isStyle(style) || !isInstrument(instrument)) return undefined;
   if (!whole(bpm, SLOWEST, FASTEST) || !whole(times, 1, MOST_TIMES) || !Array.isArray(notes) || notes.length === 0) return undefined;
+  const music = readRecording(recording);
+  if (recording !== undefined && (!music || !real(swing, 0.4, 0.75))) return undefined;
   const { lowest, highest } = INSTRUMENTS[instrument];
   const last = MOST_BARS * beats * TICKS;
   const read: TuneNote[] = [];
@@ -57,8 +80,9 @@ export function readTune(value: unknown): Tune | undefined {
     free = tick + ticks;
   }
   return {
-    title: title.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60).trim(), beats, bpm, style, times, notes: read,
+    title: clean(title).slice(0, 60).trim(), beats, bpm, style, times, notes: read,
     ...(instrument !== "sax" && { instrument }),
+    ...(music && { recording: music, swing: swing as number }),
   };
 }
 

@@ -126,7 +126,7 @@ export class Run {
     this.#judge = this.#newJudge();
     this.#guide = this.#newGuide();
     this.#soloist = new Soloist(this.#notes);
-    this.time = options.mode === "apprendre" ? (this.#notes[0]?.start ?? 0) : this.#from - this.#countInSeconds();
+    this.time = options.mode === "apprendre" ? (this.#notes[0]?.start ?? 0) : this.#from - this.#countInSeconds(this.#fromTick);
   }
 
   /** Tout ce que le joueur a fait depuis le début, ou depuis le début du tour. */
@@ -170,12 +170,12 @@ export class Run {
   /** Temps restant du décompte, en temps entiers ; 0 = le morceau est parti. */
   get countdown(): number {
     if (this.phase !== "joue" || this.options.mode === "apprendre" || this.options.replay || this.time >= this.#listenStart()) return 0;
-    return Math.ceil((this.#listenStart() - this.time) / this.#beatSeconds() - 1e-3);
+    return Math.ceil(this.timeline.beat(this.#listenStart()) - this.timeline.beat(this.time) - 1e-3);
   }
 
   /** Temps musical, pour tout ce qui bouge avec le morceau. Le morceau qui attend bat quand même la mesure. */
   get beat(): number {
-    return (this.options.mode === "apprendre" ? this.#audio.clock() : this.time) / this.#beatSeconds();
+    return this.options.mode === "apprendre" ? this.#audio.clock() / this.timeline.seconds(this.#beatTicks) : this.timeline.beat(this.time);
   }
 
   /** Doigts à dessiner : ceux du joueur, ou ceux du modèle en écoute. */
@@ -303,13 +303,13 @@ export class Run {
     return beats <= 2 ? beats * 2 : beats;
   }
 
-  #beatSeconds(): number {
-    const { beatUnit } = this.timeline.score.song;
-    return this.timeline.seconds((TICKS * 4) / beatUnit);
+  get #beatTicks(): number {
+    return (TICKS * 4) / this.timeline.score.song.beatUnit;
   }
 
-  #countInSeconds(): number {
-    return this.#countInBeats() * this.#beatSeconds();
+  /** Durée du décompte avant cette position : sur un enregistrement, la vitesse n'est pas la même partout. */
+  #countInSeconds(tick: number): number {
+    return this.timeline.seconds(tick) - this.timeline.seconds(tick - this.#countInBeats() * this.#beatTicks);
   }
 
   #launchedAt = 0;
@@ -320,7 +320,7 @@ export class Run {
   #launch(tick: number): void {
     const begin = this.timeline.seconds(tick);
     const { replay } = this.options;
-    const startAt = this.#audio.clock() + LEAD + (replay ? EARLY : this.#countInSeconds());
+    const startAt = this.#audio.clock() + LEAD + (replay ? EARLY : this.#countInSeconds(tick));
     this.#launchedAt = begin;
     this.#zero = startAt - begin;
     this.time = this.#audio.heard() - this.#zero;
