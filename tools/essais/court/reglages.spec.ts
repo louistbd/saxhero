@@ -92,6 +92,8 @@ test("première visite : quatre notes sous les doigts, puis le premier morceau",
   await page.goto("/");
   await commencer(page);
   const consigne = page.locator(".pas h2");
+  await expect(consigne).toHaveText("Quel instrument ?");
+  await page.getByRole("button", { name: "Saxophone" }).click();
   await expect(consigne).toContainText("Appuie sur S");
   await page.keyboard.down("KeyS");
   await expect(consigne).toContainText("ajoute D");

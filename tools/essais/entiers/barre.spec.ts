@@ -8,6 +8,7 @@ async function parcourir([id, width, height]: readonly [string, number, number])
   const { SONGS } = await charger<typeof import("../../../src/songs")>("/src/songs/index.ts");
   const { compileScore, makeTimeline } = await charger<typeof import("../../../src/core/notation")>("/src/core/notation.ts");
   const { createStaffRenderer } = await charger<typeof import("../../../src/render/staff")>("/src/render/staff.ts");
+  const { INSTRUMENTS } = await charger<typeof import("../../../src/core/instruments")>("/src/core/instruments.ts");
   const { stageLayout } = await charger<typeof import("../../../src/ui/stage")>("/src/ui/stage.ts");
   const timeline = makeTimeline(compileScore(SONGS.find((s) => s.id === id)!), 1);
   const [w, h] = [width, Math.round(stageLayout(width, height, true).band)];
@@ -16,7 +17,7 @@ async function parcourir([id, width, height]: readonly [string, number, number])
   const results = new Map<number, { outcome: "parfait"; at: number }>();
   const dessiner = (time: number, next: number) => staff.draw(ctx, { x: 0, y: 0, width: w, height: h }, {
     timeline, time, results, next, player: { midi: timeline.notes[0]!.midi, blowing: false, right: true },
-    fixed: true, showNames: true, showFingerings: true, labels: new Map(),
+    fixed: true, showNames: true, showFingerings: true, instrument: INSTRUMENTS.sax, labels: new Map(),
   });
   const pixels = (x: number, y: number, large: number, haut: number): Uint8ClampedArray => ctx.getImageData(Math.round(x), Math.round(y), Math.round(large), Math.round(haut)).data;
   const defauts: string[] = [];

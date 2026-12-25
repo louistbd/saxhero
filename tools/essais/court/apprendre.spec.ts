@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { SaxKey } from "../../../src/core/keys";
+import type { Key } from "../../../src/core/keys";
 import { commencer, expect, lancer, ouvrir, test } from "../aides";
 
 const PROGRES = "saxhero.apprentissage";
@@ -13,13 +13,13 @@ async function eleve(page: Page): Promise<void> {
     const touches = app.settings.bindings;
     const envoyer = (type: string, code: string): void => void dispatchEvent(new KeyboardEvent(type, { code, cancelable: true }));
     let poses = new Set<string>();
-    const poser = (cles: readonly SaxKey[]): void => {
+    const poser = (cles: readonly Key[]): void => {
       const voulues = new Set(cles.map((k) => touches[k][0]!));
       for (const c of poses) if (!voulues.has(c)) envoyer("keyup", c);
       for (const c of voulues) if (!poses.has(c)) envoyer("keydown", c);
       poses = voulues;
     };
-    const voulu = (): SaxKey[] => [...primaryFingering(run().timeline.notes[run().next]!.midi)];
+    const voulu = (): Key[] => [...primaryFingering(run().timeline.notes[run().next]!.midi)];
     let minuterie = 0;
     window.eleve = {
       poser, voulu,
@@ -44,7 +44,7 @@ async function eleve(page: Page): Promise<void> {
 }
 declare global {
   interface Window {
-    eleve: { poser(cles: readonly SaxKey[]): void; voulu(): SaxKey[]; jouer(): void; arreter(): void };
+    eleve: { poser(cles: readonly Key[]): void; voulu(): Key[]; jouer(): void; arreter(): void };
     /** Noms des étapes vues. */
     etapes: string[];
   }

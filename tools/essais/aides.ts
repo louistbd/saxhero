@@ -119,10 +119,7 @@ export interface Jeu {
  * Il suit les pauses et les tours de boucle, et ne rejoue pas une note déjà jugée.
  */
 export async function robot(page: Page, jeu: Jeu = {}): Promise<void> {
-  await page.evaluate(async ({ retard = 0, fausses = [] }) => {
-    // Chemins servis par Vite : ce sont les modules du jeu lui-même.
-    const doigtes = "/src/core/fingerings.ts";
-    const { primaryFingering } = (await import(doigtes)) as typeof import("../../src/core/fingerings");
+  await page.evaluate(({ retard = 0, fausses = [] }) => {
     const { app, run } = window.saxhero;
     const touches = app.settings.bindings;
     // Un vrai clavier date la touche au moment où elle s'enfonce, même si la page est en train de dessiner.
@@ -134,13 +131,19 @@ export async function robot(page: Page, jeu: Jeu = {}): Promise<void> {
       dispatchEvent(e);
     };
     let poses = new Set<string>();
+    // À la trompette, les lèvres sont le souffle : elles ne se posent pas avec les pistons.
     const poser = (midi: number): void => {
-      const voulus = new Set([...primaryFingering(midi)].map((cle) => touches[cle][0]!));
+      const voulus = new Set([...app.fingering(midi)].filter((cle) => !cle.startsWith("levre")).map((cle) => touches[cle][0]!));
       for (const c of poses) if (!voulus.has(c)) envoyer("keyup", c);
       for (const c of voulus) if (!poses.has(c)) envoyer("keydown", c);
       poses = voulus;
     };
-    const souffle = touches.souffle[0]!;
+    let souffle: string | undefined;
+    const souffler = (code?: string): void => {
+      if (souffle) envoyer("keyup", souffle);
+      if (code) envoyer("keydown", code);
+      souffle = code;
+    };
     let partie: Run | undefined;
     let tour = 0;
     let arret = true;
@@ -170,13 +173,14 @@ export async function robot(page: Page, jeu: Jeu = {}): Promise<void> {
       const avant = notes[suivante - 1];
       if (note && note.start < fin - 1e-6 && t >= note.start + retard / 1000) {
         attente = Math.max(0, t - note.start - retard / 1000) * 1000;
-        poser(fausses.includes(note.index) ? note.midi + 2 : note.midi);
-        if (!app.settings.autoBreath) { envoyer("keyup", souffle); envoyer("keydown", souffle); }
+        const midi = fausses.includes(note.index) ? note.midi + 2 : note.midi;
+        poser(midi);
+        if (!app.autoBreath) souffler(touches[app.breathFor(midi)][0]!);
         attente = 0;
         suivante++;
-      } else if (avant && t > avant.end - 0.02 + retard / 1000 && (!note || note.start - avant.end > 0.1)) envoyer("keyup", souffle);
+      } else if (avant && t > avant.end - 0.02 + retard / 1000 && (!note || note.start - avant.end > 0.1)) souffler();
     }, 4);
-    window.arreterRobot = () => { clearInterval(minuterie); cancelAnimationFrame(image); envoyer("keyup", souffle); for (const c of poses) envoyer("keyup", c); };
+    window.arreterRobot = () => { clearInterval(minuterie); cancelAnimationFrame(image); souffler(); for (const c of poses) envoyer("keyup", c); };
   }, jeu);
 }
 
