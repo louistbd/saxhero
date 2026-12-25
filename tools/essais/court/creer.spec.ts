@@ -145,7 +145,7 @@ test("on rejoue une partie sans perdre le reste, et un air pas fini attend le jo
   // On clique sur une note de la page, puis on revient au début avec les flèches.
   const titre = page.locator(".titre-jeu");
   await expect(async () => {
-    await page.mouse.click(1340, 250);
+    await page.mouse.click(page.viewportSize()!.width * 0.98, 250);
     await expect(titre).not.toContainText("note 1 sur 11", { timeout: 400 });
   }).toPass();
   for (let i = 0; i < 11; i++) await page.keyboard.press("ArrowLeft");
