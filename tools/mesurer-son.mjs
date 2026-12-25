@@ -3,7 +3,7 @@
  *
  *   node tools/mesurer-son.mjs [dossier où écrire des mp3 d'écoute]
  *
- * VOIX=alto mesure ce sax-là (l'alto sinon). MORCEAUX=lumiere,saints ne mesure que ceux-là. COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
+ * VOIX=alto mesure ce sax-là (l'alto sinon) ; VOIX=trompette, la trompette, avec les morceaux dans son ton. NOTES=80,83 ne tient que ces notes. MORCEAUX=lumiere,saints ne mesure que ceux-là. COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
  * Il faut Playwright (installé globalement ou non) et ffmpeg pour les mp3.
  */
 import { execFileSync } from "node:child_process";
@@ -23,12 +23,17 @@ page.on("pageerror", (e) => console.log("erreur de page :", e.message));
 await page.route("**/mesure", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
 await page.goto(`http://localhost:${server.config.server.port}/mesure`);
 await page.evaluate(async () => {
-  const [studio, engine, notation, songs, timbre] = await Promise.all(
-    ["studio.ts", "engine.ts", "../core/notation.ts", "../songs/index.ts", "timbre.ts"].map((f) => import(new URL(f, `${location.origin}/src/audio/`).href)));
+  const [studio, engine, notation, songs, timbre, instruments, transpose] = await Promise.all(
+    ["studio.ts", "engine.ts", "../core/notation.ts", "../songs/index.ts", "timbre.ts", "../core/instruments.ts", "../core/transpose.ts"].map((f) => import(new URL(f, `${location.origin}/src/audio/`).href)));
   // Un seul décodage par fichier : les sons décodés se partagent entre les rendus.
   const decoded = new Map();
   const read = async (f) => f;
-  window.api = { ...engine, ...notation, ...songs, ...timbre };
+  window.choose = (id) => {
+    window.voice = Object.values(timbre.VOICES).flat().find((v) => v.id === id) ?? timbre.VOICES.sax[0];
+    window.api = { ...engine, ...notation, SONGS: songs.SONGS.map((s) => transpose.songFor(s, window.voice.instrument)) };
+    const { transposition, lowest, highest } = instruments.INSTRUMENTS[window.voice.instrument];
+    return { transposition, lowest, highest };
+  };
   const pack = (a) => {
     const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
     let s = "";
@@ -43,14 +48,15 @@ await page.evaluate(async () => {
       return decoded.get(f);
     };
     const s = new studio.Studio(ctx);
-    s.useVoice(window.api.SAX_VOICES.find((v) => v.id === window.voice) ?? window.api.SAX_VOICES[0]);
+    s.useVoice(window.voice);
     await s.load(read);
     await setup(s, ctx);
     const out = await ctx.startRendering();
     return [pack(out.getChannelData(0)), pack(out.getChannelData(1))];
   };
 });
-await page.evaluate((v) => { window.voice = v; }, process.env.VOIX);
+/** L'instrument mesuré : son étendue écrite, et de la note écrite à la note entendue. */
+const { transposition, lowest, highest } = await page.evaluate((v) => window.choose(v), process.env.VOIX);
 const unpack = (s) => { const b = Buffer.from(s, "base64"); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 
 const failures = [];
@@ -79,11 +85,12 @@ function cents(a, at, midi) {
   return all.reduce((s, x) => s + x, 0) / all.length;
 }
 
-console.log("== Sax du joueur : une note tenue 9 s, du si♭ grave au fa♯ aigu écrits");
+console.log("== Le joueur : une note tenue 9 s, sur toute l'étendue");
 let worst = { attack: 0, cents: 0, sway: 0 };
 const levels = [];
-for (let first = 58; first <= 90; first += 11) {
-  const midis = Array.from({ length: Math.min(11, 91 - first) }, (_, i) => first + i);
+const held = process.env.NOTES?.split(",").map(Number) ?? Array.from({ length: highest - lowest + 1 }, (_, i) => lowest + i);
+for (let first = 0; first < held.length; first += 11) {
+  const midis = held.slice(first, first + 11);
   const all = await page.evaluate((midis) => Promise.all(midis.map((m) => window.render(9, (s) => s.play({ breath: 1, pitch: m })))), midis);
   midis.forEach((m, i) => {
     const a = unpack(all[i][0]);
@@ -92,7 +99,7 @@ for (let first = 58; first <= 90; first += 11) {
     while (rms(a, attack, 0.004) < steady * 0.5) attack += 0.001;
     const slices = Array.from({ length: 84 }, (_, k) => db(rms(a, 0.5 + k * 0.1, 0.1)));
     const sway = Math.max(...slices) - Math.min(...slices);
-    const c = [0.25, 1.5, 5, 8.6].map((t) => cents(a, t, m - 9));
+    const c = [0.25, 1.5, 5, 8.6].map((t) => cents(a, t, m + transposition));
     const off = Math.max(...c.map(Math.abs));
     worst = { attack: Math.max(worst.attack, attack), cents: Math.max(worst.cents, off), sway: Math.max(worst.sway, sway) };
     levels.push(db(steady));
@@ -120,7 +127,7 @@ console.log("== Gestes : attaque, liaison, nouvelle attaque, relâchement");
   // La grande salle du soprano remplit une partie du creux.
   check(tongue < (process.env.VOIX === "soprano" ? -5 : -6), "la réattaque ne s'entend pas");
   check(after < -20, "le son traîne après le souffle");
-  check(Math.abs(cents(a, 0.8, 67)) < LIMIT.cents, "la note liée n'est pas à la bonne hauteur");
+  check(Math.abs(cents(a, 0.8, 76 + transposition)) < LIMIT.cents, "la note liée n'est pas à la bonne hauteur");
 }
 
 console.log("== Morceaux : crête, niveau, écart sax/orchestre");

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { SONGS } from "../songs";
+import { INSTRUMENTS } from "./instruments";
 import { compileScore } from "./notation";
 import { isMine } from "./sheetSong";
-import { erase, lengthName, nudge, openTuneFile, punchIn, readTune, repitch, resize, tuneFile, tuneFileName, tuneSong, type Tune } from "./tune";
+import { erase, lengthName, nudge, openTuneFile, punchIn, readTune, repitch, resize, tuneFile, tuneFileName, tuneFor, tuneSong, type Tune } from "./tune";
 import type { TuneNote } from "./transcribe";
 
 /** « 67@0+48 » : la note 67 au tic 0, pendant 48 tics. */
@@ -17,6 +18,7 @@ describe("retoucher un air", () => {
   it("change la hauteur d'une note, sans sortir de l'étendue du sax", () => {
     expect(show(repitch(NOTES, 1, 70))).toBe("67@0+48 70@48+48 71@96+96 72@240+48");
     expect([repitch(NOTES, 0, 40)[0]!.midi, repitch(NOTES, 0, 120)[0]!.midi]).toEqual([58, 90]);
+    expect([repitch(NOTES, 0, 40, INSTRUMENTS.trompette)[0]!.midi, repitch(NOTES, 0, 120, INSTRUMENTS.trompette)[0]!.midi]).toEqual([54, 84]);
   });
   it("efface une note : celle d'avant la remplace si elles se touchaient", () => {
     expect(show(erase(NOTES, 1))).toBe("67@0+96 71@96+96 72@240+48");
@@ -75,6 +77,28 @@ describe("un air créé dans le jeu", () => {
       expect([song.id, again.map((n) => n.midi)]).toEqual([song.id, notes.map((n) => n.midi)]);
     }
   });
+  it("joué à la trompette, il reste pour la trompette : mêmes notes écrites, orchestre à sa hauteur", () => {
+    const low = tune({ instrument: "trompette", notes: read("55@0+48 57@48+48 59@96+96 60@240+144") });
+    const song = tuneSong(low);
+    expect(song.instrument).toBe("trompette");
+    expect(compileScore(song).notes.map((n) => n.midi)).toEqual([55, 57, 59, 60]);
+    // Un air qui finit sur un do écrit finit sur un si♭ à la trompette, sur un mi♭ à l'alto.
+    const last = (t: Tune): string => tuneSong(t).chords.split(" | ").at(-1)!;
+    expect(last(low)).toMatch(/^Bb/);
+    expect(last(tune({ notes: read("67@0+48 69@48+48 71@96+96 72@240+144") }))).toMatch(/^Eb/);
+    expect(readTune(JSON.parse(JSON.stringify(low)))).toEqual(low);
+  });
+  it("passe d'un instrument à l'autre pour être retouché, sans changer de rythme", () => {
+    const mine = tune();
+    const there = tuneFor(mine, "trompette");
+    expect(there).toEqual({ ...mine, instrument: "trompette" });
+    expect(tuneFor(there, "sax")).toEqual(mine);
+    expect(tuneFor(mine, "sax")).toBe(mine);
+    // Trop aigu pour la trompette : l'air entier descend, les notes gardent leurs écarts.
+    const high = tuneFor(tune({ notes: read("83@0+48 86@48+48 88@96+96 90@240+48") }), "trompette").notes;
+    expect(Math.max(...high.map((n) => n.midi))).toBeLessThanOrEqual(84);
+    expect(high.map((n) => [n.midi - high[0]!.midi, n.tick, n.ticks])).toEqual([[0, 0, 48], [3, 48, 48], [5, 96, 96], [7, 240, 48]]);
+  });
   it("se relit dans un fichier, sans rien garder d'autre", () => {
     expect(readTune(JSON.parse(JSON.stringify(tune())))).toEqual(tune());
     const extra = { ...tune(), title: "  <b>Ah</b>\u0000 ", lien: "http://exemple.fr", notes: NOTES.map((n) => ({ ...n, onclick: "non" })) };
@@ -84,7 +108,7 @@ describe("un air créé dans le jeu", () => {
   it("refuse un fichier abîmé ou trafiqué", () => {
     const [first, ...rest] = NOTES;
     const bad: unknown[] = [
-      undefined, null, 3, "air", [], {}, { ...tune(), title: 4 }, { ...tune(), beats: 7 }, { ...tune(), beats: "4" }, { ...tune(), bpm: 0 }, { ...tune(), bpm: 1e9 }, { ...tune(), bpm: NaN },
+      undefined, null, 3, "air", [], {}, { ...tune(), title: 4 }, { ...tune(), instrument: "flûte" }, { ...tune(), instrument: "constructor" }, { ...tune({ instrument: "trompette" }), notes: read("85@0+48") }, { ...tune(), beats: 7 }, { ...tune(), beats: "4" }, { ...tune(), bpm: 0 }, { ...tune(), bpm: 1e9 }, { ...tune(), bpm: NaN },
       { ...tune(), style: "métal" }, { ...tune(), style: "constructor" }, { ...tune(), times: 0 }, { ...tune(), times: 99 }, { ...tune(), notes: [] }, { ...tune(), notes: "do ré mi" }, { ...tune(), notes: [null] },
       ...[{ midi: 57 }, { midi: 91 }, { midi: 60.5 }, { tick: 1.5 }, { tick: 3 }, { tick: -1e6 }, { ticks: 0 }, { ticks: -48 }, { ticks: 1e9 }, { tick: Infinity }].map((patch) => ({ ...tune(), notes: [{ ...first, ...patch }, ...rest] })),
       // Deux notes à la fois, ou dans le désordre : un sax n'en joue qu'une.

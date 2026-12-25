@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { SONGS } from "../songs";
 import { effortOf, levelFor } from "./effort";
+import { songFor } from "./transpose";
 
 const effort = (id: string): number => effortOf(SONGS.find((s) => s.id === id)!);
 
@@ -13,6 +14,12 @@ it("range les morceaux validés dans l'ordre où ils se jouent, du plus facile a
 it("monte avec la vitesse", () => {
   const song = SONGS.find((s) => s.id === "saints")!;
   expect(effortOf({ ...song, bpm: song.bpm * 2 })).toBeGreaterThan(effortOf(song) * 1.5);
+});
+it("mesure la trompette à la même échelle : un air créé avec elle a les bonnes étoiles", () => {
+  const ratios = SONGS.map((s) => effortOf(songFor(s, "trompette")) / effortOf(s));
+  const mean = ratios.reduce((a, b) => a + b, 0) / ratios.length;
+  expect(mean).toBeGreaterThan(0.9);
+  expect(mean).toBeLessThan(1.1);
 });
 // « Boule à facettes » garde le niveau validé en jouant.
 it.each(SONGS.filter((s) => s.id !== "facettes").map((s) => [s.title, s] as const))("a des étoiles qui disent vrai : %s", (_, song) => {

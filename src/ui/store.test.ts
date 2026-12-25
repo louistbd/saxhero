@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_BINDINGS, rebind } from "../input/bindings";
 import type { Summary } from "../core/score";
-import { DEFAULT_SETTINGS, KEYS_VERSION, parseSettings, rankOf, saveBest, saveRank } from "./store";
+import { bestOf, DEFAULT_SETTINGS, KEYS_VERSION, learntSteps, parseSettings, rankOf, saveBest, saveRank, saveStep, wayOf } from "./store";
 
 describe("réglages", () => {
   it("part des réglages d'origine", () => expect(parseSettings({})).toEqual(DEFAULT_SETTINGS));
@@ -20,9 +20,14 @@ describe("réglages", () => {
     expect(parseSettings({ layout: "azerty" }).layout).toBe("azerty");
     expect(parseSettings({ layout: "dvorak" }).layout).toBe("auto");
   });
+  it("reste au sax, sauf si le joueur a pris la trompette", () => {
+    expect(parseSettings({ autoBreath: false }).instrument).toBe("sax");
+    expect(parseSettings({ instrument: "trompette" }).instrument).toBe("trompette");
+    expect(parseSettings({ instrument: "tuba" }).instrument).toBe("sax");
+  });
 });
 
-describe("rangs", () => {
+describe("records et rangs", () => {
   beforeEach(() => {
     const kept = new Map<string, string>();
     vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
@@ -32,20 +37,44 @@ describe("rangs", () => {
 
   it("garde le meilleur, jamais un moins bon", () => {
     expect(rankOf("jingle")).toBeUndefined();
-    saveRank("jingle", 4);
-    saveRank("jingle", 2);
+    saveRank("jingle", "sax", 4);
+    saveRank("jingle", "sax", 2);
     expect(rankOf("jingle")).toBe(4);
     expect(rankOf("lac")).toBeUndefined();
   });
   it("compte les records d'avant les chapeaux, avec ou sans souffle automatique", () => {
-    saveBest("jingle", true, game(900, 2));
-    saveBest("jingle", false, game(500, 3));
+    saveBest("jingle", "auto", game(900, 2));
+    saveBest("jingle", "souffle", game(500, 3));
     expect(rankOf("jingle")).toBe(3);
   });
   it("un meilleur score au rang plus bas ne fait rien perdre", () => {
-    saveRank("jingle", 5);
-    saveBest("jingle", true, game(500, 5));
-    saveBest("jingle", true, game(900, 3));
+    saveRank("jingle", "sax", 5);
+    saveBest("jingle", "auto", game(500, 5));
+    saveBest("jingle", "auto", game(900, 3));
     expect(rankOf("jingle")).toBe(5);
+  });
+  it("chaque façon de jouer a ses records", () => {
+    const trumpet = { ...DEFAULT_SETTINGS, instrument: "trompette" as const };
+    const ways = [wayOf(DEFAULT_SETTINGS), wayOf({ ...DEFAULT_SETTINGS, autoBreath: false }), wayOf(trumpet), wayOf({ ...trumpet, autoLips: false })];
+    expect(new Set(ways).size).toBe(4);
+    // Le souffle automatique n'existe qu'au sax : le régler ne change rien à la trompette.
+    expect(wayOf({ ...trumpet, autoBreath: false })).toBe(wayOf(trumpet));
+    saveBest("jingle", wayOf(trumpet), game(900, 4));
+    expect(bestOf("jingle", wayOf(trumpet))).toEqual({ points: 900, pearls: 4 });
+    expect(bestOf("jingle", wayOf(DEFAULT_SETTINGS))).toBeUndefined();
+  });
+  it("chaque instrument a ses rangs et ses leçons, et le chapeau compte le meilleur des deux", () => {
+    saveRank("jingle", "sax", 2);
+    saveRank("jingle", "trompette", 4);
+    expect(rankOf("jingle", "sax")).toBe(2);
+    expect(rankOf("jingle", "trompette")).toBe(4);
+    expect(rankOf("jingle")).toBe(4);
+    saveBest("lac", "trompette-levres", game(100, 1));
+    expect(rankOf("lac", "sax")).toBeUndefined();
+    expect(rankOf("lac", "trompette")).toBe(1);
+    saveStep("jingle", "sax", "a");
+    saveStep("jingle", "trompette", "b");
+    expect([...learntSteps("jingle", "sax")]).toEqual(["a"]);
+    expect([...learntSteps("jingle", "trompette")]).toEqual(["b"]);
   });
 });

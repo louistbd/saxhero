@@ -9,7 +9,7 @@ import { choice as button, hatIcon, medal, overlay, slider, toggle } from "./par
 import { Run, type Mode } from "./run";
 import { HAT_LANDING } from "../render/scene";
 import { createStage, HAT_DELAY } from "./stage";
-import { rankOf, saveBest, saveRank } from "./store";
+import { rankOf, saveBest, saveRank, wayOf } from "./store";
 import { latencyScreen } from "./latency";
 import { themeOf, wear } from "./themes";
 
@@ -55,7 +55,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     return new Run(score, app.audio, {
       mode: demo ? "entrainer" : mode,
       speed: training ? practice.speed : 1,
-      autoBreath: app.settings.autoBreath,
+      autoBreath: app.autoBreath,
+      instrument: app.player,
       fromMeasure: training ? practice.from : 1,
       toMeasure: training ? practice.to : last,
       loop: training && !demo,
@@ -109,7 +110,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
       showPause();
     } else if (run.phase === "pause") {
       panel.close();
-        run.resume();
+      run.resume();
     }
   }
 
@@ -124,8 +125,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     const s = run.score.summary();
     const before = rankOf(song.id);
     const reward = rewardFor(song.id, before, s.pearls);
-    const record = saveBest(song.id, app.settings.autoBreath, s);
-    saveRank(song.id, s.pearls);
+    const record = saveBest(song.id, wayOf(app.settings), s);
+    saveRank(song.id, app.instrument, s.pearls);
     // Gagné : le canard le met aussitôt, sous les yeux du joueur.
     if (reward) { app.update({ hat: song.id }); hatLands = performance.now() + (HAT_DELAY + HAT_LANDING) * 1000; }
     const goal = goalOf(song.id, rankOf(song.id));

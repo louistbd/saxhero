@@ -1,11 +1,12 @@
 /**
- * Fait d'une partition lue un morceau du jeu : notes écrites pour l'alto, grille réelle, introduction,
+ * Fait d'une partition lue un morceau du jeu : notes écrites pour l'instrument du joueur, grille réelle, introduction,
  * fin et passages à travailler. L'orchestre, lui, s'invente dans `src/audio/band.ts`.
  */
 import { effortOf, levelFor } from "./effort";
+import { INSTRUMENTS, type Instrument, type InstrumentId } from "./instruments";
 import { SheetError, SUS, type Sheet, type SheetChord, type SheetPart } from "./musicxml";
 import { parseChords, TICKS, type Section, type SongSource } from "./notation";
-import { ALTO_TRANSPOSITION, HIGHEST_WRITTEN, LOWEST_WRITTEN, parsePitch, pitchToMidi } from "./pitch";
+import { ALTO_TRANSPOSITION, parsePitch, pitchToMidi } from "./pitch";
 
 export type Style = SongSource["style"];
 /** L'instrument pour lequel une partition est écrite : ce qui sépare la note lue de la note entendue. */
@@ -41,7 +42,7 @@ export const swingOf = (style: Style, bpm: number): number => (style === "swing"
 
 const LINE = "FCGDAEB";
 /** Place sur la ligne des quintes : do = 0, sol = 1, fa = -1, fa♯ = 6. Transposer revient à ajouter un nombre. */
-const placeOf = (step: string, alter: number): number => LINE.indexOf(step) - 1 + 7 * alter;
+export const placeOf = (step: string, alter: number): number => LINE.indexOf(step) - 1 + 7 * alter;
 export function spell(place: number, low: number, high: number): string {
   let p = place;
   while (p > high) p -= 12;
@@ -49,7 +50,7 @@ export function spell(place: number, low: number, high: number): string {
   return LINE[(p + 8) % 7]! + (["b", "", "#"][Math.floor((p + 1) / 7) + 1] ?? "");
 }
 /** Quintes à ajouter pour monter de tant de demi-tons, sans dépasser six altérations à la clé. */
-function fifthsUp(fifths: number, semitones: number): number {
+export function fifthsUp(fifths: number, semitones: number): number {
   let to = fifths + (((semitones * 7) % 12) + 12) % 12;
   while (to > 6) to -= 12;
   return to - fifths;
@@ -64,12 +65,13 @@ function keyOf(part: SheetPart): number {
   return outside(best) < outside(0) * 0.6 ? best : 0;
 }
 
-/** Octaves à ajouter pour tenir dans l'étendue. Une partie d'alto reste où elle est écrite, si elle y tient presque toute. */
-function octavesFor(midis: readonly number[], alto: boolean): number {
+/** Octaves à ajouter pour tenir dans l'étendue. Une partie déjà écrite pour l'instrument y reste, si elle y tient presque toute. */
+function octavesFor(midis: readonly number[], { lowest, highest }: Instrument, own: boolean): number {
   const mean = midis.reduce((a, b) => a + b, 0) / midis.length;
-  const outside = (k: number): number => midis.filter((m) => m + 12 * k < LOWEST_WRITTEN || m + 12 * k > HIGHEST_WRITTEN).length / midis.length;
-  if (alto && outside(0) < 0.15) return 0;
-  const cost = (k: number): number => outside(k) * 100 + Math.abs(mean + 12 * k - 73);
+  const outside = (k: number): number => midis.filter((m) => m + 12 * k < lowest || m + 12 * k > highest).length / midis.length;
+  if (own && outside(0) < 0.15) return 0;
+  // Au milieu de l'étendue.
+  const cost = (k: number): number => outside(k) * 100 + Math.abs(mean + 12 * k - (lowest + 15));
   return [-4, -3, -2, -1, 0, 1, 2, 3, 4].reduce((best, k) => (cost(k) < cost(best) ? k : best), 0);
 }
 
@@ -243,10 +245,11 @@ function cellOf(names: readonly string[]): string {
 
 // ── Morceau ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Premiers réglages : la partie de sax ou de chant si elle est nommée, et le style écrit sur la partition. */
-export function firstChoice(sheet: Sheet, fileName = ""): SheetChoice {
-  const named = sheet.parts.findIndex((p) => /sax|melod|mélod|voice|voix|chant|lead|solo/i.test(p.name));
-  const part = Math.max(0, named);
+/** La partie à jouer, d'après son nom : celle de l'instrument, sinon celle qui a l'air de porter la mélodie. */
+const OWN: Readonly<Record<InstrumentId, RegExp>> = { sax: /sax|melod|mélod|voice|voix|chant|lead|solo/i, trompette: /trumpet|trompette|cornet|bugle|fl[uü]gel/i };
+/** Premiers réglages : la partie à jouer, si elle est nommée, et le style écrit sur la partition. */
+export function firstChoice(sheet: Sheet, fileName = "", instrument: InstrumentId = "sax"): SheetChoice {
+  const part = Math.max(0, [OWN[instrument], OWN.sax].map((own) => sheet.parts.findIndex((p) => own.test(p.name))).find((i) => i >= 0) ?? 0);
   const about = `${sheet.words} ${sheet.title.toLowerCase()}`;
   const style: Style = /bossa|samba|latin/.test(about) ? "bossa" : /ragtime|\brag\b/.test(about) ? "ragtime" : /manouche|gypsy/.test(about) ? "manouche"
     : /funk/.test(about) ? "funk" : /soul|r ?& ?b|gospel/.test(about) ? "soul" : /dixie|new orleans|march/.test(about) ? "nouvelle-orleans" : "swing";
@@ -284,7 +287,7 @@ export const isMine = (song: { readonly id: string }): boolean => song.id.starts
 const INTRO = 2;
 const LONGEST = 500;
 
-export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
+export function songFromSheet(file: Sheet, choice: SheetChoice, instrument: InstrumentId = "sax"): SongSource {
   if (!file.parts[choice.part]) throw new SheetError("Cette partie n'existe pas.");
   const once = saysNothing(file.parts[choice.part]!) ? heardAs(file, file.parts[choice.part]!.fifths, HEARD[choice.written]) : file;
   const loop = loopOf(once.parts[choice.part]!);
@@ -298,16 +301,17 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
   const lead = pickup > 0 ? INTRO * bar - pickup : written >= bar ? 0 : INTRO * bar;
   const at = (tick: number): number => lead + tick * scale;
 
-  // Hauteurs : du fichier au son réel, puis à la note écrite de l'alto.
-  const up = part.transpose - ALTO_TRANSPOSITION;
+  // Hauteurs : du fichier au son réel, puis à la note écrite de l'instrument.
+  const player = INSTRUMENTS[instrument];
+  const up = part.transpose - player.transposition;
   const fifths = keyOf(part);
   const shift = fifthsUp(fifths, up);
   const midiOf = (p: SheetPart["notes"][number]["pitch"]): number => pitchToMidi(parsePitch(`${p.step}4`)) + p.alter + 12 * (p.octave - 4) + up;
-  const octaves = octavesFor(part.notes.map((n) => midiOf(n.pitch)), up === 0);
+  const octaves = octavesFor(part.notes.map((n) => midiOf(n.pitch)), player, up === 0);
   const nameOf = (p: SheetPart["notes"][number]["pitch"]): string => {
     let midi = midiOf(p) + 12 * octaves;
-    while (midi > HIGHEST_WRITTEN) midi -= 12;
-    while (midi < LOWEST_WRITTEN) midi += 12;
+    while (midi > player.highest) midi -= 12;
+    while (midi < player.lowest) midi += 12;
     const letter = spell(placeOf(p.step, p.alter) + shift, -8, 12);
     return letter + Math.round((midi - pitchToMidi(parsePitch(`${letter}0`))) / 12);
   };
@@ -328,7 +332,7 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
   const tune = Math.ceil((lead + pickup) / bar - 1e-6);
   const concertFifths = fifths + fifthsUp(fifths, part.transpose);
   const ends = part.notes.at(-1)!.pitch;
-  const chords = gridOf(sheet, part, { at, tune, count, bar, beats, concertFifths, intro: lead > 0, last: (((midiOf(ends) + ALTO_TRANSPOSITION) % 12) + 12) % 12 });
+  const chords = gridOf(sheet, part, { at, tune, count, bar, beats, concertFifths, intro: lead > 0, last: (((midiOf(ends) + player.transposition) % 12) + 12) % 12 });
   const bpm = Math.round(choice.bpm);
   const sections = sectionsOf(part, at, tune, count, bar, {
     from: Math.round(at(loop.from) / bar), bars: Math.round(loop.long / loop.bar), times: choice.times,
@@ -344,6 +348,7 @@ export function songFromSheet(file: Sheet, choice: SheetChoice): SongSource {
     id: idOf(style, choice.title + melody), title: choice.title.trim().slice(0, 60) || "Ma partition", credit: sheet.composer || "Partition ajoutée par toi", level: "Moyen", mood: "Ta partition",
     preview: { from: tune + 1, to: Math.min(count, tune + 8) }, reed: "2½", bpm, beats, beatUnit: 4, swing: swingOf(style, bpm),
     fifths: fifths + shift, melody, chords: chords.join(" | "), sections, style, arrangement: arrangement.join(" | "),
+    ...(instrument !== "sax" && { instrument }),
   };
   const level = levelFor(effortOf(song));
   return { ...song, level, reed: { Facile: "2", Moyen: "2½", Difficile: "3" }[level] as SongSource["reed"] };

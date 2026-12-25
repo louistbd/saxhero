@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { staffDegree } from "../core/pitch";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
+import { INSTRUMENTS, VALVES_ONLY } from "../core/instruments";
+import { songFor } from "../core/transpose";
 import { SONGS } from "../songs";
 import { degreeY, labelSlots, layoutStaff, ledgerDegrees, staffMetrics, staffReach } from "./staff-layout";
 
@@ -136,6 +138,22 @@ describe("noms et schémas", () => {
         expect(m.fingersY + m.row * m.rows).toBeLessThanOrEqual(90 + height + 0.1);
         // Assez gros pour lire en jouant, même sur un petit portable.
         if (height >= 300) expect(m.gap, s.title).toBeGreaterThanOrEqual(12);
+      }
+    }
+  });
+
+  it("à la trompette, trois pistons suffisent sous chaque note, et une rangée de plus pour les lèvres", () => {
+    for (const s of SONGS) {
+      const timeline = makeTimeline(compileScore(songFor(s, "trompette")), 1);
+      for (const [instrument, rows] of [[VALVES_ONLY, 3], [INSTRUMENTS.trompette, 4]] as const) {
+        const reach = staffReach(timeline, instrument);
+        for (const height of [250, 300, 540]) {
+          const m = staffMetrics({ x: 0, y: 90, width: 1400, height }, reach, true, true);
+          expect([s.title, m.rows]).toEqual([s.title, rows]);
+          expect(m.bottom - m.gap * (4 + reach.above)).toBeGreaterThanOrEqual(89.9);
+          expect(m.fingersY + m.row * m.rows).toBeLessThanOrEqual(90 + height + 0.1);
+          if (height >= 300) expect(m.gap, s.title).toBeGreaterThanOrEqual(14);
+        }
       }
     }
   });

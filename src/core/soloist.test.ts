@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SONGS } from "../songs";
 import { primaryFingering, soundingPitch } from "./fingerings";
-import type { SaxKey } from "./keys";
+import type { Fingering, Key } from "./keys";
 import { compileScore, makeTimeline, type TimedNote } from "./notation";
 import { Soloist, type Sounding } from "./soloist";
 
@@ -49,8 +49,8 @@ describe("le soliste", () => {
       const { notes } = makeTimeline(compileScore(song), 1);
       let seed = 7;
       const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
-      const moves: { t: number; key: SaxKey; down: boolean }[] = [];
-      let held: ReadonlySet<SaxKey> = new Set();
+      const moves: { t: number; key: Key; down: boolean }[] = [];
+      let held: Fingering = new Set();
       for (const n of notes) {
         const want = primaryFingering(n.midi);
         const at = n.start + early + random() * 0.04;
@@ -59,7 +59,7 @@ describe("le soliste", () => {
         held = want;
       }
       moves.sort((a, b) => a.t - b.t);
-      const keys = new Set<SaxKey>();
+      const keys = new Set<Key>();
       let m = 0;
       const heard = play(notes, (t) => {
         for (; m < moves.length && moves[m]!.t <= t; m++) moves[m]!.down ? keys.add(moves[m]!.key) : keys.delete(moves[m]!.key);

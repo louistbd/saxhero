@@ -1,7 +1,7 @@
-/** Jeu libre : le clavier devient un saxophone, seul ou avec l'orchestre qui tourne. Ni morceau, ni score, ni fausse note. */
-import { primaryFingering } from "../core/fingerings";
+/** Jeu libre : le clavier devient un saxophone ou une trompette, seul ou avec l'orchestre qui tourne. Ni morceau, ni score, ni fausse note. */
 import { parseChords } from "../core/notation";
-import { ALTO_TRANSPOSITION, frenchName, frenchNameOfMidi, parsePitch, pitchToMidi, registerName } from "../core/pitch";
+import { frenchName, frenchNameOfMidi, parsePitch, pitchToMidi } from "../core/pitch";
+import { scaleFor } from "../core/transpose";
 import { actionLabel, currentLayout, type Action } from "../input/bindings";
 import { JAMS, type Jam } from "../songs/jams";
 import { freePlay, type App, type Screen } from "./app";
@@ -13,9 +13,9 @@ import { createKeyboard } from "./keyboard";
 import { handsOf, keycap, toggle, voicePicker } from "./parts";
 import { themeNamed, wear } from "./themes";
 
-/** Un accord réel, nommé comme le lit un alto : « Cm7 » devient « la m7 ». */
-const chordName = (symbol: string): string =>
-  `${frenchNameOfMidi(parseChords(symbol).root - ALTO_TRANSPOSITION)}\u00a0${symbol.replace(/^[A-G][#b]?/, "")}`.trim();
+/** Un accord réel, nommé comme le lit l'instrument : « Cm7 » devient « la m7 » à l'alto, « ré m7 » à la trompette. */
+const chordName = (symbol: string, transposition: number): string =>
+  `${frenchNameOfMidi(parseChords(symbol).root - transposition)}\u00a0${symbol.replace(/^[A-G][#b]?/, "")}`.trim();
 
 /** La feuille de l'orchestre : la grille, et les notes qui vont avec. */
 function createSheet(app: App): { readonly el: HTMLElement; show(jam: Jam | undefined): void; draw(measure: number, sounding: number | undefined): void } {
@@ -27,10 +27,10 @@ function createSheet(app: App): { readonly el: HTMLElement; show(jam: Jam | unde
     show(jam) {
       el.hidden = !jam;
       if (!jam) return;
-      bars = jam.grid.map((bar) => h("li", {}, bar.split(" ").map(chordName).join("  ")));
-      notes = jam.notes.map((text) => {
+      bars = jam.grid.map((bar) => h("li", {}, bar.split(" ").map((c) => chordName(c, app.player.transposition)).join("  ")));
+      notes = scaleFor(jam.notes, app.instrument).map((text) => {
         const midi = pitchToMidi(parsePitch(text));
-        const keys = handsOf(primaryFingering(midi)).flat().map((k) => keycap(app.labels.get(k) ?? "?"));
+        const keys = handsOf(app.fingering(midi)).flat().map((k) => keycap(app.labels.get(k) ?? "?"));
         return { name: midi % 12, el: h("li", {}, h("strong", {}, frenchName(parsePitch(text))), h("span", {}, ...keys)) };
       });
       el.replaceChildren(h("ol", { class: "accords" }, ...bars),
@@ -45,16 +45,18 @@ function createSheet(app: App): { readonly el: HTMLElement; show(jam: Jam | unde
 }
 
 export function freePlayScreen(app: App): Screen {
+  app.freeLips();
   const lobby = createLobby(app);
   const keyboard = createKeyboard(app, true);
-  const blowing = freePlay(app);
+  const sounding = freePlay(app);
   const name = h("strong", {});
   const register = h("span", {});
   const hint = h("p", { class: "indice" });
 
   const key = (action: Action): string => actionLabel(app.settings.bindings, action);
-  const explain = (): string => `Essaie : ${key("g1")} fait un si, ${key("g2")} un do, ${key("g1")} et ${key("g2")} un la. ${key("octave")}, au pouce, monte d'une octave. `
-    + (app.settings.autoBreath ? `Rien d'enfoncé, c'est do♯ : écoute-le avec ${key("souffle")}.` : `Souffle avec ${key("souffle")}.`);
+  const explain = (): string => (app.instrument === "trompette" ? `Ta main gauche souffle : ${key("levreSol")} fait un sol, ${key("levreDo")} un do, ${key("levreMi")} un mi, ${key("levreSolAigu")} un sol aigu. `
+    + `Les pistons ${key("p1")}, ${key("p2")} et ${key("p3")} baissent la note. Change-les sans lâcher le souffle : les notes se lient.` : `Essaie : ${key("g1")} fait un si, ${key("g2")} un do, ${key("g1")} et ${key("g2")} un la. ${key("octave")}, au pouce, monte d'une octave. `
+    + (app.settings.autoBreath ? `Rien d'enfoncé, c'est do♯ : écoute-le avec ${key("souffle")}.` : `Souffle avec ${key("souffle")}.`));
 
   const backing = createBacking(app.audio);
   const sheet = createSheet(app);
@@ -78,7 +80,7 @@ export function freePlayScreen(app: App): Screen {
     })();
   }
 
-  // On compare les sax en jouant : les flèches changent de son sans lâcher la note. Haut et bas : l'orchestre.
+  // On compare les sons en jouant : les flèches changent de son sans lâcher la note. Haut et bas : l'orchestre.
   const voice = voicePicker(app);
   app.onKey((e, down) => {
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.code];
@@ -113,20 +115,21 @@ export function freePlayScreen(app: App): Screen {
       sheet.el, h("p", { class: "note-jouee", aria: { live: "off" } }, name, register), hint),
     h("section", { class: "poste" }, keyboard.el,
       h("div", { class: "disposition" }, layoutName, layoutButton,
-        toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on })))));
+        app.instrument === "sax" && toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on })))));
   wear(el, themeNamed("facettes"));
 
   const stop = everyFrame(() => {
     const { keys, state } = app.hands;
-    const blows = blowing();
+    const heard = sounding();
+    const blows = heard !== undefined;
     name.textContent = frenchNameOfMidi(state.pitch);
-    register.textContent = registerName(state.pitch);
+    register.textContent = app.player.registerOf(state.pitch);
     el.classList.toggle("souffle", blows);
     hint.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis recharge la page."
       : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : jam ? "" : explain();
     keyboard.draw({ pressed: keys, blowing: state.breath > 0 });
     sheet.draw(backing.measure(), blows ? state.pitch : undefined);
-    lobby.draw({ song: jam?.decor ?? "facettes", bpm: jam?.song.bpm ?? 100, at: 0.8, size: 0.74, act: blows ? "joue" : "attente" });
+    lobby.draw({ song: jam?.decor ?? "facettes", bpm: jam?.song.bpm ?? 100, at: 0.8, size: app.instrument === "sax" ? 0.74 : 0.62, act: blows ? "joue" : "attente" });
   });
   return { el, destroy: () => { stop(); backing.stop(); lobby.destroy(); } };
 }

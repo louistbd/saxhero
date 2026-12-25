@@ -2,13 +2,13 @@
  * Apprendre : quelques notes nouvelles, la phrase qui s'en sert, puis le passage au ralenti (core/lesson.ts).
  * Le morceau attend la bonne note ; si les doigts se trompent, on dit lequel manque ou est en trop.
  */
-import { primaryFingering } from "../core/fingerings";
 import { fingeringAdvice } from "../core/hint";
+import { VALVES_ONLY } from "../core/instruments";
 import type { JudgeEvent } from "../core/judge";
-import type { SaxKey } from "../core/keys";
+import type { Key } from "../core/keys";
 import { buildLessons, type Step } from "../core/lesson";
 import { compileScore, type ScoreNote, type SongSource } from "../core/notation";
-import { frenchName, pitchToMidi, registerName, type Pitch } from "../core/pitch";
+import { frenchName, pitchToMidi, type Pitch } from "../core/pitch";
 import { actionLabel } from "../input/bindings";
 import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
@@ -35,12 +35,12 @@ export function learnScreen(app: App, song: SongSource): Screen {
   const score = compileScore(song);
   const chapters = buildLessons(score);
   const steps = chapters.flatMap((c) => c.steps.map((step) => ({ step, chapter: c })));
-  const learnt = learntSteps(song.id);
+  const learnt = learntSteps(song.id, app.instrument);
   const stage = createStage(app, song);
   const panel = overlay();
   /** Notes du morceau qui ont le même nom dans un autre registre : on précise lequel. */
   const ambiguous = (p: Pitch): boolean => score.notes.some((n) => frenchName(n.pitch) === frenchName(p) && n.midi !== pitchToMidi(p));
-  const noteName = (p: Pitch): string => frenchName(p) + (ambiguous(p) ? ` ${registerName(pitchToMidi(p))}` : "");
+  const noteName = (p: Pitch): string => frenchName(p) + (ambiguous(p) ? ` ${app.player.registerOf(pitchToMidi(p))}` : "");
 
   let at = Math.max(0, steps.findIndex(({ step }) => !learnt.has(step.id)));
   let demo = false;
@@ -67,7 +67,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
 
   function create(): Run {
     const s = step();
-    const base = { autoBreath: app.settings.autoBreath, loop: false, demo, latency: app.settings.latency };
+    const base = { autoBreath: app.autoBreath, instrument: app.player, loop: false, demo, latency: app.settings.latency };
     if (s.kind === "notes")
       return new Run(s.exercise, app.audio, { ...base, mode: demo ? "entrainer" : "apprendre", speed: 1, fromMeasure: 1, toMeasure: s.exercise.measures.length, metronome: false });
     if (s.kind === "enchainement")
@@ -139,7 +139,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
 
   function pass(): void {
     learnt.add(step().id);
-    saveStep(song.id, step().id);
+    saveStep(song.id, app.instrument, step().id);
   }
 
   function onFinish(): void {
@@ -204,8 +204,8 @@ export function learnScreen(app: App, song: SongSource): Screen {
 
   function showLesson(note: ScoreNote): void {
     lesson.replaceChildren(
-      h("p", { class: "lecon-note" }, h("strong", {}, frenchName(note.pitch)), h("span", {}, registerName(note.midi))),
-      fromMemory(note.index) ? h("p", { class: "doigte" }, "De mémoire. Les doigts s'affichent si tu hésites.") : fingeringText(primaryFingering(note.midi), app.labels, run.hands.keys));
+      h("p", { class: "lecon-note" }, h("strong", {}, frenchName(note.pitch)), h("span", {}, app.player.registerOf(note.midi))),
+      fromMemory(note.index) ? h("p", { class: "doigte" }, "De mémoire. Les doigts s'affichent si tu hésites.") : fingeringText(app.fingering(note.midi), app.labels, app.instrument, run.hands.keys, app.player === VALVES_ONLY ? actionLabel(app.settings.bindings, app.breathFor(note.midi)) : undefined));
   }
 
   /** Une nouvelle note est attendue : ce qu'on savait des doigts ne vaut plus. */
@@ -225,7 +225,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
     const now = app.audio.clock();
     const { keys, state } = run.hands;
     const settled = tried && now - movedAt > SETTLED;
-    const diff = fingeringAdvice(keys, note.midi);
+    const diff = fingeringAdvice(keys, note.midi, app.player);
     if (diff && (settled || (fromMemory(note.index) && now - shownSince > STUCK)) && !helped) {
       helped = true;
       struggles.add(note.index);
@@ -234,15 +234,15 @@ export function learnScreen(app: App, song: SongSource): Screen {
     // Un conseil reste affiché pendant qu'on corrige, et suit les doigts.
     const content: (string | Node)[] = [];
     if (!diff) {
-      if (!app.settings.autoBreath && (settled || now - shownSince > 1.5)) {
-        const key = keycap(actionLabel(app.settings.bindings, "souffle"));
+      if (!app.autoBreath && (settled || now - shownSince > 1.5)) {
+        const key = keycap(actionLabel(app.settings.bindings, app.breathFor(note.midi)));
         content.push(...(state.breath === 0 ? ["Bons doigts. Souffle avec ", key, "."] : ["Même note : relâche ", key, " et souffle à nouveau."]));
       }
     } else if (helped && tried) {
-      const list = (ks: readonly SaxKey[]): (string | Node)[] => ks.flatMap((k, i) => [...(i ? [i === ks.length - 1 ? " et " : ", "] : []), keycap(app.labels.get(k) ?? "?"), keyName(k) && ` (${keyName(k)})`]);
+      const list = (ks: readonly Key[]): (string | Node)[] => ks.flatMap((k, i) => [...(i ? [i === ks.length - 1 ? " et " : ", "] : []), keycap(app.labels.get(k) ?? "?"), keyName(k) && ` (${keyName(k)})`]);
       // Du bis à la première clé, on change de touche : lâcher l'une ne suffit pas.
       const swap = diff.extra.includes("bis") && diff.target.keys.has("g1") && !app.fingers.holds("g1");
-      const missing: SaxKey[] = swap ? ["g1", ...diff.missing] : diff.missing.filter((k) => !(k === "g1" && diff.missing.includes("bis")));
+      const missing: Key[] = swap ? ["g1", ...diff.missing] : diff.missing.filter((k) => !(k === "g1" && diff.missing.includes("bis")));
       if (diff.missing.length + diff.extra.length > 3) content.push("Lève tous les doigts, puis pose ceux qui sont montrés.");
       else {
         if (missing.length > 0) content.push("Il manque ", ...list(missing), ". ");

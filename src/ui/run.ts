@@ -3,13 +3,14 @@
  * Ne touche ni au DOM ni au Canvas. Le temps vient toujours du moteur audio.
  */
 import type { AudioEngine, BandHandle } from "../audio/types";
-import { soundingPitch, primaryFingering } from "../core/fingerings";
-import { Judge, type JudgeEvent, type PlayerState } from "../core/judge";
+import { instrumentOf, usualFingering, type Instrument } from "../core/instruments";
+import { Judge, plays, type JudgeEvent, type PlayerState } from "../core/judge";
 import type { Fingering } from "../core/keys";
 import { makeTimeline, TICKS, type Score, type TimedNote, type Timeline } from "../core/notation";
 import { WaitingGuide } from "../core/practice";
 import { ScoreKeeper } from "../core/score";
 import { SETTLE, Soloist, type Sounding } from "../core/soloist";
+import { nearestTo } from "../core/trumpet";
 import type { NoteResult } from "../render/types";
 
 export type Mode = "apprendre" | "entrainer" | "jouer";
@@ -31,6 +32,8 @@ export interface RunOptions {
   readonly latency: number;
   /** Apprendre : première et dernière note de la phrase, incluses. Sinon, toutes celles des mesures. */
   readonly notes?: { readonly from: number; readonly to: number } | undefined;
+  /** Les doigtés à montrer. Sans lui, ceux de l'instrument du morceau. */
+  readonly instrument?: Instrument;
 }
 
 export interface Hands {
@@ -44,6 +47,8 @@ const EVENT_GRACE = 0.03;
 const PREPARE = 0.45;
 /** Temps pour programmer les premiers sons. */
 const LEAD = 0.15;
+/** Trompette : les pistons ne bougent jamais tous ensemble. On attend ce temps avant de faire entendre une note qui n'est pas la bonne. */
+const VALVES_SETTLE = 0.04;
 
 export class Run {
   readonly timeline: Timeline;
@@ -60,18 +65,21 @@ export class Run {
   onFinish: (() => void) | undefined;
 
   readonly #audio: AudioEngine;
+  readonly #instrument: Instrument;
   readonly #notes: readonly TimedNote[];
   readonly #fromTick: number;
   readonly #toTick: number;
   readonly #from: number;
   readonly #to: number;
-  #hands: Hands = { state: { breath: 0, pitch: soundingPitch(new Set()) }, keys: new Set() };
+  #hands: Hands;
   #judge: Judge;
   #guide: WaitingGuide;
   #soloist: Soloist;
   /** Apprendre : dernière hauteur des doigts, et quand elle a changé. */
   #moved = { pitch: -1, at: 0 };
   #heard: Sounding = { breath: 0, pitch: -1 };
+  /** Trompette : la note que les lèvres sont allées chercher au dernier geste, et quand. Entre deux gestes, elles ne bougent pas. */
+  #lips = { pitch: -1, at: 0 };
   #band: BandHandle | undefined;
   /** Heure du contexte audio qui correspond à l'instant 0 du morceau. */
   #zero = 0;
@@ -85,6 +93,8 @@ export class Run {
   constructor(score: Score, audio: AudioEngine, options: RunOptions) {
     this.#audio = audio;
     this.options = options;
+    this.#instrument = options.instrument ?? instrumentOf(score.song);
+    this.#hands = { state: { breath: 0, pitch: this.#instrument.lowest }, keys: new Set() };
     this.timeline = makeTimeline(score, options.mode === "apprendre" ? 1 : options.speed);
     const first = score.measures[options.fromMeasure - 1]!;
     const last = score.measures[options.toMeasure - 1]!;
@@ -154,7 +164,7 @@ export class Run {
     if (!this.options.demo) return this.#hands;
     const note = this.#notes.find((n) => this.time < n.end);
     if (!note) return this.#hands;
-    const keys = primaryFingering(note.midi);
+    const keys = usualFingering(this.#instrument, note.midi);
     return { keys, state: { breath: this.time >= note.start ? note.index + 1 : 0, pitch: note.midi } };
   }
 
@@ -166,7 +176,17 @@ export class Run {
   /** Ce que joue le sax du joueur en ce moment. */
   get sounding(): Sounding {
     if (this.options.demo) return this.hands.state;
-    return this.phase === "joue" ? this.#heard : { breath: 0, pitch: this.#hands.state.pitch };
+    return this.phase === "joue" ? this.#heard : { breath: 0, pitch: this.#pitchOf(this.#hands.state) };
+  }
+
+  /** Le joueur est-il sur la bonne note ? Celle qu'il tient reste bonne quand la suivante s'annonce déjà. */
+  get right(): boolean {
+    const { mode, autoBreath, demo } = this.options;
+    if (demo) return true;
+    if (autoBreath && mode !== "apprendre") return !this.sounding.wrong;
+    const target = this.timeline.notes[this.target];
+    if (!this.blowing || mode === "apprendre") return !!target && plays(this.#hands.state, target.midi);
+    return this.#expects(this.#heard.pitch);
   }
 
   start(): void {
@@ -204,16 +224,25 @@ export class Run {
 
   /** Les mains ont bougé. `performanceMs` : `event.timeStamp`. */
   input(performanceMs: number, hands: Hands): void {
+    const before = this.#hands.state;
     this.#hands = hands;
     if (this.phase !== "joue" || this.options.demo) return;
-    if (this.options.mode === "apprendre") this.#learn();
+    const learning = this.options.mode === "apprendre";
+    // La note attendue avant ce geste : c'est elle que les lèvres automatiques vont chercher.
+    const expected = learning ? this.#notes[this.#guide.index] : this.timeline.notes[this.next];
+    let judged = false;
+    if (learning) this.#learn();
     else {
       const t = this.#audio.heardAt(performanceMs) - this.#zero - this.options.latency;
       if (t >= this.#listenFrom) {
         this.#stale = false;
+        judged = true;
         this.#report(this.#judge.input(t, hands.state));
       }
     }
+    const { state } = hands;
+    if (state.breath !== before.breath || state.pitch !== before.pitch || state.pitches !== before.pitches)
+      this.#lips = { at: this.#audio.clock(), pitch: !state.pitches ? state.pitch : judged ? this.#judge.pitch : nearestTo(state.pitches, expected?.midi ?? this.#lips.pitch) };
     this.#sound();
   }
 
@@ -294,9 +323,32 @@ export class Run {
     this.onEvent?.({ type: "hit", note: note.index, grade: "parfait", delta: 0, time: note.start });
   }
 
+  /** Note que donnent les mains, une fois les lèvres placées. */
+  #pitchOf(state: PlayerState): number {
+    return state.pitches ? this.#lips.pitch : state.pitch;
+  }
+
+  /** Cette note est-elle celle qu'on tient, ou celle qui vient ? */
+  #expects(midi: number): boolean {
+    const target = this.target;
+    return [target - 1, target].some((i) => {
+      const note = this.timeline.notes[i];
+      return note?.midi === midi && this.time < note.end;
+    });
+  }
+
+  /** À la trompette, on n'entend pas les pistons qui arrivent l'un après l'autre : la bonne note part tout de suite, une autre se fait attendre un instant. */
+  #blown(): Sounding {
+    const { state } = this.#hands;
+    const now = { breath: state.breath, pitch: this.#pitchOf(state) };
+    const same = state.breath !== 0 && this.#heard.breath === state.breath;
+    return same && this.#audio.clock() - this.#lips.at < VALVES_SETTLE && !this.#expects(now.pitch) ? this.#heard : now;
+  }
+
   /** Au souffle automatique, un soliste joue proprement ce que les doigts choisissent. */
   #voice(): Sounding {
     const { state, keys } = this.#hands;
+    if (this.#instrument.id === "trompette") return this.#blown();
     if (!this.options.autoBreath) return state;
     if (this.options.mode !== "apprendre") return this.#soloist.at(this.#audio.clock() - this.#zero, state.pitch, keys.size === 0);
     // Apprendre : on entend ce que font les doigts une fois posés, et le do♯ (aucune clé) quand c'est lui qu'on attend.
@@ -318,7 +370,7 @@ export class Run {
   #silence(): void {
     this.#band?.stop();
     this.#band = undefined;
-    this.#audio.play({ breath: 0, pitch: this.#hands.state.pitch });
+    this.#audio.play({ breath: 0, pitch: this.#pitchOf(this.#hands.state) });
   }
 
   #report(events: readonly JudgeEvent[]): void {
@@ -352,6 +404,7 @@ export class Run {
   #catchUp(t: number): void {
     this.#stale = false;
     this.#report(this.#judge.input(t, this.#hands.state).filter((e) => e.type !== "couac"));
+    if (this.#hands.state.pitches) this.#lips = { ...this.#lips, pitch: this.#judge.pitch };
   }
 
   #finish(): void {

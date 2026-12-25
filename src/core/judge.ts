@@ -1,11 +1,12 @@
 /**
- * Jugement : compare ce que joue le saxophoniste aux notes attendues.
+ * Jugement : compare ce que joue le musicien aux notes attendues.
  *
  * Le début d'une note est l'instant où le souffle ET le bon doigté sont là. On le voit de deux façons :
  * un nouveau souffle sur le bon doigté, ou l'arrivée du bon doigté pendant qu'on souffle (note liée).
  * Les doigts n'arrivent jamais tous ensemble : un bon doigté seulement traversé ne compte pas.
  */
 import type { TimedNote } from "./notation";
+import { nearestTo } from "./trumpet";
 
 export type Grade = "parfait" | "bien" | "juste";
 
@@ -38,7 +39,11 @@ export interface PlayerState {
   readonly breath: number;
   /** Note écrite que donnent les doigts. */
   readonly pitch: number;
+  /** Trompette, lèvres automatiques : toutes les notes de ces pistons. Le jeu choisit parmi elles, et `pitch` ne dit rien. */
+  readonly pitches?: readonly number[];
 }
+/** Ces doigts peuvent-ils donner cette note ? */
+export const plays = (state: PlayerState, midi: number): boolean => state.pitches?.includes(midi) ?? state.pitch === midi;
 
 /** fausse : mauvais doigté. liée : note répétée sans nouveau souffle. silence : rien joué. */
 export type MissReason = "fausse" | "liée" | "silence";
@@ -84,6 +89,11 @@ export class Judge {
     return this.#next >= this.#notes.length && !this.#active && !this.#reached;
   }
 
+  /** Note du dernier geste : avec les lèvres automatiques, celle qu'elles sont allées chercher. */
+  get pitch(): number {
+    return this.#state.pitch;
+  }
+
   /** Avance le temps sans nouveau geste : fins de tenue, notes manquées, souffle automatique. */
   advance(t: number): JudgeEvent[] {
     const out: JudgeEvent[] = [];
@@ -118,25 +128,37 @@ export class Judge {
     const out = this.advance(t);
     const now = Math.max(t, this.#time);
     const before = this.#state;
+    const moved = state.pitches !== before.pitches || (!state.pitches && state.pitch !== before.pitch);
     // Couper le souffle garde la note, même très courte ; bouger les doigts l'annule.
-    if (state.pitch === before.pitch) this.#settle(out);
+    if (!moved) this.#settle(out);
     else {
       this.#reached = undefined;
       this.#pitchSince = now;
     }
     this.#listen();
-    this.#state = state;
+    this.#state = state.pitches ? { ...state, pitch: before.pitch } : state;
     const blowing = this.#auto || state.breath !== 0;
     const attack = !this.#auto && state.breath !== 0 && state.breath !== before.breath;
-    if (!blowing || (!attack && state.pitch === before.pitch)) return out;
+    if (!blowing || (!attack && !moved)) return out;
 
     const target = this.#candidate(now, state);
+    if (state.pitches) this.#state = { ...state, pitch: this.#lips(now, state.pitches, state.breath, target) };
+    const { pitch } = this.#state;
     if (target !== undefined) {
       this.#reach(out, target, now);
-    } else if (attack && !this.#excused(now, state.pitch)) {
-      out.push({ type: "couac", time: now, pitch: state.pitch });
+    } else if (attack && !this.#excused(now, pitch)) {
+      out.push({ type: "couac", time: now, pitch });
     }
     return out;
+  }
+
+  /** Lèvres automatiques : parmi les notes de ces pistons, celle que ce geste joue, sinon la plus proche de ce qu'on attend. */
+  #lips(t: number, pitches: readonly number[], breath: number, target: number | undefined): number {
+    const last = this.#notes[this.#lastHit.index];
+    // Dans le même souffle, avec les mêmes pistons, les lèvres n'ont pas bougé.
+    if (target === undefined && last && this.#lastHit.breath === breath && pitches.includes(last.midi)) return last.midi;
+    const expected = this.#notes[target ?? Math.max(0, this.#notes.findLastIndex((n, i) => t >= n.start - this.#windows[i]!.juste))];
+    return expected ? nearestTo(pitches, expected.midi) : pitches[0]!;
   }
 
   /** Première note attendue, dans sa fenêtre, que ce geste joue. */
@@ -145,15 +167,16 @@ export class Judge {
       const note = this.#notes[i]!;
       // Souffle automatique : la note ne peut pas partir avant son heure.
       if (t < note.start - (this.#auto ? 0 : this.#windows[i]!.juste)) return undefined;
-      if (note.midi !== state.pitch) continue;
-      if (this.#needsNewBreath(i, state.breath)) continue;
+      if (!plays(state, note.midi) || this.#needsNewBreath(i, state)) continue;
       return i;
     }
     return undefined;
   }
 
-  #needsNewBreath(i: number, breath: number): boolean {
-    return !this.#auto && this.#lastHit.index === i - 1 && this.#notes[i - 1]?.midi === this.#notes[i]!.midi && this.#lastHit.breath === breath;
+  /** Les mêmes doigts ont déjà joué la note d'avant, dans ce souffle : rien ne dit qu'on en joue une autre. */
+  #needsNewBreath(i: number, state: PlayerState): boolean {
+    const before = this.#notes[i - 1];
+    return !this.#auto && !!before && this.#lastHit.index === i - 1 && this.#lastHit.breath === state.breath && plays(state, before.midi);
   }
 
   /** Une attaque sans note réussie n'est pas toujours un couac. */
@@ -172,7 +195,7 @@ export class Judge {
   /** Retient qu'une mauvaise note a sonné pendant la fenêtre en cours. */
   #listen(): void {
     const note = this.#notes[this.#next];
-    if (note && this.#sounding() && this.#state.pitch !== note.midi && this.#time >= note.start - this.#windows[this.#next]!.juste)
+    if (note && this.#sounding() && !plays(this.#state, note.midi) && this.#time >= note.start - this.#windows[this.#next]!.juste)
       this.#heardWrong = true;
   }
 
@@ -227,7 +250,7 @@ export class Judge {
 
   #miss(out: JudgeEvent[], t: number): void {
     const i = this.#next;
-    const slurred = this.#sounding() && this.#state.pitch === this.#notes[i]!.midi && this.#needsNewBreath(i, this.#state.breath);
+    const slurred = this.#sounding() && plays(this.#state, this.#notes[i]!.midi) && this.#needsNewBreath(i, this.#state);
     out.push({ type: "miss", note: i, reason: slurred ? "liée" : this.#heardWrong ? "fausse" : "silence", time: t });
     this.#next = i + 1;
     this.#heardWrong = false;

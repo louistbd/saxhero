@@ -11,6 +11,7 @@ const STEADY_MS = 1800;
 
 /** Premier lancement et réglages : vérifie que le clavier laisse passer les grands doigtés. */
 export function keyboardTestScreen(app: App): Screen {
+  const trials = TRIALS[app.instrument];
   let index = 0;
   let outcomes: TrialOutcome[] = [];
   let changedAt = performance.now();
@@ -20,15 +21,15 @@ export function keyboardTestScreen(app: App): Screen {
   const message = h("p", { class: "consigne", aria: { live: "polite" } });
   const steps = h("p", { class: "credit" });
   const actions = h("div", { class: "modes" });
-  const done = (): void => { app.update({ welcomed: true }); app.show(homeScreen); };
+  const done = (): void => { app.welcome(); app.show(homeScreen); };
   const action = (text: string, what: string, onclick: () => void, main = false): HTMLElement =>
     h("button", { type: "button", class: main ? "mode jouer" : "mode", onclick }, h("b", {}, text), h("span", {}, what));
 
   function record(missing: TrialOutcome["missing"]): void {
-    outcomes.push({ trial: TRIALS[index]!, missing });
+    outcomes.push({ trial: trials[index]!, missing });
     index++;
     waitRelease = true;
-    if (index >= TRIALS.length) finish();
+    if (index >= trials.length) finish();
   }
   function finish(): void {
     const blocked = outcomes.some((o) => o.missing.length > 0);
@@ -37,21 +38,26 @@ export function keyboardTestScreen(app: App): Screen {
     caps.replaceChildren();
     message.textContent = advice(outcomes, app.settings.bindings);
     actions.replaceChildren(
-      action("Souffle automatique", "Tu ne t'occupes que des doigts. Idéal pour débuter.", () => { app.update({ autoBreath: true }); done(); }, true),
-      action("Vrai souffle", `${actionLabel(app.settings.bindings, "souffle")} lance chaque note.`, () => { app.update({ autoBreath: false }); done(); }),
+      ...(app.instrument === "sax" ? [
+        action("Souffle automatique", "Tu ne t'occupes que des doigts. Idéal pour débuter.", () => { app.update({ autoBreath: true }); done(); }, true),
+        action("Vrai souffle", `${actionLabel(app.settings.bindings, "souffle")} lance chaque note.`, () => { app.update({ autoBreath: false }); done(); }),
+      ] : [
+        action("Lèvres automatiques", "Tu souffles et tu poses les pistons. Idéal pour débuter.", () => { app.update({ autoLips: true }); done(); }, true),
+        action("Vraies lèvres", "Ta main gauche choisit la hauteur de chaque note.", () => { app.update({ autoLips: false }); done(); }),
+      ]),
       action("Refaire le test", "Avec les mêmes touches ou un autre clavier.", () => { index = 0; outcomes = []; waitRelease = true; actions.replaceChildren(); }));
   }
   app.onKey((e, down) => {
-    if (index >= TRIALS.length || !app.fingers.isBound(e.code)) return false;
+    if (index >= trials.length || !app.fingers.isBound(e.code)) return false;
     if (!(down && e.repeat)) changedAt = performance.now();
     return true;
   });
   const stop = everyFrame(() => {
-    const trial = TRIALS[index];
+    const trial = trials[index];
     if (!trial) return;
     const b = app.settings.bindings;
     title.textContent = trial.name;
-    steps.textContent = `Essai ${index + 1} sur ${TRIALS.length} : ${trial.why}.`;
+    steps.textContent = `Essai ${index + 1} sur ${trials.length} : ${trial.why}.`;
     const missing = missingActions(trial, b, app.held);
     caps.replaceChildren(...trial.actions.map((a) => keycap(actionLabel(b, a), !missing.includes(a))));
     if (waitRelease) {
@@ -68,7 +74,7 @@ export function keyboardTestScreen(app: App): Screen {
     h("header", { class: "entete" }, h("h1", {}, "Test du clavier"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: done }, "Passer le test"))),
     h("section", { class: "fiche" },
-      h("p", {}, "Au sax, on appuie souvent sur sept clés à la fois. Certains claviers n'en laissent passer que quelques-unes. Vérifions le tien, ça prend vingt secondes."),
+      h("p", {}, `${app.instrument === "sax" ? "Au sax, on appuie souvent sur sept clés à la fois." : "À la trompette, on appuie sur les trois pistons en soufflant."} Certains claviers n'en laissent passer que quelques-unes. Vérifions le tien, ça prend vingt secondes.`),
       steps, title, caps, message, actions));
   wear(el, themeNamed("velours"));
   return { el, destroy: stop };

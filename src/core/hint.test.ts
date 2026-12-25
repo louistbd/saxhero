@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fingeringAdvice } from "./hint";
 import { primaryFingering } from "./fingerings";
-import { fingering } from "./keys";
+import { INSTRUMENTS, VALVES_ONLY, type Instrument } from "./instruments";
+import { fingering, type Key } from "./keys";
 import { HIGHEST_WRITTEN, LOWEST_WRITTEN } from "./pitch";
 
 describe("quel doigt manque, quel doigt est en trop", () => {
@@ -37,5 +38,27 @@ describe("quel doigt manque, quel doigt est en trop", () => {
         if (advice.extra.includes("bis") && !advice.target.keys.has("g1")) pressed.delete("g1");
         expect(fingeringAdvice(pressed, to)).toBeUndefined();
       }
+  });
+});
+
+describe("aide aux pistons", () => {
+  const { trompette } = INSTRUMENTS;
+  const ask = (midi: number, instrument: Instrument, ...keys: Key[]) => {
+    const a = fingeringAdvice(fingering(...keys), midi, instrument);
+    return a && [a.missing, a.extra];
+  };
+  it("dit quel piston manque et lequel est en trop", () => {
+    expect(ask(69, VALVES_ONLY, "p1", "p3")).toEqual([["p2"], ["p3"]]);
+    expect(ask(67, VALVES_ONLY, "p2")).toEqual([[], ["p2"]]);
+  });
+  it("ne corrige pas un autre doigté de la même note", () => {
+    expect(ask(69, VALVES_ONLY, "p3")).toBeUndefined();
+    expect(ask(67, VALVES_ONLY)).toBeUndefined();
+  });
+  it("avec les vraies lèvres, dit aussi quelle touche de souffle prendre", () => {
+    expect(ask(72, trompette, "levreSol")).toEqual([["levreDo"], ["levreSol"]]);
+    expect(ask(72, trompette, "levreDo")).toBeUndefined();
+    // Pas encore de souffle : les pistons sont bons.
+    expect(ask(74, trompette, "p1")).toBeUndefined();
   });
 });

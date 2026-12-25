@@ -2,10 +2,11 @@
  * La partition : de l'encre noire sur une page blanche, qui avance vers la ligne de jeu, ou qui reste fixe
  * pendant que la ligne de jeu avance. Le vert et le rouge ne servent qu'à ce qui est joué.
  */
-import { primaryFingering } from "../core/fingerings";
-import type { SaxKey } from "../core/keys";
+import { usualFingering } from "../core/instruments";
+import { VALVES, type SaxKey } from "../core/keys";
 import { frenchName, midiToPitch, staffDegree, type Pitch } from "../core/pitch";
 import { keyAlter, type Accidental, type Timeline } from "../core/notation";
+import { codeLabel } from "../input/bindings";
 import { layer } from "./layers";
 import { drawLettering, letteringWidth } from "./lettering";
 import { FONTS, mix, PALETTE, withAlpha } from "./palette";
@@ -55,8 +56,8 @@ interface Engraved {
   readonly pps: number;
   readonly layout: StaffLayout;
   readonly spelling: Map<number, Pitch>;
-  /** Une rangée est réservée au pouce, en haut des colonnes de doigts. */
-  readonly octave: 0 | 1;
+  /** Les rangées des colonnes de doigts : celle du pouce en haut, puis celles des doigts. */
+  readonly rows: Pick<StaffReach, "octave" | "hands">;
   readonly columns: Map<string, HTMLCanvasElement>;
 }
 interface Frame {
@@ -87,7 +88,8 @@ export function createStaffRenderer(): StaffRenderer {
       const { song } = timeline.score;
       const signature = 1.2 + 3.1 + Math.abs(song.fifths) + (song.fifths ? 0.6 : 0) + 2.4;
       // Partition fixe : l'étiquette des doigts est en haut de la barre, au-dessus de la note à jouer.
-      const reach = view.writing ? roomToWrite(staffReach(timeline)) : staffReach(timeline);
+      const own = staffReach(timeline, view.instrument);
+      const reach = view.writing ? roomToWrite(own, view.instrument.id === "sax") : own;
       const room = view.fixed ? { ...reach, above: reach.aboveWithLabel } : reach;
       let m = staffMetrics(box, room, view.showNames, view.showFingerings);
       if (view.fixed) {
@@ -103,7 +105,7 @@ export function createStaffRenderer(): StaffRenderer {
       const pps = page?.pixelsPerSecond ?? (view.writing ? writingSpeed(song.bpm) : scrollSpeed(timeline)) * m.gap;
       if (!e || e.timeline !== timeline || e.gap !== m.gap || e.pps !== pps) {
         e = {
-          timeline, gap: m.gap, pps, layout: layoutStaff(timeline, pps, m.gap), octave: reach.octave,
+          timeline, gap: m.gap, pps, layout: layoutStaff(timeline, pps, m.gap), rows: reach,
           spelling: new Map(timeline.score.notes.map((n) => [n.midi, n.pitch])),
           // En écrivant, le morceau change à chaque note : les colonnes déjà dessinées resservent.
           columns: view.writing && e?.gap === m.gap ? e.columns : new Map(),
@@ -184,8 +186,8 @@ function scrollSpeed({ notes, speed }: Timeline): number {
   return Math.min(FASTEST, Math.max(SLOWEST, MIN_GAP / tight)) * speed;
 }
 
-/** En écrivant : la place des notes ordinaires, avec l'octave et une clé en plus, est gardée d'avance. */
-const roomToWrite = (reach: StaffReach): StaffReach => ({ ...reach, above: Math.max(reach.above, 3), below: Math.max(reach.below, 1.6), octave: 1, extra: 1 });
+/** En écrivant : la place des notes ordinaires, avec l'octave du sax et une touche en plus, est gardée d'avance. */
+const roomToWrite = (reach: StaffReach, sax: boolean): StaffReach => ({ ...reach, above: Math.max(reach.above, 3), below: Math.max(reach.below, 1.6), octave: sax ? 1 : 0, extra: 1 });
 /** Des croches bien séparées, à toutes les vitesses. */
 const writingSpeed = (bpm: number): number => Math.min(FASTEST, Math.max(SLOWEST, (3.4 * bpm) / 30));
 
@@ -511,7 +513,7 @@ function drawLabels(f: Frame, strength = 1): void {
   ctx.globalAlpha = 1;
 }
 
-/** Colonne de doigts, gardée en image : barre d'octave, deux fois trois doigts, puis la clé en plus. */
+/** Colonne de doigts, gardée en image : barre d'octave, deux fois trois doigts, puis la clé en plus. À la trompette : trois pistons, puis les lèvres. */
 function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLCanvasElement {
   const id = `${midi}:${Math.round(width)}`;
   const known = e.columns.get(id);
@@ -521,7 +523,7 @@ function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLC
   const [canvas, ctx] = layer((width + 4) * scale, (row * m.rows + 4) * scale);
   ctx.scale(scale, scale);
   ctx.translate(2, 2);
-  const keys = primaryFingering(midi);
+  const keys = usualFingering(view.instrument, midi);
   const line = Math.max(1.2, row * 0.09);
   const r = Math.min(row * 0.46, width / 2) - line / 2;
   const mid = width / 2;
@@ -532,20 +534,34 @@ function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLC
     const fit = Math.min(size, (width * 0.86) / Math.max(0.01, letteringWidth(ctx, text, 1)));
     drawLettering(ctx, text, mid, y + fit * 0.36, fit);
   };
-  const top = e.octave * row;
-  if (keys.has("octave")) {
+  const top = e.rows.octave * row;
+  const trumpet = view.instrument.id === "trompette";
+  /** La barre d'espace, comme elle est gravée sur les claviers. */
+  const spaceBar = (y: number): void => {
     ctx.beginPath();
-    ctx.roundRect(line / 2, row * 0.14, width - line, row * 0.72, row * 0.3);
+    ctx.roundRect(line / 2, y + row * 0.14, width - line, row * 0.72, row * 0.3);
     ctx.fillStyle = PALETTE.or;
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = INK;
-    ctx.fillRect(width * 0.24, row * 0.52, width * 0.52, line);
-    ctx.fillRect(width * 0.24, row * 0.36, line, row * 0.16 + line);
-    ctx.fillRect(width * 0.76 - line, row * 0.36, line, row * 0.16 + line);
-  }
+    ctx.fillRect(width * 0.24, y + row * 0.52, width * 0.52, line);
+    ctx.fillRect(width * 0.24, y + row * 0.36, line, row * 0.16 + line);
+    ctx.fillRect(width * 0.76 - line, y + row * 0.36, line, row * 0.16 + line);
+  };
+  if (keys.has("octave")) spaceBar(0);
   const touchBis = keys.has("bis");
-  [...LEFT, undefined, ...RIGHT].forEach((key, i) => {
+  // Un piston levé se voit : c'est un rond vide. Baissé, il porte la lettre de sa touche.
+  if (trumpet) VALVES.forEach((valve, i) => {
+    const y = top + row * (i + 0.5);
+    const down = keys.has(valve);
+    ctx.beginPath();
+    ctx.arc(mid, y, down ? r : r * 0.72, 0, TAU);
+    ctx.strokeStyle = down ? INK : withAlpha(INK, 0.45);
+    if (down) { ctx.fillStyle = INK; ctx.fill(); }
+    ctx.stroke();
+    if (down) letter(view.labels.get(valve) ?? "", y, PALETTE.nacre);
+  });
+  else [...LEFT, undefined, ...RIGHT].forEach((key, i) => {
     if (!key) return;
     const y = top + row * (0.5 + (i > 3 ? i - 0.65 : i));
     // Le bis se prend du même doigt que la première clé : sa lettre prend la place.
@@ -560,8 +576,10 @@ function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLC
     letter(view.labels.get(shown) ?? "", y, PALETTE.nacre);
   });
   const extra = extraKey(keys);
-  if (extra) {
-    const y = top + row * 6.85;
+  ctx.strokeStyle = INK;
+  if (extra && view.labels.get(extra) === codeLabel("Space")) spaceBar(top + row * e.rows.hands);
+  else if (extra) {
+    const y = top + row * (e.rows.hands + 0.5);
     ctx.beginPath();
     ctx.roundRect(mid - r, y - r, r * 2, r * 2, r * 0.45);
     ctx.fillStyle = PALETTE.or;

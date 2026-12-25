@@ -4,7 +4,7 @@ import { TICKS } from "../core/notation";
 import { arrange } from "./band";
 import { heardTime, SteadyClock } from "./clock";
 import { modelNotes, Studio } from "./studio";
-import { SAX_VOICES } from "./timbre";
+import { VOICES } from "./timbre";
 import type { AudioEngine, BandHandle, BandRequest } from "./types";
 
 /** On programme d'avance : un ralentissement de l'écran plus court que ça ne s'entend pas. */
@@ -87,9 +87,10 @@ export function createAudioEngine(): AudioEngine {
     shownAt: (ms) => steady.at(heardAt(ms), ms),
     play: (state) => studio.play(state),
     async setVoice(id) {
-      const voice = SAX_VOICES.find((v) => v.id === id);
+      const voice = Object.values(VOICES).flat().find((v) => v.id === id);
       if (!voice) return;
       wanted = id;
+      studio.useInstrument(voice.instrument);
       if (loading) await studio.loadVoice(voice, readSound);
       if (wanted === id) studio.useVoice(voice);
     },

@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { SONGS } from "../songs";
+import { INSTRUMENTS, instrumentOf } from "./instruments";
+import { compileScore, keyAlter, parseChords, type SongSource } from "./notation";
+import { parsePitch, pitchToMidi } from "./pitch";
+import { JAMS } from "../songs/jams";
+import { scaleFor, songFor } from "./transpose";
+
+const midis = (song: SongSource): number[] => compileScore(song).notes.map((n) => n.midi);
+const real = (song: SongSource): number[] => midis(song).map((m) => m + instrumentOf(song).transposition);
+const parts = (text: string | undefined): number[] => [...(text ?? "").matchAll(/[A-G][#b]?\d/g)].map(([n]) => pitchToMidi(parsePitch(n)));
+const mod12 = (n: number): number => ((n % 12) + 12) % 12;
+const tiny: SongSource = {
+  id: "essai", title: "Essai", credit: "", level: "Facile", mood: "", preview: { from: 1, to: 1 }, reed: "2", bpm: 100, beats: 4, beatUnit: 4, swing: 0.5,
+  fifths: 1, melody: "G4:4 A4:4 F#5:2 | B4:1", chords: "Bb Eb7 | Dm7b5/Ab", sections: [{ name: "Thème", from: 1, to: 2 }], style: "swing",
+  horns: "[D4 F4]:2 r:2 | Bb3:1",
+};
+
+describe("le même morceau à la trompette", () => {
+  it("se lit pareil, et l'orchestre monte d'une quinte pour l'accompagner", () => {
+    const song = songFor(tiny, "trompette");
+    expect(song.instrument).toBe("trompette");
+    expect(song.melody).toBe(tiny.melody);
+    expect(song.fifths).toBe(1);
+    expect(song.chords).toBe("F Bb7 | Am7b5/Eb");
+    expect(song.horns).toBe("[A4 C5]:2 r:2 | F4:1");
+  });
+  it("descend, notes et armure comprises, quand la trompette ne monte pas assez haut", () => {
+    const high = { ...tiny, fifths: -1, melody: "D5:4 Bb5:4 D6:2 | C#6:1", chords: "Ab Eb7 | Fm" };
+    const song = songFor(high, "trompette");
+    expect(song.fifths).toBe(0);
+    expect(song.melody).toBe("A4:4 F5:4 A5:2 | G#5:1");
+    expect(Math.max(...midis(song))).toBeLessThanOrEqual(INSTRUMENTS.trompette.highest);
+    expect(song.chords).toBe("Bb F7 | Gm");
+  });
+  it("revient au sax sans rien perdre", () => {
+    const back = songFor(songFor(tiny, "trompette"), "sax");
+    expect(back.melody).toBe(tiny.melody);
+    expect(back.chords).toBe(tiny.chords);
+    expect(back.horns).toBe(tiny.horns);
+    expect(instrumentOf(back).id).toBe("sax");
+  });
+  it("laisse tel quel un morceau déjà écrit pour l'instrument", () => {
+    expect(songFor(tiny, "sax")).toBe(tiny);
+    const native = songFor(tiny, "trompette");
+    expect(songFor(native, "trompette")).toBe(native);
+  });
+  it("replie d'une octave les notes d'un morceau trop étendu, plutôt que de le refuser", () => {
+    const wide = { ...tiny, melody: "Bb3:2 F#6:2 | C5:1" };
+    for (const m of midis(songFor(wide, "trompette"))) expect(m).toBeGreaterThanOrEqual(INSTRUMENTS.trompette.lowest);
+    for (const m of midis(songFor(wide, "trompette"))) expect(m).toBeLessThanOrEqual(INSTRUMENTS.trompette.highest);
+  });
+});
+
+describe("les bonnes notes du jeu libre", () => {
+  it("sonnent pareil à la trompette, là où elle joue sans effort", () => {
+    expect(scaleFor(["D4", "E4", "G4", "A4", "C5"], "trompette")).toEqual(["G4", "A4", "C5", "D5", "F5"]);
+    expect(scaleFor(["D4", "F4", "G4", "Bb4", "C5"], "trompette")).toEqual(["G4", "Bb4", "C5", "Eb5", "F5"]);
+    expect(scaleFor(["D4", "E4"], "sax")).toEqual(["D4", "E4"]);
+    for (const jam of JAMS) {
+      const [sax, trumpet] = [jam.notes, scaleFor(jam.notes, "trompette")].map((list) => list.map((n) => pitchToMidi(parsePitch(n)))) as [number[], number[]];
+      expect(trumpet.map((m) => mod12(m + INSTRUMENTS.trompette.transposition))).toEqual(sax.map((m) => mod12(m + INSTRUMENTS.sax.transposition)));
+      expect([Math.min(...trumpet) >= 60, Math.max(...trumpet) <= 79]).toEqual([true, true]);
+    }
+  });
+});
+
+describe.each(SONGS)("$id à la trompette", (song) => {
+  const trumpet = songFor(song, "trompette");
+  const { lowest, highest } = INSTRUMENTS.trompette;
+  it("tient dans l'étendue et garde sa mélodie, note pour note", () => {
+    const [before, after] = [midis(song), midis(trumpet)];
+    const shift = after[0]! - before[0]!;
+    expect(after).toEqual(before.map((m) => m + shift));
+    expect(Math.min(...after)).toBeGreaterThanOrEqual(lowest);
+    expect(Math.max(...after)).toBeLessThanOrEqual(highest);
+  });
+  it("garde l'orchestre d'accord avec la mélodie", () => {
+    const move = real(trumpet)[0]! - real(song)[0]!;
+    const [before, after] = [compileScore(song), compileScore(trumpet)];
+    expect(after.chords.map((c) => c.tick)).toEqual(before.chords.map((c) => c.tick));
+    after.chords.forEach((c, i) => {
+      if (c.symbol === "N") return expect(before.chords[i]!.symbol).toBe("N");
+      const [a, b] = [parseChords(c.symbol), parseChords(before.chords[i]!.symbol)];
+      expect([a.root, a.bass, a.intervals]).toEqual([mod12(b.root + move), mod12(b.bass + move), b.intervals]);
+    });
+    expect(parts(trumpet.horns)).toEqual(parts(song.horns).map((m) => m + move));
+    expect(parts(trumpet.leftHand)).toEqual(parts(song.leftHand).map((m) => m + move));
+  });
+  it("ne demande pas plus d'altérations", () => {
+    const signs = (s: SongSource): number => compileScore(s).notes.filter((n) => n.pitch.alter !== keyAlter(s.fifths, n.pitch.step)).length;
+    expect(Math.abs(trumpet.fifths)).toBeLessThanOrEqual(Math.max(1, Math.abs(song.fifths)));
+    expect(signs(trumpet)).toBe(signs(song));
+  });
+});

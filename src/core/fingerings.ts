@@ -6,7 +6,7 @@
  * en découlent sans liste. C'est une simplification : un vrai sax baisse ou étouffe un peu la note
  * quand des trous sont fermés sous le premier trou ouvert.
  */
-import { fingering, type Fingering, type SaxKey } from "./keys";
+import { fingering, type Fingering, type NamedFingering, type SaxKey } from "./keys";
 import { midiToPitch, frenchName } from "./pitch";
 
 /** Notes écrites des trous, sans la clé d'octave. */
@@ -72,11 +72,6 @@ export function soundingPitch(keys: Fingering): number {
   return base + (octave ? 12 : 0);
 }
 
-export interface NamedFingering {
-  readonly name: string;
-  readonly keys: Fingering;
-}
-
 const f = (name: string, ...keys: SaxKey[]): NamedFingering => ({ name, keys: fingering(...keys) });
 const SOL: SaxKey[] = ["g1", "g2", "g3"];
 const RE: SaxKey[] = [...SOL, "d1", "d2", "d3"];
@@ -109,7 +104,7 @@ function buildChart(): ReadonlyMap<number, readonly NamedFingering[]> {
     ...low,
   ]);
   for (const [midi, list] of low)
-    chart.set(midi + 12, list.map((x) => f(x.name === "aucune clé" ? "octave seule" : x.name, "octave", ...x.keys)));
+    chart.set(midi + 12, list.map((x) => ({ name: x.name === "aucune clé" ? "octave seule" : x.name, keys: fingering("octave", ...x.keys) })));
   chart.get(N.Cs5)!.push(f("octave et annulaire", "octave", "g3"));
   chart.get(74)!.push(f("clé de paume, sans octave", "paumeRe"));
   chart.set(86, [f("paume", "octave", "paumeRe")]);

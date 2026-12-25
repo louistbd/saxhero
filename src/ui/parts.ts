@@ -1,6 +1,6 @@
 /** Morceaux d'écran réutilisés. */
-import { SAX_VOICES } from "../audio/timbre";
-import { KEY_INFO, type Fingering, type SaxKey } from "../core/keys";
+import type { InstrumentId } from "../core/instruments";
+import { KEY_INFO, LIPS, TRUMPET_KEYS, VALVES, type Fingering, type Key, type Lip } from "../core/keys";
 import { paintHat } from "../render/scene";
 import type { Box } from "../render/types";
 import type { App } from "./app";
@@ -55,32 +55,43 @@ export function minutes(seconds: number): string {
 /** Une touche du clavier dessinée. */
 export const keycap = (text: string, pressed = false): HTMLElement => h("kbd", { class: pressed ? "touche enfoncee" : "touche" }, text);
 
-const ORDER: readonly SaxKey[] = [
+const ORDER: readonly Key[] = [
   "octave", "faFourche", "g1", "bis", "g2", "g3", "solDiese", "doDieseGrave", "siGrave", "siBemolGrave",
   "paumeRe", "paumeMib", "paumeFa", "coteSib", "coteDo", "coteMi", "d1", "d2", "d3",
-  "cleMib", "cleDo", "faDieseAigu", "faDieseTrille",
+  "cleMib", "cleDo", "faDieseAigu", "faDieseTrille", ...TRUMPET_KEYS,
 ];
 
 /** Nom à donner à une clé qui n'est pas une des six principales. */
-export const keyName = (k: SaxKey): string => (/^[gd][123]$/.test(k) ? "" : k === "octave" ? "octave" : KEY_INFO[k].short);
+export const keyName = (k: Key): string => (/^[gdp][123]$/.test(k) ? "" : k === "octave" ? "octave" : k.startsWith("levre") ? "souffle" : KEY_INFO[k].short);
 
 /** Les clés à toucher pour un doigté, main par main, dans l'ordre des doigts. */
-export function handsOf(keys: Fingering): readonly (readonly SaxKey[])[] {
+export function handsOf(keys: Fingering): readonly (readonly Key[])[] {
   const touch = keysToTouch(keys);
   return (["gauche", "droite"] as const).map((hand) => ORDER.filter((k) => touch.includes(k) && KEY_INFO[k].hand === hand));
 }
 
-/** Les touches d'un doigté, main par main. Celles de `pressed` sont montrées enfoncées. */
-export function fingeringText(keys: Fingering, labels: ReadonlyMap<SaxKey, string>, pressed: Fingering = new Set()): HTMLElement {
-  if (keys.size === 0) return h("p", { class: "doigte" }, "Aucune touche : lève tous les doigts.");
+/** Les touches d'un doigté, main par main. Celles de `pressed` sont montrées enfoncées. `breath` : la touche qui souffle, quand le jeu choisit les lèvres. */
+export function fingeringText(keys: Fingering, labels: ReadonlyMap<Key, string>, instrument: InstrumentId, pressed: Fingering = new Set(), breath?: string): HTMLElement {
+  if (keys.size === 0 && instrument === "sax") return h("p", { class: "doigte" }, "Aucune touche : lève tous les doigts.");
+  const blow = breath !== undefined && h("span", { class: "main" }, keys.size === 0 && "Aucun piston, juste", keycap(breath), h("small", {}, "souffle"));
   const [left, right] = handsOf(keys);
   const side = (hand: "gauche" | "droite"): HTMLElement | false => {
     const list = (hand === "gauche" ? left : right)!;
     return list.length > 0 && h("span", { class: "main" }, `Main ${hand}`,
       ...list.map((k) => h("span", { class: "doigt", title: KEY_INFO[k].label }, keycap(labels.get(k) ?? "?", pressed.has(k)), keyName(k) && h("small", {}, keyName(k)))));
   };
-  return h("p", { class: "doigte" }, side("gauche"), side("droite"));
+  return h("p", { class: "doigte" }, side("gauche"), side("droite"), blow);
 }
+
+/** Ce que joue chaque touche de la main gauche, à la trompette, sans piston. */
+export const lipKeys = (app: App): HTMLElement =>
+  h("p", { class: "doigte" }, ...LIPS.map((k) => h("span", { class: "doigt" }, keycap(app.labels.get(k) ?? "?"), h("small", {}, LIP_NOTES[k]))));
+const LIP_NOTES: Readonly<Record<Lip, string>> = { levreDoGrave: "do grave", levreSol: "sol", levreDo: "do", levreMi: "mi", levreSolAigu: "sol aigu", levreDoAigu: "do aigu" };
+
+/** Les trois pistons d'un doigté de trompette : plein = baissé. */
+export const pistons = (keys: Fingering): HTMLElement =>
+  h("span", { class: "pistons", role: "img", aria: { label: VALVES.filter((v) => keys.has(v)).map((v) => KEY_INFO[v].short).join(" et ") || "à vide" } },
+    ...VALVES.map((v) => h("i", { class: keys.has(v) ? "baisse" : "" }, KEY_INFO[v].short)));
 
 export interface Overlay {
   readonly el: HTMLElement;
@@ -105,14 +116,25 @@ export function overlay(): Overlay {
 export const choice = (text: string, onclick: () => void, main = false): HTMLButtonElement =>
   h("button", { type: "button", class: main ? "mode jouer" : "mode", onclick }, h("b", {}, text));
 
-/** Le choix du sax, comme on choisit un personnage. `turn(1)` passe au suivant. */
+const INSTRUMENT_NAMES = [["sax", "Saxophone"], ["trompette", "Trompette"]] as const satisfies readonly (readonly [InstrumentId, string])[];
+/** Saxophone ou trompette. `turn` passe de l'un à l'autre. */
+export function instrumentPicker(app: App, onPick: (id: InstrumentId) => void): { readonly el: HTMLElement; turn(): void } {
+  const pick = (id: InstrumentId): void => { if (id !== app.instrument) onPick(id); };
+  return {
+    el: picker<InstrumentId>("Instrument", INSTRUMENT_NAMES, () => app.instrument, pick),
+    turn: () => pick(app.instrument === "sax" ? "trompette" : "sax"),
+  };
+}
+
+/** Le choix du son, comme on choisit un personnage. `turn(1)` passe au suivant. */
 export function voicePicker(app: App): { readonly el: HTMLElement; turn(step: number): void } {
   const name = h("b", {});
   const what = h("small", {});
   const show = (): void => { name.textContent = app.voice.name; what.textContent = app.voice.what; };
   function turn(step: number): void {
-    const at = SAX_VOICES.findIndex((v) => v.id === app.voice.id);
-    app.update({ voice: SAX_VOICES[(at + step + SAX_VOICES.length) % SAX_VOICES.length]!.id });
+    const { voices } = app;
+    const at = voices.findIndex((v) => v.id === app.voice.id);
+    app.chooseVoice(voices[(at + step + voices.length) % voices.length]!.id);
     show();
   }
   const arrow = (text: string, label: string, step: number): HTMLElement => {
@@ -120,6 +142,6 @@ export function voicePicker(app: App): { readonly el: HTMLElement; turn(step: nu
     return b;
   };
   show();
-  return { turn, el: h("section", { class: "choix-sax", aria: { label: "Saxophone" } },
-    arrow("‹", "Sax précédent", -1), h("p", { aria: { live: "polite" } }, name, what), arrow("›", "Sax suivant", 1)) };
+  return { turn, el: h("section", { class: `choix-sax ${app.instrument}`, aria: { label: "Son" } },
+    arrow("‹", "Son précédent", -1), h("p", { aria: { live: "polite" } }, name, what), arrow("›", "Son suivant", 1)) };
 }

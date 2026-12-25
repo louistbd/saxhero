@@ -4,7 +4,8 @@
  */
 import type { Sheet } from "./musicxml";
 import { swingTick, TICKS, type SongSource } from "./notation";
-import { ALTO_TRANSPOSITION, midiToPitch, parsePitch, pitchText, pitchToMidi } from "./pitch";
+import { INSTRUMENTS, type InstrumentId } from "./instruments";
+import { midiToPitch, parsePitch, pitchText, pitchToMidi } from "./pitch";
 import { layNotes, placeOfPc, spell } from "./sheetSong";
 
 /** Une note entendue, en secondes depuis le premier temps. Négatif : pendant le décompte. */
@@ -189,8 +190,9 @@ function barsOf(notes: readonly TuneNote[], bar: number): { from: number; count:
   return { from, count: until - from + ((until - from) % 4 === 3 ? 1 : 0) };
 }
 
-/** Une partition d'alto, comme si on l'avait lue dans un fichier : `songFromSheet` en fait un morceau. */
-export function tuneSheet(notes: readonly TuneNote[], o: { readonly title: string; readonly beats: 3 | 4 | 5; readonly bpm: number }): Sheet {
+/** Une partition pour l'instrument joué, comme si on l'avait lue dans un fichier : `songFromSheet` en fait un morceau. */
+export function tuneSheet(notes: readonly TuneNote[], o: { readonly title: string; readonly beats: 3 | 4 | 5; readonly bpm: number; readonly instrument?: InstrumentId }): Sheet {
+  const { transposition } = INSTRUMENTS[o.instrument ?? "sax"];
   const bar = o.beats * TICKS;
   const { from, count } = barsOf(notes, bar);
   const { fifths, minor } = keyFor(notes);
@@ -206,8 +208,8 @@ export function tuneSheet(notes: readonly TuneNote[], o: { readonly title: strin
   return {
     title: o.title, composer: "Joué par toi", bpm: o.bpm, words: "",
     parts: [{
-      name: "Sax alto", transpose: ALTO_TRANSPOSITION, fifths, beats: o.beats, beatType: 4, notes: written, everything: written,
-      chords: [], chordTranspose: ALTO_TRANSPOSITION, chordFifths: fifths, marks: [], pickup: from * bar - start, ticks: end - start,
+      name: o.instrument === "trompette" ? "Trompette" : "Sax alto", transpose: transposition, fifths, beats: o.beats, beatType: 4, notes: written, everything: written,
+      chords: [], chordTranspose: transposition, chordFifths: fifths, marks: [], pickup: from * bar - start, ticks: end - start,
     }],
   };
 }

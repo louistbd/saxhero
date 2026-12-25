@@ -1,5 +1,5 @@
 /** Aide au joueur : le mode Apprendre, où le morceau attend. */
-import type { PlayerState } from "./judge";
+import { plays, type PlayerState } from "./judge";
 import type { TimedNote } from "./notation";
 
 export type GuideResult = "juste" | "fausse" | "attend";
@@ -26,9 +26,10 @@ export class WaitingGuide {
     const note = this.#notes[this.index];
     if (!note || now < this.#readyAt) return "attend";
     if (!this.#auto && state.breath === 0) return "attend";
-    if (state.pitch !== note.midi) return "fausse";
+    if (!plays(state, note.midi)) return "fausse";
+    // Les mêmes doigts viennent de jouer la note d'avant : il faut souffler à nouveau.
     const previous = this.#notes[this.index - 1];
-    if (!this.#auto && previous?.midi === note.midi && state.breath === this.#usedBreath) return "attend";
+    if (!this.#auto && previous && plays(state, previous.midi) && state.breath === this.#usedBreath) return "attend";
     this.#usedBreath = state.breath;
     this.index++;
     // Avec le souffle automatique, une note répétée doit s'entendre avant la suivante.

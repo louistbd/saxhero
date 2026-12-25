@@ -54,6 +54,22 @@ describe("ordre des mesures", () => {
 });
 
 describe("partition lue", () => {
+  it("à la trompette, une partie de trompette reste telle quelle, et une partie en do monte d'un ton", () => {
+    const read = (xml: string): SongSource => { const s = readMusicXml(xml); return songFromSheet(s, { ...firstChoice(s), times: 1 }, "trompette"); };
+    const own = read(sheet([PLAIN, PLAIN], { transpose: -2 }));
+    expect(own.instrument).toBe("trompette");
+    expect(compileScore(own).notes.slice(0, 4).map((n) => n.midi)).toEqual([67, 69, 71, 72]);
+    const flute = read(sheet([PLAIN, PLAIN]));
+    expect([flute.fifths, ...compileScore(flute).notes.slice(0, 4).map((n) => n.midi)]).toEqual([2, 69, 71, 73, 74]);
+    // Dans une partition de groupe, chacun prend sa partie.
+    const group = readMusicXml(sheet([PLAIN], { name: "Sax alto" }).replace("</part-list>", '<score-part id="P2"><part-name>Trumpet in Bb</part-name></score-part></part-list>')
+      .replace("</score-partwise>", `<part id="P2"><measure number="1"><attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>${notes(PLAIN)}</measure></part></score-partwise>`));
+    expect([firstChoice(group).part, firstChoice(group, "", "trompette").part]).toEqual([0, 1]);
+    // L'orchestre joue les mêmes accords que derrière le sax, qui n'a rien de nouveau à dire de lui.
+    const alto = song(sheet([PLAIN, PLAIN]));
+    expect(flute.chords).toBe(alto.chords);
+    expect(alto).not.toHaveProperty("instrument");
+  });
   it("donne titre, auteur, tempo et accords", () => {
     const s = readMusicXml(sheet([chord("Bb", "major-seventh", "D") + notes(PLAIN), chord("C", "half-diminished") + notes(PLAIN)], { extra: '<direction><direction-type><words>Medium Bossa</words></direction-type><sound tempo="132"/></direction>' }));
     expect([s.title, s.composer, s.bpm, s.words, s.parts[0]!.name]).toEqual(["Rue & pluie", "Moi", 132, "medium bossa", "Flûte"]);

@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { AudioEngine, BandRequest } from "../audio/types";
 import { primaryFingering } from "../core/fingerings";
 import type { PlayerState } from "../core/judge";
-import { compileScore } from "../core/notation";
+import { VALVES_ONLY } from "../core/instruments";
+import { fingering, type Key } from "../core/keys";
+import { compileScore, type SongSource } from "../core/notation";
+import { songFor } from "../core/transpose";
+import { trumpetNotes } from "../core/trumpet";
 import { saints } from "../songs/saints";
 import { Run, type RunOptions } from "./run";
 
@@ -22,14 +26,15 @@ function fakeAudio(): AudioEngine & { now: number; bands: BandRequest[]; stopped
   return a;
 }
 /** Un couplet fixe : ces tests ne changent pas quand on arrange les vrais morceaux. */
-const score = compileScore({
+const couplet: SongSource = {
   ...saints, arrangement: undefined, horns: undefined, sections: [{ name: "Couplet", from: 1, to: 16 }],
   melody: `r:4 F4:4 A4:4 Bb4:4 | C5:1 | r:4 F4:4 A4:4 Bb4:4 | C5:1 |
     r:4 F4:4 A4:4 Bb4:4 | C5:2 A4:2 | F4:2 A4:2 | G4:1 |
     r:4 A4:4 A4:4 G4:4 | F4:2. F4:4 | A4:2 C5:4 C5:4 | C5:4 Bb4:2.~ |
     Bb4:4 r:4 A4:4 Bb4:4 | C5:2 A4:2 | F4:2 G4:2 | F4:1`,
   chords: "Ab | Ab | Ab | Ab | Ab | Ab | Ab | Eb7 | Eb7 | Ab | Ab7 | Db | Db | Ab | Eb7 | Ab",
-});
+};
+const score = compileScore(couplet);
 const options = (over: Partial<RunOptions> = {}): RunOptions => ({
   mode: "jouer", speed: 1, autoBreath: false, fromMeasure: 1, toMeasure: score.measures.length,
   loop: false, metronome: false, demo: false, latency: 0, ...over,
@@ -221,5 +226,104 @@ describe("Apprendre", () => {
     }
     expect(run.phase).toBe("fini");
     expect([...run.results.keys()]).toEqual([4, 5, 6]);
+  });
+});
+
+describe("une partie à la trompette, lèvres automatiques", () => {
+  const brass = compileScore(songFor(couplet, "trompette"));
+  /** Un geste : ces pistons, avec ce souffle. La note, elle, vient des lèvres. */
+  const blow = (breath: number, ...keys: Key[]) => ({ state: { breath, pitch: 0, pitches: trumpetNotes(fingering(...keys)) }, keys: fingering(...keys) });
+  const valves = (midi: number): Key[] => [...VALVES_ONLY.fingerings(midi)[0]!.keys];
+  const begin = (over: Partial<RunOptions> = {}): { audio: ReturnType<typeof fakeAudio>; run: Run; until(t: number): void } => {
+    const audio = fakeAudio();
+    const run = new Run(brass, audio, options({ instrument: VALVES_ONLY, ...over }));
+    run.start();
+    return { audio, run, until: (t) => { while (run.time < t) { audio.now += 0.005; run.frame(audio.now * 1000); } } };
+  };
+
+  it("un joueur parfait a tout juste, et on entend la mélodie", () => {
+    const { audio, run, until } = begin();
+    run.timeline.notes.forEach((n, i) => {
+      until(n.start);
+      run.input(audio.now * 1000, blow(i + 1, ...valves(n.midi)));
+    });
+    until(run.timeline.duration + 1);
+    expect(run.score.summary().counts).toEqual({ parfait: brass.notes.length, bien: 0, juste: 0, raté: 0, couac: 0 });
+    expect(audio.played.filter((p) => p.breath > 0).map((p) => p.pitch)).toEqual(run.timeline.notes.map((n) => n.midi));
+  });
+  it("entre deux gestes, les lèvres ne bougent pas", () => {
+    const { audio, run, until } = begin();
+    // Le do tenu, à vide ; la note d'après est un fa, puis viendront d'autres notes à vide.
+    const long = run.timeline.notes[3]!;
+    until(long.start);
+    run.input(audio.now * 1000, blow(1));
+    until(run.timeline.notes[7]!.start + 0.5);
+    expect(audio.played.filter((p) => p.breath > 0)).toEqual([{ breath: 1, pitch: 72 }]);
+    expect(run.sounding.pitch).toBe(72);
+  });
+  it("lie deux notes en changeant de pistons, sans entendre celles du passage", () => {
+    const { audio, run, until } = begin();
+    const [f, a] = [run.timeline.notes[0]!, run.timeline.notes[1]!];
+    until(f.start);
+    run.input(audio.now * 1000, blow(1, "p1"));
+    until(a.start - 0.01);
+    // Du fa au la, les doigts passent un instant par « à vide ».
+    run.input(audio.now * 1000, blow(1));
+    until(a.start + 0.01);
+    run.input(audio.now * 1000, blow(1, "p1", "p2"));
+    until(a.start + 0.2);
+    expect(audio.played.filter((p) => p.breath > 0)).toEqual([{ breath: 1, pitch: 65 }, { breath: 1, pitch: 69 }]);
+    expect(run.results.get(1)?.outcome).toBe("parfait");
+  });
+  it("fait entendre les mauvais pistons, une fois posés", () => {
+    const { audio, run, until } = begin();
+    const [f, a] = [run.timeline.notes[0]!, run.timeline.notes[1]!];
+    until(f.start);
+    run.input(audio.now * 1000, blow(1, "p1"));
+    until(a.start);
+    run.input(audio.now * 1000, blow(1, "p2"));
+    until(a.start + 0.2);
+    expect(run.sounding).toEqual({ breath: 1, pitch: 71 });
+  });
+  it("au retour d'une pause, on s'entend avant d'être jugé", () => {
+    const { audio, run, until } = begin();
+    until(run.timeline.notes[1]!.start - 0.1);
+    run.pause();
+    run.resume();
+    run.input(audio.now * 1000, blow(1, "p1", "p2"));
+    expect(run.sounding).toEqual({ breath: 1, pitch: 69 });
+  });
+  it("en écoute, montre les pistons du modèle", () => {
+    const { run, until } = begin({ demo: true });
+    until(run.timeline.notes[1]!.start + 0.05);
+    expect(run.hands.keys).toEqual(fingering("p1", "p2"));
+    expect(run.sounding).toMatchObject({ pitch: 69 });
+  });
+  it("dit si ce qu'on entend est juste, même quand la note suivante s'annonce", () => {
+    const { audio, run, until } = begin();
+    const long = run.timeline.notes[3]!;
+    until(long.start);
+    run.input(audio.now * 1000, blow(1));
+    expect(run.right).toBe(true);
+    // La note suivante est déjà montrée ; le do, lui, est encore bon.
+    until(long.end - 0.05);
+    expect(run.target).toBe(4);
+    expect(run.right).toBe(true);
+    until(run.timeline.notes[4]!.start + 0.1);
+    expect(run.right).toBe(false);
+  });
+  it("Apprendre : mêmes pistons, nouveau souffle ; et la note jouée reste celle qu'on entend", () => {
+    const { audio, run } = begin({ mode: "apprendre" });
+    const wait = (): void => { for (let i = 0; i < 20; i++) { audio.now += 0.02; run.frame(audio.now * 1000); } };
+    let breath = 0;
+    for (const n of run.timeline.notes.slice(0, 12)) {
+      expect(run.next).toBe(n.index);
+      run.input(0, blow(++breath, ...valves(n.midi)));
+      wait();
+      expect(run.sounding).toEqual({ breath, pitch: n.midi });
+      const [next, following] = [run.timeline.notes[run.next]!, run.next];
+      // Sans rien changer, on n'avance pas, même si la note suivante se joue avec les mêmes pistons.
+      if (valves(next.midi).join() === valves(n.midi).join()) { wait(); expect(run.next).toBe(following); }
+    }
   });
 });

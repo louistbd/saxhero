@@ -1,23 +1,53 @@
 /** État des doigts et du souffle à partir des touches enfoncées. Sans navigateur, donc testable. */
 import { soundingPitch } from "../core/fingerings";
+import type { InstrumentId } from "../core/instruments";
 import type { PlayerState } from "../core/judge";
-import type { Fingering, SaxKey } from "../core/keys";
-import { ACTIONS, type Action, type Bindings } from "./bindings";
+import { isLip, type Fingering, type Key, type Lip } from "../core/keys";
+import { trumpetNotes, trumpetPitch } from "../core/trumpet";
+import { ACTIONS, BREATHS, type Action, type Bindings } from "./bindings";
+
+/** Ce qu'on joue, et comment. */
+export interface Playing {
+  readonly instrument: InstrumentId;
+  /** Trompette : le jeu choisit la note parmi celles des pistons. */
+  readonly autoLips: boolean;
+}
 
 export class Fingers {
+  /** Touches tenues, la dernière enfoncée à la fin. */
   readonly #held = new Set<string>();
+  #bindings: Bindings;
+  #playing: Playing;
   #actionOf = new Map<string, Action>();
   #breath = 0;
   #attacks = 0;
+  /** Trompette : ce que faisaient les lèvres au dernier souffle. */
+  #lip: Lip = "levreSol";
   keys: Fingering = new Set();
-  pitch = soundingPitch(new Set());
+  pitch = 0;
+  #pitches: readonly number[] | undefined;
 
-  constructor(bindings: Bindings) {
-    this.setBindings(bindings);
+  constructor(bindings: Bindings, playing: Playing = { instrument: "sax", autoLips: true }) {
+    this.#bindings = bindings;
+    this.#playing = playing;
+    this.#listen();
   }
 
   setBindings(bindings: Bindings): void {
-    this.#actionOf = new Map(ACTIONS.flatMap((a) => bindings[a].map((code) => [code, a] as const)));
+    this.#bindings = bindings;
+    this.#listen();
+  }
+  get playing(): Playing {
+    return this.#playing;
+  }
+  /** Prend un autre instrument, ou change de façon de jouer. Sans rien de nouveau, les touches tenues le restent. */
+  play(playing: Playing): void {
+    const { instrument, autoLips } = this.#playing;
+    this.#playing = playing;
+    if (playing.instrument !== instrument || (instrument === "trompette" && playing.autoLips !== autoLips)) this.#listen();
+  }
+  #listen(): void {
+    this.#actionOf = new Map(ACTIONS[this.#playing.instrument].flatMap((a) => this.#bindings[a].map((code) => [code, a] as const)));
     this.releaseAll();
   }
 
@@ -27,7 +57,7 @@ export class Fingers {
   }
 
   get state(): PlayerState {
-    return { breath: this.#breath, pitch: this.pitch };
+    return { breath: this.#breath, pitch: this.pitch, ...(this.#pitches && { pitches: this.#pitches }) };
   }
 
   isBound(code: string): boolean {
@@ -36,25 +66,24 @@ export class Fingers {
 
   /** La touche elle-même est enfoncée (celle du bis tient la première clé sans sa touche). */
   holds(action: Action): boolean {
-    return [...this.#held].some((c) => this.#actionOf.get(c) === action);
+    return this.#down().includes(action);
   }
 
-  /** Renvoie vrai si quelque chose a changé pour le sax. */
+  /** Renvoie vrai si quelque chose a changé pour l'instrument. */
   press(code: string): boolean {
     const action = this.#actionOf.get(code);
     if (!action || this.#held.has(code)) return false;
     this.#held.add(code);
     // Chaque appui sur une touche de souffle est une attaque, même si une autre est encore tenue.
-    if (action === "souffle") this.#breath = ++this.#attacks;
-    else this.#update();
+    if (this.#blows(action)) this.#breath = ++this.#attacks;
+    if (action !== "souffle") this.#update();
     return true;
   }
 
   release(code: string): boolean {
     if (!this.#held.delete(code)) return false;
-    if (this.#actionOf.get(code) === "souffle") {
-      if (![...this.#held].some((c) => this.#actionOf.get(c) === "souffle")) this.#breath = 0;
-    } else this.#update();
+    if (!this.#down().some((a) => this.#blows(a))) this.#breath = 0;
+    if (this.#actionOf.get(code) !== "souffle") this.#update();
     return true;
   }
 
@@ -64,15 +93,27 @@ export class Fingers {
     this.#update();
   }
 
+  #blows(action: Action): boolean {
+    return BREATHS[this.#playing.instrument].includes(action);
+  }
+  #down(): Action[] {
+    return [...this.#held].map((c) => this.#actionOf.get(c)!);
+  }
+
   #update(): void {
-    const keys = new Set<SaxKey>();
-    for (const code of this.#held) {
-      const action = this.#actionOf.get(code);
-      if (!action || action === "souffle") continue;
-      keys.add(action);
-      if (action === "bis") keys.add("g1"); // l'index gauche couvre les deux nacres
+    const down = this.#down().filter((a): a is Key => a !== "souffle");
+    if (this.#playing.instrument === "sax") {
+      // L'index gauche couvre les deux nacres.
+      this.keys = new Set(down.flatMap((k) => (k === "bis" ? [k, "g1" as const] : [k])));
+      this.pitch = soundingPitch(this.keys);
+      this.#pitches = undefined;
+      return;
     }
-    this.keys = keys;
-    this.pitch = soundingPitch(keys);
+    const { autoLips } = this.#playing;
+    const lip = down.findLast(isLip);
+    if (lip) this.#lip = lip;
+    this.keys = new Set([...down.filter((k) => !isLip(k)), ...(lip && !autoLips ? [lip] : [])]);
+    this.pitch = trumpetPitch(this.keys, this.#lip);
+    this.#pitches = autoLips ? trumpetNotes(this.keys) : undefined;
   }
 }

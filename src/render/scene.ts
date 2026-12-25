@@ -1,6 +1,7 @@
 /** Le décor vivant autour de la partition : la scène, le canard, le public, et tout ce qui saute aux yeux. */
+import type { InstrumentId } from "../core/instruments";
 import { publicFile } from "../files";
-import { DECORS, HATS, HERO, type HeroAct } from "./heros-data";
+import { DECORS, HATS, HERO, TRUMPETER, type HeroAct } from "./heros-data";
 import { seeded } from "./layers";
 import { drawLettering } from "./lettering";
 import { PALETTE, withAlpha } from "./palette";
@@ -10,6 +11,9 @@ import type { Box, NoteResult } from "./types";
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
 const { encre: INK } = PALETTE;
+
+/** Le canard et son instrument. Les deux planches ont les mêmes cases et les mêmes poses, donc les mêmes chapeaux. */
+const PLAYERS: Readonly<Record<InstrumentId, { readonly file: string; readonly right: number; readonly bellX: number; readonly bellY: number }>> = { sax: HERO, trompette: TRUMPETER };
 
 const images = new Map<string, HTMLImageElement>();
 /** Le décor d'un morceau. Une partition ajoutée, « partition-bossa-1x2y3z », prend celui de son style. */
@@ -31,9 +35,9 @@ function settled(path: string): boolean {
   picture(path);
   return !path || images.get(path)!.complete;
 }
-/** Prépare les images d'un morceau et le chapeau porté avant de jouer. */
-export async function loadScene(song: string, hat = ""): Promise<void> {
-  const paths = [decorOf(song) ?? "", HERO.file, HATS[hat]?.file ?? ""].filter(Boolean);
+/** Prépare les images d'un morceau, le canard et le chapeau porté avant de jouer. */
+export async function loadScene(instrument: InstrumentId, song: string, hat = ""): Promise<void> {
+  const paths = [decorOf(song) ?? "", PLAYERS[instrument].file, HATS[hat]?.file ?? ""].filter(Boolean);
   await Promise.all(paths.map(async (path) => {
     picture(path);
     await images.get(path)!.decode().catch(() => undefined);
@@ -104,6 +108,7 @@ export function drawBackdrop(ctx: Ctx, box: Box, view: SceneView): void {
 }
 
 export interface HeroView {
+  readonly instrument: InstrumentId;
   readonly act: HeroAct;
   readonly beat: number;
   /** Secondes depuis le début d'un geste bref (couac), pour le jouer une fois. */
@@ -198,7 +203,7 @@ export const hatReady = (id: string): boolean => settled(HATS[id]?.file ?? "");
 
 /** Le canard, pieds posés en (x, y). Il se tasse et s'étire sur le temps. */
 export function drawHero(ctx: Ctx, x: number, y: number, height: number, view: HeroView): void {
-  const img = picture(HERO.file);
+  const img = picture(PLAYERS[view.instrument].file);
   // On attend le chapeau pour ne jamais montrer le canard tête nue.
   if (!img || (view.hat && !hatReady(view.hat.id))) return;
   const act = HERO.acts[view.act];
@@ -238,9 +243,11 @@ export function drawHero(ctx: Ctx, x: number, y: number, height: number, view: H
 }
 
 /** Où sort le son : le pavillon, pour un canard posé en (x, y). */
-export const bellOf = (x: number, y: number, height: number): readonly [number, number] => [
-  x + (HERO.bellX - HERO.footX) * (height / HERO.tall), y + (HERO.bellY - HERO.footY) * (height / HERO.tall),
+export const bellOf = (instrument: InstrumentId, x: number, y: number, height: number): readonly [number, number] => [
+  x + (PLAYERS[instrument].bellX - HERO.footX) * (height / HERO.tall), y + (PLAYERS[instrument].bellY - HERO.footY) * (height / HERO.tall),
 ];
+/** Le bord droit du canard quand il joue. */
+export const rightOf = (instrument: InstrumentId, x: number, height: number): number => x + (PLAYERS[instrument].right - HERO.footX) * (height / HERO.tall);
 
 const BURST = 0.5;
 const FLY = 0.55;

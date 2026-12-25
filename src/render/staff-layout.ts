@@ -4,9 +4,9 @@
  * x : pixels depuis le début du morceau, proportionnels au temps. y : pixels depuis la ligne du bas
  * de la portée, vers le bas (donc négatifs au-dessus). `gap` est l'écart entre deux lignes.
  */
+import { instrumentOf, usualFingering, type Instrument, type InstrumentId } from "../core/instruments";
+import { VALVES, type Fingering, type Key } from "../core/keys";
 import type { Accidental, NoteValue, ScoreSymbol, Timeline } from "../core/notation";
-import { primaryFingering } from "../core/fingerings";
-import type { Fingering, SaxKey } from "../core/keys";
 import { staffDegree } from "../core/pitch";
 import type { Box } from "./types";
 
@@ -223,8 +223,8 @@ export interface StaffMetrics {
   readonly rows: number;
 }
 
-/** Rangées des six doigts, avec un petit vide entre les mains. */
-export const HANDS_ROWS = 6.35;
+/** Rangées des doigts sous chaque note : les six du sax, avec un petit vide entre les mains, ou les trois pistons. */
+export const HANDS_ROWS: Readonly<Record<InstrumentId, number>> = { sax: 6.35, trompette: 3 };
 /** Hauteur d'une rangée et des noms, en interlignes. */
 const ROW = 1.12;
 const NAME = 1.6;
@@ -237,18 +237,26 @@ export interface StaffReach {
   /** Au-dessus, avec une étiquette en haut de la page qui ne couvre jamais la note la plus aiguë. */
   readonly aboveWithLabel: number;
   readonly below: number;
-  /** Rangée de l'octave, rangée des clés en plus : 1 si le morceau s'en sert. */
+  /** Rangée de l'octave, rangées des doigts, rangée des touches en plus : 1 si le morceau s'en sert. */
   readonly octave: 0 | 1;
+  readonly hands: number;
   readonly extra: 0 | 1;
 }
-const SIX: ReadonlySet<SaxKey> = new Set<SaxKey>(["g1", "g2", "g3", "d1", "d2", "d3", "bis", "octave"]);
-export const extraKey = (keys: Fingering): SaxKey | undefined => [...keys].find((k) => !SIX.has(k));
+const ROWED: ReadonlySet<Key> = new Set<Key>(["g1", "g2", "g3", "d1", "d2", "d3", "bis", "octave", ...VALVES]);
+/** La touche sans rangée à elle : une clé de paume, ou les lèvres de la trompette. */
+export const extraKey = (keys: Fingering): Key | undefined => [...keys].find((k) => !ROWED.has(k));
 
-const reaches = new WeakMap<Timeline, StaffReach>();
+type Room = Pick<StaffReach, "above" | "aboveWithLabel" | "below">;
+const rooms = new WeakMap<Timeline, Room>();
 
+/** `instrument` : avec les doigtés à montrer. */
+export function staffReach(timeline: Timeline, instrument: Instrument = instrumentOf(timeline.score.song)): StaffReach {
+  const some = (test: (keys: Fingering) => boolean): 0 | 1 => (timeline.notes.some((n) => test(usualFingering(instrument, n.midi))) ? 1 : 0);
+  return { ...roomFor(timeline), hands: HANDS_ROWS[instrument.id], octave: some((keys) => keys.has("octave")), extra: some((keys) => !!extraKey(keys)) };
+}
 /** Calculé une fois par morceau : la gravure entière est passée en revue. */
-export function staffReach(timeline: Timeline): StaffReach {
-  const known = reaches.get(timeline);
+function roomFor(timeline: Timeline): Room {
+  const known = rooms.get(timeline);
   if (known) return known;
   const degrees = timeline.score.notes.map((n) => staffDegree(n.pitch));
   // Hampes, ligatures et chiffres de triolet, en interlignes sous la ligne du bas, à une vitesse de défilement ordinaire.
@@ -256,20 +264,18 @@ export function staffReach(timeline: Timeline): StaffReach {
   const marks = [...glyphs.flatMap(({ stem }) => (stem ? [stem.y1, stem.y2] : [])), ...triplets.flatMap((t) => [t.y - 0.65, t.y + 0.65])];
   const highest = (Math.max(...degrees) - BOTTOM_LINE - 8) / 2;
   const above = Math.max(1.6, highest + 1.3, -4 - Math.min(...marks) + 0.15);
-  const reach: StaffReach = {
+  const room: Room = {
     above, aboveWithLabel: Math.max(above, highest + 2.55),
     below: Math.max(1.3, (BOTTOM_LINE - Math.min(...degrees)) / 2 + 1.1, Math.max(...marks) - NAME_AIR + 0.15),
-    octave: timeline.notes.some((n) => primaryFingering(n.midi).has("octave")) ? 1 : 0,
-    extra: timeline.notes.some((n) => extraKey(primaryFingering(n.midi))) ? 1 : 0,
   };
-  reaches.set(timeline, reach);
-  return reach;
+  rooms.set(timeline, room);
+  return room;
 }
 
 /** `most` : plus grand interligne permis. */
 export function staffMetrics(box: Box, reach: StaffReach, showNames: boolean, showFingerings: boolean, most = 34): StaffMetrics {
   const names = showNames ? NAME : 0;
-  const rows = showFingerings ? HANDS_ROWS + reach.octave + reach.extra : 0;
+  const rows = showFingerings ? reach.hands + reach.octave + reach.extra : 0;
   const fingers = rows ? rows * ROW + 0.4 : 0;
   const units = reach.above + 4 + reach.below + names + fingers + 0.3;
   const gap = Math.min(most, box.height / units);

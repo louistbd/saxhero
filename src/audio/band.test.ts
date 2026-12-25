@@ -79,6 +79,9 @@ describe("accompagnement", () => {
     // Une note bleue, ré♭ sur si♭7, garde sa tierce majeure ; une note brève ne change rien.
     expect(classes({ chords: all("Bb7"), melody: held("Bb4") }).has(2)).toBe(true);
     expect(classes({ chords: all("Bb7"), melody: Array(4).fill("C5:8 C5:8 C5:8 C5:8 C5:8 C5:8 C5:8 C5:8").join(" | ") }).has(2)).toBe(true);
+    // À la trompette, un do écrit s'entend si♭ : c'est la quarte de fa7, et la tierce, la, lui laisse la place.
+    expect(classes({ instrument: "trompette", chords: all("F7"), melody: held("C5") }).has(9)).toBe(false);
+    expect(classes({ instrument: "trompette", chords: all("F7"), melody: held("D5") }).has(9)).toBe(true);
   });
 
   it("ne rejoue pas la même mesure de basse quand les accords tournent en rond", () => {

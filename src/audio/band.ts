@@ -13,7 +13,8 @@
  * Un « + » à la fin ajoute une relance de batterie (« groove+ »).
  */
 import { parseChords, TICKS, type Chord, type Score } from "../core/notation";
-import { ALTO_TRANSPOSITION, parsePitch, pitchToMidi } from "../core/pitch";
+import { instrumentOf } from "../core/instruments";
+import { parsePitch, pitchToMidi } from "../core/pitch";
 import type { Drum } from "./orchestra";
 
 export type Part = "bass" | "ebass" | "piano" | "keys" | "guitar" | "banjo" | "strings" | "horn";
@@ -241,8 +242,9 @@ export function arrange(score: Score): BandEvent[] {
     return { chord: flat[i]!.chord, next: (flat[i + 1] ?? flat[loops ? 0 : i]!).chord };
   };
 
-  const held = score.notes.filter((n) => (n.ticks / TICKS) * (60 / song.bpm) >= HELD).map((n) => ({ from: n.tick, to: n.tick + n.ticks, midi: n.midi + ALTO_TRANSPOSITION }));
-  /** Un accord qui laisse la place au sax : la voisine d'un demi-ton d'une note tenue devient cette note, ou se tait. */
+  const { transposition } = instrumentOf(song);
+  const held = score.notes.filter((n) => (n.ticks / TICKS) * (60 / song.bpm) >= HELD).map((n) => ({ from: n.tick, to: n.tick + n.ticks, midi: n.midi + transposition }));
+  /** Un accord qui laisse la place au soliste : la voisine d'un demi-ton d'une note tenue devient cette note, ou se tait. */
   const strum = (part: Part, tick: number, ticks: number, midis: readonly number[], gain: number, spread = 0): void => {
     const end = tick + ticks;
     const { chord } = chordAt(end - 1);

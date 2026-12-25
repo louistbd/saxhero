@@ -4,7 +4,8 @@
  * Le contexte est déjà à l'échelle de l'écran : toutes les tailles sont en pixels CSS.
  */
 import type { Grade } from "../core/judge";
-import type { Fingering, SaxKey } from "../core/keys";
+import type { Instrument } from "../core/instruments";
+import type { Fingering, Key, SaxKey } from "../core/keys";
 import type { Timeline } from "../core/notation";
 
 export interface Box {
@@ -39,8 +40,10 @@ export interface StaffView {
   readonly writing?: boolean | undefined;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
+  /** L'instrument, avec les doigtés à montrer. */
+  readonly instrument: Instrument;
   /** Lettre du clavier de chaque clé. */
-  readonly labels: ReadonlyMap<SaxKey, string>;
+  readonly labels: ReadonlyMap<Key, string>;
   /** À partir de cette note, pas de doigts : le joueur doigte de mémoire (mode Apprendre). */
   readonly fingeringsHiddenFrom?: number | undefined;
 }
@@ -66,7 +69,7 @@ export interface SaxView {
   /** Clés à enfoncer pour la prochaine note. */
   readonly expected?: Fingering | undefined;
   /** Lettre du clavier à écrire sur chaque clé ; vide : aucune lettre. */
-  readonly labels: ReadonlyMap<SaxKey, string>;
+  readonly labels: ReadonlyMap<Key, string>;
   /** Encre des lettres écrites à côté du sax, sur le papier ; claire sinon. */
   readonly ink?: string | undefined;
   readonly blowing: boolean;

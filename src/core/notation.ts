@@ -1,11 +1,12 @@
 /**
  * Notation : un morceau est écrit en texte, compilé en partition, puis en temps réel.
  *
- * Mélodie en notes ÉCRITES pour l'alto, mesures séparées par « | » :
+ * Mélodie en notes ÉCRITES pour l'instrument du joueur, mesures séparées par « | » :
  *   F4:4    noire        C5:2.  blanche pointée     A4:8t  croche de triolet
  *   r:8     demi-soupir  C5:1~  liée à la suivante  (1, 2, 4, 8, 16, 32)
  * Accords en notes RÉELLES (piano, basse), une case par mesure : « Ab Db7 | Bbm7 ».
  */
+import type { InstrumentId } from "./instruments";
 import { parsePitch, pitchToMidi, type Alter, type Pitch, type Step } from "./pitch";
 import type { Tune } from "./tune";
 
@@ -24,6 +25,8 @@ export interface Section {
 export interface SongSource {
   readonly id: string;
   readonly title: string;
+  /** Pour quel instrument il est écrit. Rien : le sax alto. `songFor` passe de l'un à l'autre. */
+  readonly instrument?: InstrumentId;
   /** Auteur et date, tels qu'affichés. */
   readonly credit: string;
   readonly level: Level;

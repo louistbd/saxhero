@@ -44,8 +44,8 @@ export function sheetsScreen(app: App): Screen {
     }
     try {
       const sheet = readMusicXml(await openSheet(await file.arrayBuffer()));
-      const first = firstChoice(sheet, file.name);
-      songFromSheet(sheet, first);
+      const first = firstChoice(sheet, file.name, app.instrument);
+      songFromSheet(sheet, first, app.instrument);
       say(`« ${file.name} » est lue.`);
       showForm(sheet, first);
     } catch (e) {
@@ -57,13 +57,13 @@ export function sheetsScreen(app: App): Screen {
   function openExample(): void {
     const sheet = readMusicXml(exampleSheet());
     say("Un exemple : le thème des Saints. Change l'orchestre, écoute, puis ajoute-le.");
-    showForm(sheet, firstChoice(sheet));
+    showForm(sheet, firstChoice(sheet, "", app.instrument));
   }
 
   /** Les réglages de la partition qu'on vient d'ouvrir. */
   function showForm(sheet: Sheet, first: SheetChoice): void {
     let now = first;
-    let song = songFromSheet(sheet, now);
+    let song = songFromSheet(sheet, now, app.instrument);
     let playing = false;
     const summary = h("p", { class: "resume" });
     const listen = button("Écouter", () => { playing = !playing; hear(); });
@@ -75,7 +75,7 @@ export function sheetsScreen(app: App): Screen {
     }
     function change(patch: Partial<SheetChoice>): void {
       try {
-        song = songFromSheet(sheet, { ...now, ...patch });
+        song = songFromSheet(sheet, { ...now, ...patch }, app.instrument);
         now = { ...now, ...patch };
       } catch (e) {
         say(e instanceof SheetError ? e.message : "Cette partie n'a pas pu être lue.", true);

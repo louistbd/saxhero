@@ -2,8 +2,7 @@
  * Ce qu'un morceau demande au joueur, à la vraie vitesse. Les étoiles et l'ordre de l'accueil en viennent.
  * L'échelle est calée sur les onze premiers morceaux, dont la difficulté a été validée en jouant.
  */
-import { primaryFingering } from "./fingerings";
-import type { SaxKey } from "./keys";
+import { INSTRUMENTS, instrumentOf, usualFingering, VALVES_ONLY } from "./instruments";
 import { compileScore, makeTimeline, TICKS, type Level, type SongSource } from "./notation";
 
 /** Secondes sur lesquelles on compte les clés qui bougent, pour trouver les passages chargés. */
@@ -13,11 +12,13 @@ export function effortOf(song: SongSource): number {
   const score = compileScore(song);
   const { notes } = makeTimeline(score, 1);
   const span = Math.max(1, notes.at(-1)!.end - notes[0]!.start);
-  const keys = notes.map((n) => primaryFingering(n.midi) ?? new Set<SaxKey>());
-  /** Clés à enfoncer ou à lâcher pour arriver sur chaque note. */
+  // À la trompette, chaque note se souffle : une touche de plus que les pistons.
+  const [played, breath] = instrumentOf(song).id === "trompette" ? [VALVES_ONLY, 1] : [INSTRUMENTS.sax, 0];
+  const keys = notes.map((n) => usualFingering(played, n.midi));
+  /** Touches à enfoncer ou à lâcher pour arriver sur chaque note. */
   const moves = keys.map((now, i) => {
     const before = keys[i - 1] ?? now;
-    return [...now].filter((k) => !before.has(k)).length + [...before].filter((k) => !now.has(k)).length;
+    return breath + [...now].filter((k) => !before.has(k)).length + [...before].filter((k) => !now.has(k)).length;
   });
   let to = 1;
   let inside = 0;

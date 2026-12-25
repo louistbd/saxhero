@@ -1,13 +1,18 @@
-/** Touches du clavier → clés du sax. Position physique (`event.code`), donc valable en AZERTY comme en QWERTY. */
-import { SAX_KEYS, type SaxKey } from "../core/keys";
+/** Touches du clavier → clés de l'instrument. Position physique (`event.code`), donc valable en AZERTY comme en QWERTY. */
+import type { InstrumentId } from "../core/instruments";
+import { LIPS, SAX_KEYS, TRUMPET_KEYS, type Key } from "../core/keys";
 
-export type Action = SaxKey | "souffle";
-export const ACTIONS: readonly Action[] = [...SAX_KEYS, "souffle"];
+export type Action = Key | "souffle";
+/** Tout ce qui se joue sur chaque instrument. Une même touche peut servir aux deux. */
+export const ACTIONS: Readonly<Record<InstrumentId, readonly Action[]>> = { sax: [...SAX_KEYS, "souffle"], trompette: TRUMPET_KEYS };
+/** Ce qui fait souffler. À la trompette, on souffle et on choisit ses lèvres d'un même geste. */
+export const BREATHS: Readonly<Record<InstrumentId, readonly Action[]>> = { sax: ["souffle"], trompette: LIPS };
 export type Bindings = Readonly<Record<Action, readonly string[]>>;
 
 /**
  * Les touches suivent le tube, de gauche à droite : S D F puis J K L. Seul D : do. Seul S : si. S et D : la.
  * X fait le si♭ d'un seul doigt, le pouce gauche tient l'octave sur la barre d'espace, comme derrière un vrai sax.
+ * Trompette : les pistons sous la main droite, le souffle sous la gauche, du plus grave au plus aigu.
  */
 export const DEFAULT_BINDINGS: Bindings = {
   octave: ["Space"],
@@ -20,6 +25,8 @@ export const DEFAULT_BINDINGS: Bindings = {
   coteSib: ["KeyU"], coteDo: ["KeyY"], coteMi: ["KeyI"],
   faDieseAigu: ["KeyO"], faDieseTrille: ["Period"],
   souffle: ["KeyN", "KeyB"],
+  p1: ["KeyJ"], p2: ["KeyK"], p3: ["KeyL"],
+  levreDoGrave: ["Space"], levreSol: ["KeyA"], levreDo: ["KeyS"], levreMi: ["KeyD"], levreSolAigu: ["KeyF"], levreDoAigu: ["KeyG"],
 };
 
 /** Les rangées du clavier, pour le dessiner. */
@@ -89,24 +96,29 @@ export const actionLabel = (bindings: Bindings, action: Action): string => {
   return code ? codeLabel(code) : "aucune";
 };
 
-export function saxLabels(bindings: Bindings): Map<SaxKey, string> {
-  return new Map(SAX_KEYS.filter((k) => bindings[k].length > 0).map((k) => [k, actionLabel(bindings, k)]));
+/** Ce qui est écrit sur la touche de chaque clé. */
+export function keyLabels(bindings: Bindings, instrument: InstrumentId): Map<Key, string> {
+  const keys = instrument === "sax" ? SAX_KEYS : TRUMPET_KEYS;
+  return new Map(keys.filter((k) => bindings[k].length > 0).map((k) => [k, actionLabel(bindings, k)]));
 }
 
-/** Donne une touche à une action et la retire à celle qui l'avait. */
+/** Donne une touche à une action et la retire à celle qui l'avait sur le même instrument. */
 export function rebind(bindings: Bindings, action: Action, code: string): Bindings {
-  const next = Object.fromEntries(
-    ACTIONS.map((a) => [a, a === action ? [code] : bindings[a].filter((c) => c !== code)]),
-  );
-  return next as unknown as Bindings;
+  const others = Object.values(ACTIONS).find((list) => list.includes(action))!;
+  return { ...bindings, ...Object.fromEntries(others.map((a) => [a, a === action ? [code] : bindings[a].filter((c) => c !== code)])) };
 }
 
-export const unboundActions = (bindings: Bindings): Action[] => ACTIONS.filter((a) => bindings[a].length === 0);
+/** Remet les touches d'origine d'un instrument, sans toucher à celles de l'autre. */
+export const originalKeys = (bindings: Bindings, instrument: InstrumentId): Bindings =>
+  ({ ...bindings, ...Object.fromEntries(ACTIONS[instrument].map((a) => [a, DEFAULT_BINDINGS[a]])) });
 
-/** Relit des touches enregistrées ; toute donnée abîmée redonne les touches d'origine. */
+export const unboundActions = (bindings: Bindings, instrument: InstrumentId): Action[] => ACTIONS[instrument].filter((a) => bindings[a].length === 0);
+
+/** Relit des touches enregistrées. Un instrument dont il en manque, ou dont une est abîmée, reprend celles d'origine. */
 export function readBindings(value: unknown): Bindings {
   if (typeof value !== "object" || value === null) return DEFAULT_BINDINGS;
   const saved = value as Record<string, unknown>;
-  const ok = ACTIONS.every((a) => Array.isArray(saved[a]) && (saved[a] as unknown[]).every((c) => typeof c === "string"));
-  return ok ? (Object.fromEntries(ACTIONS.map((a) => [a, saved[a]])) as unknown as Bindings) : DEFAULT_BINDINGS;
+  const fine = (a: Action): boolean => Array.isArray(saved[a]) && (saved[a] as unknown[]).every((c) => typeof c === "string");
+  const kept = Object.values(ACTIONS).filter((list) => list.every(fine)).flat();
+  return kept.length > 0 ? { ...DEFAULT_BINDINGS, ...Object.fromEntries(kept.map((a) => [a, saved[a]])) } : DEFAULT_BINDINGS;
 }

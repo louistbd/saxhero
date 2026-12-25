@@ -15,6 +15,15 @@
   l'autre, aigus adoucis, boucle ajoutée, mono, mp3 à 128 kbit/s. L'air de l'attaque, les liaisons, la salle et le
   vibrato (sauf celui du soprano) sont ajoutés par le jeu.
 
+## Trompettes (sons modifiés)
+
+- **Trompette chantante**, **de velours**, **de fanfare** et **bouchée** : trompette jouée fort, doucement, et avec une sourdine
+  Harmon, de [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios,
+  licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Modifiées** par `tools/fabriquer-trompette.mjs` : début coupé, hauteur vérifiée, niveau et timbre rapprochés d'une note à
+  l'autre, aigus adoucis, boucle ajoutée, mono, mp3 à 128 kbit/s. La trompette chantante est jouée fort, puis ramenée vers le
+  timbre de la même note jouée doucement. Le vibrato, les liaisons et la salle sont ajoutés par le jeu.
+
 ## Piano (sons modifiés)
 
 - Paquet npm [`tonejs-instrument-piano-mp3`](https://www.npmjs.com/package/tonejs-instrument-piano-mp3) 1.1.2.
@@ -43,9 +52,9 @@ Modifications (`tools/fabriquer-orchestre.mjs`) : début coupé, fin en fondu, h
 - *The Entertainer* : gravure du [Mutopia Project](https://www.mutopiaproject.org/) n° 2016/11/25-263,
   par Chris Sawer et Simon Albrecht, licence CC0, d'après l'édition de 1902.
 
-## Dessin du saxophone
+## Dessins
 
-- Canard, public, décors et sax du jeu : modèles 3D originaux faits pour Sax Hero (dossier `tools`), calculé avec [Blender](https://www.blender.org/).
+- Canard, chapeaux, décors, sax et trompette du jeu : modèles 3D originaux faits pour Sax Hero (dossier `tools`), calculés avec [Blender](https://www.blender.org/).
   Aucune image ni aucun modèle existant n'est repris. Photos regardées pour les proportions : [docs/sources.md](docs/sources.md).
 
 ## Polices

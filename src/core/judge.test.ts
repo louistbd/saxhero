@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Judge, windowsFor, type JudgeEvent } from "./judge";
+import { fingering, type Valve } from "./keys";
 import type { TimedNote } from "./notation";
+import { trumpetNotes } from "./trumpet";
 
 /** Notes [midi, début, fin] en secondes. */
 const N = (...list: [number, number, number][]): TimedNote[] =>
@@ -150,5 +152,59 @@ describe("souffle automatique (débutant)", () => {
   });
   it("ne fait jamais de couac", () => {
     expect(kinds(play(notes, [[0.1, 0, D], [0.3, 0, E]], { autoBreath: true }))).not.toContain("couac");
+  });
+});
+
+describe("trompette, lèvres automatiques", () => {
+  const G4 = 67, F4 = 65, A4 = 69;
+  /** Rejoue des gestes [instant, souffle, pistons], et note après chacun la hauteur que prennent les lèvres. */
+  function blow(notes: TimedNote[], gestures: [number, number, string][]): { kinds: string[]; heard: number[] } {
+    const j = new Judge(notes, { autoBreath: false });
+    const events: JudgeEvent[] = [], heard: number[] = [];
+    for (const [t, breath, valves] of gestures) {
+      const pitches = trumpetNotes(fingering(...[...valves].map((v) => `p${v}` as Valve)));
+      events.push(...j.input(t, { breath, pitch: 0, pitches }));
+      heard.push(j.pitch);
+    }
+    events.push(...j.advance(100));
+    return { kinds: kinds(events).filter((k) => k !== "held"), heard };
+  }
+  it("les pistons suffisent : les lèvres vont chercher la note attendue", () => {
+    const { kinds, heard } = blow(N([C, 1, 1.5], [G4, 1.5, 2], [E, 2, 2.5], [F4, 2.5, 3]), [[1, 1, ""], [1.5, 2, ""], [2, 3, ""], [2.5, 4, "1"], [3, 0, "1"]]);
+    expect(kinds).toEqual(["parfait", "parfait", "parfait", "parfait"]);
+    expect(heard.slice(0, 4)).toEqual([C, G4, E, F4]);
+  });
+  it("demande un nouveau souffle entre deux notes de mêmes pistons", () => {
+    expect(blow(N([C, 1, 1.5], [G4, 1.5, 2]), [[1, 1, ""], [2, 0, ""]]).kinds).toEqual(["parfait", "raté:liée"]);
+  });
+  it("lie deux notes quand les pistons changent", () => {
+    const { kinds, heard } = blow(N([C, 1, 1.5], [D, 1.5, 2], [C, 2, 2.5]), [[1, 1, ""], [1.5, 1, "1"], [2, 1, ""], [2.5, 0, ""]]);
+    expect(kinds).toEqual(["parfait", "parfait", "parfait"]);
+    expect(heard.slice(0, 3)).toEqual([C, D, C]);
+  });
+  it("de mauvais pistons donnent la note la plus proche, qui est fausse", () => {
+    const { kinds, heard } = blow(N([G4, 1, 1.5]), [[1, 1, "2"], [1.5, 0, "2"]]);
+    expect(kinds).toEqual(["raté:fausse"]);
+    expect(heard[0]).toBe(66);
+  });
+  it("ne change pas de note tant que les doigts et le souffle ne bougent pas", () => {
+    const { heard } = blow(N([C, 1, 1.5], [G4, 1.5, 2], [C, 5, 6]), [[1, 1, ""], [1.6, 1, ""], [1.7, 0, ""], [3, 2, ""], [3.5, 2, "1"], [3.6, 2, ""]]);
+    expect(heard.slice(0, 3)).toEqual([C, C, C]);
+    // Entre deux phrases, on entend la dernière note du morceau.
+    expect(heard[3]).toBe(G4);
+  });
+  it("deux doigtés de la même note : passer de l'un à l'autre ne coupe rien", () => {
+    const { kinds, heard } = blow(N([A4, 1, 2]), [[1, 1, "12"], [1.4, 1, "3"], [2, 0, "3"]]);
+    expect(kinds).toEqual(["parfait"]);
+    expect(heard).toEqual([A4, A4, A4]);
+  });
+  it("un souffle loin de toute note est un couac", () => {
+    expect(blow(N([C, 3, 4]), [[1, 1, ""], [1.2, 0, ""], [3, 2, ""], [4, 0, ""]]).kinds).toEqual(["couac", "parfait"]);
+  });
+  it("prend le plus tardif du souffle et des pistons", () => {
+    const j = new Judge(N([D, 1, 2]), { autoBreath: false });
+    const open = trumpetNotes(fingering()), first = trumpetNotes(fingering("p1"));
+    const events = [...j.input(1, { breath: 1, pitch: 0, pitches: open }), ...j.input(1.08, { breath: 1, pitch: 0, pitches: first }), ...j.advance(5)];
+    expect(events[0]).toMatchObject({ type: "hit", grade: "bien" });
   });
 });

@@ -1,10 +1,12 @@
 /** Ce que tous les écrans partagent : son, doigts, réglages, navigation. */
 import { createAudioEngine } from "../audio/engine";
-import { SAX_VOICES } from "../audio/timbre";
+import { VOICES, type SaxVoice } from "../audio/timbre";
 import type { AudioEngine } from "../audio/types";
 import { FIRST_HAT, ownsHat, shines } from "../core/hats";
-import type { SaxKey } from "../core/keys";
-import { chooseLayout, saxLabels } from "../input/bindings";
+import { INSTRUMENTS, usualFingering, VALVES_ONLY, type Instrument, type InstrumentId } from "../core/instruments";
+import { isLip, type Fingering, type Key } from "../core/keys";
+import { nearestTo } from "../core/trumpet";
+import { chooseLayout, keyLabels, type Action } from "../input/bindings";
 import { Fingers } from "../input/fingers";
 import type { Hands } from "./run";
 import { loadSettings, rankOf, saveSettings, type Settings } from "./store";
@@ -26,7 +28,7 @@ export class App {
   settings: Settings;
   /** Le chapeau que porte le canard. */
   hat: { readonly id: string; readonly shiny: boolean };
-  labels: ReadonlyMap<SaxKey, string>;
+  labels: ReadonlyMap<Key, string>;
   /** Avancement du chargement des sons, de 0 à 1. */
   loaded = 0;
   /** Vrai quand tous les sons sont prêts, faux si le chargement a échoué. */
@@ -47,8 +49,8 @@ export class App {
     this.audio = createAudioEngine();
     this.audio.setVolumes(this.settings.volumes);
     this.#setVoice();
-    this.fingers = new Fingers(this.settings.bindings);
-    this.labels = saxLabels(this.settings.bindings);
+    this.fingers = new Fingers(this.settings.bindings, this.settings);
+    this.labels = keyLabels(this.settings.bindings, this.settings.instrument);
     this.loading = this.loadSounds();
     addEventListener("keydown", (e) => this.#onKey(e, true));
     addEventListener("keyup", (e) => this.#onKey(e, false));
@@ -76,11 +78,43 @@ export class App {
     return { state: this.fingers.state, keys: this.fingers.keys };
   }
 
+  /** L'instrument que le joueur a choisi. */
+  get instrument(): InstrumentId {
+    return this.settings.instrument;
+  }
+  /** Le même, avec les doigtés à montrer : sans les lèvres quand le jeu s'en occupe. */
+  get player(): Instrument {
+    return this.instrument === "trompette" && this.fingers.playing.autoLips ? VALVES_ONLY : INSTRUMENTS[this.instrument];
+  }
+  fingering(midi: number): Fingering {
+    return usualFingering(this.player, midi);
+  }
+  /** Les premiers pas de cet instrument ont été vus. */
+  get welcomed(): boolean {
+    return this.instrument === "sax" ? this.settings.welcomed : this.settings.trumpetWelcomed;
+  }
+  welcome(): void {
+    this.update(this.instrument === "sax" ? { welcomed: true } : { trumpetWelcomed: true });
+  }
+  /** Au sax, le jeu peut souffler à la place du joueur. À la trompette, souffler fait partie du jeu. */
+  get autoBreath(): boolean {
+    return this.instrument === "sax" && this.settings.autoBreath;
+  }
+  /** Ce qui fait sonner cette note, une fois les doigts posés. */
+  breathFor(midi: number): Action {
+    return this.instrument === "sax" ? "souffle" : [...this.fingering(midi)].find(isLip) ?? "levreDoGrave";
+  }
+  /** Jusqu'au prochain écran, le joueur choisit lui-même ses lèvres : sans note à viser, le jeu ne peut pas les deviner. */
+  freeLips(): void {
+    this.fingers.play({ instrument: this.instrument, autoLips: false });
+  }
+
   show(screen: (app: App) => Screen): void {
     this.#screen?.destroy();
     this.#hands.clear();
     this.#keys.length = 0;
     this.audio.play({ breath: 0, pitch: this.fingers.pitch });
+    this.fingers.play(this.settings);
     document.documentElement.classList.toggle("calme", this.calm);
     this.#screen = screen(this);
     this.#root.replaceChildren(this.#screen.el);
@@ -92,20 +126,28 @@ export class App {
   update(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
     saveSettings(this.settings);
-    if (patch.voice !== undefined) this.#setVoice();
+    if (patch.instrument || patch.voice !== undefined || patch.trumpetVoice !== undefined) this.#setVoice();
+    if (patch.instrument || patch.autoLips !== undefined) this.fingers.play(this.settings);
     if (patch.hat !== undefined) this.hat = this.#wornHat();
     if (patch.volumes) this.audio.setVolumes(patch.volumes);
     if (patch.bindings) this.fingers.setBindings(patch.bindings);
     if (patch.layout) chooseLayout(patch.layout);
-    if (patch.bindings || patch.layout) this.refreshLabels();
+    if (patch.bindings || patch.layout || patch.instrument) this.refreshLabels();
   }
 
-  /** Le sax choisi, ou le premier si le choix n'existe plus. */
-  get voice(): (typeof SAX_VOICES)[number] {
-    return SAX_VOICES.find((v) => v.id === this.settings.voice) ?? SAX_VOICES[0]!;
+  /** Les sons de l'instrument, et celui qui est choisi : le premier si le choix n'existe plus. */
+  get voices(): readonly SaxVoice[] {
+    return VOICES[this.instrument];
+  }
+  get voice(): SaxVoice {
+    const id = this.instrument === "sax" ? this.settings.voice : this.settings.trumpetVoice;
+    return this.voices.find((v) => v.id === id) ?? this.voices[0]!;
+  }
+  chooseVoice(id: string): void {
+    this.update(this.instrument === "sax" ? { voice: id } : { trumpetVoice: id });
   }
   #setVoice(): void {
-    this.audio.setVoice(this.voice.id).catch((e: unknown) => console.warn("Ce sax n'a pas pu être chargé", e));
+    this.audio.setVoice(this.voice.id).catch((e: unknown) => console.warn("Ce son n'a pas pu être chargé", e));
   }
 
   /** Le chapeau choisi, ou celui de départ s'il n'est pas encore gagné. */
@@ -115,7 +157,7 @@ export class App {
   }
 
   refreshLabels(): void {
-    this.labels = saxLabels(this.settings.bindings);
+    this.labels = keyLabels(this.settings.bindings, this.instrument);
   }
 
   /** Écoute les mains jusqu'au changement d'écran, ou jusqu'à l'appel de la fonction renvoyée. */
@@ -124,7 +166,7 @@ export class App {
     return () => this.#hands.delete(listener);
   }
 
-  /** Écoute les touches brutes, avant le sax. La dernière inscrite passe en premier. */
+  /** Écoute les touches brutes, avant l'instrument. La dernière inscrite passe en premier. */
   onKey(listener: KeyListener): () => void {
     this.#keys.push(listener);
     return () => {
@@ -149,7 +191,7 @@ export class App {
     // Les raccourcis du navigateur et les champs de saisie restent libres.
     if (down && (e.ctrlKey || e.metaKey || e.altKey)) return;
     if (!this.fingers.isBound(e.code)) return;
-    // Les doigts sont revenus sur le sax. Au clavier, une liste s'ouvre avec Alt + flèche.
+    // Les doigts sont revenus sur l'instrument. Au clavier, une liste s'ouvre avec Alt + flèche.
     if (down && e.target instanceof HTMLSelectElement) e.target.blur();
     e.preventDefault();
     if (down ? this.fingers.press(e.code) : this.fingers.release(e.code)) this.#emit(e.timeStamp);
@@ -166,38 +208,47 @@ export class App {
   }
 }
 
-/** Temps laissé aux doigts pour finir de se lever, en secondes. */
+/** Temps laissé aux doigts pour finir de bouger, en secondes. */
 const LIFT = 0.045;
 
 /**
- * Jeu libre : on entend ce qu'on joue, sans morceau. À appeler à chaque image ; dit si le sax sonne.
+ * Jeu libre : on entend ce qu'on joue, sans morceau. À appeler à chaque image ; rend la note qui sonne, ou rien.
  * `gesture` reçoit chaque geste à son heure exacte : 0 pour le silence, un nouveau numéro à chaque souffle.
+ * `aim` : la note que visent les lèvres automatiques de la trompette.
  */
-export function freePlay(app: App, gesture?: (performanceMs: number, breath: number, pitch: number) => void): () => boolean {
+export function freePlay(app: App, gesture?: (performanceMs: number, breath: number, pitch: number) => void, aim: () => number = () => 67): () => number | undefined {
+  const trumpet = app.instrument === "trompette";
+  let last = app.hands;
   let breath = 0;
   let count = 1_000_000;
+  /** La note que demandent les doigts, et celle qu'on entend. */
+  let wanted = 0;
   let pitch = 0;
-  let fingers = 0;
-  let liftedAt = -Infinity;
-  const update = (): void => {
-    const { state, keys } = app.hands;
+  let movedAt = -Infinity;
+  const update = (): number | undefined => {
+    const { hands } = app;
+    const { state, keys } = hands;
     const now = app.audio.clock();
-    if (!app.settings.autoBreath || state.breath) breath = state.breath;
+    const blown = breath;
+    if (!app.autoBreath || state.breath) breath = state.breath;
     else if (keys.size === 0) breath = 0;
     else if (breath === 0) breath = ++count;
-    if (keys.size < fingers && breath) liftedAt = now;
-    else if (keys.size > fingers || !breath) liftedAt = -Infinity;
-    fingers = keys.size;
-    // Les doigts se lèvent l'un après l'autre : on ne fait pas entendre les notes de passage.
-    if (breath && now - liftedAt >= LIFT) pitch = state.pitch;
-    app.audio.play({ breath, pitch: breath ? pitch : state.pitch });
+    const same = breath !== 0 && breath === blown;
+    // Les lèvres automatiques ne bougent qu'avec un geste : une note tenue ne change pas toute seule.
+    const next = !state.pitches ? state.pitch : same && state.pitches === last.state.pitches ? wanted : nearestTo(state.pitches, aim());
+    // Les doigts se lèvent l'un après l'autre : on ne fait pas entendre les notes de passage. Une clé de sax qui se pose
+    // s'entend tout de suite ; les pistons, eux, bougent ensemble dans un même souffle.
+    if (trumpet ? same && next !== wanted : breath && keys.size < last.keys.size) movedAt = now;
+    else if (trumpet ? !same : keys.size > last.keys.size || !breath) movedAt = -Infinity;
+    last = hands;
+    wanted = next;
+    if (breath && now - movedAt >= LIFT) pitch = wanted;
+    app.audio.play({ breath, pitch: breath ? pitch : wanted });
+    return breath ? pitch : undefined;
   };
-  app.onHands((at, { state }) => {
+  app.onHands((at) => {
     update();
-    gesture?.(at, breath, state.pitch);
+    gesture?.(at, breath, wanted);
   });
-  return () => {
-    update();
-    return breath > 0;
-  };
+  return update;
 }

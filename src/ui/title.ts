@@ -2,7 +2,7 @@
 import { SONGS } from "../songs";
 import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
-import { firstStepsScreen } from "./firstSteps";
+import { chooseInstrumentScreen } from "./firstSteps";
 import { homeScreen } from "./home";
 import { createLobby, logo } from "./lobby";
 import { themeOf, wear } from "./themes";
@@ -15,7 +15,7 @@ export function titleScreen(app: App): Screen {
     if (gone) return;
     gone = true;
     void app.audio.unlock().then(() => app.audio.effect("valider"));
-    app.show(app.settings.welcomed ? homeScreen : firstStepsScreen);
+    app.show(app.settings.welcomed || app.settings.trumpetWelcomed ? homeScreen : chooseInstrumentScreen);
   };
   const el = h("main", { class: "ecran titre", onclick: enter }, lobby.canvas,
     h("div", { class: "titre-bloc" }, logo(),

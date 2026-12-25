@@ -1,28 +1,32 @@
 /**
  * Banc d'essai du dessin, hors du site construit : npx vite, puis /tools/demo-visuel.html?vue=sax&w=340&h=690
- * Paramètres : vue (sax, portee, doigtes), w, h, t (instant), anime=1, calme=1, attendu, appuye (clés séparées
- * par des virgules), souffle=1, morceau, noms=0, pps, midi, couac, boucle=1,
+ * Paramètres : vue (sax, portee, doigtes), instrument (sax, trompette), w, h, t (instant), anime=1, calme=1, attendu,
+ * appuye (clés séparées par des virgules), souffle=1, morceau, noms=0, midi, boucle=1, fixe=1,
  * papier (couleur du fond, sans #), lettres=1.
  */
-import type { SaxKey } from "../src/core/keys";
-import { DEFAULT_BINDINGS, saxLabels } from "../src/input/bindings";
+import { INSTRUMENTS, isInstrument } from "../src/core/instruments";
+import type { Key } from "../src/core/keys";
+import { DEFAULT_BINDINGS, keyLabels } from "../src/input/bindings";
 import { loadFonts } from "../src/render/fonts";
 import { createSaxRenderer } from "../src/render/sax";
 import { loadSax } from "../src/render/sax-images";
 import { drawFingering } from "../src/render/diagram";
 import { createStaffRenderer } from "../src/render/staff";
-import { FINGERING_CHART } from "../src/core/fingerings";
 import { compileScore, makeTimeline, type SongSource } from "../src/core/notation";
+import { songFor } from "../src/core/transpose";
 import { frenchNameOfMidi } from "../src/core/pitch";
 import type { NoteResult } from "../src/render/types";
 import { saints } from "../src/songs/saints";
 
 const q = new URLSearchParams(location.search);
 const num = (name: string, fallback: number): number => Number(q.get(name) ?? fallback);
+const player = q.get("instrument");
+const instrument = INSTRUMENTS[isInstrument(player) ? player : "sax"];
+const labels = q.has("lettres") ? keyLabels(DEFAULT_BINDINGS, instrument.id) : new Map<Key, string>();
 const upright = (q.get("vue") ?? "sax") === "sax";
 const w = num("w", upright ? 340 : 1400);
 const h = num("h", upright ? 690 : 300);
-const keys = (name: string): Set<SaxKey> => new Set((q.get(name) ?? "").split(",").filter(Boolean) as SaxKey[]);
+const keys = (name: string): Set<Key> => new Set((q.get(name) ?? "").split(",").filter(Boolean) as Key[]);
 
 const canvas = document.querySelector("canvas")!;
 const ratio = devicePixelRatio;
@@ -50,7 +54,7 @@ const long: SongSource = {
   chords: Array(20).fill("C").join(" | "),
 };
 const song = { essai, long, saints }[q.get("morceau") ?? "essai"] ?? essai;
-const timeline = makeTimeline(compileScore(song), num("vitesse", 1));
+const timeline = makeTimeline(compileScore(songFor(song, instrument.id)), num("vitesse", 1));
 
 function drawStaff(time: number): void {
   const results = new Map<number, NoteResult>();
@@ -58,11 +62,10 @@ function drawStaff(time: number): void {
   for (const n of timeline.notes) if (n.start <= time) results.set(n.index, { outcome: grades[n.index % 5]!, at: n.start + 0.02 });
   const next = timeline.notes.findIndex((n) => n.start > time);
   staff.draw(ctx, box, {
-    timeline, time, pixelsPerSecond: num("pps", 221), results, next,
-    player: { midi: num("midi", timeline.notes[Math.max(0, next)]!.midi), blowing: q.has("souffle") },
-    couacs: q.has("couac") ? [time - num("couac", 0.05)] : [],
+    timeline, time, results, next, fixed: q.has("fixe"), instrument, labels,
+    player: { midi: num("midi", timeline.notes[Math.max(0, next)]!.midi), blowing: q.has("souffle"), right: !q.has("midi") },
     loop: q.has("boucle") ? { from: timeline.seconds(192), to: timeline.seconds(384) } : undefined,
-    showNames: q.get("noms") !== "0", showFingerings: q.get("doigtes") !== "0", calm: q.has("calme"),
+    showNames: q.get("noms") !== "0", showFingerings: q.get("doigtes") !== "0",
   });
 }
 
@@ -76,13 +79,13 @@ function drawChart(): void {
   const width = small ? (height * 20) / 76 : (height * 98) / 242;
   let x = 12;
   let y = 24;
-  for (const [midi, list] of [...FINGERING_CHART].sort((a, b) => a[0] - b[0]))
-    for (const f of list) {
+  for (let midi = instrument.lowest; midi <= instrument.highest; midi++)
+    for (const f of instrument.fingerings(midi)) {
       if (x + width + 12 > w) { x = 12; y += height + 40; }
       ctx.fillStyle = "#F6D98A";
       ctx.font = "15px sans-serif";
       ctx.fillText(frenchNameOfMidi(midi), x + width / 2, y - 6);
-      drawFingering(ctx, { x, y, width, height }, f.keys);
+      drawFingering(ctx, { x, y, width, height }, f.keys, "#101A54");
       x += width + 24;
     }
 }
@@ -93,7 +96,7 @@ function draw(time: number): void {
   ctx.fillStyle = `#${q.get("papier") ?? "1F4D3D"}`;
   ctx.fillRect(0, 0, w, h);
   sax.draw(ctx, box, {
-    pressed: keys("appuye"), expected: q.has("attendu") ? keys("attendu") : undefined, labels: q.has("lettres") ? saxLabels(DEFAULT_BINDINGS) : new Map(),
+    pressed: keys("appuye"), expected: q.has("attendu") ? keys("attendu") : undefined, labels,
     blowing: q.has("souffle"), clock: time, calm: q.has("calme"),
   });
 }

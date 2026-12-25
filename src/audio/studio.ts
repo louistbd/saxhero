@@ -3,12 +3,12 @@
  * Ne connaît que `BaseAudioContext`, pour pouvoir être rendu hors ligne et mesuré (tools/mesurer-son.mjs).
  */
 import type { Timeline } from "../core/notation";
-import { writtenToConcert } from "../core/pitch";
+import { instrumentOf, INSTRUMENTS as PLAYED, type InstrumentId } from "../core/instruments";
 import type { BandEvent, Part } from "./band";
 import { PIANO_SOUNDS, type SaxSound, type Sound } from "./sounds";
 import { INSTRUMENTS, KIT, type Drum } from "./orchestra";
 import { roomImpulse, type RoomShape } from "./synth";
-import { brightness, drawing, nuance, SAX_VOICES, type SaxVoice } from "./timbre";
+import { brightness, drawing, nuance, VOICES, type SaxVoice } from "./timbre";
 import { duckPitch, effect, quack } from "./effects";
 import { EFFECTS, type EffectName, type SaxGesture, type Volumes } from "./types";
 
@@ -79,7 +79,9 @@ export class Studio {
   readonly #room: ConvolverNode;
   readonly #effects: GainNode;
   /** Voix du joueur ; ses sons, son balancement et sa salle sont prêts dans `#players`. */
-  #timbre: SaxVoice = SAX_VOICES[0]!;
+  #timbre: SaxVoice = VOICES.sax[0]!;
+  /** De la note écrite à la note entendue, pour l'instrument du joueur. */
+  #transposition = PLAYED.sax.transposition;
   readonly #players = new Map<string, Player>();
   #taken = 0;
   /** Début de la phrase en cours, et fin de la dernière note : pour la nuance. */
@@ -152,9 +154,17 @@ export class Studio {
     return player;
   }
 
+  /** Prend un autre instrument, sans attendre que sa voix soit chargée : les notes écrites sonnent déjà à la bonne hauteur. */
+  useInstrument(id: InstrumentId): void {
+    const { transposition } = PLAYED[id];
+    if (transposition === this.#transposition) return;
+    this.play({ breath: 0, pitch: this.#state.pitch });
+    this.#transposition = transposition;
+  }
   /** Met une voix en place ; une note en cours est reprise avec elle. */
   useVoice(voice: SaxVoice): void {
     if (voice === this.#timbre) return;
+    this.useInstrument(voice.instrument);
     const { breath, pitch, seconds } = this.#state;
     const sounding = this.#voice !== undefined;
     if (sounding) this.play({ breath: 0, pitch });
@@ -329,7 +339,7 @@ export class Studio {
       this.#quiet = t;
       return;
     }
-    const concert = writtenToConcert(next.pitch);
+    const concert = next.pitch + this.#transposition;
     if (next.wrong) {
       if (old) this.#close(old, t, tongue);
       this.#shot(this.#quack(duckPitch(concert)), t, MIX.quack, this.#player(this.#timbre).input);
@@ -338,7 +348,7 @@ export class Studio {
     if (!old && t - this.#quiet > 0.3) this.#phrase = t;
     const attack = next.breath !== before.breath || !old;
     const voice = this.#saxVoice(concert, t, attack, this.#player(this.#timbre).input,
-      attack ? { seconds: next.seconds } : { seconds: next.seconds, from: writtenToConcert(before.pitch) });
+      attack ? { seconds: next.seconds } : { seconds: next.seconds, from: before.pitch + this.#transposition });
     if (old) this.#close(old, t, attack ? tongue : slur * 0.6, attack ? 0 : slurHold);
     if (voice) this.#open(voice, t, MIX.sax * level * nuance(concert, t - this.#phrase), attack);
     this.#voice = voice;
@@ -412,9 +422,8 @@ export class Studio {
     return place;
   }
 
-  /** Mélodie modèle : une note de sax programmée. */
-  playModel(written: number, at: number, seconds: number, attack: boolean, out: AudioNode): AudioBufferSourceNode | undefined {
-    const concert = writtenToConcert(written);
+  /** Mélodie modèle : une note programmée, jouée par la voix du joueur. */
+  playModel(concert: number, at: number, seconds: number, attack: boolean, out: AudioNode): AudioBufferSourceNode | undefined {
     return this.#wind(concert, at, seconds, attack, MIX.model * this.#timbre.level * nuance(concert, 1), out);
   }
 
@@ -508,9 +517,10 @@ function softClip(): Float32Array<ArrayBuffer> {
   return curve;
 }
 
-/** Une note de la mélodie modèle est attaquée, sauf si elle s'enchaîne dans un même élan. */
+/** Une note de la mélodie modèle est attaquée, sauf si elle s'enchaîne dans un même élan. `midi` : la note entendue. */
 export function modelNotes(timeline: Timeline): { midi: number; start: number; end: number; tick: number; attack: boolean }[] {
   const { score, notes } = timeline;
+  const { transposition } = instrumentOf(score.song);
   return score.notes.map((n, i) => {
     const before = score.notes[i - 1];
     const next = score.notes[i + 1];
@@ -519,6 +529,6 @@ export function modelNotes(timeline: Timeline): { midi: number; start: number; e
     const { start, end } = notes[i]!;
     // Avant une nouvelle attaque, une petite place pour la langue.
     const gap = next && !joined(n, next) ? Math.min(0.035, (end - start) * 0.15) : 0;
-    return { midi: n.midi, start, end: end - gap, tick: n.tick, attack: !joined(before, n) };
+    return { midi: n.midi + transposition, start, end: end - gap, tick: n.tick, attack: !joined(before, n) };
   });
 }

@@ -1,6 +1,6 @@
 /** Le fond vivant des menus : le décor du morceau, et le canard qui joue. */
 import type { HeroAct } from "../render/heros-data";
-import { drawBackdrop, drawConfetti, drawHero, hatReady, type HatView } from "../render/scene";
+import { drawBackdrop, drawConfetti, drawHero, hatReady, rightOf, type HatView } from "../render/scene";
 import type { App } from "./app";
 import { surface } from "./dom";
 
@@ -36,7 +36,7 @@ export function createDresser(app: App): (delay?: number) => HatView {
 }
 
 export function createLobby(app: App): Lobby {
-  const view = surface("decor", "Un canard joue du saxophone");
+  const view = surface("decor", app.instrument === "sax" ? "Un canard joue du saxophone" : "Un canard joue de la trompette");
   const dress = createDresser(app);
   let beat = 0;
   let last = performance.now();
@@ -48,12 +48,15 @@ export function createLobby(app: App): Lobby {
       last = now;
       const { width, height } = view;
       if (width < 100 || height < 100) return;
-      const { calm } = app;
+      const { calm, instrument } = app;
+      const tall = Math.min(height * size, width * 0.5);
+      // Le sax peut sortir un peu de l'image. La trompette s'y perdrait presque toute : le canard se décale.
+      const x = instrument === "sax" ? width * at : Math.min(width * at, width * 0.985 - rightOf(instrument, 0, tall));
       const ctx = view.begin();
       const scene = { song, beat, level, calm };
       drawBackdrop(ctx, { x: 0, y: 0, width, height }, scene);
       if (level >= 4 && !calm) drawConfetti(ctx, { x: 0, y: 0, width, height }, beat, 60);
-      drawHero(ctx, width * at, height * 0.955, Math.min(height * size, width * 0.5), { act, beat, blowing: act === "joue", calm, hat: dress() });
+      drawHero(ctx, x, height * 0.955, tall, { instrument, act, beat, blowing: act === "joue", calm, hat: dress() });
     },
     destroy: () => view.destroy(),
   };

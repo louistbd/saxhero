@@ -1,8 +1,9 @@
 /** Un air créé dans le jeu : ce qu'on en garde, ce qu'il devient avec l'orchestre, et les retouches de ses notes. */
-import { TICKS, type SongSource } from "./notation";
-import { HIGHEST_WRITTEN, LOWEST_WRITTEN } from "./pitch";
+import { INSTRUMENTS, isInstrument, type Instrument, type InstrumentId } from "./instruments";
+import { compileScore, TICKS, type SongSource } from "./notation";
 import { isStyle, MOST_TIMES, songFromSheet, type Style } from "./sheetSong";
 import { tuneSheet, type TuneNote } from "./transcribe";
+import { songFor } from "./transpose";
 
 /** De quoi rejouer un air, le retoucher ou l'envoyer. Tout le reste (tonalité, accords, orchestre) s'en déduit. */
 export interface Tune {
@@ -13,11 +14,21 @@ export interface Tune {
   /** Combien de fois l'air est joué. */
   readonly times: number;
   readonly notes: readonly TuneNote[];
+  /** L'instrument qui l'a joué. Absent : le sax. */
+  readonly instrument?: InstrumentId;
 }
 
 export function tuneSong(tune: Tune): SongSource {
-  const { title, style, bpm, times } = tune;
-  return { ...songFromSheet(tuneSheet(tune.notes, tune), { title, part: 0, written: "mib", style, bpm, times }), mood: "Ton morceau", tune };
+  const { title, style, bpm, times, instrument } = tune;
+  return { ...songFromSheet(tuneSheet(tune.notes, tune), { title, part: 0, written: "mib", style, bpm, times }, instrument), mood: "Ton morceau", tune };
+}
+
+/** Le même air pour un autre instrument : les mêmes notes écrites, déplacées seulement si elles n'y tiennent pas. */
+export function tuneFor(tune: Tune, to: InstrumentId): Tune {
+  const { instrument = "sax", ...air } = tune;
+  if (instrument === to) return tune;
+  const there = compileScore(songFor(tuneSong({ ...tune, times: 1 }), to)).notes;
+  return { ...air, notes: tune.notes.map((n, i) => ({ ...n, midi: there[i]!.midi })), ...(to !== "sax" && { instrument: to }) };
 }
 
 const SLOWEST = 40;
@@ -31,20 +42,24 @@ const whole = (v: unknown, low: number, high: number): v is number => Number.isI
 /** Relit un air venu d'un fichier ou du navigateur. On ne garde que ce qu'on connaît ; au moindre doute, rien. */
 export function readTune(value: unknown): Tune | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { title, beats, bpm, style, times, notes } = value as Record<string, unknown>;
-  if (typeof title !== "string" || (beats !== 3 && beats !== 4 && beats !== 5) || !isStyle(style)) return undefined;
+  const { title, beats, bpm, style, times, notes, instrument = "sax" } = value as Record<string, unknown>;
+  if (typeof title !== "string" || (beats !== 3 && beats !== 4 && beats !== 5) || !isStyle(style) || !isInstrument(instrument)) return undefined;
   if (!whole(bpm, SLOWEST, FASTEST) || !whole(times, 1, MOST_TIMES) || !Array.isArray(notes) || notes.length === 0) return undefined;
+  const { lowest, highest } = INSTRUMENTS[instrument];
   const last = MOST_BARS * beats * TICKS;
   const read: TuneNote[] = [];
   let free = -beats * TICKS;
   for (const n of notes as unknown[]) {
     if (typeof n !== "object" || n === null) return undefined;
     const { midi, tick, ticks } = n as Record<string, unknown>;
-    if (!whole(midi, LOWEST_WRITTEN, HIGHEST_WRITTEN) || !whole(tick, free, last) || !whole(ticks, GRID, last - tick) || tick % GRID || ticks % GRID) return undefined;
+    if (!whole(midi, lowest, highest) || !whole(tick, free, last) || !whole(ticks, GRID, last - tick) || tick % GRID || ticks % GRID) return undefined;
     read.push({ midi, tick, ticks });
     free = tick + ticks;
   }
-  return { title: title.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60).trim(), beats, bpm, style, times, notes: read };
+  return {
+    title: title.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60).trim(), beats, bpm, style, times, notes: read,
+    ...(instrument !== "sax" && { instrument }),
+  };
 }
 
 /** Version du format : un vieux jeu refuse un fichier qu'il ne comprendrait qu'à moitié. */
@@ -89,8 +104,8 @@ function change(notes: Notes, changed: ReadonlyMap<number, TuneNote>): Notes {
   return notes.map((n, i) => changed.get(i) ?? n);
 }
 
-export const repitch = (notes: Notes, i: number, midi: number): Notes =>
-  change(notes, new Map([[i, { ...notes[i]!, midi: Math.min(HIGHEST_WRITTEN, Math.max(LOWEST_WRITTEN, midi)) }]]));
+export const repitch = (notes: Notes, i: number, midi: number, { lowest, highest }: Instrument = INSTRUMENTS.sax): Notes =>
+  change(notes, new Map([[i, { ...notes[i]!, midi: Math.min(highest, Math.max(lowest, midi)) }]]));
 
 /** La note d'avant prend la place, si elles se touchaient. */
 export function erase(notes: Notes, i: number): Notes {

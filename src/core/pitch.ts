@@ -62,7 +62,8 @@ export const frenchNameOfMidi = (midi: number): string => frenchName(midiToPitch
  * Registre en clair, d'un si♭ au la suivant : deux notes de même nom n'ont jamais le même registre
  * (do♯ grave, do♯ médium, do♯ aigu), comme dans la conception.
  */
-export function registerName(midi: number): "grave" | "médium" | "aigu" {
+export type Register = "grave" | "médium" | "aigu";
+export function registerName(midi: number): Register {
   if (midi < 70) return "grave";
   if (midi < 82) return "médium";
   return "aigu";

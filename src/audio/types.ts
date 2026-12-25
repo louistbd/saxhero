@@ -12,7 +12,7 @@ export interface BandRequest {
   readonly startAt: number;
   /** Clics de décompte, un par temps, avant `startAt`. */
   readonly countInBeats: number;
-  /** Joue aussi la mélodie au sax, pour écouter le modèle. */
+  /** Joue aussi la mélodie, avec la voix du joueur, pour écouter le modèle. */
   readonly melody: boolean;
   /** Ajoute un clic sur chaque temps. */
   readonly metronome: boolean;
@@ -39,7 +39,7 @@ export interface SaxGesture extends PlayerState {
   readonly wrong?: boolean;
 }
 
-/** Une voix de sax au choix. `what` la décrit en quelques mots. */
+/** Une voix au choix. `what` la décrit en quelques mots. */
 export interface SaxVoiceInfo {
   readonly id: string;
   readonly name: string;
@@ -72,8 +72,8 @@ export interface AudioEngine {
    */
   play(state: SaxGesture): void;
   /**
-   * Change de saxophone, même pendant un morceau. Avant `load()`, choisit celui qui sera chargé. Se résout quand il joue ;
-   * d'ici là l'ancien continue. Un nom inconnu ne change rien. Les voix sont dans `SAX_VOICES` (`timbre.ts`).
+   * Change de voix, donc parfois d'instrument, même pendant un morceau. Avant `load()`, choisit celle qui sera chargée. Se résout quand elle joue ;
+   * d'ici là l'ancienne continue. Un nom inconnu ne change rien. Les voix sont dans `VOICES` (`timbre.ts`).
    */
   setVoice(id: string): Promise<void>;
   /** Joue tout de suite un petit son de l'interface. Rien à charger. */

@@ -1,10 +1,13 @@
-/** La voix du sax : ses sons et la façon de les jouer. Temps en secondes. Tous les réglages de couleur sont ici. */
+/** Les voix du joueur : leurs sons et la façon de les jouer. Temps en secondes. Tous les réglages de couleur sont ici. */
+import type { InstrumentId } from "../core/instruments";
 import { ALTO_SOUNDS, CANARD_SOUNDS, SAX_SOUNDS, SOPRANO_SOUNDS } from "./sax";
 import type { SaxSound } from "./sounds";
 import type { RoomShape } from "./synth";
+import { BUGLE_SOUNDS, FANFARE_SOUNDS, SOURDINE_SOUNDS, TROMPETTE_SOUNDS } from "./trompette";
 import type { SaxVoiceInfo } from "./types";
 
 export interface SaxVoice extends SaxVoiceInfo {
+  readonly instrument: InstrumentId;
   readonly sounds: readonly SaxSound[];
   /** Début du nom des fichiers : `<file>-<hauteur>.mp3`. */
   readonly file: string;
@@ -26,6 +29,7 @@ export interface SaxVoice extends SaxVoiceInfo {
 }
 
 const TENOR: SaxVoice = {
+  instrument: "sax",
   id: "tenor",
   name: "Ténor feutré",
   what: "doux et grave, pour la fin de soirée",
@@ -51,7 +55,6 @@ const TENOR: SaxVoice = {
   bright: { low: 2200, high: 4200, partials: 7 },
 };
 
-/** Les voix au choix ; la première est celle du départ. */
 const ALTO: SaxVoice = {
   ...TENOR,
   id: "alto", name: "Alto chantant", what: "brillant, avec du vibrato", sounds: ALTO_SOUNDS, file: "alto",
@@ -87,7 +90,53 @@ const CANARD: SaxVoice = {
   bright: { low: 6000, high: 6000, partials: 1 },
 };
 
-export const SAX_VOICES: readonly SaxVoice[] = [ALTO, TENOR, SOPRANO, CANARD];
+/** Jouée sans vibrato : c'est le jeu qui l'ajoute, léger, sur les longues notes. */
+const TROMPETTE: SaxVoice = {
+  ...ALTO,
+  instrument: "trompette",
+  id: "trompette", name: "Trompette chantante", what: "ronde et claire, avec du vibrato", sounds: TROMPETTE_SOUNDS, file: "trompette",
+  reverb: 0.12,
+  /** Un coup de langue de trompette laisse un petit vide avant la note. */
+  attack: 0.016,
+  tongue: 0.0025,
+  vibrato: { after: 0.34, enter: 0.5, hertz: 5.3, depth: 0.0062, level: 0.07 },
+  release: 0.065,
+  breath: 0.012,
+  bright: { low: 5000, high: 10000, partials: 14 },
+};
+
+const BUGLE: SaxVoice = {
+  ...TROMPETTE,
+  id: "bugle", name: "Trompette de velours", what: "douce, pour les ballades", sounds: BUGLE_SOUNDS, file: "bugle",
+  reverb: 0.13,
+  vibrato: { after: 0.42, enter: 0.6, hertz: 4.9, depth: 0.0055, level: 0.08 },
+  breath: 0.03,
+  bright: { low: 2400, high: 5200, partials: 7 },
+};
+
+const FANFARE: SaxVoice = {
+  ...TROMPETTE,
+  id: "fanfare", name: "Trompette de fanfare", what: "éclatante, pour les fins de concert", sounds: FANFARE_SOUNDS, file: "fanfare",
+  reverb: 0.14,
+  vibrato: { after: 0.4, enter: 0.4, hertz: 5.6, depth: 0.0045, level: 0.05 },
+  breath: 0,
+  bright: { low: 7000, high: 14000, partials: 20 },
+};
+
+const SOURDINE: SaxVoice = {
+  ...TROMPETTE,
+  id: "sourdine", name: "Trompette bouchée", what: "avec une sourdine, comme au club", sounds: SOURDINE_SOUNDS, file: "sourdine",
+  level: 1.25,
+  reverb: 0.13,
+  vibrato: { ...TROMPETTE.vibrato, after: 0.6, depth: 0.003, level: 0.04 },
+  bright: { low: 7000, high: 14000, partials: 20 },
+};
+
+/** Les voix au choix pour chaque instrument ; la première est celle du départ. */
+export const VOICES: Readonly<Record<InstrumentId, readonly SaxVoice[]>> = {
+  sax: [ALTO, TENOR, SOPRANO, CANARD],
+  trompette: [TROMPETTE, BUGLE, FANFARE, SOURDINE, { ...CANARD, instrument: "trompette", id: "canard-trompette" }],
+};
 
 /** Où s'ouvre le filtre d'une note : le grave garde son grain, l'aigu ne perce pas. */
 export function brightness(voice: SaxVoice, concert: number): number {

@@ -1,78 +1,100 @@
-import { fingeringsFor, primaryFingering, soundingPitch } from "../core/fingerings";
-import { frenchNameOfMidi, HIGHEST_WRITTEN, LOWEST_WRITTEN, registerName, writtenToConcert } from "../core/pitch";
+import { INSTRUMENTS, type InstrumentId } from "../core/instruments";
 import type { Fingering } from "../core/keys";
+import { frenchNameOfMidi } from "../core/pitch";
 import { drawFingering } from "../render/diagram";
 import { PALETTE } from "../render/palette";
 import { createSaxRenderer } from "../render/sax";
+import { createTrumpetRenderer } from "../render/trumpet";
 import { freePlay, type App, type Screen } from "./app";
 import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
 import { createKeyboard } from "./keyboard";
-import { fingeringText, saxBox } from "./parts";
+import { fingeringText, pistons, saxBox } from "./parts";
 import { backdrop, themeNamed, wear } from "./themes";
 import { reviewScreen } from "./review";
 
 const { papier: PAPER, encre: INK } = PALETTE;
 
-/** Tablature : toutes les notes de l'alto, leurs doigtés, et le sax pour essayer. */
+/** Les rangées de notes, chacune jusqu'à sa dernière. */
+const ROWS: Readonly<Record<InstrumentId, readonly { readonly to: number; readonly title: string }[]>> = {
+  sax: [{ to: 73, title: "Sans octave" }, { to: 85, title: "Avec l'octave" }, { to: 90, title: "Clés de paume" }],
+  trompette: [{ to: 65, title: "Grave" }, { to: 77, title: "Médium" }, { to: 84, title: "Aigu" }],
+};
+
+/** Tablature : toutes les notes de l'instrument, leurs doigtés, et l'instrument pour essayer. */
 export function chartScreen(app: App): Screen {
+  app.freeLips();
+  const player = INSTRUMENTS[app.instrument];
+  const trumpet = player.id === "trompette";
   let midi = 67;
-  let expected: Fingering = primaryFingering(midi);
-  const sax = createSaxRenderer();
-  const view = surface("sax-canvas", "Saxophone : les clés de la note choisie sont entourées");
+  let expected: Fingering = app.fingering(midi);
+  const view = surface(trumpet ? "trompette-canvas" : "sax-canvas", `${trumpet ? "Trompette : les pistons" : "Saxophone : les clés"} de la note choisie ${trumpet ? "sont montrés" : "sont entourées"}`);
+  const picture = trumpet ? drawTrumpet() : drawSax();
   const keyboard = createKeyboard(app, true);
-  const blowing = freePlay(app);
+  const sounding = freePlay(app);
   const sheet = h("div", { class: "fiche" });
   const heard = h("p", { class: "note-jouee", aria: { live: "off" } });
-  const all = Array.from({ length: HIGHEST_WRITTEN - LOWEST_WRITTEN + 1 }, (_, i) => LOWEST_WRITTEN + i);
+  const all = Array.from({ length: player.highest - player.lowest + 1 }, (_, i) => player.lowest + i);
   const buttons = new Map(all.map((m) => [m, h("button", {
     type: "button", class: frenchNameOfMidi(m).length > 3 || /[♯♭]/.test(frenchNameOfMidi(m)) ? "note alteree" : "note",
-    aria: { label: `${frenchNameOfMidi(m)} ${registerName(m)}`, pressed: "false" },
-    onclick: () => { midi = m; expected = primaryFingering(m); buttons.get(m)!.blur(); show(); },
+    aria: { label: `${frenchNameOfMidi(m)} ${player.registerOf(m)}`, pressed: "false" },
+    onclick: () => { midi = m; expected = app.fingering(m); buttons.get(m)!.blur(); show(); },
   }, frenchNameOfMidi(m))]));
+
+  function drawSax(): (keys: Fingering, blowing: boolean) => void {
+    const sax = createSaxRenderer();
+    return (pressed, blowing) => sax.draw(view.begin(), saxBox(view), { pressed, expected, labels: app.labels, blowing, clock: performance.now() / 1000, calm: app.calm });
+  }
+  function drawTrumpet(): (keys: Fingering, blowing: boolean) => void {
+    const instrument = createTrumpetRenderer();
+    return (pressed, blowing) => {
+      const { width, height } = view;
+      instrument.draw(view.begin(), { x: width * 0.03, y: height * 0.16, width: width * 0.88, height: height * 0.8 }, { pressed, expected, labels: app.labels, blowing, right: player.gives(pressed, midi) });
+    };
+  }
 
   function show(): void {
     buttons.forEach((b, m) => b.setAttribute("aria-pressed", String(m === midi)));
     sheet.replaceChildren(
       h("div", { class: "fiche-note" },
-        h("h2", {}, h("strong", {}, frenchNameOfMidi(midi)), " ", h("small", {}, registerName(midi))),
-        fingeringText(expected, app.labels),
-        h("p", { class: "credit" }, `Son réel : ${frenchNameOfMidi(writtenToConcert(midi))}.`)),
-      h("div", { class: "doigtes" }, ...fingeringsFor(midi).map((f) => {
-        const canvas = h("canvas", { width: 180, height: 420, class: "schema" });
-        const ctx = canvas.getContext("2d")!;
-        ctx.scale(2, 2);
-        drawFingering(ctx, { x: 5, y: 5, width: 80, height: 200 }, f.keys, INK, PAPER);
+        h("h2", {}, h("strong", {}, frenchNameOfMidi(midi)), " ", h("small", {}, player.registerOf(midi))),
+        fingeringText(expected, app.labels, app.instrument),
+        h("p", { class: "credit" }, `Son réel : ${frenchNameOfMidi(midi + player.transposition)}.`)),
+      h("div", { class: "doigtes" }, ...player.fingerings(midi).map((f) => {
         const pick = h("button", { type: "button", class: "doigte-choix", aria: { pressed: String(f.keys === expected) }, onclick: () => { expected = f.keys; show(); } },
-          canvas, h("span", {}, f.name));
+          trumpet ? pistons(f.keys) : diagram(f.keys), h("span", {}, f.name));
         return pick;
       })),
     );
   }
+  function diagram(keys: Fingering): HTMLElement {
+    const canvas = h("canvas", { width: 180, height: 420, class: "schema" });
+    const ctx = canvas.getContext("2d")!;
+    ctx.scale(2, 2);
+    drawFingering(ctx, { x: 5, y: 5, width: 80, height: 200 }, keys, INK, PAPER);
+    return canvas;
+  }
   show();
 
-  const registers: { from: number; to: number; title: string }[] = [
-    { from: LOWEST_WRITTEN, to: 73, title: "Sans octave" }, { from: 74, to: 85, title: "Avec l'octave" }, { from: 86, to: HIGHEST_WRITTEN, title: "Clés de paume" },
-  ];
-  const el = h("main", { class: "ecran tablature" }, backdrop(themeNamed("saints")),
+  const rows = ROWS[app.instrument];
+  const el = h("main", { class: trumpet ? "ecran tablature trompette" : "ecran tablature" }, backdrop(themeNamed("saints")),
     h("header", { class: "entete" }, h("h1", {}, "Tablature"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(reviewScreen) }, "Fiche à relire"), h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
     h("section", { class: "notes" },
-      h("div", { class: "registres" }, ...registers.map((r) =>
-        h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => m >= r.from && m <= r.to).map((m) => buttons.get(m)!)))),
+      h("div", { class: "registres" }, ...rows.map((r, i) =>
+        h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => m <= r.to && m > (rows[i - 1]?.to ?? 0)).map((m) => buttons.get(m)!)))),
       sheet),
     h("section", { class: "poste" }, keyboard.el, heard),
     h("aside", { class: "etui" }, view.canvas));
 
   const stop = everyFrame(() => {
     const { keys, state } = app.hands;
-    const blows = blowing();
-    const right = soundingPitch(keys) === midi;
-    heard.textContent = !blows ? "Essaie ce doigté sur le clavier." : right ? `${frenchNameOfMidi(state.pitch)} : c'est la bonne note.` : `Tu joues ${frenchNameOfMidi(state.pitch)} ${registerName(state.pitch)}.`;
+    const blows = sounding() !== undefined;
+    const right = player.gives(keys, midi);
+    heard.textContent = !blows ? "Essaie ce doigté sur le clavier." : right ? `${frenchNameOfMidi(state.pitch)} : c'est la bonne note.` : `Tu joues ${frenchNameOfMidi(state.pitch)} ${player.registerOf(state.pitch)}.`;
     heard.classList.toggle("bonne", blows && right);
     keyboard.draw({ pressed: keys, expected, blowing: state.breath > 0, right });
-    sax.draw(view.begin(), saxBox(view),
-      { pressed: keys, expected, labels: app.labels, blowing: blows, clock: performance.now() / 1000, calm: app.calm });
+    picture(keys, blows);
   });
   wear(el, themeNamed("saints"));
   return { el, destroy: () => { stop(); view.destroy(); } };
