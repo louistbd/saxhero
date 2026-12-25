@@ -3,7 +3,8 @@
 Un jeu de rythme pour saxophonistes et trompettistes, dans le navigateur. On joue du sax alto ou de la trompette avec le
 clavier de l'ordinateur et les vrais doigtés, avec un orchestre : swing, bossa, manouche, blues, ragtime, soul ou funk.
 Plus de cent morceaux : de grands standards de jazz comme Georgia on My Mind, I Got Rhythm ou Star Dust, nos compositions,
-et des airs célèbres comme Jingle Bells ou Le Lac des cygnes. On peut aussi y déposer ses propres partitions.
+et des airs célèbres comme Jingle Bells ou Le Lac des cygnes. On peut aussi y déposer ses propres partitions, ou une chanson à soi
+et jouer par-dessus.
 
 ![Un canard saxophoniste, une partition géante et des notes qui arrivent](docs/images/partie.jpg)
 
@@ -32,6 +33,17 @@ npm run dev
 
 Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox.
 Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui retarde le son.
+
+## Jouer sur sa propre musique
+
+À l'accueil, « Ta musique » ouvre une chanson que tu as sur ton ordinateur, en `.mp3`, `.m4a`, `.ogg`, `.flac` ou `.wav`. Le jeu l'écoute
+quelques secondes, trouve les temps et l'air, et écrit la partition. Tu choisis peu, moyen ou toutes les notes, tu écoutes, puis tu joues.
+
+- Le rythme va deux fois trop vite ou trop lentement : change « Vitesse ».
+- Le clic le plus fort ne tombe pas sur le premier temps : décale « Premier temps ».
+- L'air n'est pas le bon : corrige les notes, ou joue-le toi-même sur la chanson, le jeu écrit ce que tu joues.
+
+Ça marche mieux quand la voix ou l'instrument est bien devant, avec un rythme net. La chanson reste dans ton navigateur : rien n'est envoyé.
 
 ## Jouer ses propres partitions
 

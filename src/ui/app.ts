@@ -5,9 +5,11 @@ import type { AudioEngine } from "../audio/types";
 import { FIRST_HAT, ownsHat, shines } from "../core/hats";
 import { INSTRUMENTS, usualFingering, VALVES_ONLY, type Instrument, type InstrumentId } from "../core/instruments";
 import { isLip, type Fingering, type Key } from "../core/keys";
+import type { SongSource } from "../core/notation";
 import { nearestTo } from "../core/trumpet";
 import { chooseLayout, keyLabels, type Action } from "../input/bindings";
 import { Fingers } from "../input/fingers";
+import { findMusic } from "./musicFiles";
 import type { Hands } from "./run";
 import { loadSettings, rankOf, saveSettings, type Settings } from "./store";
 
@@ -67,6 +69,22 @@ export class App {
       () => { this.loaded = 1; document.documentElement.dataset["sons"] = "prets"; return true; },
       (error: unknown) => { console.error(error); this.soundFailed = true; document.documentElement.dataset["sons"] = "absents"; return false; });
     return this.loading;
+  }
+
+  #opening: { readonly id: string; readonly done: Promise<boolean> } | undefined;
+  /** Ouvre la musique d'un morceau posé dessus. Faux si ce navigateur n'a pas, ou plus, le fichier. Les autres morceaux n'attendent rien. */
+  openMusic({ recording }: Pick<SongSource, "recording">): Promise<boolean> {
+    if (!recording || this.audio.music === recording.id) return Promise.resolve(true);
+    const { id } = recording;
+    if (this.#opening?.id !== id) {
+      const done = findMusic(id).then(async (bytes) => {
+        if (!bytes) return false;
+        await this.audio.openMusic(id, bytes);
+        return true;
+      }).catch((error: unknown) => { console.warn(error); return false; }).finally(() => { if (this.#opening?.id === id) this.#opening = undefined; });
+      this.#opening = { id, done };
+    }
+    return this.#opening!.done;
   }
 
   /** Rien ne bouge tout seul, sauf si le joueur le demande dans les réglages. */

@@ -155,6 +155,15 @@ Demandée par Louis : « un mode trompette complet ». Les mêmes écrans et les
   Un **fichier MIDI** s'ouvre aussi (`src/core/midi.ts`) : le jeu range les parties de la plus chantante à la moins chantante, remet les
   notes sur des figures lisibles, même jouées à la main, et retrouve la tonalité. Contrôle : les 153 morceaux du jeu, écrits en MIDI avec
   tout leur orchestre puis relus, reviennent avec leur mélodie note pour note.
+- **Ta musique** : comme dans osu!, le joueur dépose une chanson à lui (.mp3, .m4a, .ogg, .flac, .wav) et joue par-dessus. Le jeu écoute le
+  fichier dans le navigateur (`src/core/listen.ts`) : il trouve les temps un par un, la mesure, l'accord du disque et l'air, puis écrit la partition
+  (`src/core/recorded.ts`). La musique ne change ni de ton ni de vitesse : c'est la partition qui suit ses vrais temps, même quand elle ralentit.
+  Le joueur choisit peu, moyen ou toutes les notes, double ou divise la vitesse, décale le premier temps, corrige l'air note par note, ou
+  le joue lui-même sur la chanson et le jeu l'écrit. S'entraîner ralentit la musique sans la rendre plus grave (`src/audio/stretch.ts`).
+  Le fichier est gardé dans le navigateur (`src/ui/musicFiles.ts`), jamais envoyé ; un morceau partagé n'en contient que les notes et les
+  temps, et le jeu redemande le même fichier à l'ami. Contrôle : sur 17 morceaux du jeu transformés en fichiers son, neuf notes sur dix
+  sont justes et à leur place. Sur une vraie chanson chantée, les temps et la mesure sont bons, mais l'air ne suit la voix qu'un peu plus d'une
+  fois sur deux : c'est pour cela qu'il se corrige.
 - **Accords trouvés seuls** (`src/core/harmony.ts`) : pour un air sans grille (MIDI, morceau créé, partition sans accords), le jeu
   cherche la suite d'accords la plus probable, d'après les habitudes des grilles du jeu (`tools/apprendre-accords.mjs`). Avec un
   accompagnement à écouter, neuf temps sur dix retrouvent le bon accord ; avec le sax seul, un peu moins d'un sur deux : une autre grille, qui sonne avec l'air.

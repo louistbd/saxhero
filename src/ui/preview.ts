@@ -8,8 +8,8 @@ const SETTLE_MS = 380;
 const REST = 0.6;
 
 export interface Preview {
-  /** `asked` : le joueur l'a demandé, même s'il a coupé les extraits. */
-  play(song: SongSource, asked?: boolean): void;
+  /** `asked` : le joueur l'a demandé, même s'il a coupé les extraits. `metronome` : avec un clic par temps, pour vérifier. */
+  play(song: SongSource, asked?: boolean, metronome?: boolean): void;
   stop(): void;
 }
 
@@ -27,7 +27,7 @@ export function createPreview(app: App): Preview {
 
   return {
     stop,
-    play(song, asked = false) {
+    play(song, asked = false, metronome = false) {
       stop();
       if (!asked && !app.settings.previews) return;
       const mine = request;
@@ -35,6 +35,8 @@ export function createPreview(app: App): Preview {
         // Avant le premier geste, le navigateur se tait : l'extrait part dès qu'il l'autorise.
         await app.audio.unlock();
         if (!(await app.loading) || mine !== request) return;
+        await app.openMusic(song);
+        if (mine !== request) return;
         const score = compileScore(song);
         const timeline = makeTimeline(score, 1);
         const last = score.measures[Math.min(song.preview.to, score.measures.length) - 1]!;
@@ -44,7 +46,7 @@ export function createPreview(app: App): Preview {
         const loop = (): void => {
           if (mine !== request) return;
           band?.stop();
-          band = app.audio.startBand({ timeline, fromTick, toTick, startAt: app.audio.clock() + 0.12, countInBeats: 0, melody: true, metronome: false });
+          band = app.audio.startBand({ timeline, fromTick, toTick, startAt: app.audio.clock() + 0.12, countInBeats: 0, melody: true, metronome });
           timer = window.setTimeout(loop, length * 1000);
         };
         loop();

@@ -1,6 +1,6 @@
 /** L'orchestre du jeu libre : un morceau sans mélodie, qui tourne en boucle sans jamais perdre le temps. */
 import type { AudioEngine, BandHandle, BandRequest } from "../audio/types";
-import { compileScore, makeTimeline, type SongSource, type Timeline } from "../core/notation";
+import { compileScore, makeTimeline, TICKS, type SongSource, type Timeline } from "../core/notation";
 
 /** Le tour suivant se prépare un peu avant la fin de celui-ci : l'horloge du son fait le reste. */
 const AHEAD = 1.2;
@@ -59,5 +59,29 @@ export function createBacking(audio: Pick<AudioEngine, "clock" | "heard" | "star
       const { measures } = timeline.score;
       return heard < 0 ? -1 : Math.floor((heard / length) * measures.length + 1e-6) % measures.length;
     },
+  };
+}
+
+/** La musique du joueur, sous l'air qu'il enregistre : une seule fois, à partir d'une mesure. Elle doit être ouverte. */
+export function createTrack(audio: Pick<AudioEngine, "clock" | "heard" | "startBand">, fromBar = 0): Pick<Backing, "start" | "stop" | "since" | "measure"> {
+  let playing: { readonly timeline: Timeline; readonly band: BandHandle; readonly zero: number } | undefined;
+  /** Temps passés depuis le départ : la musique peut ralentir, la partition compte toujours pareil. */
+  const beats = (heard: number): number => (playing ? playing.timeline.beat(heard - playing.zero) - fromBar * playing.timeline.score.song.beats : -Infinity);
+  return {
+    start(song, { metronome = false } = {}) {
+      playing?.band.stop();
+      const timeline = makeTimeline(compileScore(song), 1);
+      const bar = song.beats * TICKS;
+      const fromTick = fromBar * bar;
+      const startAt = audio.clock() + LEAD + timeline.seconds(fromTick) - timeline.seconds(fromTick - bar);
+      const band = audio.startBand({ timeline, fromTick, toTick: timeline.score.ticks, startAt, countInBeats: song.beats, melody: false, metronome });
+      playing = { timeline, band, zero: startAt - timeline.seconds(fromTick) };
+    },
+    stop() {
+      playing?.band.stop();
+      playing = undefined;
+    },
+    since: (heard) => (playing ? (beats(heard) * 60) / playing.timeline.score.song.bpm : -Infinity),
+    measure: () => (beats(audio.heard()) < 0 || !playing ? -1 : Math.floor(beats(audio.heard()) / playing.timeline.score.song.beats)),
   };
 }

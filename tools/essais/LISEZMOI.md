@@ -8,7 +8,7 @@ npm run essais
 ```
 
 Les essais courts (`court/`), environ deux minutes : partie juste, en retard, mauvais doigté, les trois modes, le parcours d'Apprendre,
-pause, réglages gardés, sons absents, latence, focus perdu, touches fantômes, petits écrans, site construit.
+pause, réglages gardés, sons absents, latence, focus perdu, touches fantômes, petits écrans, musique du joueur, site construit.
 Ils jouent un morceau d'essai de 10 notes : changer les vrais morceaux ne les casse pas.
 
 ```bash

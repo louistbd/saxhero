@@ -29,6 +29,9 @@ les États-Unis. Nous n'avons pas pu le contrôler titre par titre. Rien de 1931
 **« Mes partitions ».** Le joueur peut ouvrir un fichier MusicXML à lui. Il est lu dans son navigateur et y reste : le jeu
 n'envoie, ne publie et ne partage rien, et le dépôt n'en contient aucun. Au joueur d'avoir le droit de s'en servir.
 
+**« Ta musique ».** Même règle pour une chanson déposée par le joueur : elle est lue et gardée dans son navigateur, jamais envoyée.
+Le jeu n'en fournit aucune. Un morceau partagé (`.saxhero`) contient les notes, les temps et le nom du fichier, jamais le son.
+
 ## Lumière basse, Trottoir mouillé, Boule à facettes
 
 Trois compositions originales écrites note à note pour Sax Hero en 2026 : mélodies, accords, cuivres et orchestre. Aucun

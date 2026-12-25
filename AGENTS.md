@@ -35,7 +35,7 @@ npm run verifier
 
 ## Architecture
 
-- `src/core` : doigtés, notation, jugement, score. **Aucun accès au navigateur**, tout est testé.
+- `src/core` : doigtés, notation, jugement, score, écoute d'un enregistrement. **Aucun accès au navigateur**, tout est testé.
 - `src/input` : clavier, touches modifiables, test du clavier.
 - `src/audio` : horloge, sax, trompettes, piano, basse, batterie, accompagnement.
 - `src/render` : dessin sur Canvas (portée, sax, trompette, schémas de doigté). Ne lit jamais l'horloge lui-même.

@@ -296,6 +296,11 @@ input[type="range"]::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-ra
 .partitions .disposition > div { display: flex; flex-wrap: wrap; gap: .6rem .7rem; }
 .partitions .champ, .partitions select { flex: 1; min-width: 0; padding: .5rem .7rem; border: .16rem solid var(--encre); border-radius: .7rem; background: #fff; font-weight: 700; }
 .resume { font-weight: 700; }
+.autrement { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .7rem; }
+progress { appearance: none; width: min(100%, 34rem); height: 1.7rem; border-radius: 1rem; border: var(--trait) solid var(--encre); background: #fff; overflow: hidden; }
+progress::-webkit-progress-bar { background: #fff; }
+progress::-webkit-progress-value { background: var(--or); }
+progress::-moz-progress-bar { background: var(--or); }
 .disposition { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; font-weight: 700; }
 .disposition > div { display: flex; gap: .7rem; }
 .disposition .mode { padding: .5rem .9rem; font-size: 1rem; }

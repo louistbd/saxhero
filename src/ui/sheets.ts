@@ -9,6 +9,7 @@ import { download, h } from "./dom";
 import { exampleSheet } from "./exampleSheet";
 import { chooseSong, homeScreen } from "./home";
 import { addSong, mySongs, removeSong } from "./library";
+import { isMusicFile, musicScreen } from "./music";
 import { choice as button, minutes, picker, slider } from "./parts";
 import { createPreview } from "./preview";
 import { openSheet } from "./sheetFile";
@@ -24,9 +25,30 @@ const WRITTEN: readonly (readonly [Written, string])[] = [
 ];
 /** Un morceau créé dans le jeu ne pèse que quelques dizaines de kilo-octets. */
 const HEAVIEST = 2_000_000;
-const about = (song: SongSource): string => `${song.level}. ${minutes(makeTimeline(compileScore(song), 1).duration)}.`;
+export const about = (song: SongSource): string => `${song.level}. ${minutes(makeTimeline(compileScore(song), 1).duration)}.`;
 
-export function sheetsScreen(app: App): Screen {
+/** Un morceau du joueur, et ce qu'on peut en faire. */
+export function songLine(app: App, song: SongSource, say: (text: string) => void, onGone: () => void): HTMLElement {
+  const tune = readTune(song.tune);
+  /** Enregistre le morceau dans un fichier, à envoyer comme on veut. */
+  function share(tune: Tune): void {
+    const name = tuneFileName(tune);
+    download(new Blob([tuneFile(tune)], { type: "application/json" }), name);
+    say(`« ${name} » est dans tes téléchargements. Envoie-le à un ami : il le dépose dans « Mes partitions ».${tune.recording ? ` Ta musique n'est pas dedans : il lui faudra le même fichier, « ${tune.recording.file} ».` : ""}`);
+  }
+  let sure = false;
+  const remove = button("Retirer", () => {
+    if (!sure) { sure = true; remove.firstElementChild!.textContent = "Retirer pour de bon"; return; }
+    removeSong(song.id);
+    onGone();
+  });
+  return h("div", { class: "ligne" }, h("span", {}, h("b", {}, song.title), h("small", {}, ` ${about(song)}`)),
+    h("div", { class: "modes" }, button("Jouer", () => { app.audio.effect("valider"); chooseSong(song.id); app.show(homeScreen); }, true),
+      ...(tune ? [button("Retoucher", () => app.show((a) => editScreen(a, tune, { replaces: song.id }))), button("Partager", () => share(tune))] : []), remove));
+}
+
+/** `file` : un fichier déposé sur un autre écran. */
+export function sheetsScreen(app: App, file?: File): Screen {
   const preview = createPreview(app);
   const theme = themeNamed("partition-swing");
   const message = h("p", { class: "consigne", aria: { live: "polite" } });
@@ -36,6 +58,7 @@ export function sheetsScreen(app: App): Screen {
   async function open(file: File | undefined): Promise<void> {
     if (!file) return;
     preview.stop();
+    if (isMusicFile(file)) return app.show((a) => musicScreen(a, { file }));
     if (/\.saxhero$/i.test(file.name)) {
       const tune = file.size < HEAVIEST ? openTuneFile(await file.text()) : undefined;
       if (!tune) return say("Ce morceau est abîmé, ou il vient d'une version plus récente du jeu. Demande à ton ami de le partager à nouveau.", true);
@@ -111,34 +134,16 @@ export function sheetsScreen(app: App): Screen {
     change({});
   }
 
-  /** Enregistre le morceau dans un fichier, à envoyer comme on veut. */
-  function share(tune: Tune): void {
-    const name = tuneFileName(tune);
-    download(new Blob([tuneFile(tune)], { type: "application/json" }), name);
-    say(`« ${name} » est dans tes téléchargements. Envoie-le à un ami : il le dépose ici, dans son jeu.`);
-  }
-
   /** Les partitions déjà ajoutées. */
   function showList(): void {
     const mine = mySongs();
     work.replaceChildren(h("h2", {}, "Tes morceaux"), ...(mine.length === 0 ? [
       h("p", {}, "Rien pour l'instant. Joue ton air, ou dépose une partition : le jeu te fait un orchestre et te montre les touches."),
       h("div", { class: "modes" }, button("Créer un morceau", () => app.show(createScreen), true), button("Essayer avec un exemple", openExample)),
-    ] : mine.map((song) => {
-      const tune = readTune(song.tune);
-      let sure = false;
-      const remove = button("Retirer", () => {
-        if (!sure) { sure = true; remove.firstElementChild!.textContent = "Retirer pour de bon"; return; }
-        removeSong(song.id);
-        showList();
-      });
-      return h("div", { class: "ligne" }, h("span", {}, h("b", {}, song.title), h("small", {}, ` ${about(song)}`)),
-        h("div", { class: "modes" }, button("Jouer", () => { app.audio.effect("valider"); chooseSong(song.id); app.show(homeScreen); }, true),
-          ...(tune ? [button("Retoucher", () => app.show((a) => editScreen(a, tune, { replaces: song.id }))), button("Partager", () => share(tune))] : []), remove));
-    })));
+    ] : mine.map((song) => songLine(app, song, say, showList))));
   }
 
-  const input = h("input", { type: "file", accept: ".musicxml,.mxl,.xml,.mid,.midi,.kar,.rmi,.saxhero", onchange: () => { void open(input.files?.[0]); input.value = ""; } });
+  const input = h("input", { type: "file", accept: ".musicxml,.mxl,.xml,.mid,.midi,.kar,.rmi,.saxhero,.mp3,.m4a,.ogg,.flac,.wav", onchange: () => { void open(input.files?.[0]); input.value = ""; } });
   const drop = h("label", { class: "depot" }, input, h("b", {}, "Dépose ta partition ici"), h("span", {}, "ou clique pour choisir un fichier .musicxml, .mxl, .xml ou .mid, ou le morceau d'un ami, en .saxhero"));
   const el = h("main", {
     class: "ecran page",
@@ -152,6 +157,7 @@ export function sheetsScreen(app: App): Screen {
     h("section", { class: "fiche" }, h("h2", {}, "Ajouter une partition"), drop, message,
       h("h2", {}, "Comment avoir le fichier"),
       h("p", {}, h("b", {}, "Tu connais l'air."), " Pas besoin de fichier : joue-le, et le jeu écrit les notes. ", h("button", { type: "button", class: "lien", onclick: () => app.show(createScreen) }, "Créer")),
+      h("p", {}, h("b", {}, "Tu as la chanson"), " en .mp3 ? Joue dessus : ", h("button", { type: "button", class: "lien", onclick: () => app.show(musicScreen) }, "Ta musique")),
       h("p", {}, h("b", {}, "Elle est dans MuseScore"), " (gratuit). Fichier, Exporter, MusicXML."),
       h("p", {}, h("b", {}, "C'est un fichier MIDI"), " (.mid). Dépose-le tel quel : le jeu y cherche l'air et les accords."),
       h("p", {}, h("b", {}, "Elle est sur papier ou en PDF."), " Photographie-la avec une application comme PlayScore 2 (payante), puis exporte-la en MusicXML."),
@@ -159,5 +165,6 @@ export function sheetsScreen(app: App): Screen {
     work));
   wear(el, theme);
   showList();
+  void open(file);
   return { el, destroy: () => preview.stop() };
 }

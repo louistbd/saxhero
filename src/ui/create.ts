@@ -3,15 +3,17 @@ import type { BandHandle } from "../audio/types";
 import { SheetError } from "../core/musicxml";
 import { compileScore, makeTimeline, TICKS, type SongSource, type Timeline } from "../core/notation";
 import { frenchName } from "../core/pitch";
+import { isRecorded, wholeSong } from "../core/recorded";
 import { firstChoice, swingOf } from "../core/sheetSong";
 import { liveSong, Recorder, tuneSheet, writeDown } from "../core/transcribe";
 import { erase, lengthName, nudge, punchIn, repitch, resize, tuneFor, tuneSong, type Tune } from "../core/tune";
 import { actionLabel, type Action } from "../input/bindings";
 import { freePlay, type App, type Screen } from "./app";
-import { createBacking } from "./backing";
+import { createBacking, createTrack } from "./backing";
 import { everyFrame, h } from "./dom";
 import { chooseSong, homeScreen } from "./home";
 import { addSong, draft, keepDraft, mySongs, removeSong } from "./library";
+import { lostMusic, musicScreen } from "./music";
 import { choice as button, lipKeys, picker, slider, toggle } from "./parts";
 import { sheetsScreen, STYLES, TIMES } from "./sheets";
 import { createStage, type Shown } from "./stage";
@@ -70,6 +72,7 @@ export function createScreen(app: App): Screen {
           h("li", {}, h("b", {}, "Corrige"), " une note si besoin, et écoute."),
           h("li", {}, h("b", {}, "Garde-le"), " : tout l'orchestre t'accompagne, comme pour les autres morceaux.")),
         h("p", {}, "Joue lentement si tu préfères. Tu pourras accélérer après."),
+        h("p", {}, "Tu as la chanson en .mp3 ? Joue dessus : ", h("button", { type: "button", class: "lien", onclick: () => app.show(musicScreen) }, "Ta musique")),
         app.autoBreath && h("p", {}, "Le do♯ se joue sans aucun doigt : fais-le sonner avec ", cap("souffle"), "."),
         ...(app.instrument === "trompette" ? [h("p", {}, "Ici, c'est toi qui choisis la hauteur : ta main gauche souffle la note, et les pistons ", cap("p1"), " ", cap("p2"), " ", cap("p3"), " la baissent."), lipKeys(app)] : []),
         h("p", { class: "credit" }, "Ton morceau reste dans ce navigateur : rien n'est envoyé sur internet.")),
@@ -98,21 +101,27 @@ interface Editing {
   readonly past?: readonly { readonly tune: Tune; readonly at: number }[];
 }
 
+/** D'où vient cet air : de « Créer », ou d'une musique qu'on vient d'écouter. */
+const origin = ({ recording }: Tune) => (app: App): Screen => (recording ? musicScreen(app, { again: recording.id }) : createScreen(app));
+
 /** On joue, le jeu écrit. `from` : la mesure à partir de laquelle on rejoue ; ce qui la précède reste. */
-function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = {}): Screen {
+export function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = {}): Screen {
   app.freeLips();
   const { beats, bpm, style } = tune;
-  const swing = swingOf(style, bpm);
+  const recorded = isRecorded(tune);
+  const swing = tune.swing ?? swingOf(style, bpm);
   const bar = beats * TICKS;
-  const origin = from * bar;
+  const start = from * bar;
   const [beatSeconds, barSeconds] = [60 / bpm, (beats * 60) / bpm];
   const how = { beats, bpm, swing, style };
-  const loop: SongSource = { ...liveSong([], how, LOOP - 1), arrangement: Array.from({ length: LOOP }, () => "groove").join(" | ") };
+  /** Ce qu'on entend en jouant : la batterie qui tourne, ou la musique du joueur. */
+  const under: SongSource = recorded ? wholeSong(tune) : { ...liveSong([], how, LOOP - 1), arrangement: Array.from({ length: LOOP }, () => "groove").join(" | ") };
+  const longest = recorded ? compileScore(under).measures.length - from : MOST_BARS;
   const shift = (by: number) => (n: Tune["notes"][number]) => ({ ...n, tick: n.tick + by });
-  const before = tune.notes.filter((n) => n.tick < origin).map(shift(-origin));
+  const before = tune.notes.filter((n) => n.tick < start).map(shift(-start));
 
-  const stage = createStage(app, loop);
-  const backing = createBacking(app.audio);
+  const stage = createStage(app, under);
+  const backing = recorded ? createTrack(app.audio, from) : createBacking(app.audio);
   let recorder = new Recorder();
   /** Instant d'un geste, depuis le premier temps. */
   const since = (heard: number): number => backing.since(heard) - app.settings.latency;
@@ -146,19 +155,22 @@ function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = {}): Sc
     warned = false;
     write(-1);
     await app.audio.unlock();
-    if ((await app.loading) && el.isConnected) backing.start(loop, { part: "drums", metronome });
+    const [ready, music] = await Promise.all([app.loading, app.openMusic(tune)]);
+    if (!el.isConnected || !ready) return;
+    if (!music) return app.show(lostMusic(tune.recording!, (a) => recordScreen(a, tune, from, editing)));
+    backing.start(under, recorded ? {} : { part: "drums", metronome });
   }
   const again = tune.notes.length > 0;
-  const leave = (): void => { app.audio.effect("retour"); app.show((a) => (again ? editScreen(a, tune, editing) : createScreen(a))); };
+  const leave = (): void => { app.audio.effect("retour"); app.show((a) => (again ? editScreen(a, tune, editing) : origin(tune)(a))); };
   function finish(): void {
-    const fresh = writeDown(recorder.notes(since(app.audio.heard())), how).map(shift(origin));
+    const fresh = writeDown(recorder.notes(since(app.audio.heard())), how).map(shift(start));
     const last = fresh.at(-1);
     if (!last) { warned = true; return; }
-    const notes = punchIn(tune.notes, fresh, origin, Math.ceil((last.tick + last.ticks) / bar) * bar);
+    const notes = punchIn(tune.notes, fresh, start, Math.ceil((last.tick + last.ticks) / bar) * bar);
     app.audio.effect("valider");
     const taken = { ...tune, notes };
     // Un air court se rejoue plusieurs fois, pour durer comme les morceaux du jeu.
-    const next = again ? taken : { ...taken, times: firstChoice(tuneSheet(notes, taken)).times };
+    const next = again || recorded ? taken : { ...taken, times: firstChoice(tuneSheet(notes, taken)).times };
     keepDraft(next);
     app.show((a) => editScreen(a, next, {
       ...editing, at: Math.max(0, notes.findIndex((n) => n.tick >= fresh[0]!.tick)), past: again ? [...editing.past ?? [], { tune, at: editing.at ?? 0 }] : [],
@@ -193,7 +205,7 @@ function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = {}): Sc
     backing.measure();
     const now = Math.max(backing.since(app.audio.shownAt(frameMs)), -barSeconds);
     if (++frames % 3 === 0 && now > -barSeconds) write(since(app.audio.heard()));
-    if (now > MOST_BARS * barSeconds) return finish();
+    if (now > longest * barSeconds && !warned) return finish();
     count.textContent = now < 0 && now > -barSeconds ? String(Math.ceil(-now / beatSeconds)) : "";
     measure.textContent = `Enregistrement, mesure ${from + Math.max(1, Math.floor(now / barSeconds) + 1)}`;
     say(app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis recharge la page."
@@ -293,13 +305,18 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
     gesture = ready && breath && !playing ? { breath, pitch, at: app.audio.clock() } : undefined;
   } });
 
-  function listen(): void {
+  let asked = 0;
+  async function listen(): Promise<void> {
     if (playing) return stopListening();
+    const mine = ++asked;
     void app.audio.unlock();
+    if (!(await app.openMusic(tune))) return app.show(lostMusic(tune.recording!, (a) => editScreen(a, tune, { ...editing, at, past })));
+    if (mine !== asked || !el.isConnected) return;
     ghost = undefined;
     const { score } = timeline;
-    // La première note s'écoute avec l'introduction de l'orchestre.
-    const fromTick = at === 0 ? 0 : score.measures[score.notes[at]!.measure]!.tick;
+    // La première note s'écoute avec l'introduction de l'orchestre. Sur un enregistrement, une mesure suffit.
+    const bar = score.notes[at]!.measure;
+    const fromTick = at > 0 ? score.measures[bar]!.tick : isRecorded(tune) ? score.measures[Math.max(0, bar - 1)]!.tick : 0;
     const startAt = app.audio.clock() + 0.12;
     playing = {
       zero: startAt - timeline.seconds(fromTick), back: at,
@@ -308,6 +325,7 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
     listenButton.firstElementChild!.textContent = "Arrêter";
   }
   function stopListening(): void {
+    asked++;
     playing?.band.stop();
     playing = undefined;
     listenButton.firstElementChild!.textContent = "Écouter";
@@ -325,7 +343,7 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
       say(e instanceof SheetError ? e.message : "Ce morceau n'a pas pu être gardé.", true);
     }
   }
-  const leave = (): void => { app.audio.effect("retour"); app.show(createScreen); };
+  const leave = (): void => { app.audio.effect("retour"); app.show(origin(tune)); };
   const again = (): void => { const bar = Math.max(0, Math.floor(tune.notes[at]!.tick / (tune.beats * TICKS))); app.show((a) => recordScreen(a, tune, bar, { ...editing, at, past })); };
 
   /** Un bouton rend le clavier à l'instrument dès qu'il a servi. */
@@ -337,7 +355,7 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
   const notes = (): Tune["notes"] => tune.notes;
   const pitchBy = (by: number): void => { const midi = notes()[at]!.midi + by; const next = repitch(notes(), at, midi, app.player); if (next[at]!.midi === notes()[at]!.midi) say(`${app.instrument === "sax" ? "Le sax" : "La trompette"} ne va pas plus loin.`, true); else edit(next); };
   const undoButton = act("Annuler", "Revenir en arrière (Ctrl + Z)", undo, false);
-  const listenButton = button("Écouter", () => { listenButton.blur(); listen(); });
+  const listenButton = button("Écouter", () => { listenButton.blur(); void listen(); });
 
   const title = h("input", { type: "text", class: "champ", maxLength: 60, onkeydown: (e) => { if (e.code === "Enter" || e.code === "Escape") title.blur(); }, oninput: () => { tune = { ...tune, title: title.value }; heading.textContent = title.value || "Ton morceau"; keepDraft(tune); } });
   const style = h("select", { onchange: () => { change({ ...tune, style: STYLES[style.selectedIndex]![0] }); style.blur(); } }, ...STYLES.map(([, text]) => h("option", {}, text)));
@@ -371,14 +389,15 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
         message),
       h("section", { aria: { label: "Le morceau" } },
         h("label", { class: "ligne" }, h("span", {}, "Titre"), title),
-        tune.beats === 4 && h("label", { class: "ligne" }, h("span", {}, "Orchestre"), style),
-        h("label", { class: "ligne" }, h("span", {}, "Thème"), times),
-        speed)));
+        ...(isRecorded(tune) ? [h("label", { class: "ligne" }, h("span", {}, "Décor"), style)] : [
+          tune.beats === 4 && h("label", { class: "ligne" }, h("span", {}, "Orchestre"), style),
+          h("label", { class: "ligne" }, h("span", {}, "Thème"), times),
+          speed]))));
 
   app.onKey((e, down) => {
     const run = {
       ArrowLeft: () => select(at - 1), ArrowRight: () => select(at + 1), ArrowUp: () => pitchBy(1), ArrowDown: () => pitchBy(-1),
-      Delete: remove, Backspace: remove, Enter: listen, Escape: leave,
+      Delete: remove, Backspace: remove, Enter: () => void listen(), Escape: leave,
     }[e.code] ?? ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" ? undo : undefined);
     // Un bouton choisi au clavier garde sa touche Entrée ; un réglage garde ses flèches.
     if (!run || (e.target instanceof HTMLButtonElement && e.code === "Enter") || ((e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) && e.code !== "Escape")) return false;
@@ -425,7 +444,7 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
     const sings = !!playing && time >= note.start && time < note.end;
     const hands = playing || !blows ? { keys: app.fingering(note.midi), state: { breath: sings ? 1 : 0, pitch: note.midi } } : app.hands;
     stage.draw({
-      ...nothing, timeline, time, beat: (time * tune.bpm) / 60, hands, blowing: blows || sings || !!ghost, sounding: { breath: 1, pitch: hands.state.pitch },
+      ...nothing, timeline, time, beat: timeline.beat(time), hands, blowing: blows || sings || !!ghost, sounding: { breath: 1, pitch: hands.state.pitch },
       right: true, next: at, target: at, options: { mode: "entrainer" },
     }, { playAt: 0.44 });
   });

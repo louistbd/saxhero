@@ -15,6 +15,7 @@ import { gameScreen } from "./game";
 import { learnScreen } from "./learn";
 import { createLobby, logo } from "./lobby";
 import { allSongs } from "./library";
+import { lostMusic, musicScreen } from "./music";
 import { hatIcon, instrumentPicker, medal, minutes, voicePicker } from "./parts";
 import { createPreview } from "./preview";
 import type { Mode } from "./run";
@@ -136,6 +137,7 @@ export function homeScreen(app: App): Screen {
   const el = h("main", { class: "ecran accueil" }, lobby.canvas,
     h("header", { class: "entete" }, logo(),
       h("nav", {},
+        h("button", { type: "button", class: "lien", onclick: go(musicScreen) }, "Ta musique"),
         h("button", { type: "button", class: "lien", onclick: go(createScreen) }, "Créer"),
         h("button", { type: "button", class: "lien", onclick: go(sheetsScreen) }, "Mes partitions"),
         h("button", { type: "button", class: "lien", onclick: go(wardrobeScreen) }, "Vestiaire"),
@@ -202,10 +204,12 @@ export function homeScreen(app: App): Screen {
     loading = true;
     await app.audio.unlock();
     app.audio.effect("valider");
-    const [ready] = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, loadScene(app.instrument, songs[chosen]!.id, app.hat.id)]);
+    const song = chosenSong();
+    const [ready, music] = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, app.openMusic(song), loadScene(app.instrument, song.id, app.hat.id)]);
     if (mine === request) loading = false;
     if (!ready || mine !== request) return;
-    app.show((a) => (to === "apprendre" ? learnScreen(a, chosenSong()) : gameScreen(a, chosenSong(), to)));
+    const play = (a: App): Screen => (to === "apprendre" ? learnScreen(a, song) : gameScreen(a, song, to));
+    app.show(music ? play : lostMusic(song.recording!, play));
   }
 
   app.onKey((e, down) => {
@@ -243,7 +247,7 @@ export function homeScreen(app: App): Screen {
     const song = songs[chosen]!;
     lobby.draw({ song: song.id, bpm: song.bpm, at: app.instrument === "sax" ? 0.21 : 0.185, size: 0.63 });
     status.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis choisis un mode pour réessayer."
-      : loading && app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : "";
+      : loading && app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : loading && song.recording ? "J'ouvre ta musique…" : "";
   });
   return { el, destroy: () => { request++; stop(); preview.stop(); lobby.destroy(); } };
 }
