@@ -134,6 +134,8 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .titre-jeu h1 { font-size: 1.7rem; white-space: nowrap; }
 .titre-jeu p { font-weight: 800; }
 .compteurs { display: flex; align-items: center; gap: 1.4rem; }
+.ecoute { display: none; gap: .8rem; }
+.reecoute .ecoute { display: flex; } .reecoute .compteurs { display: none; }
 .points { font: 400 3rem/1 var(--titre); color: #fff; font-variant-numeric: tabular-nums; -webkit-text-stroke-width: .2em; }
 .serie { display: grid; justify-items: center; gap: .3rem; width: 7.5rem; }
 .multiplicateur { font: 400 2.4rem/1 var(--titre); color: #fff; -webkit-text-stroke-width: .22em; }
@@ -239,11 +241,13 @@ select { border: .16rem solid var(--encre); border-radius: .5rem; background: #f
 .total { display: grid; font: 700 1.2rem/1.2 "Baloo 2"; -webkit-text-stroke: 0; }
 .total strong { font: 400 4rem/1 var(--titre); font-variant-numeric: tabular-nums; }
 .relief { flex: 1; min-width: 0; margin: 0; display: grid; gap: .55rem; font-weight: 700; line-height: 1.2; }
+.relief .lien { justify-self: start; }
 .relief div { display: flex; align-items: flex-end; gap: .1rem; height: 4.2rem; }
 .relief i { position: relative; flex: 1; min-width: 0; height: 100%; border-radius: .2rem; background: linear-gradient(to top, var(--juste) calc(var(--part) * 100%), var(--grave) 0); }
 .relief i.muette { height: .3rem; background: rgb(30 17 56 / .25); }
 .relief i.reprendre::after { content: ""; position: absolute; inset: auto -.1rem -.4rem 0; height: .25rem; background: var(--encre); }
 .gain { display: flex; align-items: center; gap: 1rem; padding: .5rem 1.1rem; border-radius: 1.2rem; border: .2rem solid var(--encre); background: var(--teinte); color: var(--sur); font-size: 1.1rem; font-weight: 700; line-height: 1.25; animation: tampon .5s 1.7s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+.gain.deja-vu, .deja-vu .medaille { animation: none; }
 .gain b { display: block; font: 400 1.5rem/1.1 var(--titre); }
 .gain .chapeau { width: 5rem; }
 .gain.a-venir { background: none; border-style: dashed; padding-block: .2rem; animation: none; }

@@ -114,6 +114,16 @@ Demandée par Louis : « un mode trompette complet ». Les mêmes écrans et les
 - Tous se choisissent au vestiaire ; ceux qui restent à gagner n'y sont que des ombres.
 - Aucun achat, aucun compte à rebours, rien à faire chaque jour : on rejoue parce qu'on en a envie.
 
+## Après la partie
+
+- Le bilan montre le morceau mesure par mesure : une colonne pleine et verte, tout y est juste ; plus elle est rouge, plus
+  il y a de notes ratées. Il nomme le passage le plus dur et l'ouvre dans S'entraîner d'un clic.
+- **S'entraîner** commence à 70 % de la vitesse et accélère après chaque tour sans faute, jusqu'à la vraie vitesse.
+  Un tour raté ne ralentit rien. « Accélère » se coupe.
+- **Réécouter** : le jeu garde chaque geste à son heure, sans micro. Il rejoue la partie telle quelle, fautes comprises, avec
+  l'orchestre. **Garder le son** en fait un fichier WAV, calculé sur l'ordinateur du joueur : rien n'est envoyé.
+- La salle réagit : applaudissements polis pour un D ou un E, une vraie salle pour un C ou un B, une ovation pour un A ou un S.
+
 ## Technique
 
 - TypeScript strict, Vite, Vitest, Canvas et Web Audio, sans moteur de jeu.

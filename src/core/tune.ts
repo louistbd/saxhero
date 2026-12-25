@@ -66,10 +66,10 @@ export function readTune(value: unknown): Tune | undefined {
 const VERSION = 1;
 /** Le fichier qu'on envoie à un ami. Il ne contient que les notes et les réglages. */
 export const tuneFile = (tune: Tune): string => JSON.stringify({ saxhero: VERSION, tune });
-export function tuneFileName({ title }: Pick<Tune, "title">): string {
-  const plain = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return `${plain || "mon-morceau"}.saxhero`;
-}
+export const tuneFileName = ({ title }: Pick<Tune, "title">): string => `${plainName(title)}.saxhero`;
+/** Un titre sans accent ni signe, pour nommer un fichier. */
+export const plainName = (title: string): string =>
+  title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "mon-morceau";
 /** Ouvre un fichier reçu. Il vient de quelqu'un d'autre : tout est contrôlé. */
 export function openTuneFile(text: string): Tune | undefined {
   try {

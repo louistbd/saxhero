@@ -5,7 +5,7 @@ import { firstChoice, MOST_TIMES, onlyBand, saysNothing, songFromSheet, type She
 import { openTuneFile, readTune, tuneFile, tuneFileName, type Tune } from "../core/tune";
 import type { App, Screen } from "./app";
 import { createScreen, editScreen } from "./create";
-import { h } from "./dom";
+import { download, h } from "./dom";
 import { exampleSheet } from "./exampleSheet";
 import { chooseSong, homeScreen } from "./home";
 import { addSong, mySongs, removeSong } from "./library";
@@ -113,9 +113,7 @@ export function sheetsScreen(app: App): Screen {
   /** Enregistre le morceau dans un fichier, à envoyer comme on veut. */
   function share(tune: Tune): void {
     const name = tuneFileName(tune);
-    const address = URL.createObjectURL(new Blob([tuneFile(tune)], { type: "application/json" }));
-    h("a", { href: address, download: name }).click();
-    setTimeout(() => URL.revokeObjectURL(address), 10_000);
+    download(new Blob([tuneFile(tune)], { type: "application/json" }), name);
     say(`« ${name} » est dans tes téléchargements. Envoie-le à un ami : il le dépose ici, dans son jeu.`);
   }
 

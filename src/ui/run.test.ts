@@ -351,3 +351,120 @@ describe("une partie à la trompette, lèvres automatiques", () => {
     }
   });
 });
+
+describe("la réécoute", () => {
+  /** Une partie avec du retard et deux fautes. */
+  function played(over: Partial<RunOptions> = {}): { audio: ReturnType<typeof fakeAudio>; run: Run } {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, options(over));
+    run.start();
+    const before = run.input.bind(run);
+    run.input = (at, hands) => {
+      const wrong = [3, 9].includes(run.next);
+      before(at, wrong ? { ...hands, state: { ...hands.state, pitch: hands.state.pitch + 1 } } : hands);
+    };
+    robot(run, audio, 0.07);
+    return { audio, run };
+  }
+  function replay(run: Run): { audio: ReturnType<typeof fakeAudio>; again: Run } {
+    const audio = fakeAudio();
+    const again = new Run(score, audio, { ...run.options, replay: run.take, latency: 0, loop: false });
+    again.start();
+    return { audio, again };
+  }
+  const watch = (run: Run, audio: ReturnType<typeof fakeAudio>, each?: () => void): void => {
+    for (let i = 0; i < 20_000 && run.phase === "joue"; i++) { audio.now += 0.01; run.frame(audio.now * 1000); each?.(); }
+  };
+
+  it("date chaque note à l'heure jugée, sans le retard du haut-parleur ni celui du clavier", () => {
+    const { run } = played({ latency: 0.02 });
+    const [first] = run.take.sounds;
+    // Le robot joue 70 ms après la note, dont 20 ms viennent du clavier.
+    expect(first!.at - run.timeline.notes[0]!.start).toBeCloseTo(0.05, 1);
+    expect(first!.pitch).toBe(run.timeline.notes[0]!.midi);
+  });
+  it("rejoue la même partie : mêmes mains, même son, mêmes notes ratées", () => {
+    const { run } = played();
+    expect(run.score.summary().counts.raté).toBe(2);
+    const { audio, again } = replay(run);
+    let finished = false;
+    again.onFinish = () => { finished = true; };
+    const hands = new Set<number>();
+    watch(again, audio, () => hands.add(again.hands.state.pitch));
+    expect(finished).toBe(true);
+    expect(again.score.summary()).toEqual(run.score.summary());
+    expect([...again.results]).toEqual([...run.results]);
+    expect(hands.size).toBeGreaterThan(4);
+    expect(audio.bands).toHaveLength(1);
+    expect(audio.bands[0]).toMatchObject({ melody: false, countInBeats: 0 });
+    expect(audio.takes[0]!.zero).toBeCloseTo(audio.bands[0]!.startAt, 9);
+    expect(audio.takes[0]!.sounds.filter((s) => s.breath)).toHaveLength(run.take.sounds.filter((s) => s.breath).length);
+    // Le sax du joueur, lui, se tait.
+    expect(audio.played.every((s) => s.breath === 0)).toBe(true);
+  });
+  it("garde l'avance d'une première note partie avant l'orchestre", () => {
+    const audio = fakeAudio();
+    // Ce morceau-ci commence sur le premier temps.
+    const straight = compileScore({ ...couplet, melody: couplet.melody.replace("r:4 F4:4", "F4:2") });
+    const run = new Run(straight, audio, options());
+    run.start();
+    robot(run, audio, -0.12);
+    const [first] = run.take.sounds;
+    expect(first!.at).toBeCloseTo(-0.12, 1);
+    const again = new Run(straight, audio, { ...run.options, replay: run.take });
+    again.start();
+    const [take] = audio.takes;
+    expect(take!.sounds[0]!.at).toBeCloseTo(first!.at, 9);
+    expect(take!.zero + first!.at).toBeGreaterThan(audio.now + 0.05);
+  });
+  it("part sans décompte, et n'écoute pas les mains", () => {
+    const { run } = played();
+    const { audio, again } = replay(run);
+    expect(again.countdown).toBe(0);
+    audio.now += 0.3;
+    again.input(audio.now * 1000, { state: { breath: 99, pitch: 60 }, keys: new Set() });
+    again.frame(audio.now * 1000);
+    expect(audio.played.every((s) => s.breath === 0)).toBe(true);
+    expect(again.hands.state.pitch).not.toBe(60);
+  });
+  it("oublie la pause", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, options());
+    run.start();
+    robot(run, audio, 0, 6);
+    const at = run.time;
+    run.pause();
+    audio.now += 5;
+    run.resume();
+    robot(run, audio);
+    const times = run.take.sounds.map((s) => s.at);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect(times.filter((t) => t >= at - 0.05 && t <= at + 0.05).length).toBeLessThanOrEqual(2);
+    const { audio: other, again } = replay(run);
+    watch(again, other);
+    expect(again.score.summary().counts).toEqual(run.score.summary().counts);
+  });
+  it("s'arrête et reprend au début de la mesure", () => {
+    const { run } = played();
+    const { audio, again } = replay(run);
+    for (let i = 0; i < 700; i++) { audio.now += 0.01; again.frame(audio.now * 1000); }
+    again.pause();
+    expect(audio.stopped).toBe(2);
+    again.resume();
+    const [, second] = audio.takes;
+    expect(second!.sounds[0]!.at).toBeLessThanOrEqual(again.time + 0.5);
+    expect(second!.sounds[0]!.at).toBeGreaterThan(again.time - 3);
+    watch(again, audio);
+    expect(again.score.summary()).toEqual(run.score.summary());
+  });
+  it("garde le dernier tour d'un entraînement en boucle", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, options({ mode: "entrainer", loop: true, toMeasure: 2 }));
+    const takes: number[] = [];
+    run.onLap = () => { takes.push(run.take.sounds.filter((s) => s.breath).length); if (run.laps === 2) run.stop(); };
+    run.start();
+    robot(run, audio);
+    // Au deuxième tour, le robot tient encore sa dernière note pendant le décompte.
+    expect(takes).toEqual([4, 5]);
+  });
+});

@@ -17,6 +17,13 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props<K>
   return el;
 }
 
+/** Enregistre un fichier dans les téléchargements. */
+export function download(content: Blob, name: string): void {
+  const address = URL.createObjectURL(content);
+  h("a", { href: address, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(address), 10_000);
+}
+
 export interface Surface {
   readonly canvas: HTMLCanvasElement;
   readonly width: number;

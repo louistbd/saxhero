@@ -5,7 +5,7 @@ import type { BarResult, Passage } from "../core/stumbles";
 import { paintHat } from "../render/scene";
 import type { Box } from "../render/types";
 import type { App } from "./app";
-import { h, type Surface } from "./dom";
+import { download, h, type Surface } from "./dom";
 import { keysToTouch } from "./keyboard";
 
 /** La place du sax dans son canevas, qui va jusqu'au bord de la fenêtre : le reste est pour son ombre. */
@@ -23,15 +23,36 @@ export function hatIcon(id: string, owned: boolean): HTMLCanvasElement {
   return canvas;
 }
 
+/** Garde un son en fichier. Le bouton dit où en est le calcul, puis où est le fichier. */
+export function keepSoundButton(make: (onProgress: (ratio: number) => void) => Promise<Blob>, name: () => string): HTMLButtonElement {
+  const button = h("button", { type: "button", class: "lien", onclick: () => void (async () => {
+    button.blur();
+    button.disabled = true;
+    const show = (ratio: number): void => { button.textContent = `Calcul du son : ${Math.floor(ratio * 100)} %`; };
+    show(0);
+    try {
+      download(await make(show), name());
+      button.textContent = "C'est dans tes téléchargements";
+    } catch (e) {
+      console.warn(e);
+      button.textContent = "Le son n'a pas pu être gardé";
+    }
+    setTimeout(() => { button.disabled = false; button.textContent = KEEP; }, 4000);
+  })() }, KEEP);
+  return button;
+}
+const KEEP = "Garder le son";
+
 /** Le morceau en un coup d'œil : une colonne par mesure, pleine si tout y est juste. `hard` : le passage à reprendre, souligné. */
-export function relief(bars: readonly BarResult[], hard: Passage | undefined, text: string): HTMLElement {
+export function relief(bars: readonly BarResult[], hard: Passage | undefined, text: string, onPractice: () => void): HTMLElement {
   return h("figure", { class: "relief" },
     h("div", { aria: { hidden: "true" } }, ...bars.map(({ notes, missed }, i) => {
       const bar = h("i", { class: [notes === 0 && "muette", hard && i + 1 >= hard.from && i + 1 <= hard.to && "reprendre"].filter(Boolean).join(" ") });
       bar.style.setProperty("--part", String(notes ? 1 - missed / notes : 0));
       return bar;
     })),
-    h("figcaption", {}, `${text}.`));
+    h("figcaption", {}, `${text}.`),
+    !!hard && h("button", { type: "button", class: "lien", onclick: onPractice }, "Travailler ce passage"));
 }
 
 export function toggle(label: string, checked: boolean, onChange: (on: boolean) => void, help?: string): HTMLElement {

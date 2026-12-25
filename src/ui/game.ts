@@ -1,17 +1,18 @@
-import { goalOf, HATS, rewardFor } from "../core/hats";
 import type { JudgeEvent } from "../core/judge";
 import { compileScore, type SongSource } from "../core/notation";
 import type { Summary } from "../core/score";
-import { barResults, hardestPassage, type Passage } from "../core/stumbles";
+import type { Passage } from "../core/stumbles";
+import { soundsBetween } from "../core/take";
+import { plainName } from "../core/tune";
 import type { Screen } from "./app";
 import type { App } from "./app";
 import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
-import { choice as button, hatIcon, medal, overlay, relief, slider, toggle } from "./parts";
+import { choice as button, keepSoundButton, overlay, slider, toggle } from "./parts";
+import { barsText, finishRun } from "./results";
 import { Run, type Mode } from "./run";
 import { HAT_LANDING } from "../render/scene";
 import { createStage, HAT_DELAY } from "./stage";
-import { rankOf, saveBest, saveRank, wayOf } from "./store";
 import { latencyScreen } from "./latency";
 import { themeOf, wear } from "./themes";
 
@@ -31,8 +32,10 @@ interface Practice {
 const SLOW = 0.7;
 /** Ce qu'elle gagne après un tour sans faute. */
 const CLIMB = 0.1;
+/** Silence au début du fichier son, et résonance à la fin, en secondes. */
+const BEFORE = 0.3;
+const AFTER = 2.5;
 const percent = (v: number): string => `${Math.round(v * 100)} %`;
-const barsText = ({ from, to }: Passage): string => (from === to ? `Mesure ${from}` : `Mesures ${from} à ${to}`);
 
 /** `passage` : ce qu'il faut travailler, si on vient du bilan. */
 export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?: Passage): Screen {
@@ -45,6 +48,10 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   const stage = createStage(app, song);
   let demo = false;
   let run = create();
+  /** Le bilan de la dernière partie : elle peut se réécouter, puis on y revient. */
+  let results: { readonly run: Run; show(fresh: boolean): void } | undefined;
+  /** On réécoute sa partie. */
+  let listening = false;
 
   const points = h("strong", {}, "0");
   const streak = h("strong", {}, "0");
@@ -53,6 +60,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   const pips = Array.from({ length: 10 }, () => h("i", {}));
   const progress = h("i", {});
   const measure = h("span", { class: "mesure" });
+  const modeName = h("span", {});
   const verdict = h("p", { class: "verdict", aria: { live: "off" } });
   /** S'entraîner : ce que le dernier tour a donné. */
   const lapText = h("p", { class: "tour", aria: { live: "polite" } });
@@ -80,12 +88,32 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   }
 
   function restart(listen = false): void {
-    run.stop();
     demo = listen;
-    run = create();
+    begin(create(), onFinish);
+    run.input(performance.now(), app.hands);
+  }
+
+  /** La partie qu'on vient de finir, avec ses fautes. */
+  function hearAgain(): void {
+    const { options, take } = results!.run;
+    begin(new Run(score, app.audio, { ...options, replay: take, latency: 0 }), backToResults);
+    listening = true;
+    el.classList.add("reecoute");
+  }
+  function backToResults(): void {
+    run.stop();
+    listening = false;
+    el.classList.remove("reecoute");
+    results!.show(false);
+  }
+
+  function begin(next: Run, onEnd: () => void): void {
+    run.stop();
+    run = next;
     run.onEvent = onEvent;
-    run.onFinish = onFinish;
+    run.onFinish = onEnd;
     run.onLap = onLap;
+    listening = false;
     stage.reset();
     verdict.textContent = "";
     lapText.textContent = "";
@@ -93,9 +121,9 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
     listenButton.textContent = demo ? "À moi de jouer" : "Écouter";
     finale = undefined;
     hatLands = Infinity;
-    el?.classList.remove("bilan-ouvert");
+    el?.classList.remove("bilan-ouvert", "reecoute");
+    modeName.textContent = run.options.replay ? "Réécoute" : MODE_NAME[mode];
     run.start();
-    run.input(performance.now(), app.hands);
   }
 
   const listenButton = h("button", { type: "button", class: "lien", onclick: () => { listenButton.blur(); restart(!demo); } }, "Écouter");
@@ -132,8 +160,9 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   const leave = (): void => { app.audio.effect("retour"); app.show(homeScreen); };
 
   function showPause(): void {
-    panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true), button("Recommencer", () => restart(demo)), mode === "jouer" && button(demo ? "À moi de jouer" : "Écouter", () => restart(!demo)), button("Quitter", leave)));
+    panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true), ...(listening ? [button("Revenir au bilan", backToResults)] : pauseChoices())));
   }
+  const pauseChoices = (): (Node | false)[] => [button("Recommencer", () => restart(demo)), mode === "jouer" && button(demo ? "À moi de jouer" : "Écouter", () => restart(!demo)), button("Quitter", leave)];
 
   /** Un tour sans faute fait monter la vitesse ; à la vraie vitesse, le passage est réussi. */
   function onLap({ counts }: Summary): void {
@@ -162,46 +191,33 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
 
   function onFinish(): void {
     if (demo) return restart(false);
-    const s = run.score.summary();
-    const before = rankOf(song.id);
-    const reward = rewardFor(song.id, before, s.pearls);
-    const record = saveBest(song.id, wayOf(app.settings), s);
-    saveRank(song.id, app.instrument, s.pearls);
-    // Gagné : le canard le met aussitôt, sous les yeux du joueur.
-    if (reward) { app.update({ hat: song.id }); hatLands = performance.now() + (HAT_DELAY + HAT_LANDING) * 1000; }
-    const goal = goalOf(song.id, rankOf(song.id));
-    const hatName = HATS.find((x) => x.id === song.id)?.name ?? "";
-    const missed = new Set([...run.results].filter(([, r]) => r.outcome === "raté").map(([i]) => i));
-    const bars = barResults(score, missed);
-    const hard = hardestPassage(bars, song.sections);
-    const where = hard ? `${barsText(hard)} : ${hard.missed} notes ratées` : missed.size === 0 ? "Aucune note ratée" : missed.size === 1 ? `Une seule note ratée, mesure ${score.notes[[...missed][0]!]!.measure + 1}` : "Quelques notes ratées, çà et là";
-    const ms = Math.round(s.averageDelta * 1000);
-    const early = Math.abs(ms) < 12 ? "Tu es bien au centre du temps." : `En moyenne, tu joues ${Math.abs(ms)} ms ${ms < 0 ? "en avance" : "en retard"}.`;
-    const c = s.counts;
-    const row = (name: string, value: string, className = ""): Node => h("div", { class: className }, h("dt", {}, name), h("dd", {}, value));
-    finale = s.pearls >= 2 ? "fete" : "couac";
-    el.classList.add("bilan-ouvert");
-    app.audio.effect(s.pearls >= 4 ? "ovation" : s.pearls >= 2 ? "foule" : "politesse");
-    if (record && s.points > 0) app.audio.effect("record");
-    const total = h("strong", {}, "0");
-    panel.open(["Aïe, les oreilles !", "Ça vient !", "Pas mal !", "Bien joué !", "Superbe !", "Magnifique !"][s.pearls]!,
-      h("div", { class: "resultat" }, medal(s.pearls), h("p", { class: "total" }, total, h("span", {}, record ? "Nouveau record !" : "points")), relief(bars, hard, where)),
-      reward ? h("p", { class: "gain" }, hatIcon(song.id, true), h("span", {}, h("b", {}, reward === "chapeau" ? "Nouveau chapeau !" : "Il brille !"),
-        reward === "chapeau" ? `Tu gagnes ${hatName}. Il est aussi au vestiaire.` : `Rang S : ${hatName} scintille.`))
-        : !!goal && h("p", { class: "gain a-venir" }, hatIcon(song.id, goal.rank === "S"), h("span", {}, `Rang ${goal.rank} pour ${goal.text}.`)),
-      h("dl", { class: "comptes" }, row("Parfait", String(c.parfait), "parfait"), row("Bien", String(c.bien), "bien"), row("Juste", String(c.juste), "juste"), row("Raté", String(c.raté), "rate"), row("Couacs", String(c.couac), "couac")),
-      h("dl", { class: "bilan" }, row("Justesse", percent(s.justesse)), row("Rythme", percent(s.rythme)), row("Tenue des notes", percent(s.tenue)), row("Meilleure série", String(s.bestStreak))),
-      h("p", { class: "conseil" }, early, Math.abs(ms) >= 35 && s.justesse > 0.5 && h("button", { type: "button", class: "lien", onclick: () => app.show(latencyScreen) }, "Régler la latence")),
-      h("div", { class: "modes" }, button("Rejouer", () => restart(), true), button(hard ? "Travailler ce passage" : "S'entraîner", () => app.show((a) => gameScreen(a, song, "entrainer", hard))), button("Autre morceau", leave)));
-    // Le total monte sous les yeux du joueur.
-    const began = performance.now();
-    const climb = (now: number): void => {
-      const t = app.calm ? 1 : Math.min(1, (now - began) / 1100);
-      total.textContent = Math.round(s.points * (1 - (1 - t) ** 3)).toLocaleString("fr-FR");
-      if (t < 1 && finale) requestAnimationFrame(climb);
+    const { pearls, reward, record, open } = finishRun(app, run, {
+      again: () => restart(), listen: hearAgain, leave,
+      practise: (hard) => app.show((a) => gameScreen(a, song, "entrainer", hard)), setLatency: () => app.show(latencyScreen),
+    });
+    if (reward) hatLands = performance.now() + (HAT_DELAY + HAT_LANDING) * 1000;
+    app.audio.effect(pearls >= 4 ? "ovation" : pearls >= 2 ? "foule" : "politesse");
+    if (record) app.audio.effect("record");
+    results = {
+      run,
+      show(fresh) {
+        finale = pearls >= 2 ? "fete" : "couac";
+        el.classList.add("bilan-ouvert");
+        open(panel, fresh);
+      },
     };
-    climb(began);
+    results.show(true);
   }
+
+  /** La partie avec l'orchestre, dans un fichier. */
+  const keepButton = keepSoundButton((onProgress) => {
+    const { take, timeline } = results!.run;
+    const seconds = BEFORE + timeline.duration + AFTER;
+    return app.audio.recordTake({
+      bands: [{ timeline, fromTick: 0, toTick: score.ticks, startAt: BEFORE, countInBeats: 0, melody: false, metronome: false }],
+      sounds: soundsBetween(take.sounds, -BEFORE, timeline.duration + 1), zero: BEFORE, seconds,
+    }, onProgress);
+  }, () => `${plainName(song.title)}.wav`);
 
   /** Changent la vitesse et le passage, et ce que l'atelier en montre. */
   let setSpeed = (speed: number): void => { practice.speed = speed; };
@@ -244,10 +260,11 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
 
   const el: HTMLElement = h("main", { class: `ecran jeu ${mode}` }, stage.canvas,
     h("section", { class: "bord" }, pauseButton,
-      h("div", { class: "titre-jeu" }, h("h1", {}, song.title), h("p", {}, `${MODE_NAME[mode]}, `, measure)),
-      mode === "jouer" ? h("div", { class: "compteurs" }, h("p", { class: "points" }, points),
-        h("p", { class: "serie" }, multiplier, h("span", { class: "crans", aria: { hidden: "true" } }, ...pips)))
-        : practiceBar()),
+      h("div", { class: "titre-jeu" }, h("h1", {}, song.title), h("p", {}, modeName, ", ", measure)),
+      ...(mode === "jouer" ? [h("div", { class: "compteurs" }, h("p", { class: "points" }, points),
+        h("p", { class: "serie" }, multiplier, h("span", { class: "crans", aria: { hidden: "true" } }, ...pips))),
+      h("div", { class: "ecoute" }, keepButton, h("button", { type: "button", class: "lien", onclick: () => backToResults() }, "Revenir au bilan"))]
+        : [practiceBar()])),
     h("div", { class: "avancee", aria: { hidden: "true" } }, progress),
     verdict, mode === "jouer" ? combo : lapText, stage.keys,
     panel.el);
@@ -258,7 +275,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   const onHidden = (): void => { if (document.hidden && run.phase === "joue") togglePause(); };
   document.addEventListener("visibilitychange", onHidden);
   // Dans une autre fenêtre, le clavier n'arrive plus jusqu'ici. Écouter le modèle reste possible.
-  const onBlur = (): void => { if (run.phase === "joue" && !demo && !(document.activeElement instanceof HTMLSelectElement)) togglePause(); };
+  const onBlur = (): void => { if (run.phase === "joue" && !demo && !listening && !(document.activeElement instanceof HTMLSelectElement)) togglePause(); };
   addEventListener("blur", onBlur);
   app.onHands((at, hands) => run.input(at, hands));
   app.onKey((e, down) => {
@@ -283,7 +300,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
     const level = mode === "jouer" && !demo ? run.score.multiplier : 1;
     if (level !== shownLevel) {
       if (level > shownLevel) {
-        app.audio.effect("serie");
+        if (!listening) app.audio.effect("serie");
         if (!app.calm) multiplier.animate([{ transform: "scale(2) rotate(-12deg)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.9,.3,1)" });
       }
       shownLevel = level;

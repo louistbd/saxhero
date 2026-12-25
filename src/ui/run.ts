@@ -10,6 +10,7 @@ import { makeTimeline, TICKS, type Score, type TimedNote, type Timeline } from "
 import { WaitingGuide } from "../core/practice";
 import { ScoreKeeper, type Summary } from "../core/score";
 import { SETTLE, Soloist, type Sounding } from "../core/soloist";
+import { soundsBetween, Tape, type Take } from "../core/take";
 import { nearestTo } from "../core/trumpet";
 import type { NoteResult } from "../render/types";
 
@@ -28,6 +29,8 @@ export interface RunOptions {
   readonly metronome: boolean;
   /** Le jeu joue tout seul, pour écouter et regarder les doigts. */
   readonly demo: boolean;
+  /** Une partie déjà jouée, à réécouter telle quelle. */
+  readonly replay?: Take;
   /** Retard du clavier et des mains mesuré au réglage, en secondes. */
   readonly latency: number;
   /** Apprendre : première et dernière note de la phrase, incluses. Sinon, toutes celles des mesures. */
@@ -47,6 +50,10 @@ const EVENT_GRACE = 0.03;
 const PREPARE = 0.45;
 /** Temps pour programmer les premiers sons. */
 const LEAD = 0.15;
+/** À la réécoute, sans décompte : la place d'une première note jouée en avance. */
+const EARLY = 0.2;
+/** Après la dernière mesure, le temps que tout s'éteigne. */
+const TAIL = 1.2;
 /** Trompette : les pistons ne bougent jamais tous ensemble. On attend ce temps avant de faire entendre une note qui n'est pas la bonne. */
 const VALVES_SETTLE = 0.04;
 
@@ -83,6 +90,11 @@ export class Run {
   /** Trompette : la note que les lèvres sont allées chercher au dernier geste, et quand. Entre deux gestes, elles ne bougent pas. */
   #lips = { pitch: -1, at: 0 };
   #band: BandHandle | undefined;
+  /** À la réécoute, l'instrument du joueur. */
+  #again: BandHandle | undefined;
+  #tape = new Tape();
+  /** Réécoute : ce qui est déjà passé. */
+  readonly #replayed = { hands: 0, sounds: 0, verdicts: 0 };
   /** Heure du contexte audio qui correspond à l'instant 0 du morceau. */
   #zero = 0;
   /** Après une pause, on n'écoute les gestes qu'à partir d'ici. */
@@ -115,6 +127,11 @@ export class Run {
     this.#guide = this.#newGuide();
     this.#soloist = new Soloist(this.#notes);
     this.time = options.mode === "apprendre" ? (this.#notes[0]?.start ?? 0) : this.#from - this.#countInSeconds();
+  }
+
+  /** Tout ce que le joueur a fait depuis le début, ou depuis le début du tour. */
+  get take(): Take {
+    return this.#tape.take;
   }
 
   get noteCount(): number {
@@ -152,7 +169,7 @@ export class Run {
 
   /** Temps restant du décompte, en temps entiers ; 0 = le morceau est parti. */
   get countdown(): number {
-    if (this.phase !== "joue" || this.options.mode === "apprendre" || this.time >= this.#listenStart()) return 0;
+    if (this.phase !== "joue" || this.options.mode === "apprendre" || this.options.replay || this.time >= this.#listenStart()) return 0;
     return Math.ceil((this.#listenStart() - this.time) / this.#beatSeconds() - 1e-3);
   }
 
@@ -201,6 +218,7 @@ export class Run {
   pause(): void {
     if (this.phase !== "joue") return;
     this.phase = "pause";
+    this.#tape.pause(this.time, this.#pitchOf(this.#hands.state));
     this.#silence();
   }
 
@@ -226,6 +244,7 @@ export class Run {
 
   /** Les mains ont bougé. `performanceMs` : `event.timeStamp`. */
   input(performanceMs: number, hands: Hands): void {
+    if (this.options.replay) return;
     const before = this.#hands.state;
     this.#hands = hands;
     if (this.phase !== "joue" || this.options.demo) return;
@@ -233,9 +252,10 @@ export class Run {
     // La note attendue avant ce geste : c'est elle que les lèvres automatiques vont chercher.
     const expected = learning ? this.#notes[this.#guide.index] : this.timeline.notes[this.next];
     let judged = false;
+    const t = this.#audio.heardAt(performanceMs) - this.#zero - this.options.latency;
     if (learning) this.#learn();
     else {
-      const t = this.#audio.heardAt(performanceMs) - this.#zero - this.options.latency;
+      this.#tape.hands(t, hands);
       if (t >= this.#listenFrom) {
         this.#stale = false;
         judged = true;
@@ -245,7 +265,7 @@ export class Run {
     const { state } = hands;
     if (state.breath !== before.breath || state.pitch !== before.pitch || state.pitches !== before.pitches)
       this.#lips = { at: this.#audio.clock(), pitch: !state.pitches ? state.pitch : judged ? this.#judge.pitch : nearestTo(state.pitches, expected?.midi ?? this.#lips.pitch) };
-    this.#sound();
+    this.#sound(t);
   }
 
   /** À appeler à chaque image, avec son heure. On montre l'heure lissée, on juge à l'heure entendue. */
@@ -262,15 +282,17 @@ export class Run {
       return;
     }
     this.time = this.#audio.shownAt(frameMs) - this.#zero;
-    if (!this.options.demo) {
-      const judged = this.#audio.heard() - this.#zero - this.options.latency - EVENT_GRACE;
+    if (this.options.replay) this.#replay(this.#audio.heard() - this.#zero);
+    else if (!this.options.demo) {
+      const now = this.#audio.heard() - this.#zero - this.options.latency;
+      const judged = now - EVENT_GRACE;
       if (judged >= this.#listenFrom) {
         if (this.#stale) this.#catchUp(this.#listenFrom);
         this.#report(this.#judge.advance(judged));
       }
-      this.#sound();
+      this.#sound(now);
     }
-    if (this.time > this.#to + (this.options.loop ? 0 : 1.2)) {
+    if (this.time > this.#to + (this.options.loop ? 0 : TAIL)) {
       if (this.options.loop) this.#lap();
       else this.#finish();
     }
@@ -297,15 +319,26 @@ export class Run {
 
   #launch(tick: number): void {
     const begin = this.timeline.seconds(tick);
-    const startAt = this.#audio.clock() + LEAD + this.#countInSeconds();
+    const { replay } = this.options;
+    const startAt = this.#audio.clock() + LEAD + (replay ? EARLY : this.#countInSeconds());
     this.#launchedAt = begin;
     this.#zero = startAt - begin;
     this.time = this.#audio.heard() - this.#zero;
     this.#soloist = new Soloist(this.#notes);
     this.#band = this.#audio.startBand({
       timeline: this.timeline, fromTick: tick, toTick: this.#toTick, startAt,
-      countInBeats: this.#countInBeats(), melody: this.options.demo, metronome: this.options.metronome,
+      countInBeats: replay ? 0 : this.#countInBeats(), melody: this.options.demo, metronome: this.options.metronome,
     });
+    if (replay) this.#again = this.#audio.startTake(soundsBetween(replay.sounds, begin - EARLY, this.#to + TAIL), this.#zero);
+  }
+
+  /** Réécoute : les mains, le son et les verdicts de la prise, jusqu'à cet instant. */
+  #replay(t: number): void {
+    const { hands, sounds, verdicts } = this.options.replay!;
+    const at = this.#replayed;
+    while (at.hands < hands.length && hands[at.hands]!.at <= t) this.#hands = hands[at.hands++]!;
+    while (at.sounds < sounds.length && sounds[at.sounds]!.at <= t) this.#heard = sounds[at.sounds++]!;
+    while (at.verdicts < verdicts.length && verdicts[at.verdicts]!.time <= t) this.#report([verdicts[at.verdicts++]!]);
   }
 
   #newJudge(): Judge {
@@ -347,11 +380,15 @@ export class Run {
     return same && this.#audio.clock() - this.#lips.at < VALVES_SETTLE && !this.#expects(now.pitch) ? this.#heard : now;
   }
 
+  /** Au souffle automatique, c'est un soliste qui joue, à l'heure de l'orchestre. */
+  get #soloing(): boolean {
+    return this.options.autoBreath && this.#instrument.id !== "trompette";
+  }
+
   /** Au souffle automatique, un soliste joue proprement ce que les doigts choisissent. */
   #voice(): Sounding {
     const { state, keys } = this.#hands;
-    if (this.#instrument.id === "trompette") return this.#blown();
-    if (!this.options.autoBreath) return state;
+    if (!this.#soloing) return this.#instrument.id === "trompette" ? this.#blown() : state;
     if (this.options.mode !== "apprendre") return this.#soloist.at(this.#audio.clock() - this.#zero, state.pitch, keys.size === 0);
     // Apprendre : on entend ce que font les doigts une fois posés, et le do♯ (aucune clé) quand c'est lui qu'on attend.
     const now = this.#audio.clock();
@@ -364,19 +401,23 @@ export class Run {
     return now - this.#moved.at < SETTLE ? this.#heard : { breath: index + 1, pitch: state.pitch };
   }
 
-  #sound(): void {
+  /** `t` : l'instant du morceau où le joueur a voulu ce son. */
+  #sound(t = 0): void {
     this.#heard = this.#voice();
     this.#audio.play(this.#heard);
+    if (this.options.mode !== "apprendre") this.#tape.sound(this.#soloing ? this.#audio.clock() - this.#zero : t, this.#heard);
   }
 
   #silence(): void {
     this.#band?.stop();
-    this.#band = undefined;
+    this.#again?.stop();
+    this.#band = this.#again = undefined;
     this.#audio.play({ breath: 0, pitch: this.#pitchOf(this.#hands.state) });
   }
 
   #report(events: readonly JudgeEvent[]): void {
     for (const e of events) {
+      this.#tape.verdict(e);
       this.score.add(e);
       if (e.type === "couac") {
         this.couacs = [...this.couacs.slice(-5), e.time];
@@ -400,6 +441,7 @@ export class Run {
     this.results = new Map();
     this.couacs = [];
     this.score = new ScoreKeeper(this.#notes.length);
+    this.#tape = new Tape();
     this.#judge = this.#newJudge();
     this.#listenFrom = -Infinity;
     this.#launch(this.#fromTick);
@@ -414,7 +456,8 @@ export class Run {
   }
 
   #finish(): void {
-    if (!this.options.demo && this.options.mode !== "apprendre") this.#report(this.#judge.advance(Infinity));
+    if (this.options.replay) this.#replay(Infinity);
+    else if (!this.options.demo && this.options.mode !== "apprendre") this.#report(this.#judge.advance(Infinity));
     this.stop();
     this.onFinish?.();
   }

@@ -1,4 +1,5 @@
-import { bilan, expect, lancer, NOTES, noter, ouvrir, robot, test } from "../aides";
+import { readFileSync } from "node:fs";
+import { bilan, expect, lancer, NOTES, noter, ouvrir, RECORDS, robot, test } from "../aides";
 
 test("jouée juste avec le vrai souffle : tout est bon, et le record est gardé", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
@@ -72,6 +73,56 @@ test("le bilan montre où ça a coincé, et s'entraîner s'ouvre sur ce passage"
   await expect(page.locator("select").nth(0)).toHaveValue("2");
   await expect(page.locator("select").nth(1)).toHaveValue("4");
   expect(await page.evaluate(() => window.saxhero.run().options)).toMatchObject({ mode: "entrainer", fromMeasure: 2, toMeasure: 4 });
+});
+
+test("Réécouter rejoue la partie telle quelle, puis revient au même bilan", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await lancer(page, "jouer");
+  await robot(page, { fausses: [4] });
+  const avant = await bilan(page);
+  await page.evaluate(() => window.arreterRobot());
+  const records = await page.evaluate((cle) => localStorage.getItem(cle), RECORDS);
+  await page.getByRole("button", { name: "Réécouter" }).click();
+  await expect(page.locator(".titre-jeu")).toContainText("Réécoute, mesure");
+  await expect(page.locator(".etiquette")).toBeHidden();
+  // Les doigts et le souffle de la partie reviennent, sans que personne ne touche au clavier.
+  await page.waitForFunction(() => { const r = window.saxhero.run(); return r.blowing && r.hands.keys.size > 0 && window.saxhero.app.fingers.keys.size === 0; });
+  await page.waitForFunction(() => window.saxhero.run().results.get(4)?.outcome === "raté", undefined, { timeout: 15_000 });
+  expect(await bilan(page)).toEqual(avant);
+  expect(await page.evaluate((cle) => localStorage.getItem(cle), RECORDS)).toBe(records);
+  // Échap, puis retour au bilan sans attendre la fin.
+  await page.getByRole("button", { name: "Réécouter" }).click();
+  await expect(page.locator(".etiquette")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await page.locator(".etiquette").getByRole("button", { name: "Revenir au bilan" }).click();
+  expect(await bilan(page)).toEqual(avant);
+  await page.getByRole("button", { name: "Rejouer" }).click();
+  await expect(page.locator(".titre-jeu")).toContainText("Jouer, mesure");
+});
+
+test("Garder le son donne un fichier de toute la partie, sax et orchestre", async ({ page }) => {
+  await ouvrir(page);
+  await lancer(page, "jouer");
+  await robot(page);
+  await bilan(page);
+  await page.getByRole("button", { name: "Réécouter" }).click();
+  const fichier = page.waitForEvent("download", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Garder le son" }).click();
+  const recu = await fichier;
+  expect(recu.suggestedFilename()).toBe("morceau-d-essai.wav");
+  const son = readFileSync(await recu.path());
+  const debit = son.readUInt32LE(28);
+  // Quatre mesures à 150 à la noire, entre un court silence et la résonance.
+  expect((son.length - 44) / debit).toBeCloseTo(0.3 + 6.4 + 2.5, 1);
+  const fort = (de: number, a: number): number => {
+    let max = 0;
+    for (let i = 44 + Math.round(de * debit / 4) * 4; i < 44 + a * debit; i += 2) max = Math.max(max, Math.abs(son.readInt16LE(i)));
+    return max / 32767;
+  };
+  expect(fort(0, 0.25)).toBeLessThan(0.001);
+  expect(fort(2, 6)).toBeGreaterThan(0.5);
+  expect(fort(0, 9.2)).toBeCloseTo(0.89, 2);
+  await expect(page.getByRole("button", { name: "C'est dans tes téléchargements" })).toBeVisible();
 });
 
 test("ne rien jouer rate tout, sans couac ni record", async ({ page }) => {

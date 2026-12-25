@@ -40,6 +40,11 @@ Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui 
 Le jeu transpose la mélodie pour l'alto, lit les accords et invente l'orchestre. Pour une page déjà écrite pour sax alto, choisir
 « Écrite pour : sax alto » : les notes restent celles de la page. Le fichier reste dans le navigateur : rien n'est envoyé.
 
+## Se réécouter
+
+À la fin d'un morceau, « Réécouter » rejoue ta partie avec l'orchestre, et « Garder le son » en fait un fichier WAV dans tes
+téléchargements. En jeu libre, les mêmes boutons gardent ce que tu viens d'improviser. Tout se calcule sur ton ordinateur.
+
 ## Les touches
 
 ### Saxophone
