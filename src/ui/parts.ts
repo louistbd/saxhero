@@ -1,6 +1,7 @@
 /** Morceaux d'écran réutilisés. */
 import type { InstrumentId } from "../core/instruments";
 import { KEY_INFO, LIPS, TRUMPET_KEYS, VALVES, type Fingering, type Key, type Lip } from "../core/keys";
+import type { BarResult, Passage } from "../core/stumbles";
 import { paintHat } from "../render/scene";
 import type { Box } from "../render/types";
 import type { App } from "./app";
@@ -20,6 +21,17 @@ export function hatIcon(id: string, owned: boolean): HTMLCanvasElement {
   const canvas = h("canvas", { class: owned ? "chapeau" : "chapeau ombre", aria: { hidden: "true" } });
   void paintHat(canvas, id, owned);
   return canvas;
+}
+
+/** Le morceau en un coup d'œil : une colonne par mesure, pleine si tout y est juste. `hard` : le passage à reprendre, souligné. */
+export function relief(bars: readonly BarResult[], hard: Passage | undefined, text: string): HTMLElement {
+  return h("figure", { class: "relief" },
+    h("div", { aria: { hidden: "true" } }, ...bars.map(({ notes, missed }, i) => {
+      const bar = h("i", { class: [notes === 0 && "muette", hard && i + 1 >= hard.from && i + 1 <= hard.to && "reprendre"].filter(Boolean).join(" ") });
+      bar.style.setProperty("--part", String(notes ? 1 - missed / notes : 0));
+      return bar;
+    })),
+    h("figcaption", {}, `${text}.`));
 }
 
 export function toggle(label: string, checked: boolean, onChange: (on: boolean) => void, help?: string): HTMLElement {

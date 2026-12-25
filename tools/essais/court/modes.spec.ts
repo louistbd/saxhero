@@ -20,6 +20,8 @@ test("S'entraîner tourne en boucle, et le robot joue juste à chaque tour", asy
   const [de, a] = [page.locator("select").nth(0), page.locator("select").nth(1)];
   await expect(de).toHaveValue("2");
   await a.selectOption("2");
+  // Sans quoi chaque tour réussi repartirait plus vite.
+  await page.getByText("Accélère").click();
   // Chaque tour efface les résultats du précédent : on les relève à chaque image.
   await page.evaluate(() => {
     const parTour: string[][] = [];
@@ -38,6 +40,33 @@ test("S'entraîner tourne en boucle, et le robot joue juste à chaque tour", asy
     expect(tour).not.toContain("raté");
   }
   expect(await phase(page)).toBe("joue");
+});
+
+test("S'entraîner accélère après chaque tour sans faute, jusqu'à la vraie vitesse", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await lancer(page, "entrainer");
+  await page.locator("select").nth(1).selectOption("2");
+  const vitesse = page.locator(".atelier output").first();
+  await expect(vitesse).toHaveText("70 %");
+  await page.locator(".atelier input[type=range]").fill("85");
+  await robot(page);
+  await expect(page.locator(".tour")).toHaveText("Sans faute ! Vitesse : 95 %", { timeout: 15_000 });
+  await expect(vitesse).toHaveText("95 %");
+  await expect(vitesse).toHaveText("100 %", { timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Passage réussi !" })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Encore" }).click();
+  await expect(page.locator(".etiquette")).toBeHidden();
+  expect(await phase(page)).toBe("joue");
+});
+
+test("S'entraîner garde la vitesse tant qu'il reste une faute, et dit combien", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await lancer(page, "entrainer");
+  await page.locator("select").nth(1).selectOption("2");
+  await robot(page, { fausses: [1] });
+  await expect(page.locator(".tour")).toHaveText("Une seule note ratée. On recommence !", { timeout: 15_000 });
+  await expect(page.locator(".atelier output").first()).toHaveText("70 %");
+  expect(await tours(page)).toBe(1);
 });
 
 test("S'entraîner : la vitesse choisie change vraiment le tempo", async ({ page }) => {

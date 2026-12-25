@@ -8,7 +8,7 @@ import { Judge, plays, type JudgeEvent, type PlayerState } from "../core/judge";
 import type { Fingering } from "../core/keys";
 import { makeTimeline, TICKS, type Score, type TimedNote, type Timeline } from "../core/notation";
 import { WaitingGuide } from "../core/practice";
-import { ScoreKeeper } from "../core/score";
+import { ScoreKeeper, type Summary } from "../core/score";
 import { SETTLE, Soloist, type Sounding } from "../core/soloist";
 import { nearestTo } from "../core/trumpet";
 import type { NoteResult } from "../render/types";
@@ -63,6 +63,8 @@ export class Run {
   laps = 0;
   onEvent: ((e: JudgeEvent) => void) | undefined;
   onFinish: (() => void) | undefined;
+  /** Fin d'un tour de boucle, avant le suivant. `stop` empêche de repartir. */
+  onLap: ((lap: Summary) => void) | undefined;
 
   readonly #audio: AudioEngine;
   readonly #instrument: Instrument;
@@ -389,7 +391,11 @@ export class Run {
   }
 
   #lap(): void {
+    // La dernière note attend peut-être encore son verdict.
+    if (!this.options.demo) this.#report(this.#judge.advance(Infinity));
     this.laps++;
+    this.onLap?.(this.score.summary());
+    if (this.phase !== "joue") return;
     this.#band?.stop();
     this.results = new Map();
     this.couacs = [];

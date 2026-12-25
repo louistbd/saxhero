@@ -218,6 +218,8 @@ select { border: .16rem solid var(--encre); border-radius: .5rem; background: #f
 .apprendre .conseil { padding: .5rem .9rem; border-radius: 1rem; background: var(--or); border: var(--trait) solid var(--encre); font-weight: 700; }
 /* À l'entraînement, l'atelier occupe la place du verdict : il va en haut à droite, où il n'y a pas de score. */
 .entrainer .verdict:not(.decompte) { left: auto; right: 1.8rem; top: calc(var(--haut, 5.6rem) / 2); translate: 0 -50%; font-size: 2.3rem; }
+.tour { position: absolute; right: 1.8rem; top: calc(var(--haut, 5.6rem) / 2); translate: 0 -50%; font: 400 1.7rem/1 var(--titre); color: #fff; -webkit-text-stroke: .28em var(--encre); paint-order: stroke fill; stroke-linejoin: round; pointer-events: none; }
+.verdict:not(:empty, .decompte) + .tour { display: none; }
 .apprendre .verdict { left: 50%; top: calc(var(--haut, 0px) + var(--bande, 0px) * .5); translate: -50% -50%; }
 .doigte { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; }
 .main { display: inline-flex; align-items: center; gap: .35rem; }
@@ -236,6 +238,11 @@ select { border: .16rem solid var(--encre); border-radius: .5rem; background: #f
 @keyframes tampon { from { transform: scale(3); opacity: 0; } }
 .total { display: grid; font: 700 1.2rem/1.2 "Baloo 2"; -webkit-text-stroke: 0; }
 .total strong { font: 400 4rem/1 var(--titre); font-variant-numeric: tabular-nums; }
+.relief { flex: 1; min-width: 0; margin: 0; display: grid; gap: .55rem; font-weight: 700; line-height: 1.2; }
+.relief div { display: flex; align-items: flex-end; gap: .1rem; height: 4.2rem; }
+.relief i { position: relative; flex: 1; min-width: 0; height: 100%; border-radius: .2rem; background: linear-gradient(to top, var(--juste) calc(var(--part) * 100%), var(--grave) 0); }
+.relief i.muette { height: .3rem; background: rgb(30 17 56 / .25); }
+.relief i.reprendre::after { content: ""; position: absolute; inset: auto -.1rem -.4rem 0; height: .25rem; background: var(--encre); }
 .gain { display: flex; align-items: center; gap: 1rem; padding: .5rem 1.1rem; border-radius: 1.2rem; border: .2rem solid var(--encre); background: var(--teinte); color: var(--sur); font-size: 1.1rem; font-weight: 700; line-height: 1.25; animation: tampon .5s 1.7s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 .gain b { display: block; font: 400 1.5rem/1.1 var(--titre); }
 .gain .chapeau { width: 5rem; }

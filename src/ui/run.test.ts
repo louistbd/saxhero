@@ -141,6 +141,27 @@ describe("une partie", () => {
     expect(s.counts.parfait).toBe(run.noteCount);
     expect(s.tenue).toBeGreaterThan(0.95);
   });
+  it("dit à chaque tour combien de notes ont été ratées", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, options({ mode: "entrainer", loop: true, fromMeasure: 1, toMeasure: 2 }));
+    const missed: number[] = [];
+    run.onLap = (lap) => { missed.push(lap.counts.raté); };
+    run.start();
+    // Premier tour sans faute, jusqu'à ce que le deuxième commence. Puis plus rien.
+    for (let i = 0; i < 2000 && missed.length === 0; i++) robot(run, audio, 0, 0.01);
+    for (let i = 0; i < 1500; i++) { audio.now += 0.01; run.frame(audio.now * 1000); }
+    expect(missed.slice(0, 2)).toEqual([0, 4]);
+  });
+  it("peut s'arrêter à la fin d'un tour, sans repartir", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, options({ mode: "entrainer", loop: true, fromMeasure: 1, toMeasure: 2 }));
+    run.onLap = () => run.stop();
+    run.start();
+    for (let i = 0; i < 2000; i++) { audio.now += 0.01; run.frame(audio.now * 1000); }
+    expect(run.phase).toBe("fini");
+    expect(audio.bands).toHaveLength(1);
+    expect(audio.stopped).toBe(1);
+  });
   it("tourne en boucle sur un passage", () => {
     const audio = fakeAudio();
     const run = new Run(score, audio, options({ mode: "entrainer", loop: true, fromMeasure: 2, toMeasure: 3, speed: 0.5 }));

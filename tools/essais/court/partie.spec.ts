@@ -60,6 +60,20 @@ for (const autoBreath of [false, true])
     expect(await page.evaluate(() => window.verdicts)).toContain("Mauvais doigté");
   });
 
+test("le bilan montre où ça a coincé, et s'entraîner s'ouvre sur ce passage", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await lancer(page, "jouer");
+  // Deux notes ratées dans la troisième mesure.
+  await robot(page, { fausses: [4, 6] });
+  await bilan(page);
+  await expect(page.locator(".relief figcaption")).toHaveText("Mesures 2 à 4 : 2 notes ratées.");
+  await expect(page.locator(".relief i")).toHaveCount(4);
+  await page.getByRole("button", { name: "Travailler ce passage" }).click();
+  await expect(page.locator("select").nth(0)).toHaveValue("2");
+  await expect(page.locator("select").nth(1)).toHaveValue("4");
+  expect(await page.evaluate(() => window.saxhero.run().options)).toMatchObject({ mode: "entrainer", fromMeasure: 2, toMeasure: 4 });
+});
+
 test("ne rien jouer rate tout, sans couac ni record", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
   await lancer(page, "jouer");
