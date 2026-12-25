@@ -138,7 +138,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode): Screen {
     const row = (name: string, value: string, className = ""): Node => h("div", { class: className }, h("dt", {}, name), h("dd", {}, value));
     finale = s.pearls >= 2 ? "fete" : "couac";
     el.classList.add("bilan-ouvert");
-    app.audio.effect(record && s.points > 0 ? "record" : "foule");
+    app.audio.effect(s.pearls >= 4 ? "ovation" : s.pearls >= 2 ? "foule" : "politesse");
+    if (record && s.points > 0) app.audio.effect("record");
     const total = h("strong", {}, "0");
     panel.open(["Aïe, les oreilles !", "Ça vient !", "Pas mal !", "Bien joué !", "Superbe !", "Magnifique !"][s.pearls]!,
       h("div", { class: "resultat" }, medal(s.pearls), h("p", { class: "total" }, total, h("span", {}, record ? "Nouveau record !" : "points"))),

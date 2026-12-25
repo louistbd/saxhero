@@ -46,8 +46,8 @@ export interface SaxVoiceInfo {
   readonly what: string;
 }
 
-/** Sons de l'interface. « serie » : palier de série ; « foule » : applaudissements. */
-export const EFFECTS = ["choix", "valider", "retour", "serie", "couac", "foule", "record"] as const;
+/** Sons de l'interface. « serie » : palier de série ; « politesse », « foule » et « ovation » : la salle, de la plus froide à la plus chaude. */
+export const EFFECTS = ["choix", "valider", "retour", "serie", "couac", "politesse", "foule", "ovation", "record"] as const;
 export type EffectName = (typeof EFFECTS)[number];
 
 export interface AudioEngine {
