@@ -1,37 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LiveEar, type Heard } from "./live";
-import { dice } from "./sound.fixture";
+import { MICRO_RATE as RATE, reed } from "./sound.fixture";
 
-const RATE = 48000;
-const hz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
-
-interface Blow {
-  readonly midi: number;
-  readonly from: number;
-  readonly to: number;
-  /** Lié à la note d'avant : la langue ne coupe pas le son. */
-  readonly tied?: boolean;
-  readonly loud?: number;
-}
-/** Un instrument à anche de synthèse : des harmoniques fortes, un souffle, une attaque, et la langue qui coupe à peine. */
-function reed(blows: readonly Blow[], { seconds = blows.at(-1)!.to + 0.4, partials = [1, 1.3, 0.9, 0.7, 0.4, 0.3, 0.15], noise = 0.002, cents = 0, vibrato = 0, rate = RATE } = {}): Float32Array {
-  const out = new Float32Array(Math.round(seconds * rate));
-  const random = dice();
-  let phase = 0;
-  blows.forEach((b, k) => {
-    const next = blows[k + 1];
-    for (let i = Math.round(b.from * rate); i < Math.min(out.length, Math.round(b.to * rate)); i++) {
-      const t = i / rate - b.from, left = b.to - i / rate;
-      phase += (2 * Math.PI * hz(b.midi + cents / 100 + vibrato * Math.sin(2 * Math.PI * 5.5 * t))) / rate;
-      const shape = (b.tied ? 1 : Math.min(1, t / 0.02)) * (next?.tied ? 1 : Math.min(1, left / 0.02));
-      let v = 0;
-      partials.forEach((p, n) => { v += p * Math.sin((n + 1) * phase); });
-      out[i]! += 0.12 * (b.loud ?? 1) * shape * v;
-    }
-  });
-  for (let i = 0; i < out.length; i++) out[i]! += noise * (random() * 2 - 1);
-  return out;
-}
 /** Fait entendre le son par petits bouts inégaux, comme le navigateur. */
 function hear(sound: Float32Array, range = { lowest: 49, highest: 81 }, rate = RATE): Heard[] {
   const ear = new LiveEar(rate, range);

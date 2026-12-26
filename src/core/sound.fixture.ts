@@ -84,3 +84,36 @@ export function band({ bpm, beats, bars, swing = 0.5, melody = [], loud = 1.4, r
   for (const n of melody) tone(n.midi, seconds(n.tick), seconds(n.tick + n.ticks) - 0.02, 0.09 * loud, [1, 0.8, 0.5, 0.35, 0.2, 0.1], 0.3, 0);
   return { left, right, seconds, beats: Array.from({ length: bars * beats }, (_, i) => seconds(i * TICKS)) };
 }
+
+/** Ce que donne un micro : tant d'échantillons par seconde, comme dans la plupart des ordinateurs. */
+export const MICRO_RATE = 48000;
+const hz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
+
+/** Une note jouée. */
+export interface Blow {
+  readonly midi: number;
+  readonly from: number;
+  readonly to: number;
+  /** Lié à la note d'avant : la langue ne coupe pas le son. */
+  readonly tied?: boolean;
+  readonly loud?: number;
+}
+/** Un instrument à anche de synthèse : des harmoniques fortes, un souffle, une attaque, et la langue qui coupe à peine. */
+export function reed(blows: readonly Blow[], { seconds = blows.at(-1)!.to + 0.4, partials = [1, 1.3, 0.9, 0.7, 0.4, 0.3, 0.15], noise = 0.002, cents = 0, vibrato = 0, rate = MICRO_RATE } = {}): Float32Array {
+  const out = new Float32Array(Math.round(seconds * rate));
+  const random = dice();
+  let phase = 0;
+  blows.forEach((b, k) => {
+    const next = blows[k + 1];
+    for (let i = Math.round(b.from * rate); i < Math.min(out.length, Math.round(b.to * rate)); i++) {
+      const t = i / rate - b.from, left = b.to - i / rate;
+      phase += (2 * Math.PI * hz(b.midi + cents / 100 + vibrato * Math.sin(2 * Math.PI * 5.5 * t))) / rate;
+      const shape = (b.tied ? 1 : Math.min(1, t / 0.02)) * (next?.tied ? 1 : Math.min(1, left / 0.02));
+      let v = 0;
+      partials.forEach((p, n) => { v += p * Math.sin((n + 1) * phase); });
+      out[i]! += 0.12 * (b.loud ?? 1) * shape * v;
+    }
+  });
+  for (let i = 0; i < out.length; i++) out[i]! += noise * (random() * 2 - 1);
+  return out;
+}
