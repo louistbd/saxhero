@@ -537,18 +537,22 @@ function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLC
   const top = e.rows.octave * row;
   const trumpet = view.instrument.id === "trompette";
   /** La barre d'espace, comme elle est gravée sur les claviers. */
-  const spaceBar = (y: number): void => {
+  const spaceBar = (y: number, engraved = true): void => {
     ctx.beginPath();
     ctx.roundRect(line / 2, y + row * 0.14, width - line, row * 0.72, row * 0.3);
     ctx.fillStyle = PALETTE.or;
     ctx.fill();
     ctx.stroke();
+    if (!engraved) return;
     ctx.fillStyle = INK;
     ctx.fillRect(width * 0.24, y + row * 0.52, width * 0.52, line);
     ctx.fillRect(width * 0.24, y + row * 0.36, line, row * 0.16 + line);
     ctx.fillRect(width * 0.76 - line, y + row * 0.36, line, row * 0.16 + line);
   };
-  if (keys.has("octave")) spaceBar(0);
+  // La clé d'octave est la barre d'espace. Sur un vrai saxophone, ou avec une autre touche, elle porte son nom.
+  const octave = view.labels.get("octave") ?? "";
+  if (keys.has("octave")) spaceBar(0, octave === codeLabel("Space"));
+  if (keys.has("octave") && octave !== codeLabel("Space")) letter(octave, row / 2, INK, row * 0.7);
   const touchBis = keys.has("bis");
   // Un piston levé se voit : c'est un rond vide. Baissé, il porte la lettre de sa touche.
   if (trumpet) VALVES.forEach((valve, i) => {
