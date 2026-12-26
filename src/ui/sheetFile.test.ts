@@ -8,20 +8,20 @@ import { openSheet, openText } from "./sheetFile";
 
 const bytes = (b: Buffer): Uint8Array<ArrayBuffer> => new Uint8Array(b);
 /** Une petite archive zip : chaque fichier est compressé, ou rangé tel quel. */
-function zip(files: readonly { name: string; text: string; packed?: boolean }[]): Uint8Array<ArrayBuffer> {
+function zip(files: readonly { name: string; text?: string; packed?: boolean; data?: Buffer }[]): Uint8Array<ArrayBuffer> {
   const parts: Buffer[] = [];
   const list: Buffer[] = [];
   let at = 0;
   for (const f of files) {
-    const raw = Buffer.from(f.text);
-    const data = f.packed ? deflateRawSync(raw) : raw;
+    const raw = Buffer.from(f.text ?? "");
+    const data = f.data ?? (f.packed ? deflateRawSync(raw) : raw);
     const name = Buffer.from(f.name);
     const head = Buffer.alloc(30);
     head.writeUInt32LE(0x04034b50, 0);
     head.writeUInt16LE(name.length, 26);
     const entry = Buffer.alloc(46);
     entry.writeUInt32LE(0x02014b50, 0);
-    entry.writeUInt16LE(f.packed ? 8 : 0, 10);
+    entry.writeUInt16LE(f.packed || f.data ? 8 : 0, 10);
     entry.writeUInt32LE(data.length, 20);
     entry.writeUInt32LE(raw.length, 24);
     entry.writeUInt16LE(name.length, 28);
@@ -65,11 +65,11 @@ it("ouvre un fichier MIDI, seul ou dans une enveloppe .rmi", async () => {
   riff.set(new TextEncoder().encode("RIFF????RMIDdata????"));
   riff.set(midi, 20);
   for (const file of [midi, riff]) {
-    const sheet = await openSheet(file.buffer);
+    const sheet = await openSheet(new Blob([file]));
     expect([sheet.title, sheet.parts[0]!.name, sheet.parts[0]!.notes.length]).toEqual(["Petit air", "Alto Sax", 3]);
   }
   // Tout le reste passe par MusicXML.
-  expect((await openSheet(new TextEncoder().encode(exampleSheet()).buffer)).parts[0]!.notes.length).toBeGreaterThan(10);
+  expect((await openSheet(new Blob([exampleSheet()]))).parts[0]!.notes.length).toBeGreaterThan(10);
 });
 it("propose un exemple : les Saints en bossa, transposés pour l'alto", () => {
   const sheet = readMusicXml(exampleSheet());
@@ -77,4 +77,16 @@ it("propose un exemple : les Saints en bossa, transposés pour l'alto", () => {
   expect([song.title, song.style, song.bpm, song.beats, song.fifths, song.level]).toEqual(["Les Saints à la plage", "bossa", 138, 4, 3, "Facile"]);
   expect(song.melody.split(" | ").slice(2, 4)).toEqual(["r:4 A4:4 C#5:4 D5:4", "E5:1"]);
   expect(song.chords.split(" | ").slice(0, 4)).toEqual(["C6", "G7", "C6", "C6"]);
+});
+it("s'arrête avant qu'une archive piégée ne remplisse la mémoire", async () => {
+  // Trois cents mégaoctets de vide tiennent dans trois cents kilo-octets.
+  const bomb = zip([{ name: "a.xml", data: deflateRawSync(Buffer.alloc(300_000_000), { level: 1 }) }]);
+  const start = performance.now();
+  await expect(openSheet(new Blob([bomb]))).rejects.toThrow("trop lourd");
+  expect(performance.now() - start).toBeLessThan(2500);
+});
+it("refuse un fichier trop lourd sans le lire", async () => {
+  const heavy = { size: 60_000_000, arrayBuffer: () => { throw new Error("lu"); } } as unknown as Blob;
+  await expect(openSheet(heavy)).rejects.toThrow("trop lourd");
+  await expect(openSheet(new Blob(["MThd", new Uint8Array(9_000_000)]))).rejects.toThrow("trop lourd");
 });

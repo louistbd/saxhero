@@ -9,9 +9,30 @@ const textOf = (bytes: Uint8Array): string => {
   return new TextDecoder(encoding).decode(bytes);
 };
 
+/** Une symphonie entière pèse trente mégaoctets une fois dépliée ; un fichier MIDI, jamais plus d'un ou deux. */
+const HEAVIEST = 48_000_000;
+const HEAVIEST_MIDI = 8_000_000;
+const tooHeavy = (): SheetError => new SheetError("Ce fichier est trop lourd pour une partition.");
+
+/** Déplie morceau par morceau : une archive piégée en promet mille fois plus qu'elle ne pèse. */
 async function inflate(data: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
-  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const pieces: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > HEAVIEST) {
+      void reader.cancel();
+      throw tooHeavy();
+    }
+    pieces.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const piece of pieces) { all.set(piece, at); at += piece.length; }
+  return all;
 }
 
 /** Les fichiers d'une archive zip, lus à la demande. */
@@ -42,8 +63,10 @@ const MUSESCORE = "C'est un fichier MuseScore. Ouvre-le dans MuseScore, puis Fic
 /** Un fichier MIDI commence par MThd, ou par RIFF quand il est dans une enveloppe .rmi. */
 const isMidi = (bytes: Uint8Array): boolean => /^(MThd|RIFF[^]{4}RMID)/.test(String.fromCharCode(...bytes.subarray(0, 12)));
 
-export async function openSheet(buffer: ArrayBuffer): Promise<Sheet> {
-  const bytes = new Uint8Array(buffer);
+export async function openSheet(file: Blob): Promise<Sheet> {
+  if (file.size > HEAVIEST) throw tooHeavy();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (isMidi(bytes) && bytes.length > HEAVIEST_MIDI) throw tooHeavy();
   return isMidi(bytes) ? readMidi(bytes) : readMusicXml(await openText(bytes));
 }
 

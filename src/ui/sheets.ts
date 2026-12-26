@@ -66,7 +66,7 @@ export function sheetsScreen(app: App, file?: File): Screen {
       return app.show((a) => editScreen(a, tune));
     }
     try {
-      const sheet = await openSheet(await file.arrayBuffer());
+      const sheet = await openSheet(file);
       const first = firstChoice(sheet, file.name, app.instrument);
       songFromSheet(sheet, first, app.instrument);
       // Un fichier MIDI ne dit pas où est l'air : le jeu devine, et peut se tromper.
