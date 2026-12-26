@@ -167,6 +167,26 @@ class Set(sax3d.Builder):
         self.drum((x, y, 3.1), 0.62, 0.85, f"{lamp}|0.4|5", 0.34)
         self.bulb((x, y - 0.2, 4.6), 160, lamp, 0.4)
 
+    def upright(self, x, y):
+        """Piano droit, clavier vers nous, avec ses bougies, sa partition et son tabouret."""
+        self.box((x, y + 0.6, 3.4), (8.6, 2.4, 6.8), "#7A2E4E", 0.3)
+        self.box((x, y + 0.5, 6.95), (9.2, 3.0, 0.45), "#A8406A", 0.15)
+        self.box((x, y - 1.5, 3.05), (8.6, 2.2, 0.6), "#A8406A", 0.15)
+        for k in range(24):
+            self.box((x - 3.85 + k * 0.335, y - 1.8, 3.5), (0.31, 1.4, 0.3), "#FFF9EE|0.2", 0.05)
+            if k % 7 in (0, 1, 3, 4, 5):
+                self.box((x - 3.68 + k * 0.335, y - 1.5, 3.72), (0.19, 0.85, 0.3), "#231A33|0.2", 0.04)
+        for dx in (-3.9, 3.9):
+            self.drum((x + dx, y - 2.1, 0), 0.32, 2.9, "#A8406A", 0.42)
+            self.tube([(x + dx * 0.72, y - 0.75, 5.0), (x + dx * 0.72, y - 1.3, 5.0)], 0.1, "#FFC53D|0.25|0|1")
+            self.drum((x + dx * 0.72, y - 1.3, 5.0), 0.18, 0.7, "#FFF6E4")
+            self.ball(V(x + dx * 0.72, y - 1.3, 5.95), 0.24, "#FFD36B|0.3|14")
+            self.bulb((x + dx * 0.72, y - 2.0, 6.2), 120, "#FFC46B", 0.3)
+        self.box((x, y - 0.75, 5.1), (2.9, 0.2, 2.0), "#FFF6E4", 0.08)
+        for z in (4.6, 5.0, 5.4, 5.8):
+            self.box((x, y - 0.88, z), (2.2, 0.05, 0.09), "#7A2E4E", 0.01)
+        self.drum((x - 0.6, y - 4.6, 0), 0.3, 1.9, "#7A2E4E", 0.2)
+        self.drum((x - 0.6, y - 4.6, 1.8), 1.35, 0.5, "#E8344E", soft=0.2)
 
     def prism(self, x, y, z, w, d, h, mat, bevel=0.2):
         """Toit à deux pans, pignon vers nous."""
@@ -383,26 +403,7 @@ def saloon(s):
         s.box((-15.4 + side * 1.65, 8.6, 4.4), (3.1, 0.35, 4.6), "#C9452F", 0.3)
         for z in np.arange(2.9, 6.2, 0.62):
             s.box((-15.4 + side * 1.65, 8.38, z), (2.3, 0.18, 0.36), "#F0694A", 0.08)
-    # Piano droit.
-    x, y = 13.6, 6.2
-    s.box((x, y + 0.6, 3.4), (8.6, 2.4, 6.8), "#7A2E4E", 0.3)
-    s.box((x, y + 0.5, 6.95), (9.2, 3.0, 0.45), "#A8406A", 0.15)
-    s.box((x, y - 1.5, 3.05), (8.6, 2.2, 0.6), "#A8406A", 0.15)
-    for k in range(24):
-        s.box((x - 3.85 + k * 0.335, y - 1.8, 3.5), (0.31, 1.4, 0.3), "#FFF9EE|0.2", 0.05)
-        if k % 7 in (0, 1, 3, 4, 5):
-            s.box((x - 3.68 + k * 0.335, y - 1.5, 3.72), (0.19, 0.85, 0.3), "#231A33|0.2", 0.04)
-    for dx in (-3.9, 3.9):
-        s.drum((x + dx, y - 2.1, 0), 0.32, 2.9, "#A8406A", 0.42)
-        s.tube([(x + dx * 0.72, y - 0.75, 5.0), (x + dx * 0.72, y - 1.3, 5.0)], 0.1, "#FFC53D|0.25|0|1")
-        s.drum((x + dx * 0.72, y - 1.3, 5.0), 0.18, 0.7, "#FFF6E4")
-        s.ball(V(x + dx * 0.72, y - 1.3, 5.95), 0.24, "#FFD36B|0.3|14")
-        s.bulb((x + dx * 0.72, y - 2.0, 6.2), 120, "#FFC46B", 0.3)
-    s.box((x, y - 0.75, 5.1), (2.9, 0.2, 2.0), "#FFF6E4", 0.08)
-    for z in (4.6, 5.0, 5.4, 5.8):
-        s.box((x, y - 0.88, z), (2.2, 0.05, 0.09), "#7A2E4E", 0.01)
-    s.drum((x - 0.6, y - 4.6, 0), 0.3, 1.9, "#7A2E4E", 0.2)
-    s.drum((x - 0.6, y - 4.6, 1.8), 1.35, 0.5, "#E8344E", soft=0.2)
+    s.upright(13.6, 6.2)
     # Affiche et appliques.
     s.box((2.6, 9.7, 8.0), (4.0, 0.3, 5.2), "#FFC861", 0.15)
     s.box((2.6, 9.5, 8.0), (3.4, 0.2, 4.6), "#FFF1D6", 0.06)
@@ -910,30 +911,9 @@ def chapelle(s):
     return ("#FFEBD0", 8500, "#FF9AB0", 5000, 0.65)
 
 
-def fleuve(s):
-    """Glory Hallelujah : un ponton au bord du Mississippi, un bateau à aubes au loin."""
-    s.backdrop("#FFF0C0", "#8FE0E8", "#3FA6E0")
-    s.materials["eau"] = sax3d.material("eau", tuple(srgb("#2FA8BE")), 0, 0.08, 0.5, bump=0.035)
-    s.add([(-140, -40, -1.4), (140, -40, -1.4), (140, 60, -1.4), (-140, 60, -1.4)], [(0, 1, 2, 3)], "eau", smooth=False)
-    for k, (x, w, h) in enumerate(((-36, 15, 8), (-18, 15, 5.5), (0, 16, 6.5), (20, 16, 5.5), (38, 15, 8.5))):
-        s.blob((x, 54, -5), (w, 5, h + 4), ("#5FC48A", "#4FB880")[k % 2] + "|0.8")
-    for k, x in enumerate(np.arange(-42, 44, 4.6)):
-        s.blob((x, 46 + k % 3, 1.0 + 0.8 * math.sin(k * 2.3)), (3.0, 2.4, 2.8 + 0.7 * math.sin(k * 1.7)), ("#3FA872", "#4FBC80", "#37986A")[k % 3] + "|0.8")
-    for x, z, k_ in ((-19, 17.5, 1.1), (3, 20.5, 0.9), (30, 19, 1.2)):
-        for dx, dz, r_ in ((-2.6, 0, 1.7), (0, 0.8, 2.4), (2.8, 0.1, 1.8), (0.6, -0.5, 2.0)):
-            s.blob((x + dx * k_, 55, z + dz * k_), (r_ * 1.3 * k_, 1, r_ * k_), "#FFFFFF|0.9|0.35")
-    # Ponton de planches, pieux et cordage.
-    s.box((0, -4.6, -1.0), (64, 18.6, 0.8), "#8E5436")
-    for k, x in enumerate(np.arange(-28, 29, 1.9)):
-        s.box((x, -4.6 + 0.25 * math.sin(k * 2.9), -0.25), (1.78, 19.0, 0.5), ("#D69560", "#CB8852", "#E0A26E")[k % 3] + "|0.5", 0.12)
-    posts = (-21.5, -13.0, -4.5, 4.0, 12.5, 21)
-    for x in posts:
-        s.drum((x, 4.8, -2.4), 0.62, 5.2, "#A8643E", 0.56, soft=0.2)
-        s.lathe([(0.6, -0.3), (0.72, -0.2), (0.72, 0.2), (0.6, 0.3)], V(x, 4.8, 2.1), UP, "#FFF1D6", 32)
-    for a, b in zip(posts, posts[1:]):
-        s.tube([(a + (b - a) * t, 4.7, 2.0 - 4 * 0.8 * t * (1 - t)) for t in np.linspace(0, 1, 9)], 0.16, "#FFE3B0|0.8")
-    # Bateau à roue à aubes.
-    x, y, white, red = 6.8, 20.0, "#FFF9EE|0.5", "#E8404E|0.4"
+def steamboat(s, x, y):
+    """Bateau à roue à aubes, l'avant à gauche."""
+    white, red = "#FFF9EE|0.5", "#E8404E|0.4"
     hull = [(-9.0, 0), (-8.2, 1.5), (9.4, 1.5), (9.4, 0), (8.6, -0.7), (-8.0, -0.7)]
     s.plate(hull, V(x, y + 2.6, -0.9), V(0, -1, 0), UP, 5.2, "#3A62C8|0.4", bevel=0.25)
     s.box((x + 0.3, y, 0.85), (18.4, 6.0, 0.35), red, 0.12)
@@ -970,6 +950,31 @@ def fleuve(s):
         o.location, o.rotation_euler = (wx + 2.9 * math.cos(a), y, wz + 2.9 * math.sin(a)), (0, -a, 0)
     for k in range(9):
         s.blob((wx + 0.6 + 0.62 * k, y - 1 + 0.5 * math.sin(k * 2), -1.3), (0.8, 1.5, 0.35 + 0.1 * math.sin(k)), "#FFFFFF|0.7")
+
+
+def fleuve(s):
+    """Glory Hallelujah : un ponton au bord du Mississippi, un bateau à aubes au loin."""
+    s.backdrop("#FFF0C0", "#8FE0E8", "#3FA6E0")
+    s.materials["eau"] = sax3d.material("eau", tuple(srgb("#2FA8BE")), 0, 0.08, 0.5, bump=0.035)
+    s.add([(-140, -40, -1.4), (140, -40, -1.4), (140, 60, -1.4), (-140, 60, -1.4)], [(0, 1, 2, 3)], "eau", smooth=False)
+    for k, (x, w, h) in enumerate(((-36, 15, 8), (-18, 15, 5.5), (0, 16, 6.5), (20, 16, 5.5), (38, 15, 8.5))):
+        s.blob((x, 54, -5), (w, 5, h + 4), ("#5FC48A", "#4FB880")[k % 2] + "|0.8")
+    for k, x in enumerate(np.arange(-42, 44, 4.6)):
+        s.blob((x, 46 + k % 3, 1.0 + 0.8 * math.sin(k * 2.3)), (3.0, 2.4, 2.8 + 0.7 * math.sin(k * 1.7)), ("#3FA872", "#4FBC80", "#37986A")[k % 3] + "|0.8")
+    for x, z, k_ in ((-19, 17.5, 1.1), (3, 20.5, 0.9), (30, 19, 1.2)):
+        for dx, dz, r_ in ((-2.6, 0, 1.7), (0, 0.8, 2.4), (2.8, 0.1, 1.8), (0.6, -0.5, 2.0)):
+            s.blob((x + dx * k_, 55, z + dz * k_), (r_ * 1.3 * k_, 1, r_ * k_), "#FFFFFF|0.9|0.35")
+    # Ponton de planches, pieux et cordage.
+    s.box((0, -4.6, -1.0), (64, 18.6, 0.8), "#8E5436")
+    for k, x in enumerate(np.arange(-28, 29, 1.9)):
+        s.box((x, -4.6 + 0.25 * math.sin(k * 2.9), -0.25), (1.78, 19.0, 0.5), ("#D69560", "#CB8852", "#E0A26E")[k % 3] + "|0.5", 0.12)
+    posts = (-21.5, -13.0, -4.5, 4.0, 12.5, 21)
+    for x in posts:
+        s.drum((x, 4.8, -2.4), 0.62, 5.2, "#A8643E", 0.56, soft=0.2)
+        s.lathe([(0.6, -0.3), (0.72, -0.2), (0.72, 0.2), (0.6, 0.3)], V(x, 4.8, 2.1), UP, "#FFF1D6", 32)
+    for a, b in zip(posts, posts[1:]):
+        s.tube([(a + (b - a) * t, 4.7, 2.0 - 4 * 0.8 * t * (1 - t)) for t in np.linspace(0, 1, 9)], 0.16, "#FFE3B0|0.8")
+    steamboat(s, 6.8, 20.0)
     # À droite : roseaux, caisse, canne à pêche. À gauche : saule.
     for x0, y0, count in ((19.6, 8.2, 12), (-20.0, 8.6, 9)):
         for j in range(count):
@@ -1456,7 +1461,7 @@ def finish(name, raw):
     return rain(image) if name == "rue" else image
 
 
-if __name__ == "__main__":
+def main():
     if sys.argv[1] == "apercu":
         folder, names, width, samples = sys.argv[2:6]
         for each in names.split(","):
@@ -1476,3 +1481,7 @@ if __name__ == "__main__":
                 if (folder / f"{each}.webp").stat().st_size <= 200_000:
                     break
             print(each, quality, (folder / f"{each}.webp").stat().st_size, flush=True)
+
+
+if __name__ == "__main__":
+    main()
