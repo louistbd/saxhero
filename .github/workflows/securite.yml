@@ -1,0 +1,32 @@
+name: Sécurité
+
+# Chaque lundi, et quand les outils changent : cherche les failles connues dans ce que le jeu utilise.
+on:
+  schedule:
+    - cron: "47 4 * * 1"
+  push:
+    branches: [main]
+    paths: [package-lock.json, .github/workflows/securite.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  failles:
+    name: Failles connues et signatures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Le numéro complet de chaque version : personne ne peut la remplacer en douce.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      # Chaque paquet reçu porte bien la signature du registre.
+      - run: npm audit signatures
