@@ -218,7 +218,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
     const seconds = BEFORE + timeline.duration + AFTER;
     return app.audio.recordTake({
       bands: [{ timeline, fromTick: 0, toTick: score.ticks, startAt: BEFORE, countInBeats: 0, melody: false, metronome: false }],
-      sounds: soundsBetween(take.sounds, -BEFORE, timeline.duration + 1), zero: BEFORE, seconds,
+      takes: [{ sounds: soundsBetween(take.sounds, -BEFORE, timeline.duration + 1), zero: BEFORE }], seconds,
     }, onProgress);
   }, () => `${plainName(song.title)}.wav`);
 

@@ -1,15 +1,14 @@
 /** Le son du jeu dans le navigateur. Tout est daté par l'horloge du contexte audio. */
 import { publicFile } from "../files";
 import { TICKS } from "../core/notation";
-import type { TakeSound } from "../core/take";
 import { arrange } from "./band";
 import { heardTime, SteadyClock } from "./clock";
 import { listMicrophones, openMicrophone } from "./micro";
 import { cueOf } from "./music";
 import { Stretcher } from "./stretch";
 import { modelNotes, Studio } from "./studio";
-import { VOICES } from "./timbre";
-import type { AudioEngine, BandHandle, BandRequest } from "./types";
+import { VOICES, type SaxVoice } from "./timbre";
+import type { AudioEngine, BandHandle, BandRequest, TakeRequest } from "./types";
 import { wav } from "./wav";
 
 /** On programme d'avance : un ralentissement de l'écran plus court que ça ne s'entend pas. */
@@ -102,9 +101,11 @@ export function planBand(studio: Studio, r: BandRequest, out: ReturnType<Studio[
   return plan.sort((a, b) => a.at - b.at);
 }
 
+const voiceOf = (id: string | undefined): SaxVoice | undefined => Object.values(VOICES).flat().find((v) => v.id === id);
+
 /** Tout ce que rejoue une prise, daté en secondes du contexte. */
-export function planTake(studio: Studio, sounds: readonly TakeSound[], zero: number, out: AudioNode): Planned[] {
-  const line = studio.openLine(out);
+function planTake(studio: Studio, { sounds, zero, voice }: TakeRequest, out: AudioNode): Planned[] {
+  const line = studio.openLine(out, voiceOf(voice));
   return sounds.map((s) => ({ at: zero + s.at, play: (at) => studio.perform(line, s, at) }));
 }
 
@@ -138,8 +139,8 @@ export function createAudioEngine(): AudioEngine {
   };
 
   /** Joue un plan au fil du temps, par sa propre sortie : l'arrêter n'arrête que lui. */
-  function start(planned: (out: ReturnType<Studio["openBand"]>) => Planned[]): BandHandle {
-    const out = studio.openBand();
+  function start(planned: (out: ReturnType<Studio["openBand"]>) => Planned[], voice?: SaxVoice): BandHandle {
+    const out = studio.openBand(voice);
     const plan = planned(out);
     const live = new Set<AudioBufferSourceNode>();
     let next = 0;
@@ -193,24 +194,28 @@ export function createAudioEngine(): AudioEngine {
       studio.music = { id, sound };
     },
     async setVoice(id) {
-      const voice = Object.values(VOICES).flat().find((v) => v.id === id);
+      const voice = voiceOf(id);
       if (!voice) return;
       wanted = id;
       studio.useInstrument(voice.instrument);
       if (loading) await studio.loadVoice(voice, readSound);
       if (wanted === id) studio.useVoice(voice);
     },
+    async loadVoice(id) {
+      const voice = voiceOf(id);
+      if (voice) await studio.loadVoice(voice, readSound);
+    },
     effect: (name) => studio.effect(name),
     startBand: (request) => start((out) => planBand(studio, request, out)),
-    startTake: (sounds, zero) => start((out) => planTake(studio, sounds, zero, out.model)),
-    async recordTake({ bands, sounds, zero, seconds }, onProgress) {
+    startTake: (take) => start((out) => planTake(studio, take, out.model), voiceOf(take.voice)),
+    async recordTake({ bands, takes, seconds }, onProgress) {
       const offline = new OfflineAudioContext(2, Math.ceil(seconds * ctx.sampleRate), ctx.sampleRate);
       const fade = offline.createGain();
       fade.gain.setValueAtTime(1, Math.max(0, seconds - FADE));
       fade.gain.linearRampToValueAtTime(0, seconds);
       fade.connect(offline.destination);
       const twin = studio.twin(offline, fade);
-      const plan = [...bands.flatMap((r) => planBand(twin, r, twin.openBand())), ...planTake(twin, sounds, zero, twin.openBand().model)]
+      const plan = [...bands.flatMap((r) => planBand(twin, r, twin.openBand())), ...takes.flatMap((t) => planTake(twin, t, twin.openBand(voiceOf(t.voice)).model))]
         .filter((p) => p.at < seconds).sort((a, b) => a.at - b.at);
       let next = 0;
       const feed = (until: number): void => { while (next < plan.length && plan[next]!.at < until) { const p = plan[next++]!; p.play(Math.max(0, p.at)); } };

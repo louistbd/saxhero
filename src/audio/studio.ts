@@ -68,9 +68,11 @@ export interface WindLine {
   phrase: number;
   quiet: number;
   /** Où va le son ; sans rien, au sax du joueur. */
-  readonly out?: AudioNode;
+  readonly out?: AudioNode | undefined;
+  /** L'instrument ; sans rien, celui du joueur. */
+  readonly timbre?: SaxVoice | undefined;
 }
-const newLine = (out?: AudioNode): WindLine => ({ state: { breath: 0, pitch: 0 }, voice: undefined, phrase: 0, quiet: -10, ...(out && { out }) });
+const newLine = (out?: AudioNode, timbre?: SaxVoice): WindLine => ({ state: { breath: 0, pitch: 0 }, voice: undefined, phrase: 0, quiet: -10, out, timbre });
 
 interface Player {
   readonly voice: SaxVoice;
@@ -94,6 +96,8 @@ export class Studio {
   readonly #clicks: GainNode;
   readonly #room: ConvolverNode;
   readonly #effects: GainNode;
+  /** Les sons de chaque voix chargée. */
+  #loaded = new Map<string, Map<number, Loaded<SaxSound>>>();
   /** Voix du joueur ; ses sons, son balancement et sa salle sont prêts dans `#players`. */
   #timbre: SaxVoice = VOICES.sax[0]!;
   /** De la note écrite à la note entendue, pour l'instrument du joueur dans le jeu. */
@@ -166,7 +170,7 @@ export class Studio {
     twin.#transposition = this.#transposition;
     twin.#real = this.#real;
     twin.music = this.music;
-    for (const [midi, sound] of this.#player(this.#timbre).sounds) twin.#player(this.#timbre).sounds.set(midi, sound);
+    twin.#loaded = this.#loaded;
     const { sax, band, clicks } = (twin.#volumes = this.#volumes);
     twin.#sax.gain.value = twin.#saxWet.gain.value = sax;
     twin.#band.gain.value = band;
@@ -189,7 +193,9 @@ export class Studio {
     sway.buffer = this.#make(`sway${voice.vibrato.hertz}`, () => freeSway(ctx.sampleRate, voice.vibrato.hertz));
     sway.loop = true;
     sway.start();
-    const player: Player = { voice, input, sway, sounds: new Map() };
+    const sounds = this.#loaded.get(voice.id) ?? new Map<number, Loaded<SaxSound>>();
+    this.#loaded.set(voice.id, sounds);
+    const player: Player = { voice, input, sway, sounds };
     this.#players.set(voice.id, player);
     return player;
   }
@@ -286,9 +292,9 @@ export class Studio {
     }
     return buffer;
   }
-  /** Une voix de sax tenue par boucle, au niveau 0 : à ouvrir par l'appelant. `from` : note quittée par une liaison. */
-  #saxVoice(concert: number, at: number, attack: boolean, out: AudioNode, o: { from?: number; seconds?: number | undefined } = {}): Voice | undefined {
-    const { voice: timbre, sway, sounds } = this.#player(this.#timbre);
+  /** Une note tenue par boucle, au niveau 0 : à ouvrir par l'appelant. `from` : note quittée par une liaison. */
+  #saxVoice(timbre: SaxVoice, concert: number, at: number, attack: boolean, out: AudioNode, o: { from?: number; seconds?: number | undefined } = {}): Voice | undefined {
+    const { sway, sounds } = this.#player(timbre);
     const loaded = sounds.get(nearestSound(timbre.sounds, concert).midi);
     if (!loaded) return undefined;
     const { ctx } = this;
@@ -344,11 +350,11 @@ export class Studio {
       for (const depth of swayed) sway.disconnect(depth);
       gain.disconnect();
     };
-    return { gain, source, opened: { at, level: 0, ramp: timbre.attack } };
+    return { gain, source, opened: { at, level: 0, ramp: attack ? timbre.attack : timbre.slur } };
   }
 
-  #open(voice: Voice, at: number, level: number, attack: boolean): void {
-    const ramp = attack ? this.#timbre.attack : this.#timbre.slur;
+  #open(voice: Voice, at: number, level: number): void {
+    const { ramp } = voice.opened;
     voice.opened = { at, level, ramp };
     voice.gain.gain.setValueAtTime(0, at);
     voice.gain.gain.linearRampToValueAtTime(level, at + ramp);
@@ -374,9 +380,9 @@ export class Studio {
   play(next: SaxGesture): void {
     this.perform(this.#live, this.#real === undefined ? next : { ...next, breath: 0 }, this.ctx.currentTime);
   }
-  /** Quelqu'un d'autre que le joueur, avec la même voix. Le son sort par `out`. */
-  openLine(out: AudioNode): WindLine {
-    return newLine(out);
+  /** Quelqu'un d'autre que le joueur, avec sa voix ou la sienne propre. Le son sort par `out`. */
+  openLine(out: AudioNode, voice?: SaxVoice): WindLine {
+    return newLine(out, voice);
   }
 
   /** Fait jouer un geste, maintenant ou plus tard, mais dans l'ordre. Rend la source pour pouvoir l'arrêter. */
@@ -386,8 +392,9 @@ export class Studio {
     // La durée prévue peut changer pendant la note : elle sert à la suivante.
     line.state = next;
     if (next.breath === before.breath && ((next.pitch === before.pitch && !wrong) || next.breath === 0)) return undefined;
-    const { tongue, slur, slurHold, release, level } = this.#timbre;
-    const out = line.out ?? this.#player(this.#timbre).input;
+    const timbre = line.timbre ?? this.#timbre;
+    const { tongue, slur, slurHold, release, level } = timbre;
+    const out = line.out ?? this.#player(timbre).input;
     line.voice = undefined;
     if (next.breath === 0) {
       if (old) this.#close(old, at, release);
@@ -402,10 +409,10 @@ export class Studio {
     }
     if (!old && at - line.quiet > 0.3) line.phrase = at;
     const attack = next.breath !== before.breath || !old;
-    const voice = this.#saxVoice(concert, at, attack, out,
+    const voice = this.#saxVoice(timbre, concert, at, attack, out,
       attack ? { seconds: next.seconds } : { seconds: next.seconds, from: before.pitch + sounds });
     if (old) this.#close(old, at, attack ? tongue : slur * 0.6, attack ? 0 : slurHold);
-    if (voice) this.#open(voice, at, MIX.sax * level * nuance(concert, at - line.phrase), attack);
+    if (voice) this.#open(voice, at, MIX.sax * level * nuance(concert, at - line.phrase));
     line.voice = voice;
     return voice?.source;
   }
@@ -420,8 +427,8 @@ export class Studio {
     this.#shot(this.#effect(name), this.ctx.currentTime, 1, this.#effects);
   }
 
-  /** Sortie d'une reprise d'orchestre : la couper n'arrête qu'elle. */
-  openBand(): { readonly band: GainNode; readonly music: GainNode; readonly clicks: GainNode; readonly model: GainNode; close(): void } {
+  /** Sortie d'une reprise d'orchestre : la couper n'arrête qu'elle. `voice` : qui joue la mélodie, le joueur sinon. */
+  openBand(voice = this.#timbre): { readonly band: GainNode; readonly music: GainNode; readonly clicks: GainNode; readonly model: GainNode; close(): void } {
     const band = this.ctx.createGain();
     const music = this.ctx.createGain();
     const clicks = this.ctx.createGain();
@@ -429,7 +436,7 @@ export class Studio {
     band.connect(this.#band);
     music.connect(this.#music);
     clicks.connect(this.#clicks);
-    model.connect(this.#player(this.#timbre).input);
+    model.connect(this.#player(voice).input);
     return {
       band, music, clicks, model,
       close: () => {
@@ -506,9 +513,9 @@ export class Studio {
       f.connect(out);
       into = f;
     }
-    const voice = this.#saxVoice(concert, at, attack, into, { seconds });
+    const voice = this.#saxVoice(this.#timbre, concert, at, attack, into, { seconds });
     if (!voice) return undefined;
-    this.#open(voice, at, level, attack);
+    this.#open(voice, at, level);
     this.#close(voice, at + Math.max(0.02, seconds), attack ? 0.012 : 0.008);
     return voice.source;
   }

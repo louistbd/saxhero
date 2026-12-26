@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AudioEngine, BandRequest } from "../audio/types";
+import type { AudioEngine, BandRequest, TakeRequest } from "../audio/types";
 import { fingering } from "../core/keys";
-import type { TakeSound } from "../core/take";
 import { compileScore, makeTimeline } from "../core/notation";
 import { JAMS } from "../songs/jams";
 import { createImprovisation, LONGEST } from "./improvisation";
@@ -11,14 +10,14 @@ const TURN = timeline.duration;
 
 function studio() {
   const bands: BandRequest[] = [];
-  const takes: { sounds: readonly TakeSound[]; zero: number }[] = [];
+  const takes: TakeRequest[] = [];
   const files: Parameters<AudioEngine["recordTake"]>[0][] = [];
   let stopped = 0;
   const handle = { stop: () => { stopped++; } };
   const audio = {
     now: 100, clock: () => audio.now, heard: () => audio.now - 0.02,
     startBand: (r: BandRequest) => { bands.push(r); return handle; },
-    startTake: (sounds: readonly TakeSound[], zero: number) => { takes.push({ sounds, zero }); return handle; },
+    startTake: (take: TakeRequest) => { takes.push(take); return handle; },
     recordTake: async (o: Parameters<AudioEngine["recordTake"]>[0]) => { files.push(o); return new Blob(); },
   };
   return { audio, bands, takes, files, stopped: () => stopped };
@@ -81,7 +80,9 @@ describe("une improvisation à réécouter", () => {
     await impro.keep(() => {});
     const [file] = files;
     expect(file!.seconds).toBeLessThan(LONGEST + TURN + 5);
-    expect(file!.sounds.every((s) => s.at + file!.zero >= 0)).toBe(true);
+    const [take, ...others] = file!.takes;
+    expect(others).toEqual([]);
+    expect(take!.sounds.every((s) => s.at + take!.zero >= 0)).toBe(true);
     expect(file!.bands.length).toBe(Math.ceil((file!.seconds - 3) / TURN));
   });
   it("garde la dernière improvisation quand l'orchestre repart, jusqu'à la suivante", () => {

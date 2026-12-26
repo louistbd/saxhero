@@ -355,7 +355,7 @@ export class Run {
       timeline: this.timeline, fromTick: tick, toTick: this.#toTick, startAt,
       countInBeats: replay ? 0 : this.#countInBeats(), melody: this.options.demo, metronome: this.options.metronome,
     });
-    if (replay) this.#again = this.#audio.startTake(soundsBetween(replay.sounds, begin - EARLY, this.#to + TAIL), this.#zero);
+    if (replay) this.#again = this.#audio.startTake({ sounds: soundsBetween(replay.sounds, begin - EARLY, this.#to + TAIL), zero: this.#zero });
   }
 
   /** Réécoute : les mains, le son et les verdicts de la prise, jusqu'à cet instant. */

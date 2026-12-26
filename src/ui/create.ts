@@ -311,7 +311,7 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
     ghost = { breath: ++ghosts, pitch, until: now + HINT };
     if (!app.real) return;
     hint?.stop();
-    hint = app.audio.startTake([{ at: 0, breath: ghosts, pitch }, { at: HINT, breath: 0, pitch }], now + 0.02);
+    hint = app.audio.startTake({ sounds: [{ at: 0, breath: ghosts, pitch }, { at: HINT, breath: 0, pitch }], zero: now + 0.02 });
     deafUntil = ghost.until + app.real.lag + ECHO;
   }
   /** Le joueur a posé de nouveaux doigts ici : ceux qui restaient de l'écran d'avant ne comptent pas. */

@@ -81,12 +81,12 @@ export function createImprovisation(audio: Pick<AudioEngine, "clock" | "heard" |
     play() {
       stop();
       const p = parts(audio.clock());
-      if (p) playback = { take: p.take, turn: p.turn, zero: p.zero, to: p.to, handles: [...p.bands.map((b) => audio.startBand(b)), audio.startTake(p.sounds, p.zero)] };
+      if (p) playback = { take: p.take, turn: p.turn, zero: p.zero, to: p.to, handles: [...p.bands.map((b) => audio.startBand(b)), audio.startTake({ sounds: p.sounds, zero: p.zero })] };
     },
     async keep(onProgress) {
       const p = parts(0);
       if (!p) throw new Error("Rien à garder");
-      return audio.recordTake({ bands: p.bands, sounds: p.sounds, zero: p.zero, seconds: BEFORE + p.to - p.from + AFTER }, onProgress);
+      return audio.recordTake({ bands: p.bands, takes: [{ sounds: p.sounds, zero: p.zero }], seconds: BEFORE + p.to - p.from + AFTER }, onProgress);
     },
     shown() {
       if (!playback) return undefined;
