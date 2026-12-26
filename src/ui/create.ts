@@ -1,12 +1,13 @@
 /** « Créer » : on joue un air sur la batterie, le jeu l'écrit ; on le corrige, puis on le garde avec son orchestre. */
 import type { BandHandle } from "../audio/types";
 import { SheetError } from "../core/musicxml";
+import { INSTRUMENTS } from "../core/instruments";
 import { compileScore, makeTimeline, TICKS, type SongSource, type Timeline } from "../core/notation";
 import { frenchName } from "../core/pitch";
 import { isRecorded, wholeSong } from "../core/recorded";
 import { firstChoice, swingOf } from "../core/sheetSong";
 import { liveSong, Recorder, tuneSheet, writeDown } from "../core/transcribe";
-import { erase, lengthName, nudge, punchIn, repitch, resize, tuneFor, tuneSong, type Tune } from "../core/tune";
+import { erase, lengthName, nudge, punchIn, repitch, resize, translator, tuneFor, tuneSong, type Tune } from "../core/tune";
 import { actionLabel, type Action } from "../input/bindings";
 import { freePlay, type App, type Screen } from "./app";
 import { createBacking, createTrack } from "./backing";
@@ -26,10 +27,13 @@ const LOOP = 8;
 const MOST_BARS = 300;
 /** Notes relues à chaque instant : bien plus que ce que la page en montre. */
 const SEEN = 48;
-/** Des doigts posés depuis tant de secondes : c'est bien cette note que le joueur veut. */
+/** Une note tenue depuis tant de secondes : c'est bien celle que le joueur veut. Le micro entend aussi la pièce : il lui faut plus de temps. */
 const SURE = 0.13;
+const SURE_AT_MICRO = 0.4;
 /** Durée de la note entendue quand on la choisit. */
 const HINT = 0.45;
+/** Sans casque, le micro entend aussi cette note : on n'écoute le joueur qu'une fois le son retombé. */
+const ECHO = 0.25;
 
 /** Les derniers réglages, gardés d'une prise à l'autre. */
 let wanted: Omit<Tune, "notes" | "title" | "instrument"> = { beats: 4, bpm: 100, style: "swing", times: 1 };
@@ -74,7 +78,7 @@ export function createScreen(app: App): Screen {
         h("p", {}, "Joue lentement si tu préfères. Tu pourras accélérer après."),
         h("p", {}, "Tu as la chanson en .mp3 ? Joue dessus : ", h("button", { type: "button", class: "lien", onclick: () => app.show(musicScreen) }, "Ta musique")),
         app.autoBreath && h("p", {}, "Le do♯ se joue sans aucun doigt : fais-le sonner avec ", cap("souffle"), "."),
-        ...(app.instrument === "trompette" ? [h("p", {}, "Ici, c'est toi qui choisis la hauteur : ta main gauche souffle la note, et les pistons ", cap("p1"), " ", cap("p2"), " ", cap("p3"), " la baissent."), lipKeys(app)] : []),
+        ...(app.instrument === "trompette" && !app.real ? [h("p", {}, "Ici, c'est toi qui choisis la hauteur : ta main gauche souffle la note, et les pistons ", cap("p1"), " ", cap("p2"), " ", cap("p3"), " la baissent."), lipKeys(app)] : []),
         h("p", { class: "credit" }, "Ton morceau reste dans ce navigateur : rien n'est envoyé sur internet.")),
       h("section", { class: "fiche partitions" }, h("h2", {}, "Ton morceau"),
         picker("Mesure", METERS, () => wanted.beats, (beats) => change({ beats })), style,
@@ -117,8 +121,9 @@ export function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = 
   /** Ce qu'on entend en jouant : la batterie qui tourne, ou la musique du joueur. */
   const under: SongSource = recorded ? wholeSong(tune) : { ...liveSong([], how, LOOP - 1), arrangement: Array.from({ length: LOOP }, () => "groove").join(" | ") };
   const longest = recorded ? compileScore(under).measures.length - from : MOST_BARS;
-  const shift = (by: number) => (n: Tune["notes"][number]) => ({ ...n, tick: n.tick + by });
-  const before = tune.notes.filter((n) => n.tick < start).map(shift(-start));
+  const { keep, read } = translator(tune, app.player);
+  /** Les notes d'avant, telles que le joueur les lit. */
+  const before = tune.notes.filter((n) => n.tick < start).map((n) => ({ ...n, midi: read(n.midi), tick: n.tick - start }));
 
   const stage = createStage(app, under);
   const backing = recorded ? createTrack(app.audio, from) : createBacking(app.audio);
@@ -163,7 +168,7 @@ export function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = 
   const again = tune.notes.length > 0;
   const leave = (): void => { app.audio.effect("retour"); app.show((a) => (again ? editScreen(a, tune, editing) : origin(tune)(a))); };
   function finish(): void {
-    const fresh = writeDown(recorder.notes(since(app.audio.heard())), how).map(shift(start));
+    const fresh = writeDown(recorder.notes(since(app.audio.heard())), how).map((n) => ({ ...n, midi: keep(n.midi), tick: n.tick + start }));
     const last = fresh.at(-1);
     if (!last) { warned = true; return; }
     const notes = punchIn(tune.notes, fresh, start, Math.ceil((last.tick + last.ticks) / bar) * bar);
@@ -227,22 +232,24 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
   let tune = tuneFor(first, app.instrument);
   let at = Math.min(editing.at ?? 0, tune.notes.length - 1);
   const past = [...editing.past ?? []];
-  let song!: SongSource;
   let timeline!: Timeline;
   let time = 0;
   let playing: { readonly band: BandHandle; readonly zero: number; readonly back: number } | undefined;
 
-  const stage = createStage(app, tuneSong({ ...tune, times: 1 }));
+  /** Le morceau de l'éditeur, une seule fois l'air, écrit pour l'instrument du joueur. Chaque note y est à la même place que dans l'air. */
+  const written = (): SongSource => app.fit(tuneSong({ ...tune, times: 1 }));
+  const { keep: kept } = translator(tune, app.player);
+  const own = INSTRUMENTS[app.instrument];
+  const stage = createStage(app, written());
   const place = h("p", {});
   const name = h("strong", {});
   const length = h("span", {});
   const message = h("p", { class: "consigne", aria: { live: "polite" } });
-  const HELP = "Clique sur une note, ou ← →. Change-la avec ↑ ↓, ou joue la bonne : elle prend sa place.";
+  const HELP = `Clique sur une note, ou ← →. Change-la avec ↑ ↓, ou ${app.real ? "tiens la bonne sur ton instrument" : "joue la bonne"} : elle prend sa place.`;
   const say = (text = HELP, bad = false): void => { message.textContent = text; message.classList.toggle("alerte", bad); };
 
   function build(): void {
-    song = tuneSong({ ...tune, times: 1 });
-    timeline = makeTimeline(compileScore(song), 1);
+    timeline = makeTimeline(compileScore(written()), 1);
     wear(el, themeOf(tune));
     undoButton.disabled = past.length === 0;
     show();
@@ -295,11 +302,23 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
   // Ce qu'on entend : la note choisie, un instant ; ou l'instrument du joueur.
   let ghost: { readonly breath: number; readonly pitch: number; readonly until: number } | undefined;
   let ghosts = 2_000_000;
-  const sing = (): void => { ghost = { breath: ++ghosts, pitch: tune.notes[at]!.midi, until: app.audio.clock() + HINT }; };
+  /** Au micro, l'instrument du jeu se tait : la note vient de l'orchestre. Jusqu'à `deafUntil`, ce qu'on entend n'est peut-être pas le joueur. */
+  let hint: BandHandle | undefined;
+  let deafUntil = 0;
+  function sing(): void {
+    const { midi: pitch } = timeline.notes[at]!;
+    const now = app.audio.clock();
+    ghost = { breath: ++ghosts, pitch, until: now + HINT };
+    if (!app.real) return;
+    hint?.stop();
+    hint = app.audio.startTake([{ at: 0, breath: ghosts, pitch }, { at: HINT, breath: 0, pitch }], now + 0.02);
+    deafUntil = ghost.until + app.real.lag + ECHO;
+  }
   /** Le joueur a posé de nouveaux doigts ici : ceux qui restaient de l'écran d'avant ne comptent pas. */
   let ready = app.hands.keys.size === 0;
   let gesture: { readonly breath: number; readonly pitch: number; readonly at: number } | undefined;
   const sounding = freePlay(app, { gesture: (_, breath, pitch) => {
+    if (app.audio.clock() < deafUntil) return;
     ghost = undefined;
     if (app.hands.keys.size === 0 && !breath) ready = true;
     gesture = ready && breath && !playing ? { breath, pitch, at: app.audio.clock() } : undefined;
@@ -353,7 +372,7 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
   };
   const steps = (label: string, less: HTMLElement, more: HTMLElement): HTMLElement => h("div", { class: "pas-a-pas", role: "group", aria: { label } }, h("span", {}, label), less, more);
   const notes = (): Tune["notes"] => tune.notes;
-  const pitchBy = (by: number): void => { const midi = notes()[at]!.midi + by; const next = repitch(notes(), at, midi, app.player); if (next[at]!.midi === notes()[at]!.midi) say(`${app.instrument === "sax" ? "Le sax" : "La trompette"} ne va pas plus loin.`, true); else edit(next); };
+  const pitchBy = (by: number): void => { const midi = notes()[at]!.midi + by; const next = repitch(notes(), at, midi, own); if (next[at]!.midi === notes()[at]!.midi) say(`${app.instrument === "sax" ? "Le sax" : "La trompette"} ne va pas plus loin.`, true); else edit(next); };
   const undoButton = act("Annuler", "Revenir en arrière (Ctrl + Z)", undo, false);
   const listenButton = button("Écouter", () => { listenButton.blur(); void listen(); });
 
@@ -434,11 +453,11 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
     if (ghost && app.audio.clock() < ghost.until) app.audio.play({ breath: ghost.breath, pitch: ghost.pitch });
     else if (playing) app.audio.play({ breath: 0, pitch: app.hands.state.pitch });
     else { ghost = undefined; blows = sounding() !== undefined; }
-    // La bonne note, jouée au clavier et tenue un instant, prend la place de celle qui est choisie.
-    if (gesture && app.audio.clock() - gesture.at > SURE) {
+    // La bonne note, jouée et tenue un instant, prend la place de celle qui est choisie.
+    if (gesture && app.audio.clock() - gesture.at > (app.real ? SURE_AT_MICRO : SURE)) {
       const { pitch } = gesture;
       gesture = undefined;
-      if (!playing && pitch !== tune.notes[at]!.midi) edit(repitch(tune.notes, at, pitch, app.player), at, false);
+      if (!playing && pitch !== timeline.notes[at]!.midi) edit(repitch(tune.notes, at, kept(pitch), own), at, false);
     }
     const note = timeline.notes[at]!;
     const sings = !!playing && time >= note.start && time < note.end;
@@ -448,5 +467,5 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
       right: true, next: at, target: at, options: { mode: "entrainer" },
     }, { playAt: 0.44 });
   });
-  return { el, destroy: () => { stop(); stopListening(); stage.destroy(); } };
+  return { el, destroy: () => { stop(); stopListening(); hint?.stop(); stage.destroy(); } };
 }

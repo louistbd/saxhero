@@ -39,6 +39,22 @@ export function tuneFor(tune: Tune, to: InstrumentId): Tune {
   return { ...air, notes: tune.notes.map((n, i) => ({ ...n, midi: there[i]!.midi })), ...(to !== "sax" && { instrument: to }) };
 }
 
+/** Par octaves entières, dans l'étendue de l'instrument. */
+function within(midi: number, { lowest, highest }: Instrument): number {
+  while (midi < lowest) midi += 12;
+  while (midi > highest) midi -= 12;
+  return midi;
+}
+/**
+ * Entre les notes que lit le joueur et celles que garde l'air, écrit pour l'alto ou la trompette. Un vrai ténor lit les mêmes : l'orchestre
+ * s'adapte à lui. Mais un enregistrement ne change pas de ton : là, ce sont les sons qu'on garde, et le ténor lit d'autres notes.
+ */
+export function translator({ instrument = "sax", recording }: Pick<Tune, "instrument" | "recording">, player: Instrument): { keep(played: number): number; read(kept: number): number } {
+  const own = INSTRUMENTS[instrument];
+  const up = recording ? player.transposition - own.transposition : 0;
+  return { keep: (played) => within(played + up, own), read: (kept) => within(kept - up, player) };
+}
+
 const SLOWEST = 40;
 const FASTEST = 300;
 const MOST_BARS = 800;

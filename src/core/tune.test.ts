@@ -3,8 +3,10 @@ import { SONGS } from "../songs";
 import { INSTRUMENTS } from "./instruments";
 import { compileScore } from "./notation";
 import { isMine } from "./sheetSong";
-import { erase, lengthName, nudge, openTuneFile, punchIn, readTune, repitch, resize, tuneFile, tuneFileName, tuneFor, tuneSong, type Tune } from "./tune";
+import { REALS } from "./real";
+import { erase, lengthName, nudge, openTuneFile, punchIn, readTune, repitch, resize, translator, tuneFile, tuneFileName, tuneFor, tuneSong, type Tune } from "./tune";
 import type { TuneNote } from "./transcribe";
+import { songFor } from "./transpose";
 
 /** « 67@0+48 » : la note 67 au tic 0, pendant 48 tics. */
 const read = (text: string): TuneNote[] => text.split(" ").filter(Boolean).map((t) => {
@@ -98,6 +100,31 @@ describe("un air créé dans le jeu", () => {
     const high = tuneFor(tune({ notes: read("83@0+48 86@48+48 88@96+96 90@240+48") }), "trompette").notes;
     expect(Math.max(...high.map((n) => n.midi))).toBeLessThanOrEqual(84);
     expect(high.map((n) => [n.midi - high[0]!.midi, n.tick, n.ticks])).toEqual([[0, 0, 48], [3, 48, 48], [5, 96, 96], [7, 240, 48]]);
+  });
+  it("joué avec un vrai ténor, il garde les notes lues ; sur un enregistrement, il garde les sons", () => {
+    const tenor = REALS.tenor.player;
+    const free = translator(tune(), tenor);
+    expect([free.keep(74), free.read(74)]).toEqual([74, 74]);
+    // Un ré du ténor sonne comme un la de l'alto.
+    const music = { id: "a", file: "a.mp3", seconds: 30, gain: 1, cents: 0, beats: Array.from({ length: 41 }, (_, i) => i / 2) };
+    const over = tune({ recording: music, swing: 0.5 });
+    const { keep, read: name } = translator(over, tenor);
+    expect([keep(74), name(69)]).toEqual([69, 74]);
+    expect(NOTES.map((n) => keep(name(n.midi)))).toEqual(NOTES.map((n) => n.midi));
+    // Ce qu'il lit en jouant est ce qu'il lit dans l'éditeur.
+    const written = compileScore(songFor(tuneSong(over), "sax", tenor.transposition)).notes.map((n) => n.midi);
+    expect(written.map((m) => m % 12)).toEqual(NOTES.map((n) => name(n.midi) % 12));
+    // Le clavier ne change rien.
+    for (const id of ["sax", "trompette"] as const) expect(translator({ ...over, instrument: id }, INSTRUMENTS[id]).keep(70)).toBe(70);
+  });
+  it("ramène d'une octave ce que nos doigtés n'atteignent pas : un vrai sax va plus haut, et le ténor plus bas", () => {
+    const { lowest, highest } = INSTRUMENTS.sax;
+    expect([translator(tune(), REALS.alto.player).keep(highest + 3), translator(tune(), REALS.alto.player).keep(highest)]).toEqual([highest - 9, highest]);
+    const over = tune({ recording: { id: "a", file: "a.mp3", seconds: 30, gain: 1, cents: 0, beats: [0, 1] } });
+    for (const id of ["soprano", "tenor", "baryton"] as const) for (let midi = lowest; midi <= highest; midi++) {
+      const kept = translator(over, REALS[id].player).keep(midi);
+      expect(kept >= lowest && kept <= highest, `${id} ${midi} : ${kept}`).toBe(true);
+    }
   });
   it("se relit dans un fichier, sans rien garder d'autre", () => {
     expect(readTune(JSON.parse(JSON.stringify(tune())))).toEqual(tune());
