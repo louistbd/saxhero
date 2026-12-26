@@ -82,14 +82,15 @@ describe("le même morceau pour un vrai saxophone", () => {
 });
 
 describe("les bonnes notes du jeu libre", () => {
-  it("sonnent pareil à la trompette, là où elle joue sans effort", () => {
-    expect(scaleFor(["D4", "E4", "G4", "A4", "C5"], "trompette")).toEqual(["G4", "A4", "C5", "D5", "F5"]);
-    expect(scaleFor(["D4", "F4", "G4", "Bb4", "C5"], "trompette")).toEqual(["G4", "Bb4", "C5", "Eb5", "F5"]);
-    expect(scaleFor(["D4", "E4"], "sax")).toEqual(["D4", "E4"]);
-    for (const jam of JAMS) {
-      const [sax, trumpet] = [jam.notes, scaleFor(jam.notes, "trompette")].map((list) => list.map((n) => pitchToMidi(parsePitch(n)))) as [number[], number[]];
-      expect(trumpet.map((m) => mod12(m + INSTRUMENTS.trompette.transposition))).toEqual(sax.map((m) => mod12(m + INSTRUMENTS.sax.transposition)));
-      expect([Math.min(...trumpet) >= 60, Math.max(...trumpet) <= 79]).toEqual([true, true]);
+  it("sonnent pareil à la trompette et sur tous les vrais instruments, là où ils jouent sans effort", () => {
+    expect(scaleFor(["D4", "E4", "G4", "A4", "C5"], INSTRUMENTS.trompette)).toEqual(["G4", "A4", "C5", "D5", "F5"]);
+    expect(scaleFor(["D4", "F4", "G4", "Bb4", "C5"], INSTRUMENTS.trompette)).toEqual(["G4", "Bb4", "C5", "Eb5", "F5"]);
+    // Le baryton lit comme l'alto ; le ténor et le soprano, comme la trompette.
+    for (const [id, notes] of [["alto", "D4 E4 G4"], ["baryton", "D4 E4 G4"], ["tenor", "G4 A4 C5"], ["soprano", "G4 A4 C5"]] as const) expect(scaleFor(["D4", "E4", "G4"], REALS[id].player).join(" "), id).toBe(notes);
+    for (const jam of JAMS) for (const { id, player } of Object.values(REALS)) {
+      const [sax, other] = [jam.notes, scaleFor(jam.notes, player)].map((list) => list.map((n) => pitchToMidi(parsePitch(n)))) as [number[], number[]];
+      expect(other.map((m) => mod12(m + player.transposition)), `${jam.name}, ${id}`).toEqual(sax.map((m) => mod12(m + INSTRUMENTS.sax.transposition)));
+      expect([Math.min(...other) >= 60, Math.max(...other) <= 79], `${jam.name}, ${id}`).toEqual([true, true]);
     }
   });
 });

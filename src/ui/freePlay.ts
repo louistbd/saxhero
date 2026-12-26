@@ -29,7 +29,7 @@ function createSheet(app: App): { readonly el: HTMLElement; show(jam: Jam | unde
       el.hidden = !jam;
       if (!jam) return;
       bars = jam.grid.map((bar) => h("li", {}, bar.split(" ").map((c) => chordName(c, app.player.transposition)).join("  ")));
-      notes = scaleFor(jam.notes, app.instrument).map((text) => {
+      notes = scaleFor(jam.notes, app.player).map((text) => {
         const midi = pitchToMidi(parsePitch(text));
         const keys = handsOf(app.fingering(midi)).flat().map((k) => keycap(app.labels.get(k) ?? "?"));
         return { name: midi % 12, el: h("li", {}, h("strong", {}, frenchName(parsePitch(text))), !app.real && h("span", {}, ...keys)) };

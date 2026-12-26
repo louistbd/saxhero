@@ -22,14 +22,11 @@ function shiftFor(midis: readonly number[], fifths: number, { lowest, highest }:
   return Array.from({ length: 25 }, (_, i) => i - 12).reduce((best, by) => (cost(by) < cost(best) ? by : best), 0);
 }
 
-/** Des notes écrites pour l'alto, réécrites pour un autre instrument : mêmes sons, à l'octave où il joue sans effort. */
-export function scaleFor(notes: readonly string[], to: InstrumentId): readonly string[] {
-  if (to === "sax") return notes;
-  const { transposition, lowest } = INSTRUMENTS[to];
+/** Des notes écrites pour l'alto, réécrites pour un autre instrument : mêmes sons, à l'octave où elles se lisent à peu près à la même hauteur. */
+export function scaleFor(notes: readonly string[], { transposition }: Pick<Instrument, "transposition">): readonly string[] {
   const up = INSTRUMENTS.sax.transposition - transposition;
-  const mean = notes.reduce((sum, name) => sum + pitchToMidi(parsePitch(name)), 0) / notes.length + up;
-  const octave = 12 * Math.round((lowest + 16 - mean) / 12);
-  return notes.map((name) => moved(name, up + octave, fifthsUp(0, up)));
+  const near = up - 12 * Math.round(up / 12);
+  return near === 0 ? notes : notes.map((name) => moved(name, near, fifthsUp(0, near)));
 }
 
 /**
