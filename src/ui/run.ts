@@ -113,7 +113,7 @@ export class Run {
   constructor(score: Score, audio: AudioEngine, options: RunOptions) {
     this.#audio = audio;
     this.options = options;
-    this.#grace = options.live ? options.live.lag + LISTENING : EVENT_GRACE;
+    this.#grace = options.live ? Math.max(EVENT_GRACE, options.live.lag + LISTENING) : EVENT_GRACE;
     this.#instrument = options.instrument ?? instrumentOf(score.song);
     this.#hands = { state: { breath: 0, pitch: this.#instrument.lowest }, keys: new Set() };
     this.timeline = makeTimeline(score, options.mode === "apprendre" ? 1 : options.speed);

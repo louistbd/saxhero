@@ -1,7 +1,8 @@
 /** Réglages et records, gardés dans ce navigateur seulement. */
 import type { Volumes } from "../audio/types";
 import { FIRST_HAT, TOUR_HAT } from "../core/hats";
-import { isInstrument, type InstrumentId } from "../core/instruments";
+import { INSTRUMENTS, isInstrument, type InstrumentId } from "../core/instruments";
+import { readReal, type Real } from "../core/real";
 import type { Summary } from "../core/score";
 import { tourRank } from "../core/tour";
 import { DEFAULT_BINDINGS, readBindings, type Bindings, type LayoutChoice } from "../input/bindings";
@@ -14,6 +15,10 @@ export interface Settings {
   readonly autoLips: boolean;
   /** Secondes. */
   readonly latency: number;
+  /** Ses vrais instruments, une fois réglés au micro. */
+  readonly real: Readonly<Partial<Record<InstrumentId, Real>>>;
+  /** Le micro choisi, sous le nom que lui donne le navigateur. Vide : celui de l'ordinateur. */
+  readonly microphone: string;
   readonly volumes: Volumes;
   readonly bindings: Bindings;
   /** Lettres à écrire sur les touches. */
@@ -41,6 +46,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoBreath: true,
   autoLips: true,
   latency: 0,
+  real: {},
+  microphone: "",
   volumes: { sax: 0.9, band: 0.7, clicks: 0.5 },
   bindings: DEFAULT_BINDINGS,
   layout: "auto",
@@ -89,15 +96,19 @@ const number = (v: unknown, fallback: number, min: number, max: number): number 
 /** Un rang : de 0 (E) à 5 (S). Tout autre nombre est abîmé. */
 const isRank = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 5;
 const bool = (v: unknown, fallback: boolean): boolean => (typeof v === "boolean" ? v : fallback);
+const object = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null ? v as Record<string, unknown> : {});
 
 export function parseSettings(raw: Record<string, unknown>): Settings {
   const d = DEFAULT_SETTINGS;
-  const v = (typeof raw["volumes"] === "object" && raw["volumes"] !== null ? raw["volumes"] : {}) as Record<string, unknown>;
+  const v = object(raw["volumes"]);
+  const reals = object(raw["real"]);
   return {
     instrument: isInstrument(raw["instrument"]) ? raw["instrument"] : d.instrument,
     autoBreath: bool(raw["autoBreath"], d.autoBreath),
     autoLips: bool(raw["autoLips"], d.autoLips),
     latency: number(raw["latency"], d.latency, -0.1, 0.35),
+    real: Object.fromEntries((Object.keys(INSTRUMENTS) as InstrumentId[]).flatMap((id) => { const real = readReal(reals[id], id); return real ? [[id, real]] : []; })),
+    microphone: typeof raw["microphone"] === "string" ? raw["microphone"] : d.microphone,
     volumes: {
       sax: number(v["sax"], d.volumes.sax, 0, 1),
       band: number(v["band"], d.volumes.band, 0, 1),
@@ -122,10 +133,11 @@ export const loadSettings = (): Settings => parseSettings(read(SETTINGS_KEY));
 export const saveSettings = (s: Settings): void => write(SETTINGS_KEY, { ...s, keysVersion: KEYS_VERSION });
 
 /** Les façons de jouer. Chacune a ses records : elles n'ont pas la même difficulté. */
-export type Way = "auto" | "souffle" | "trompette" | "trompette-levres";
-const WAYS: Readonly<Record<InstrumentId, readonly Way[]>> = { sax: ["auto", "souffle"], trompette: ["trompette", "trompette-levres"] };
-export const wayOf = ({ instrument, autoBreath, autoLips }: Pick<Settings, "instrument" | "autoBreath" | "autoLips">): Way =>
-  WAYS[instrument][(instrument === "sax" ? autoBreath : autoLips) ? 0 : 1]!;
+export type Way = "auto" | "souffle" | "micro" | "trompette" | "trompette-levres" | "trompette-micro";
+const WAYS: Readonly<Record<InstrumentId, readonly [Way, Way, Way]>> = { sax: ["auto", "souffle", "micro"], trompette: ["trompette", "trompette-levres", "trompette-micro"] };
+/** `real` : on joue de son vrai instrument, au micro. */
+export const wayOf = ({ instrument, autoBreath, autoLips }: Pick<Settings, "instrument" | "autoBreath" | "autoLips">, real = false): Way =>
+  WAYS[instrument][real ? 2 : (instrument === "sax" ? autoBreath : autoLips) ? 0 : 1];
 
 const bestKey = (songId: string, way: Way): string => `${songId}/${way}`;
 

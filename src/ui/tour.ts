@@ -1,7 +1,6 @@
 /** La tournée : une affiche de concert par ville, et la route qui les relie. Les règles sont dans core/tour.ts. */
 import type { SongSource } from "../core/notation";
 import { nextSong, STOPS, stopGoal, tourState, type StopState } from "../core/tour";
-import { songFor } from "../core/transpose";
 import { publicFile } from "../files";
 import { loadScene } from "../render/scene";
 import { SONGS } from "../songs";
@@ -87,7 +86,7 @@ export function tourScreen(app: App): Screen {
     const row = rows.find((r) => r.id === id)!;
     if (playable(id, s)) row.el.append(modes); else modes.remove();
     row.el.scrollIntoView({ block: "nearest" });
-    preview.play(songFor(song, app.instrument));
+    preview.play(app.fit(song));
   }
 
   const steps = state.map(({ stop, open, won, full }, i) => {

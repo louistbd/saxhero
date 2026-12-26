@@ -52,7 +52,7 @@ export function freePlayScreen(app: App): Screen {
   const backing = createBacking(app.audio);
   const impro = createImprovisation(app.audio);
   /** L'instant où le joueur entend ce qu'il joue, depuis le premier temps de l'orchestre s'il est là. */
-  const since = (): number => { const t = app.audio.heard() - app.settings.latency; return backing.turn ? backing.since(t) : t; };
+  const since = (): number => { const t = app.audio.heard() - app.latency; return backing.turn ? backing.since(t) : t; };
   const sounding = freePlay(app, { sound: (heard) => impro.sound(since(), heard) });
   app.onHands((_, hands) => impro.hands(since(), hands));
   const name = h("strong", {});

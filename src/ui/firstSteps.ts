@@ -2,7 +2,6 @@
 import type { InstrumentId } from "../core/instruments";
 import type { Key } from "../core/keys";
 import { frenchNameOfMidi } from "../core/pitch";
-import { songFor } from "../core/transpose";
 import { SONGS } from "../songs";
 import { freePlay, type App, type Screen } from "./app";
 import { everyFrame, h } from "./dom";
@@ -70,7 +69,7 @@ export function firstStepsScreen(app: App): Screen {
     found.replaceChildren(...lessons.slice(0, index).map((l) => h("span", {}, frenchNameOfMidi(l.midi))));
     if (lesson) return;
     actions.replaceChildren(
-      h("button", { type: "button", class: "mode jouer", onclick: () => done((a) => gameScreen(a, songFor(SONGS[0]!, a.instrument), "jouer")) }, h("b", {}, "Jouer")),
+      h("button", { type: "button", class: "mode jouer", onclick: () => done((a) => gameScreen(a, a.fit(SONGS[0]!), "jouer")) }, h("b", {}, "Jouer")),
       h("button", { type: "button", class: "mode", onclick: () => done(homeScreen) }, h("b", {}, "Voir les morceaux")));
     actions.querySelector("button")!.focus();
   }

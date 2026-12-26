@@ -2,7 +2,6 @@
 import { goalOf, ownsHat } from "../core/hats";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { isMine } from "../core/sheetSong";
-import { songFor } from "../core/transpose";
 import { loadScene } from "../render/scene";
 import { FAMOUS } from "../songs/famous";
 import type { App, Screen } from "./app";
@@ -19,7 +18,7 @@ import { hatIcon, instrumentPicker, medal, minutes, modeButtons, MODES, stars, v
 import { createPreview } from "./preview";
 import { sheetsScreen } from "./sheets";
 import { settingsScreen } from "./settings";
-import { bestOf, rankOf, wayOf } from "./store";
+import { bestOf, rankOf } from "./store";
 import { themeOf, wear } from "./themes";
 import { tourScreen } from "./tour";
 import { wardrobeScreen } from "./wardrobe";
@@ -71,7 +70,7 @@ export function homeScreen(app: App): Screen {
   /** Les morceaux dans l'ordre du filtre. */
   let order: readonly number[] = songs.map((_, i) => i);
   /** Le morceau choisi, écrit pour l'instrument du joueur. */
-  const chosenSong = (): SongSource => songFor(songs[chosen]!, app.instrument);
+  const chosenSong = (): SongSource => app.fit(songs[chosen]!);
   const preview = createPreview(app);
   const lobby = createLobby(app);
   const launcher = createLauncher(app);
@@ -84,7 +83,7 @@ export function homeScreen(app: App): Screen {
   const what = h("p", { class: "quoi" });
 
   const cards = songs.map((song, i) => {
-    const best = bestOf(song.id, wayOf(app.settings));
+    const best = bestOf(song.id, app.way);
     // La médaille est celle de l'instrument. Le chapeau, lui, se gagne avec n'importe lequel.
     const rank = rankOf(song.id, app.instrument);
     const goal = goalOf(song.id, rankOf(song.id));

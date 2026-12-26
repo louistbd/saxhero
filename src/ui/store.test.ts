@@ -27,6 +27,13 @@ describe("réglages", () => {
     expect(parseSettings({ instrument: "trompette" }).instrument).toBe("trompette");
     expect(parseSettings({ instrument: "tuba" }).instrument).toBe("sax");
   });
+  it("garde le réglage de chaque vrai instrument, et jette celui qui est abîmé", () => {
+    const sax = { id: "tenor", lag: 0.08, cents: -12 };
+    const trompette = { id: "trompette", lag: 0.2, cents: 0 };
+    expect(parseSettings({ real: { sax, trompette } }).real).toEqual({ sax, trompette });
+    expect(parseSettings({ real: { sax: trompette, trompette } }).real).toEqual({ trompette });
+    for (const broken of [undefined, null, 4, "alto", [], { sax: null }, { sax: { ...sax, lag: "vite" } }]) expect(parseSettings({ real: broken }).real, JSON.stringify(broken)).toEqual({});
+  });
 });
 
 describe("records et rangs", () => {
@@ -59,6 +66,12 @@ describe("records et rangs", () => {
     saveRank("a", "sax", 1);
     expect([bestOf("a", "auto")?.points, rankOf("a")]).toEqual([300, 1]);
   });
+  it("une médaille gagnée avec son vrai saxophone compte comme les autres", () => {
+    saveBest("jingle", "micro", game(700, 4));
+    expect([rankOf("jingle"), rankOf("jingle", "sax"), rankOf("jingle", "trompette")]).toEqual([4, 4, undefined]);
+    // Le vrai souffle ne dépend plus du réglage du clavier.
+    expect(wayOf({ ...DEFAULT_SETTINGS, autoBreath: false }, true)).toBe("micro");
+  });
   it("un meilleur score au rang plus bas ne fait rien perdre", () => {
     saveRank("jingle", "sax", 5);
     saveBest("jingle", "auto", game(500, 5));
@@ -75,8 +88,8 @@ describe("records et rangs", () => {
   });
   it("chaque façon de jouer a ses records", () => {
     const trumpet = { ...DEFAULT_SETTINGS, instrument: "trompette" as const };
-    const ways = [wayOf(DEFAULT_SETTINGS), wayOf({ ...DEFAULT_SETTINGS, autoBreath: false }), wayOf(trumpet), wayOf({ ...trumpet, autoLips: false })];
-    expect(new Set(ways).size).toBe(4);
+    const ways = [wayOf(DEFAULT_SETTINGS), wayOf({ ...DEFAULT_SETTINGS, autoBreath: false }), wayOf(trumpet), wayOf({ ...trumpet, autoLips: false }), wayOf(DEFAULT_SETTINGS, true), wayOf(trumpet, true)];
+    expect(new Set(ways).size).toBe(6);
     // Le souffle automatique n'existe qu'au sax : le régler ne change rien à la trompette.
     expect(wayOf({ ...trumpet, autoBreath: false })).toBe(wayOf(trumpet));
     saveBest("jingle", wayOf(trumpet), game(900, 4));

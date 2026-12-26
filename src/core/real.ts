@@ -42,6 +42,9 @@ export function readReal(value: unknown, family: InstrumentId): Real | undefined
   return isReal(id) && REALS[id].player.id === family && within(lag, SHORTEST_LAG, LONGEST_LAG) && within(cents, -MOST_CENTS, MOST_CENTS) ? { id, lag, cents } : undefined;
 }
 
+/** Le même instrument, dont les notes arrivent encore plus tard, de `seconds`. */
+export const delayed = (real: Real, seconds: number): Real => ({ ...real, lag: Math.min(LONGEST_LAG, Math.max(SHORTEST_LAG, real.lag + seconds)) });
+
 /** La note du réglage : un sol, avec trois doigts et sans octave au sax, sans piston à la trompette. */
 export const TUNING_NOTE = 67;
 /** Désaccord accepté, en demi-tons : au-delà, ce serait peut-être la note d'à côté. */

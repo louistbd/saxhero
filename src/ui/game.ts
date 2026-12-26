@@ -8,7 +8,7 @@ import type { Screen } from "./app";
 import type { App } from "./app";
 import { everyFrame, h } from "./dom";
 import { createLauncher } from "./launch";
-import { choice as button, keepSoundButton, overlay, slider, toggle } from "./parts";
+import { choice as button, keepSoundButton, missText, overlay, slider, toggle } from "./parts";
 import { barsText, finishRun } from "./results";
 import { Run, type Mode } from "./run";
 import { HAT_LANDING } from "../render/scene";
@@ -85,7 +85,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
       loop: training && !demo,
       metronome: training && practice.metronome,
       demo,
-      latency: app.settings.latency,
+      latency: app.latency,
+      live: demo ? undefined : app.live,
     });
   }
 
@@ -98,7 +99,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   /** La partie qu'on vient de finir, avec ses fautes. */
   function hearAgain(): void {
     const { options, take } = results!.run;
-    begin(new Run(score, app.audio, { ...options, replay: take, latency: 0 }), backToResults);
+    begin(new Run(score, app.audio, { ...options, replay: take, latency: 0, live: undefined }), backToResults);
     listening = true;
     el.classList.add("reecoute");
   }
@@ -145,7 +146,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
       const side = e.grade === "parfait" ? "" : e.delta < 0 ? " Trop tôt" : " Trop tard";
       say({ parfait: "Parfait !", bien: "Bien !", juste: "Juste" }[e.grade] + side, e.grade);
     } else if (e.type === "miss")
-      say({ fausse: "Mauvais doigté", liée: "Souffle à nouveau", silence: "Raté" }[e.reason], "rate");
+      say(missText(e.reason, !!app.real), "rate");
     else if (e.type === "couac") say("", "rate");
   }
 
@@ -280,6 +281,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   const onBlur = (): void => { if (run.phase === "joue" && !demo && !listening && !(document.activeElement instanceof HTMLSelectElement)) togglePause(); };
   addEventListener("blur", onBlur);
   app.onHands((at, hands) => run.input(at, hands));
+  app.awaits = () => run.awaited;
   app.onKey((e, down) => {
     if (e.code !== "Escape") return false;
     if (down && !e.repeat) togglePause();

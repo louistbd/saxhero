@@ -1,17 +1,22 @@
 /** Ce que tous les écrans partagent : son, doigts, réglages, navigation. */
 import { createAudioEngine } from "../audio/engine";
+import type { Microphone } from "../audio/micro";
 import { VOICES, type SaxVoice } from "../audio/timbre";
 import type { AudioEngine } from "../audio/types";
 import { FIRST_HAT, ownsHat, shines } from "../core/hats";
 import { INSTRUMENTS, usualFingering, VALVES_ONLY, type Instrument, type InstrumentId } from "../core/instruments";
 import { isLip, type Fingering, type Key } from "../core/keys";
 import type { SongSource } from "../core/notation";
+import { delayed, REALS, type Real } from "../core/real";
+import { songFor } from "../core/transpose";
 import { nearestTo } from "../core/trumpet";
-import { chooseLayout, keyLabels, type Action } from "../input/bindings";
+import { chooseLayout, keyLabels, realLabels, type Action } from "../input/bindings";
 import { Fingers } from "../input/fingers";
+import { everyFrame } from "./dom";
 import { findMusic } from "./musicFiles";
+import { RealHands } from "./realHands";
 import type { Hands } from "./run";
-import { hatRank, loadSettings, saveSettings, type Settings } from "./store";
+import { hatRank, loadSettings, saveSettings, wayOf, type Settings, type Way } from "./store";
 
 export interface Screen {
   readonly el: HTMLElement;
@@ -45,11 +50,15 @@ export class App {
   readonly held = new Set<string>();
   /** L'accueil ou la tournée, selon le dernier ouvert. */
   menu: Menu;
+  /** Les notes écrites que l'écran attend en ce moment. Au micro, elles départagent ce qu'on entend mal. */
+  awaits: () => readonly number[] = () => [];
 
   readonly #root: HTMLElement;
   #screen: Screen | undefined;
   readonly #hands = new Set<HandsListener>();
   readonly #keys: KeyListener[] = [];
+  /** Le vrai instrument du joueur, au micro. Sans lui, on joue au clavier. */
+  #real: { readonly hands: RealHands; readonly quiet: () => void; readonly lost: Menu["screen"] } | undefined;
 
   constructor(root: HTMLElement, home: Menu["screen"]) {
     this.#root = root;
@@ -102,7 +111,55 @@ export class App {
   }
 
   get hands(): Hands {
-    return { state: this.fingers.state, keys: this.fingers.keys };
+    return this.#real ? this.#real.hands.hands : { state: this.fingers.state, keys: this.fingers.keys };
+  }
+
+  /** Le vrai instrument dont le joueur joue en ce moment. */
+  get real(): Real | undefined {
+    return this.#real?.hands.real;
+  }
+  /** Le joueur prend son vrai instrument, déjà réglé. `lost` : l'écran à montrer si le micro se débranche. */
+  playReal(microphone: Microphone, real: Real, lost: Menu["screen"]): void {
+    this.playKeys();
+    this.fingers.releaseAll();
+    const hands = new RealHands(this.audio, microphone, real, (at) => this.#emit(at), () => { this.playKeys(); this.show(lost); });
+    hands.awaits = () => this.awaits();
+    this.#real = { hands, lost, quiet: everyFrame(() => hands.listen(performance.now())) };
+    this.audio.setReal(REALS[real.id].player.transposition);
+    this.refreshLabels();
+    this.update({ real: { ...this.settings.real, [this.instrument]: real } });
+  }
+  /** Retour au clavier. */
+  playKeys(): void {
+    this.releaseMicrophone()?.close();
+  }
+  /** Retour au clavier, mais le micro reste ouvert pour qui le demande : le navigateur n'aura pas à redemander son accord. */
+  releaseMicrophone(): Microphone | undefined {
+    if (!this.#real) return undefined;
+    const { hands, quiet } = this.#real;
+    quiet();
+    this.#real = undefined;
+    this.audio.setReal(undefined);
+    this.refreshLabels();
+    return hands.stop();
+  }
+  /** Les notes du vrai instrument arrivent en retard de `seconds` : on les attendra d'autant plus. */
+  delayReal(seconds: number): void {
+    if (!this.#real) return;
+    const { lost, hands: { real } } = this.#real;
+    this.playReal(this.releaseMicrophone()!, delayed(real, seconds), lost);
+  }
+  /** Retard des oreilles sur les doigts, à retirer. Au micro, il est déjà dans le réglage. */
+  get latency(): number {
+    return this.#real ? 0 : this.settings.latency;
+  }
+  /** Pour une partie au micro : de combien les notes arrivent après avoir été jouées. */
+  get live(): { readonly lag: number } | undefined {
+    return this.real && { lag: this.real.lag };
+  }
+  /** Sa façon de jouer, qui a ses propres records. */
+  get way(): Way {
+    return wayOf(this.settings, !!this.#real);
   }
 
   /** Le décor où l'on joue : la ville de la tournée, sinon celui du morceau. */
@@ -116,7 +173,12 @@ export class App {
   }
   /** Le même, avec les doigtés à montrer : sans les lèvres quand le jeu s'en occupe. */
   get player(): Instrument {
+    if (this.real) return REALS[this.real.id].player;
     return this.instrument === "trompette" && this.fingers.playing.autoLips ? VALVES_ONLY : INSTRUMENTS[this.instrument];
+  }
+  /** Ce morceau, écrit pour l'instrument du joueur, avec l'orchestre dans son ton. */
+  fit(song: SongSource): SongSource {
+    return songFor(song, this.instrument, this.player.transposition);
   }
   fingering(midi: number): Fingering {
     return usualFingering(this.player, midi);
@@ -130,7 +192,7 @@ export class App {
   }
   /** Au sax, le jeu peut souffler à la place du joueur. À la trompette, souffler fait partie du jeu. */
   get autoBreath(): boolean {
-    return this.instrument === "sax" && this.settings.autoBreath;
+    return !this.#real && this.instrument === "sax" && this.settings.autoBreath;
   }
   /** Ce qui fait sonner cette note, une fois les doigts posés. */
   breathFor(midi: number): Action {
@@ -145,6 +207,7 @@ export class App {
     this.#screen?.destroy();
     this.#hands.clear();
     this.#keys.length = 0;
+    this.awaits = () => [];
     this.audio.play({ breath: 0, pitch: this.fingers.pitch });
     this.fingers.play(this.settings);
     document.documentElement.classList.toggle("calme", this.calm);
@@ -156,6 +219,7 @@ export class App {
   }
 
   update(patch: Partial<Settings>): void {
+    if (patch.instrument && patch.instrument !== this.instrument) this.playKeys();
     this.settings = { ...this.settings, ...patch };
     saveSettings(this.settings);
     if (patch.instrument || patch.voice !== undefined || patch.trumpetVoice !== undefined) this.#setVoice();
@@ -189,7 +253,7 @@ export class App {
   }
 
   refreshLabels(): void {
-    this.labels = keyLabels(this.settings.bindings, this.instrument);
+    this.labels = this.#real ? realLabels(this.instrument) : keyLabels(this.settings.bindings, this.instrument);
   }
 
   /** Écoute les mains jusqu'au changement d'écran, ou jusqu'à l'appel de la fonction renvoyée. */
@@ -222,7 +286,7 @@ export class App {
     if (kept && down) return;
     // Les raccourcis du navigateur et les champs de saisie restent libres.
     if (down && (e.ctrlKey || e.metaKey || e.altKey)) return;
-    if (!this.fingers.isBound(e.code)) return;
+    if (this.#real || !this.fingers.isBound(e.code)) return;
     // Les doigts sont revenus sur l'instrument. Au clavier, une liste s'ouvre avec Alt + flèche.
     if (down && e.target instanceof HTMLSelectElement) e.target.blur();
     e.preventDefault();
@@ -240,7 +304,7 @@ export class App {
   }
 }
 
-/** Temps laissé aux doigts pour finir de bouger, en secondes. */
+/** Temps laissé aux doigts pour finir de bouger, en secondes. Au micro, on n'entend que des notes finies. */
 const LIFT = 0.045;
 
 export interface FreePlayOptions {
@@ -279,7 +343,7 @@ export function freePlay(app: App, { gesture, sound, aim = () => 67 }: FreePlayO
     else if (trumpet ? !same : keys.size > last.keys.size || !breath) movedAt = -Infinity;
     last = hands;
     wanted = next;
-    if (breath && now - movedAt >= LIFT) pitch = wanted;
+    if (breath && (app.real || now - movedAt >= LIFT)) pitch = wanted;
     const heard = { breath, pitch: breath ? pitch : wanted };
     app.audio.play(heard);
     sound?.(heard);

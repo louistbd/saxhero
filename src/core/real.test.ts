@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { usualFingering } from "./instruments";
-import { readReal, REALS, realsOf, roundTrip, tunedBy, TUNING_NOTE } from "./real";
+import { delayed, readReal, REALS, realsOf, roundTrip, tunedBy, TUNING_NOTE } from "./real";
 
 describe("reconnaître le vrai instrument", () => {
   it("d'après la hauteur de son sol", () => {
@@ -29,7 +29,11 @@ describe("reconnaître le vrai instrument", () => {
 });
 
 describe("garder le réglage", () => {
-  const real = { id: "tenor", lag: 0.08, cents: -12 };
+  const real = { id: "tenor", lag: 0.08, cents: -12 } as const;
+  it("se décale, sans jamais devenir illisible", () => {
+    expect(delayed(real, 0.05).lag).toBeCloseTo(0.13);
+    for (const much of [-9, 9]) expect(readReal(delayed(real, much), "sax")).toBeDefined();
+  });
   it("se relit tel quel, sans rien garder d'autre", () => expect(readReal({ ...real, autre: 1 }, "sax")).toEqual(real));
   it("abîmé, ou pour un autre instrument, il se refait", () => {
     for (const broken of [undefined, null, 3, "tenor", {}, { ...real, id: "flûte" }, { ...real, id: "toString" }, { ...real, lag: "0" }, { ...real, lag: 5 }, { ...real, lag: NaN }, { ...real, cents: 90 }, { id: "tenor" }])

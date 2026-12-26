@@ -8,7 +8,7 @@ import type { App } from "./app";
 import { h } from "./dom";
 import { choice as button, hatIcon, medal, relief, type Overlay } from "./parts";
 import type { Run } from "./run";
-import { rankOf, saveBest, saveRank, wayOf } from "./store";
+import { rankOf, saveBest, saveRank } from "./store";
 
 export interface Results {
   /** De 0 (E) à 5 (S). */
@@ -57,7 +57,7 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
   const old = rankOf(song.id);
   const before = (id: string): number | undefined => (id === song.id ? old : rankOf(id));
   const tourBefore = tourRank(before);
-  const record = saveBest(song.id, wayOf(app.settings), s) && s.points > 0;
+  const record = saveBest(song.id, app.way, s) && s.points > 0;
   saveRank(song.id, app.instrument, pearls);
   const rewards = ([[song.id, rewardFor(song.id, old, pearls)], [TOUR_HAT, rewardFor(TOUR_HAT, tourBefore, tourRank(rankOf))]] as const).filter((r): r is [string, Reward] => r[1] !== undefined);
   // Gagné : le canard le met aussitôt, sous les yeux du joueur.

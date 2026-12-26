@@ -1,5 +1,6 @@
 /** Morceaux d'écran réutilisés. */
 import type { InstrumentId } from "../core/instruments";
+import type { MissReason } from "../core/judge";
 import { KEY_INFO, LIPS, TRUMPET_KEYS, VALVES, type Fingering, type Key, type Lip } from "../core/keys";
 import type { SongSource } from "../core/notation";
 import type { BarResult, Passage } from "../core/stumbles";
@@ -119,15 +120,24 @@ export function handsOf(keys: Fingering): readonly (readonly Key[])[] {
   return (["gauche", "droite"] as const).map((hand) => ORDER.filter((k) => touch.includes(k) && KEY_INFO[k].hand === hand));
 }
 
+/** Pourquoi une note est ratée. Au micro, on ne voit pas les doigts : on n'entend que la note. */
+export const missText = (reason: MissReason, real: boolean): string =>
+  ({ fausse: real ? "Fausse note" : "Mauvais doigté", liée: real ? "Détache la note" : "Souffle à nouveau", silence: "Raté" })[reason];
+
 /** Les touches d'un doigté, main par main. Celles de `pressed` sont montrées enfoncées. `breath` : la touche qui souffle, quand le jeu choisit les lèvres. */
 export function fingeringText(keys: Fingering, labels: ReadonlyMap<Key, string>, instrument: InstrumentId, pressed: Fingering = new Set(), breath?: string): HTMLElement {
   if (keys.size === 0 && instrument === "sax") return h("p", { class: "doigte" }, "Aucune touche : lève tous les doigts.");
+  if (keys.size === 0 && breath === undefined) return h("p", { class: "doigte" }, "Aucun piston : lève tous les doigts.");
   const blow = breath !== undefined && h("span", { class: "main" }, keys.size === 0 && "Aucun piston, juste", keycap(breath), h("small", {}, "souffle"));
   const [left, right] = handsOf(keys);
   const side = (hand: "gauche" | "droite"): HTMLElement | false => {
     const list = (hand === "gauche" ? left : right)!;
     return list.length > 0 && h("span", { class: "main" }, `Main ${hand}`,
-      ...list.map((k) => h("span", { class: "doigt", title: KEY_INFO[k].label }, keycap(labels.get(k) ?? "?", pressed.has(k)), keyName(k) && h("small", {}, keyName(k)))));
+      ...list.map((k) => {
+        // Les clés principales d'un vrai instrument n'ont pas de nom : on dit quel doigt les tient.
+        const text = labels.get(k) === "" ? KEY_INFO[k].finger : labels.get(k) ?? "?";
+        return h("span", { class: "doigt", title: KEY_INFO[k].label }, keycap(text, pressed.has(k)), keyName(k) !== text && keyName(k) && h("small", {}, keyName(k)));
+      }));
   };
   return h("p", { class: "doigte" }, side("gauche"), side("droite"), blow);
 }

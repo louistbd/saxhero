@@ -1,6 +1,6 @@
 /** Touches du clavier → clés de l'instrument. Position physique (`event.code`), donc valable en AZERTY comme en QWERTY. */
 import type { InstrumentId } from "../core/instruments";
-import { LIPS, SAX_KEYS, TRUMPET_KEYS, type Key } from "../core/keys";
+import { KEY_INFO, LIPS, SAX_KEYS, TRUMPET_KEYS, VALVES, type Key } from "../core/keys";
 
 export type Action = Key | "souffle";
 /** Tout ce qui se joue sur chaque instrument. Une même touche peut servir aux deux. */
@@ -101,6 +101,10 @@ export function keyLabels(bindings: Bindings, instrument: InstrumentId): Map<Key
   const keys = instrument === "sax" ? SAX_KEYS : TRUMPET_KEYS;
   return new Map(keys.filter((k) => bindings[k].length > 0).map((k) => [k, actionLabel(bindings, k)]));
 }
+
+/** Sur un vrai instrument, on reconnaît les clés principales à leur place. Les autres portent leur nom, et les pistons leur numéro. */
+export const realLabels = (instrument: InstrumentId): Map<Key, string> =>
+  new Map((instrument === "sax" ? SAX_KEYS : VALVES).map((k) => [k, /^[gd][123]$/.test(k) ? "" : KEY_INFO[k].short]));
 
 /** Donne une touche à une action et la retire à celle qui l'avait sur le même instrument. */
 export function rebind(bindings: Bindings, action: Action, code: string): Bindings {

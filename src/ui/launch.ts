@@ -1,6 +1,5 @@
 /** Lance un morceau : attend les sons, sa musique et ses images, puis ouvre le bon écran. */
 import type { SongSource } from "../core/notation";
-import { songFor } from "../core/transpose";
 import { loadScene } from "../render/scene";
 import type { App, Screen } from "./app";
 import { gameScreen } from "./game";
@@ -26,7 +25,7 @@ export function createLauncher(app: App): Launcher {
       waiting = source;
       await app.audio.unlock();
       app.audio.effect("valider");
-      const song = songFor(source, app.instrument);
+      const song = app.fit(source);
       const [ready, music] = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, app.openMusic(song), loadScene(app.instrument, app.sceneOf(song), app.hat.id)]);
       if (mine === request) waiting = undefined;
       if (!ready || mine !== request) return;

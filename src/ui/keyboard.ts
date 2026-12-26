@@ -88,7 +88,7 @@ const HANDS: readonly (readonly SaxKey[])[] = [["g1", "g2", "g3"], ["d1", "d2", 
 export function createConsole(app: App): KeyboardView {
   const trumpet = app.instrument === "trompette";
   /** Trompette avec les vraies lèvres : chaque touche de la main gauche souffle sa note. */
-  const lips = trumpet && !app.fingers.playing.autoLips;
+  const lips = trumpet && !app.real && !app.fingers.playing.autoLips;
   const caps = new Map<Key, HTMLElement>();
   const cap = (key: Key, className = "bouton"): HTMLElement => {
     const el = h("span", { class: className }, h("b", {}, ""));
@@ -100,7 +100,7 @@ export function createConsole(app: App): KeyboardView {
   const row = (keys: readonly Key[], className: string): HTMLElement => h("div", { class: "main-boutons" }, ...keys.map((k) => cap(k, className)));
   const hands = trumpet ? [lips && row(LIPS.filter((l) => l !== "levreDoGrave"), "bouton petit"), row(VALVES, "bouton piston")]
     : HANDS.map((hand, i) => h("div", { class: "main-boutons" }, ...hand.map((k) => cap(k)), i === 0 && cap("bis", "bouton petit")));
-  const el = h("div", { class: trumpet ? "pupitre trompette" : "pupitre", role: "img", aria: { label: "Les touches à enfoncer" } },
+  const el = h("div", { class: ["pupitre", trumpet && "trompette", app.real && "vrai"].filter(Boolean).join(" "), role: "img", aria: { label: "Les touches à enfoncer" } },
     h("div", { class: "mains" }, ...hands),
     h("div", { class: "pouces" }, lips ? cap("levreDoGrave", "bouton barre") : !trumpet && cap("octave", "bouton barre"), extra, breath));
   let drawn = "";
@@ -110,7 +110,7 @@ export function createConsole(app: App): KeyboardView {
       const wanted = new Set<Key>(expected ? keysToTouch(expected) : []);
       const down = new Set<Key>(keysToTouch(pressed));
       const more = [...wanted].find((k) => !caps.has(k)) ?? [...down].find((k) => !caps.has(k));
-      const silent = lips || app.autoBreath;
+      const silent = lips || app.autoBreath || !!app.real;
       const state = [[...wanted], [...down], right, more, blowing, silent, [...app.labels.values()]].join("|");
       if (state === drawn) return;
       drawn = state;
@@ -126,7 +126,8 @@ export function createConsole(app: App): KeyboardView {
       extra.hidden = !more;
       if (more) {
         paint(extra, more);
-        extra.lastElementChild!.textContent = ROLE[more];
+        // Sur un vrai instrument, la clé porte déjà son nom.
+        extra.lastElementChild!.textContent = app.real ? "" : ROLE[more];
       }
       breath.hidden = silent;
       breath.classList.toggle("enfoncee", blowing);

@@ -124,7 +124,7 @@ export function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = 
   const backing = recorded ? createTrack(app.audio, from) : createBacking(app.audio);
   let recorder = new Recorder();
   /** Instant d'un geste, depuis le premier temps. */
-  const since = (heard: number): number => backing.since(heard) - app.settings.latency;
+  const since = (heard: number): number => backing.since(heard) - app.latency;
   const sounding = freePlay(app, { gesture: (at, breath, pitch) => {
     const t = since(app.audio.heardAt(at));
     if (Number.isFinite(t)) recorder.input(t, breath, pitch);

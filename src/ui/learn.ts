@@ -8,12 +8,12 @@ import type { JudgeEvent } from "../core/judge";
 import type { Key } from "../core/keys";
 import { buildLessons, type Step } from "../core/lesson";
 import { compileScore, type ScoreNote, type SongSource } from "../core/notation";
-import { frenchName, pitchToMidi, type Pitch } from "../core/pitch";
+import { frenchName, frenchNameOfMidi, pitchToMidi, type Pitch } from "../core/pitch";
 import { actionLabel } from "../input/bindings";
 import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
 import { gameScreen } from "./game";
-import { choice, fingeringText, keycap, keyName, overlay } from "./parts";
+import { choice, fingeringText, keycap, keyName, missText, overlay } from "./parts";
 import { Run } from "./run";
 import { createStage } from "./stage";
 import { learntSteps, saveStep } from "./store";
@@ -66,7 +66,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
 
   function create(): Run {
     const s = step();
-    const base = { autoBreath: app.autoBreath, instrument: app.player, loop: false, demo, latency: app.settings.latency };
+    const base = { autoBreath: app.autoBreath, instrument: app.player, loop: false, demo, latency: app.latency, live: demo ? undefined : app.live };
     if (s.kind === "notes")
       return new Run(s.exercise, app.audio, { ...base, mode: demo ? "entrainer" : "apprendre", speed: 1, fromMeasure: 1, toMeasure: s.exercise.measures.length, metronome: false });
     if (s.kind === "enchainement")
@@ -132,7 +132,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
   function onEvent(e: JudgeEvent): void {
     if (step().kind !== "enchainement") return;
     if (e.type === "hit") say({ parfait: "Parfait", bien: "Bien", juste: "Juste" }[e.grade] + (e.grade === "parfait" ? "" : e.delta < 0 ? ", en avance" : ", en retard"), e.grade);
-    else if (e.type === "miss") say({ fausse: "Mauvais doigté", liée: "Souffle à nouveau", silence: "Raté" }[e.reason], "rate");
+    else if (e.type === "miss") say(missText(e.reason, !!app.real), "rate");
     else if (e.type === "couac") say("Couac !", "rate");
   }
 
@@ -204,7 +204,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
   function showLesson(note: ScoreNote): void {
     lesson.replaceChildren(
       h("p", { class: "lecon-note" }, h("strong", {}, frenchName(note.pitch)), h("span", {}, app.player.registerOf(note.midi))),
-      fromMemory(note.index) ? h("p", { class: "doigte" }, "De mémoire. Les doigts s'affichent si tu hésites.") : fingeringText(app.fingering(note.midi), app.labels, app.instrument, run.hands.keys, app.player === VALVES_ONLY ? actionLabel(app.settings.bindings, app.breathFor(note.midi)) : undefined));
+      fromMemory(note.index) ? h("p", { class: "doigte" }, "De mémoire. Les doigts s'affichent si tu hésites.") : fingeringText(app.fingering(note.midi), app.labels, app.instrument, run.hands.keys, app.player === VALVES_ONLY && !app.real ? actionLabel(app.settings.bindings, app.breathFor(note.midi)) : undefined));
   }
 
   /** Une nouvelle note est attendue : ce qu'on savait des doigts ne vaut plus. */
@@ -219,11 +219,19 @@ export function learnScreen(app: App, song: SongSource): Screen {
     if (note) showLesson(note);
   }
 
+  /** Au micro, on ne voit pas les doigts : on dit la note entendue, et son registre si elle porte le même nom. */
+  function heardInstead(pitch: number, { midi, pitch: written }: ScoreNote): string {
+    const heard = frenchNameOfMidi(pitch);
+    const same = pitch % 12 === midi % 12;
+    return `J'entends un ${same ? `${heard} ${app.player.registerOf(pitch)}` : heard}. Il faut un ${same ? `${heard} ${app.player.registerOf(midi)}` : noteName(written)}.`;
+  }
+
   /** Dit quel doigt corriger, une fois les doigts posés. */
   function showAdvice(note: ScoreNote): void {
     const now = app.audio.clock();
     const { keys, state } = run.hands;
-    const settled = tried && now - movedAt > SETTLED;
+    // Au micro, on reprend son souffle quand on veut : le silence n'est pas une hésitation.
+    const settled = tried && now - movedAt > SETTLED && !(app.real && state.breath === 0);
     const diff = fingeringAdvice(keys, note.midi, app.player);
     if (diff && (settled || (fromMemory(note.index) && now - shownSince > STUCK)) && !helped) {
       helped = true;
@@ -232,7 +240,9 @@ export function learnScreen(app: App, song: SongSource): Screen {
     }
     // Un conseil reste affiché pendant qu'on corrige, et suit les doigts.
     const content: (string | Node)[] = [];
-    if (!diff) {
+    if (app.real) {
+      if (settled) content.push(state.pitch === note.midi ? "Même note : détache-la avec la langue." : heardInstead(state.pitch, note));
+    } else if (!diff) {
       if (!app.autoBreath && (settled || now - shownSince > 1.5)) {
         const key = keycap(actionLabel(app.settings.bindings, app.breathFor(note.midi)));
         content.push(...(state.breath === 0 ? ["Bons doigts. Souffle avec ", key, "."] : ["Même note : relâche ", key, " et souffle à nouveau."]));
@@ -275,6 +285,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
     run.input(time, hands);
     arrive(); // et après : un doigt peut bouger encore avant la prochaine image
   });
+  app.awaits = () => run.awaited;
   app.onKey((e, down) => {
     if (e.code !== "Escape") return false;
     if (down && !e.repeat) togglePause();
