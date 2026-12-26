@@ -23,8 +23,16 @@ export const HERO = {
 /** Le même canard à la trompette : mêmes cases et mêmes poses que HERO, donc mêmes chapeaux. */
 export const TRUMPETER = { file: "heros/trompette.webp", right: 740, bellX: 710, bellY: 371 } as const;
 
-/** Décor de chaque morceau, par identifiant. */
+/** Décor de chaque ville de la tournée, puis de chaque morceau, par identifiant. */
 export const DECORS: Readonly<Record<string, string>> = {
+  "nouvelle-orleans": "decors/parade.webp",
+  memphis: "decors/fleuve.webp",
+  "saint-louis": "decors/pont.webp",
+  "kansas-city": "decors/vine.webp",
+  chicago: "decors/metro.webp",
+  harlem: "decors/harlem.webp",
+  broadway: "decors/broadway.webp",
+  paris: "decors/paris.webp",
   lumiere: "decors/toit.webp",
   trottoir: "decors/rue.webp",
   facettes: "decors/disco.webp",
@@ -135,7 +143,6 @@ export const DECORS: Readonly<Record<string, string>> = {
   drivingcrazy: "decors/harlem.webp",
   seeyoudreams: "decors/lac.webp",
   nobodyknows: "decors/rue.webp",
-  chicago: "decors/metro.webp",
   nagasaki: "decors/saloon.webp",
   birthblues: "decors/fleuve.webp",
   howlong: "decors/salon.webp",

@@ -10,6 +10,10 @@ export interface LobbyView {
   /** Place du canard, en part de la largeur, et sa taille en part de la hauteur. */
   readonly at: number;
   readonly size: number;
+  /** Où sont ses pieds, en part de la hauteur. */
+  readonly floor?: number;
+  /** Retourne le décor, quand ce qu'il montre serait caché. */
+  readonly mirror?: boolean;
   readonly act?: HeroAct;
   readonly level?: number;
 }
@@ -42,7 +46,7 @@ export function createLobby(app: App): Lobby {
   let last = performance.now();
   return {
     canvas: view.canvas,
-    draw({ song, bpm, at, size, act = "joue", level = 1 }) {
+    draw({ song, bpm, at, size, floor = 0.955, mirror = false, act = "joue", level = 1 }) {
       const now = performance.now();
       beat += (Math.min(100, now - last) / 60000) * bpm;
       last = now;
@@ -53,10 +57,10 @@ export function createLobby(app: App): Lobby {
       // Le sax peut sortir un peu de l'image. La trompette s'y perdrait presque toute : le canard se décale.
       const x = instrument === "sax" ? width * at : Math.min(width * at, width * 0.985 - rightOf(instrument, 0, tall));
       const ctx = view.begin();
-      const scene = { song, beat, level, calm };
+      const scene = { song, beat, level, calm, mirror };
       drawBackdrop(ctx, { x: 0, y: 0, width, height }, scene);
       if (level >= 4 && !calm) drawConfetti(ctx, { x: 0, y: 0, width, height }, beat, 60);
-      drawHero(ctx, x, height * 0.955, tall, { instrument, act, beat, blowing: act === "joue", calm, hat: dress() });
+      drawHero(ctx, x, height * floor, tall, { instrument, act, beat, blowing: act === "joue", calm, hat: dress() });
     },
     destroy: () => view.destroy(),
   };

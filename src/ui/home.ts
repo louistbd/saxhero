@@ -11,18 +11,17 @@ import { everyFrame, h } from "./dom";
 import { createScreen } from "./create";
 import { firstStepsScreen } from "./firstSteps";
 import { freePlayScreen } from "./freePlay";
-import { gameScreen } from "./game";
-import { learnScreen } from "./learn";
+import { createLauncher } from "./launch";
 import { createLobby, logo } from "./lobby";
 import { allSongs } from "./library";
-import { lostMusic, musicScreen } from "./music";
-import { hatIcon, instrumentPicker, medal, minutes, voicePicker } from "./parts";
+import { musicScreen } from "./music";
+import { hatIcon, instrumentPicker, medal, minutes, modeButtons, MODES, stars, voicePicker } from "./parts";
 import { createPreview } from "./preview";
-import type { Mode } from "./run";
 import { sheetsScreen } from "./sheets";
 import { settingsScreen } from "./settings";
 import { bestOf, rankOf, wayOf } from "./store";
 import { themeOf, wear } from "./themes";
+import { tourScreen } from "./tour";
 import { wardrobeScreen } from "./wardrobe";
 
 let chosen = 0;
@@ -61,17 +60,8 @@ export function chooseSong(id: string): void {
   if (!matches(wordsOf(songs[chosen]!))) query = "";
 }
 
-const MODES: readonly { mode: Mode; name: string; what: string }[] = [
-  { mode: "jouer", name: "Jouer", what: "À la vraie vitesse, pour le score" },
-  { mode: "apprendre", name: "Apprendre", what: "Note par note, le jeu t'attend" },
-  { mode: "entrainer", name: "S'entraîner", what: "Au ralenti, en boucle" },
-];
-const STARS: Record<SongSource["level"], number> = { Facile: 1, Moyen: 2, Difficile: 3 };
-
-const stars = (song: SongSource): HTMLElement =>
-  h("span", { class: "etoiles", role: "img", aria: { label: song.level } }, ...[1, 2, 3].map((n) => h("i", { class: n <= STARS[song.level] ? "pleine" : "" }, "★")));
-
 export function homeScreen(app: App): Screen {
+  app.menu = { screen: homeScreen };
   const songs = allSongs();
   const words = songs.map(wordsOf);
   const shown = (i: number): boolean => filtered.keep(songs[i]!) && matches(words[i]!);
@@ -84,11 +74,13 @@ export function homeScreen(app: App): Screen {
   const chosenSong = (): SongSource => songFor(songs[chosen]!, app.instrument);
   const preview = createPreview(app);
   const lobby = createLobby(app);
+  const launcher = createLauncher(app);
   const status = h("p", { class: "etat", aria: { live: "polite" } });
   let mode = 0;
 
-  const modeButtons = MODES.map((m, i) => h("button", { class: `mode ${m.mode}`, type: "button", title: m.what, onclick: () => { mode = i; void start(m.mode); } }, m.name));
-  const modes = h("div", { class: "modes" }, ...modeButtons);
+  const start = (): void => void launcher.start(songs[chosen]!, MODES[mode]!.mode);
+  const buttons = modeButtons((i) => { mode = i; start(); });
+  const modes = h("div", { class: "modes" }, ...buttons);
   const what = h("p", { class: "quoi" });
 
   const cards = songs.map((song, i) => {
@@ -121,7 +113,7 @@ export function homeScreen(app: App): Screen {
       if (by) { e.preventDefault(); app.audio.effect("choix"); step(by); }
       if (e.code === "Escape") { search.value = query = ""; refresh(); }
       if (e.code === "Escape" || (e.code === "Enter" && shown(chosen))) search.blur();
-      if (e.code === "Enter" && shown(chosen)) void start(MODES[mode]!.mode);
+      if (e.code === "Enter" && shown(chosen)) start();
     },
   });
   const nothing = h("p", { class: "rien", aria: { live: "polite" } });
@@ -137,6 +129,7 @@ export function homeScreen(app: App): Screen {
   const el = h("main", { class: "ecran accueil" }, lobby.canvas,
     h("header", { class: "entete" }, logo(),
       h("nav", {},
+        h("button", { type: "button", class: "lien phare", onclick: go(tourScreen) }, "La tournée"),
         h("button", { type: "button", class: "lien", onclick: go(musicScreen) }, "Ta musique"),
         h("button", { type: "button", class: "lien", onclick: go(createScreen) }, "Créer"),
         h("button", { type: "button", class: "lien", onclick: go(sheetsScreen) }, "Mes partitions"),
@@ -192,24 +185,8 @@ export function homeScreen(app: App): Screen {
   }
   function pick(i: number): void {
     mode = (i + MODES.length) % MODES.length;
-    modeButtons.forEach((b, k) => b.classList.toggle("choisi", k === mode));
+    buttons.forEach((b, k) => b.classList.toggle("choisi", k === mode));
     what.textContent = `${MODES[mode]!.what}.`;
-  }
-
-  // Le dernier clic l'emporte, et quitter l'accueil pendant le chargement annule le départ.
-  let request = 0;
-  let loading = false;
-  async function start(to: Mode): Promise<void> {
-    const mine = ++request;
-    loading = true;
-    await app.audio.unlock();
-    app.audio.effect("valider");
-    const song = chosenSong();
-    const [ready, music] = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, app.openMusic(song), loadScene(app.instrument, song.id, app.hat.id)]);
-    if (mine === request) loading = false;
-    if (!ready || mine !== request) return;
-    const play = (a: App): Screen => (to === "apprendre" ? learnScreen(a, song) : gameScreen(a, song, to));
-    app.show(music ? play : lostMusic(song.recording!, play));
   }
 
   app.onKey((e, down) => {
@@ -233,7 +210,7 @@ export function homeScreen(app: App): Screen {
     }
     // Un bouton choisi au clavier garde sa propre touche Entrée.
     if (e.code !== "Enter" || document.activeElement instanceof HTMLButtonElement) return false;
-    if (down && !e.repeat && shown(chosen)) void start(MODES[mode]!.mode);
+    if (down && !e.repeat && shown(chosen)) start();
     return true;
   });
   filter(filtered);
@@ -246,8 +223,7 @@ export function homeScreen(app: App): Screen {
     if (!placed) { placed = true; center(false); }
     const song = songs[chosen]!;
     lobby.draw({ song: song.id, bpm: song.bpm, at: app.instrument === "sax" ? 0.21 : 0.185, size: 0.63 });
-    status.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis choisis un mode pour réessayer."
-      : loading && app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : loading && song.recording ? "J'ouvre ta musique…" : "";
+    status.textContent = launcher.status();
   });
-  return { el, destroy: () => { request++; stop(); preview.stop(); lobby.destroy(); } };
+  return { el, destroy: () => { launcher.cancel(); stop(); preview.stop(); lobby.destroy(); } };
 }

@@ -132,7 +132,7 @@ const THEMES: readonly Theme[] = [
   { name: "drivingcrazy", teinte: "#E3EE96", sur: ENCRE },
   { name: "seeyoudreams", teinte: "#EE96CA", sur: ENCRE },
   { name: "nobodyknows", teinte: "#EEE196", sur: ENCRE },
-  { name: "chicago", teinte: "#EE9B96", sur: ENCRE },
+  { name: "chicago", teinte: "#FFD23F", sur: ENCRE },
   { name: "nagasaki", teinte: "#C896EE", sur: ENCRE },
   { name: "birthblues", teinte: "#96EECE", sur: ENCRE },
   { name: "howlong", teinte: "#96B1EE", sur: ENCRE },
@@ -175,6 +175,14 @@ const THEMES: readonly Theme[] = [
   { name: "blackandtan", teinte: "#A596EE", sur: ENCRE },
   { name: "lovedbyyou", teinte: "#9699EE", sur: ENCRE },
   { name: "aintshesweet", teinte: "#EEE796", sur: ENCRE },
+  // Les villes de la tournée. Chicago a déjà la couleur de son morceau.
+  { name: "nouvelle-orleans", teinte: "#3DCB6C", sur: ENCRE },
+  { name: "memphis", teinte: "#5FB2FF", sur: ENCRE },
+  { name: "saint-louis", teinte: "#FF9F4A", sur: ENCRE },
+  { name: "kansas-city", teinte: "#FF7466", sur: ENCRE },
+  { name: "harlem", teinte: "#D99BFF", sur: ENCRE },
+  { name: "broadway", teinte: "#FF7DB8", sur: ENCRE },
+  { name: "paris", teinte: "#9DB9FF", sur: ENCRE },
 ];
 
 /** Une partition ajoutée, « partition-bossa-1x2y3z », prend la couleur de son style. */

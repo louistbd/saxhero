@@ -1,6 +1,9 @@
 /** Le bilan d'une partie : la lettre, le score, où ça a coincé, et ce qu'on peut faire ensuite. */
 import { goalOf, HATS, rewardFor, type Reward } from "../core/hats";
 import { barResults, hardestPassage, type Passage } from "../core/stumbles";
+import { newsFrom, nextSong, PASSED, STOPS, stopGoal, type TourNews } from "../core/tour";
+import { publicFile } from "../files";
+import { SONGS } from "../songs";
 import type { App } from "./app";
 import { h } from "./dom";
 import { choice as button, hatIcon, medal, relief, type Overlay } from "./parts";
@@ -10,7 +13,10 @@ import { rankOf, saveBest, saveRank, wayOf } from "./store";
 export interface Results {
   /** De 0 (E) à 5 (S). */
   readonly pearls: number;
-  readonly reward: Reward | undefined;
+  /** Un chapeau vient d'être gagné : il tombe du ciel. */
+  readonly newHat: boolean;
+  /** Ce qui vient d'arriver à la tournée, si c'est elle qu'on joue. */
+  readonly tour: TourNews["what"];
   readonly record: boolean;
   /** `fresh` : on le découvre, les chiffres s'animent. */
   open(panel: Overlay, fresh: boolean): void;
@@ -20,6 +26,8 @@ export interface NextSteps {
   listen(): void;
   practise(passage: Passage): void;
   setLatency(): void;
+  /** Un autre morceau de la tournée, sans repasser par l'affiche. */
+  play(songId: string): void;
   leave(): void;
 }
 
@@ -28,19 +36,33 @@ const percent = (v: number): string => `${Math.round(v * 100)} %`;
 export const barsText = ({ from, to }: Passage): string => (from === to ? `Mesure ${from}` : `Mesures ${from} à ${to}`);
 const row = (name: string, value: string, className = ""): Node => h("div", { class: className }, h("dt", {}, name), h("dd", {}, value));
 
-/** Garde le record, le rang et le chapeau d'une partie finie, et prépare son bilan. */
+const titleOf = (songId: string): string => SONGS.find((s) => s.id === songId)?.title ?? "";
+/** Ce que la tournée annonce : une image, en gros, puis en une phrase. */
+function announce({ what, state: { stop }, next }: TourNews): readonly [string, string, string] | undefined {
+  switch (what) {
+    case "rappel": return ["bouquet", "Le public en redemande !", `Réussis le rappel, ${titleOf(stop.encore)}, et ${stop.name} est à toi.`];
+    case "ville": return [next!.by, `${stop.name} est à toi !`, `Prochaine étape : ${next!.name}.`];
+    case "tournée": return [stop.by, "Quelle tournée !", `${stop.name} est à toi, comme les ${STOPS.length - 1} autres villes.`];
+    case "complet": return ["bouquet", "Complet !", `Rang B partout : il n'y a plus une place à ${stop.name}.`];
+    default: return undefined;
+  }
+}
+
+/** Garde le record, le rang et les chapeaux d'une partie finie, et prépare son bilan. */
 export function finishRun(app: App, run: Run, next: NextSteps): Results {
   const { score } = run.timeline;
   const { song } = score;
   const s = run.score.summary();
   const { counts: c, pearls } = s;
-  const reward = rewardFor(song.id, rankOf(song.id), pearls);
+  const old = rankOf(song.id);
+  const before = (id: string): number | undefined => (id === song.id ? old : rankOf(id));
   const record = saveBest(song.id, wayOf(app.settings), s) && s.points > 0;
   saveRank(song.id, app.instrument, pearls);
+  const rewards = ([[song.id, rewardFor(song.id, old, pearls)]] as const).filter((r): r is [string, Reward] => r[1] !== undefined);
   // Gagné : le canard le met aussitôt, sous les yeux du joueur.
-  if (reward) app.update({ hat: song.id });
+  for (const [hat] of rewards) app.update({ hat });
   const goal = goalOf(song.id, rankOf(song.id));
-  const hat = HATS.find((x) => x.id === song.id)?.name ?? "";
+  const news = app.menu.city ? newsFrom(song.id, before, rankOf) : undefined;
 
   const missed = new Set([...run.results].filter(([, r]) => r.outcome === "raté").map(([i]) => i));
   const bars = barResults(score, missed);
@@ -51,20 +73,47 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
   const ms = Math.round(s.averageDelta * 1000);
   const timing = Math.abs(ms) < 12 ? "Tu es bien au centre du temps." : `En moyenne, tu joues ${Math.abs(ms)} ms ${ms < 0 ? "en avance" : "en retard"}.`;
 
+  /** Un gain, avec ses images. */
+  const gain = (pictures: readonly Node[], title: string, text: string, fresh: boolean): HTMLElement =>
+    h("p", { class: fresh ? "gain" : "gain deja-vu" }, ...pictures, h("span", {}, h("b", {}, title), text));
+  function gains(fresh: boolean): HTMLElement[] {
+    const lines: HTMLElement[] = [];
+    const of = (wanted: Reward): readonly string[] => rewards.filter(([, r]) => r === wanted).map(([id]) => id);
+    const named = (ids: readonly string[]): string => ids.map((id) => HATS.find((x) => x.id === id)!.name).join(" et ");
+    const [won, bright] = [of("chapeau"), of("éclat")];
+    const icons = (ids: readonly string[]): Node[] => ids.map((id) => hatIcon(id, true));
+    if (won.length) lines.push(gain(icons(won), won.length > 1 ? "Nouveaux chapeaux !" : "Nouveau chapeau !", `Tu gagnes ${named(won)}. À retrouver au vestiaire.`, fresh));
+    if (bright.length) lines.push(gain(icons(bright), "Ça brille !", `Rang S : ${named(bright)} scintille${bright.length > 1 ? "nt" : ""}.`, fresh));
+    const said = news && announce(news);
+    if (said) lines.push(gain([h("img", { class: "voyage", alt: "", src: publicFile(`voyage/${said[0]}.webp`) })], said[1], said[2], fresh));
+    else if (news) lines.push(h("p", { class: "gain a-venir" }, stopGoal(news.state)));
+    else if (rewards.length === 0 && goal) lines.push(h("p", { class: "gain a-venir" }, hatIcon(song.id, goal.rank === "S"), h("span", {}, `Rang ${goal.rank} pour ${goal.text}.`)));
+    return lines;
+  }
+  /** Le bouton principal : la suite de la tournée si le morceau est réussi, sinon on rejoue. */
+  function mainStep(): readonly [string, () => void] | undefined {
+    if (!news || pearls < PASSED) return undefined;
+    const { state, what } = news;
+    if (what === "ville") return ["En route", next.leave];
+    if (what === "tournée" || state.full) return undefined;
+    const id = nextSong(state, rankOf);
+    return id === song.id ? undefined : [id === state.stop.encore ? "Jouer le rappel" : "Suivant", () => next.play(id)];
+  }
+
   return {
-    pearls, reward, record,
+    pearls, record, newHat: rewards.length > 0, tour: news?.what,
     open(panel, fresh) {
+      const main = mainStep();
       const total = h("strong", {}, "0");
       panel.open(CHEERS[pearls]!,
         h("div", { class: fresh ? "resultat" : "resultat deja-vu" }, medal(pearls), h("p", { class: "total" }, total, h("span", {}, record ? "Nouveau record !" : "points")),
           relief(bars, hard, where, () => next.practise(hard!))),
-        reward ? h("p", { class: fresh ? "gain" : "gain deja-vu" }, hatIcon(song.id, true), h("span", {}, h("b", {}, reward === "chapeau" ? "Nouveau chapeau !" : "Il brille !"),
-          reward === "chapeau" ? `Tu gagnes ${hat}. Il est aussi au vestiaire.` : `Rang S : ${hat} scintille.`))
-          : !!goal && h("p", { class: "gain a-venir" }, hatIcon(song.id, goal.rank === "S"), h("span", {}, `Rang ${goal.rank} pour ${goal.text}.`)),
+        ...gains(fresh),
         h("dl", { class: "comptes" }, row("Parfait", String(c.parfait), "parfait"), row("Bien", String(c.bien), "bien"), row("Juste", String(c.juste), "juste"), row("Raté", String(c.raté), "rate"), row("Couacs", String(c.couac), "couac")),
         h("dl", { class: "bilan" }, row("Justesse", percent(s.justesse)), row("Rythme", percent(s.rythme)), row("Tenue des notes", percent(s.tenue)), row("Meilleure série", String(s.bestStreak))),
         h("p", { class: "conseil" }, timing, Math.abs(ms) >= 35 && s.justesse > 0.5 && h("button", { type: "button", class: "lien", onclick: next.setLatency }, "Régler la latence")),
-        h("div", { class: "modes" }, button("Rejouer", next.again, true), button("Réécouter", next.listen), button("Autre morceau", next.leave)));
+        h("div", { class: "modes" }, !!main && button(...main, true), button("Rejouer", next.again, !main), button("Réécouter", next.listen),
+          news?.what !== "ville" && button(app.menu.city ? "La tournée" : "Autre morceau", next.leave)));
       // Le total monte sous les yeux du joueur.
       const began = performance.now();
       (function climb(now: number): void {

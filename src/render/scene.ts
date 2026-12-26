@@ -51,6 +51,8 @@ export interface SceneView {
   /** Multiplicateur, de 1 à 4. */
   readonly level: number;
   readonly calm: boolean;
+  /** Le décor vu dans un miroir. */
+  readonly mirror?: boolean;
 }
 
 /** De 1, juste sur le temps, à 0. */
@@ -86,7 +88,10 @@ export function drawBackdrop(ctx: Ctx, box: Box, view: SceneView): void {
   if (img) {
     const zoom = Math.max(width / img.naturalWidth, height / img.naturalHeight) * (view.calm ? 1 : 1.015 + pulseOf(view.beat) * 0.006);
     const [w, h] = [img.naturalWidth * zoom, img.naturalHeight * zoom];
+    ctx.save();
+    if (view.mirror) { ctx.translate(2 * x + width, 0); ctx.scale(-1, 1); }
     ctx.drawImage(img, x + (width - w) / 2, y + (height - h) / 2, w, h);
+    ctx.restore();
   } else {
     ctx.fillStyle = "#4A2BB8";
     ctx.fillRect(x, y, width, height);

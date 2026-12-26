@@ -18,6 +18,12 @@ export interface Screen {
   /** Appelé quand on quitte l'écran. */
   destroy(): void;
 }
+/** D'où part un morceau, donc où l'on revient en le quittant. */
+export interface Menu {
+  readonly screen: (app: App) => Screen;
+  /** La ville de la tournée où l'on joue : elle sert de scène, et son public parle au bilan. */
+  readonly city?: string;
+}
 export type HandsListener = (performanceMs: number, hands: Hands) => void;
 /** Renvoie vrai pour garder la touche pour soi. */
 export type KeyListener = (e: KeyboardEvent, down: boolean) => boolean;
@@ -37,14 +43,17 @@ export class App {
   loading: Promise<boolean>;
   soundFailed = false;
   readonly held = new Set<string>();
+  /** L'accueil ou la tournée, selon le dernier ouvert. */
+  menu: Menu;
 
   readonly #root: HTMLElement;
   #screen: Screen | undefined;
   readonly #hands = new Set<HandsListener>();
   readonly #keys: KeyListener[] = [];
 
-  constructor(root: HTMLElement) {
+  constructor(root: HTMLElement, home: Menu["screen"]) {
     this.#root = root;
+    this.menu = { screen: home };
     this.settings = loadSettings();
     this.hat = this.#wornHat();
     chooseLayout(this.settings.layout);
@@ -94,6 +103,11 @@ export class App {
 
   get hands(): Hands {
     return { state: this.fingers.state, keys: this.fingers.keys };
+  }
+
+  /** Le décor où l'on joue : la ville de la tournée, sinon celui du morceau. */
+  sceneOf(song: Pick<SongSource, "id">): string {
+    return this.menu.city ?? song.id;
   }
 
   /** L'instrument que le joueur a choisi. */

@@ -87,7 +87,7 @@ export function createStage(app: App, song: SongSource): Stage {
       // Avant de souffler, les pistons donnent plusieurs notes : le repère se pose sur la plus proche de celle qu'on attend.
       const { pitch, pitches } = hands.state;
       const ready = pitches ? nearestTo(pitches, target?.midi ?? pitch) : pitch;
-      const scene = { song: timeline.score.song.id, beat, level, calm };
+      const scene = { song: app.sceneOf(song), beat, level, calm };
       const ctx = view.begin();
 
       drawBackdrop(ctx, { x: 0, y: 0, width, height }, scene);

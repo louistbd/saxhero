@@ -7,11 +7,12 @@ import { plainName } from "../core/tune";
 import type { Screen } from "./app";
 import type { App } from "./app";
 import { everyFrame, h } from "./dom";
-import { homeScreen } from "./home";
+import { createLauncher } from "./launch";
 import { choice as button, keepSoundButton, overlay, slider, toggle } from "./parts";
 import { barsText, finishRun } from "./results";
 import { Run, type Mode } from "./run";
 import { HAT_LANDING } from "../render/scene";
+import { SONGS } from "../songs";
 import { createStage, HAT_DELAY } from "./stage";
 import { latencyScreen } from "./latency";
 import { themeOf, wear } from "./themes";
@@ -46,6 +47,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   const { from: firstBar, to: lastBar } = passage ?? passagesToPractice[0]!;
   const practice: Practice = { speed: SLOW, from: firstBar, to: lastBar, metronome: true, climb: true };
   const stage = createStage(app, song);
+  const launcher = createLauncher(app);
   let demo = false;
   let run = create();
   /** Le bilan de la dernière partie : elle peut se réécouter, puis on y revient. */
@@ -157,7 +159,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
     }
   }
 
-  const leave = (): void => { app.audio.effect("retour"); app.show(homeScreen); };
+  const leave = (): void => { app.audio.effect("retour"); app.show(app.menu.screen); };
 
   function showPause(): void {
     panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true), ...(listening ? [button("Revenir au bilan", backToResults)] : pauseChoices())));
@@ -191,12 +193,12 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
 
   function onFinish(): void {
     if (demo) return restart(false);
-    const { pearls, reward, record, open } = finishRun(app, run, {
-      again: () => restart(), listen: hearAgain, leave,
+    const { pearls, newHat, tour, record, open } = finishRun(app, run, {
+      again: () => restart(), listen: hearAgain, leave, play: (id) => void launcher.start(SONGS.find((s) => s.id === id)!, "jouer"),
       practise: (hard) => app.show((a) => gameScreen(a, song, "entrainer", hard)), setLatency: () => app.show(latencyScreen),
     });
-    if (reward) hatLands = performance.now() + (HAT_DELAY + HAT_LANDING) * 1000;
-    app.audio.effect(pearls >= 4 ? "ovation" : pearls >= 2 ? "foule" : "politesse");
+    if (newHat) hatLands = performance.now() + (HAT_DELAY + HAT_LANDING) * 1000;
+    app.audio.effect(pearls >= 4 || tour ? "ovation" : pearls >= 2 ? "foule" : "politesse");
     if (record) app.audio.effect("record");
     results = {
       run,
@@ -322,6 +324,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   return {
     el,
     destroy() {
+      launcher.cancel();
       stop();
       run.stop();
       document.removeEventListener("visibilitychange", onHidden);

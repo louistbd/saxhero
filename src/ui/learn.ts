@@ -13,7 +13,6 @@ import { actionLabel } from "../input/bindings";
 import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
 import { gameScreen } from "./game";
-import { homeScreen } from "./home";
 import { choice, fingeringText, keycap, keyName, overlay } from "./parts";
 import { Run } from "./run";
 import { createStage } from "./stage";
@@ -181,7 +180,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
         choice("Quitter", leave)));
   }
 
-  const leave = (): void => app.show(homeScreen);
+  const leave = (): void => app.show(app.menu.screen);
 
   function togglePause(): void {
     if (run.phase === "joue") {

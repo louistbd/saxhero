@@ -128,6 +128,51 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .chapeau-texte p { font-size: 1.1rem; font-weight: 700; }
 .chapeau-texte .mode { flex: none; }
 
+/* La tournée : une affiche de concert, imprimée en deux couleurs, et la route en bas. */
+.tournee .entete { width: calc(100% - 39.5rem); }
+.affiche { position: absolute; right: 2.1rem; top: 1.1rem; bottom: 7.8rem; width: 37.4rem; display: flex; flex-direction: column; background: var(--papier); border: var(--trait) solid var(--encre); box-shadow: 0 .5rem 0 var(--encre); }
+.affiche header { flex: none; container-type: inline-size; padding: .8rem 1.4rem .75rem; background: radial-gradient(circle at center, rgb(30 17 56 / .13) 28%, transparent 30%) 0 0 / .62rem .62rem, var(--teinte); border-bottom: var(--trait) solid var(--encre); }
+.affiche header p { font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+.affiche h2 { font: 400 1rem/.94 var(--titre); }
+.affiche h2 span { display: block; font-size: min(7.2rem, calc(100cqi / var(--large))); white-space: nowrap; }
+.affiche h2 span:not(:only-child) { font-size: min(4.9rem, 9.4vh, calc(100cqi / var(--large))); }
+.histoire { flex: none; padding: .8rem 1.4rem .1rem; font-size: 1.1rem; line-height: 1.3; text-wrap: pretty; }
+.programme { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; margin: 0; padding: .5rem .8rem; list-style: none; display: flex; flex-direction: column; justify-content: space-evenly; }
+.numero { flex: none; }
+.numero.choisi { background: var(--teinte); outline: .2rem solid var(--encre); }
+.numero-tete { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .3rem .6rem; border: 0; background: none; color: inherit; font: 400 1.4rem/1.1 var(--titre); text-align: left; }
+.numero-tete b { font-weight: 400; }
+.numero-tete small { font: 800 1rem/1 "Baloo 2", "Sax Hero Signes"; padding: .28rem .6rem .2rem; background: var(--encre); color: var(--papier); }
+.numero-tete .medaille { width: 2.2rem; height: 2.2rem; font-size: 1.2rem; }
+.conduite { flex: 1; min-width: 1rem; align-self: flex-end; margin-bottom: .55rem; border-bottom: .2rem dotted rgb(30 17 56 / .5); }
+.numero .modes { padding: .35rem .7rem .95rem; gap: .7rem; }
+.numero .mode { padding: .6rem 1rem .55rem; font-size: 1.15rem; }
+.numero .mode.jouer { padding-inline: 1.9rem; }
+.numero.ferme .numero-tete { opacity: .55; }
+.numero.ferme.choisi { background: none; outline-style: dashed; }
+.pied { flex: none; padding: .65rem 1.4rem .6rem; background: var(--encre); color: var(--papier); font-size: 1.1rem; font-weight: 700; line-height: 1.3; }
+/* La bande « Complet » qu'on colle en travers des affiches. */
+.bande { position: absolute; right: -1.2rem; top: -.65rem; rotate: 4deg; padding: .3rem 1.6rem .2rem; background: #fff; color: #D8281C; border: var(--trait) solid var(--encre); box-shadow: 0 .3rem 0 var(--encre); font: 400 2rem/1.1 var(--titre); }
+.route { position: absolute; inset: auto 0 0; height: 6.3rem; display: grid; grid-template-columns: repeat(8, 1fr); background: var(--encre); }
+.etape { position: relative; display: grid; justify-items: center; align-content: end; gap: .3rem; padding: 0 0 .75rem; border: 0; background: none; color: #fff; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.etape:focus-visible { outline-offset: -.4rem; box-shadow: none; }
+.etape[aria-current] span { color: var(--or); }
+.etape.fermee { color: rgb(255 255 255 / .6); }
+.borne { position: relative; z-index: 1; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; border: .22rem solid #fff; background: var(--encre); color: var(--encre); font: 400 1.05rem/1 var(--titre); }
+.ici .borne { visibility: hidden; }
+.gagnee .borne { background: var(--or); border-color: var(--or); }
+.ouverte .borne { background: #fff; }
+.fermee .borne { border: .2rem dashed rgb(255 255 255 / .6); }
+.etape[aria-current] .borne { box-shadow: 0 0 0 .2rem var(--encre), 0 0 0 .42rem var(--or); }
+.etape + .etape::before { content: ""; position: absolute; right: calc(50% + 1.5rem); width: calc(100% - 3rem); bottom: 2.95rem; height: .6rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 9' width='24' height='9'%3E%3Cpath d='M-6 6Q0 .5 6 5T18 5T30 4' fill='none' stroke='%237FC6FF' stroke-width='2.6'/%3E%3C/svg%3E") 0 50% / 1.5rem .56rem repeat-x; }
+.etape.train::before { background: linear-gradient(#E9E2F6, #E9E2F6) 0 .08rem / 100% .14rem no-repeat, linear-gradient(#E9E2F6, #E9E2F6) 0 .4rem / 100% .14rem no-repeat, repeating-linear-gradient(90deg, #B98A64 0 .2rem, transparent 0 .62rem); }
+.etape.fermee::before { opacity: .45; }
+.vehicule { position: absolute; bottom: 2.1rem; left: calc((var(--ici) + .5) * 12.5%); width: 8rem; translate: -50% 0; pointer-events: none; }
+.vehicule.roule { transition: left 1.7s cubic-bezier(.45, 0, .3, 1); }
+.tournee .etat { bottom: 7.6rem; }
+@media (max-height: 700px) { .affiche .numero-tete { padding-block: .12rem; } .etape { font-size: .94rem; } }
+.tournee .aide-touches { left: 1.8rem; right: auto; top: 5.3rem; bottom: auto; }
+
 /* En jeu */
 .bord { position: absolute; inset: 0 0 auto; height: var(--haut, 5.6rem); display: flex; align-items: center; gap: 1.1rem; padding: 0 1.5rem; }
 .titre-jeu { flex: 1; color: #fff; min-width: 0; }
@@ -175,7 +220,7 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .atelier { display: flex; align-items: center; gap: .5rem .8rem; flex-wrap: wrap; padding: .35rem 1rem; border-radius: 1rem; background: var(--papier); border: var(--trait) solid var(--encre); font-size: .95rem; }
 .passages { display: flex; flex-wrap: wrap; gap: .4rem; }
 .atelier .lien, .passages .lien { padding: .25rem .6rem; font-size: .9rem; }
-.lien[aria-current="true"] { background: var(--or); }
+.lien[aria-current="true"], .lien.phare { background: var(--or); }
 select { border: .16rem solid var(--encre); border-radius: .5rem; background: #fff; padding: .1rem .3rem; font-weight: 700; }
 
 /* Créer */
@@ -234,6 +279,13 @@ select { border: .16rem solid var(--encre); border-radius: .5rem; background: #f
 .etiquette h2 { font-size: 2.5rem; }
 .bilan-ouvert .voile { background: none; justify-items: end; padding-right: 4%; }
 .bilan-ouvert .etiquette { width: min(45rem, 58%); }
+@media (max-height: 700px) {
+  .bilan-ouvert .etiquette { width: min(45rem, 63%); gap: .8rem; padding-block: 1.2rem 1.5rem; }
+  .bilan-ouvert .resultat .medaille { width: 6.6rem; height: 6.6rem; font-size: 4.3rem; }
+}
+/* Quatre boutons tiennent sur une ligne. */
+.bilan-ouvert .modes:has(> :nth-child(4)) { gap: .6rem; }
+.bilan-ouvert .modes:has(> :nth-child(4)) .mode { padding-inline: .85rem; }
 .bilan-ouvert :is(.pupitre, .combo, .verdict, .bord) { visibility: hidden; }
 .resultat { display: flex; align-items: center; gap: 1.6rem; }
 .resultat .medaille { width: 8.2rem; height: 8.2rem; font-size: 5.4rem; border-width: .4rem; box-shadow: 0 .5rem 0 var(--encre); animation: tampon .5s .35s cubic-bezier(.2, 1.5, .4, 1) backwards; rotate: -8deg; }
@@ -250,6 +302,7 @@ select { border: .16rem solid var(--encre); border-radius: .5rem; background: #f
 .gain.deja-vu, .deja-vu .medaille { animation: none; }
 .gain b { display: block; font: 400 1.5rem/1.1 var(--titre); }
 .gain .chapeau { width: 5rem; }
+.gain .voyage { width: 6.4rem; margin: -1.2rem -.2rem -.3rem 0; }
 .gain.a-venir { background: none; border-style: dashed; padding-block: .2rem; animation: none; }
 .gain.a-venir .chapeau { width: 3rem; }
 .comptes { display: flex; gap: .5rem; }

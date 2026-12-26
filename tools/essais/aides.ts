@@ -35,6 +35,8 @@ export interface Ouverture {
   readonly vraisMorceaux?: boolean;
   /** Fait passer le morceau d'essai pour un vrai, par exemple pour gagner son chapeau. */
   readonly identifiant?: string;
+  /** Plusieurs copies du morceau d'essai, qui portent chacune leur identifiant comme titre. */
+  readonly identifiants?: readonly string[];
 }
 
 /** Firefox signale ainsi le son et les polices (2152398850 : annulé) d'une page qu'on quitte : rien à corriger dans le jeu. */
@@ -60,9 +62,10 @@ export { expect };
 
 /** Prépare la page puis ouvre l'accueil. Les réglages déjà gardés ne sont pas écrasés au rechargement. */
 export async function preparer(page: Page, o: Ouverture = {}): Promise<void> {
-  if (!o.vraisMorceaux)
-    await page.route(/\/src\/songs\/index\.ts/, (route) =>
-      route.fulfill({ contentType: "text/javascript", body: `export const SONGS = [${JSON.stringify({ ...MORCEAU, id: o.identifiant ?? MORCEAU.id })}];` }));
+  if (!o.vraisMorceaux) {
+    const morceaux = o.identifiants?.map((id) => ({ ...MORCEAU, id, title: id })) ?? [{ ...MORCEAU, id: o.identifiant ?? MORCEAU.id }];
+    await page.route(/\/src\/songs\/index\.ts/, (route) => route.fulfill({ contentType: "text/javascript", body: `export const SONGS = ${JSON.stringify(morceaux)};` }));
+  }
   await page.addInitScript(([cle, reglages]) => {
     if (!localStorage.getItem(cle)) localStorage.setItem(cle, reglages);
     window.verdicts = [];
