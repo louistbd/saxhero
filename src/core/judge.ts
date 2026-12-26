@@ -16,7 +16,11 @@ export interface Windows {
   readonly bien: number;
   readonly juste: number;
 }
-export const WINDOWS: Windows = { parfait: 0.055, bien: 0.11, juste: 0.17 };
+/** Les fenêtres d'une note seule. `share` : la part de l'écart avec la note voisine qu'elles ne dépassent jamais. */
+export interface Limits extends Windows {
+  readonly share: number;
+}
+export const WINDOWS: Limits = { parfait: 0.055, bien: 0.11, juste: 0.17, share: 0.5 };
 const SMALLEST = 0.08;
 
 /** Part de la note à tenir pour avoir tous les points : on peut respirer avant la suivante. */
@@ -26,11 +30,11 @@ const HOLD_GRACE = 0.06;
 const SETTLE = 0.03;
 
 /** Fenêtres d'une note, resserrées si ses voisines sont proches. */
-export function windowsFor(notes: readonly TimedNote[], i: number): Windows {
+export function windowsFor(notes: readonly TimedNote[], i: number, limits = WINDOWS): Windows {
   const at = notes[i]!.start;
   const gap = Math.min(at - (notes[i - 1]?.start ?? -Infinity), (notes[i + 1]?.start ?? Infinity) - at);
-  const juste = Math.min(WINDOWS.juste, Math.max(SMALLEST, gap / 2));
-  return { parfait: Math.min(WINDOWS.parfait, juste * 0.5), bien: Math.min(WINDOWS.bien, juste * 0.75), juste };
+  const juste = Math.min(limits.juste, Math.max(SMALLEST, gap * limits.share));
+  return { parfait: Math.min(limits.parfait, juste * 0.5), bien: Math.min(limits.bien, juste * 0.75), juste };
 }
 
 /** Ce que fait le joueur à un instant. */
@@ -57,6 +61,7 @@ export type JudgeEvent =
 
 export interface JudgeOptions {
   readonly autoBreath: boolean;
+  readonly windows?: Limits;
 }
 
 export class Judge {
@@ -81,7 +86,7 @@ export class Judge {
 
   constructor(notes: readonly TimedNote[], options: JudgeOptions) {
     this.#notes = notes;
-    this.#windows = notes.map((_, i) => windowsFor(notes, i));
+    this.#windows = notes.map((_, i) => windowsFor(notes, i, options.windows));
     this.#auto = options.autoBreath;
   }
 

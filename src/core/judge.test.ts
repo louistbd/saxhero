@@ -208,3 +208,29 @@ describe("trompette, lèvres automatiques", () => {
     expect(events[0]).toMatchObject({ type: "hit", grade: "bien" });
   });
 });
+
+describe("fenêtres plus larges, pour rejouer de mémoire", () => {
+  const wide = { parfait: 0.09, bien: 0.18, juste: 0.35, share: 0.85 };
+  const echo = (notes: TimedNote[], gestures: [number, number, number][]): JudgeEvent[] => {
+    const j = new Judge(notes, { autoBreath: false, windows: wide });
+    return [...gestures.flatMap(([t, breath, pitch]) => j.input(t, { breath, pitch })), ...j.advance(100)];
+  };
+  it("acceptent une note en retard d'un tiers de seconde", () => {
+    const one = N([C, 1, 2]);
+    const late: [number, number, number][] = [[1.33, 1, C], [2, 0, C]];
+    expect(kinds(play(one, late))[0]).toBe("raté:silence");
+    expect(kinds(echo(one, late))[0]).toBe("juste");
+    expect(kinds(echo(one, [[1.08, 1, C], [2, 0, C]]))[0]).toBe("parfait");
+  });
+  it("s'ouvrent presque jusqu'à la note d'à côté, sans jamais la dépasser", () => {
+    const two = N([C, 1, 1.25], [D, 1.25, 2]);
+    expect(windowsFor(two, 0, wide).juste).toBeCloseTo(0.25 * 0.85);
+    // Toute la phrase en retard de 200 ms : les notes gardent leur ordre.
+    expect(kinds(echo(two, [[1.2, 1, C], [1.44, 2, D], [2, 0, D]])).filter((k) => k !== "held")).toEqual(["juste", "juste"]);
+  });
+  it("n'inventent pas une note répétée : il en faut deux pour deux", () => {
+    const twice = N([C, 1, 1.4], [C, 1.4, 2]);
+    expect(kinds(echo(twice, [[1.05, 1, C], [2, 0, C]])).filter((k) => k !== "held")).toEqual(["parfait", "raté:liée"]);
+    expect(kinds(echo(twice, [[1.05, 1, C], [1.3, 0, C], [1.45, 2, C], [2, 0, C]])).filter((k) => k !== "held")).toEqual(["parfait", "parfait"]);
+  });
+});
