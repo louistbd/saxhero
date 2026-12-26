@@ -32,7 +32,7 @@ const SURE = 0.13;
 const SURE_AT_MICRO = 0.4;
 /** Durée de la note entendue quand on la choisit. */
 const HINT = 0.45;
-/** Sans casque, le micro entend aussi cette note : on n'écoute le joueur qu'une fois le son retombé. */
+/** Sans casque, le micro entend aussi cette note. Ce qui sonne avant qu'elle retombe ne change rien. */
 const ECHO = 0.25;
 
 /** Les derniers réglages, gardés d'une prise à l'autre. */
@@ -302,7 +302,7 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
   // Ce qu'on entend : la note choisie, un instant ; ou l'instrument du joueur.
   let ghost: { readonly breath: number; readonly pitch: number; readonly until: number } | undefined;
   let ghosts = 2_000_000;
-  /** Au micro, l'instrument du jeu se tait : la note vient de l'orchestre. Jusqu'à `deafUntil`, ce qu'on entend n'est peut-être pas le joueur. */
+  /** Au micro, l'instrument du jeu se tait : la note vient de l'orchestre. Jusqu'à `deafUntil`, c'est peut-être elle que le micro entend. */
   let hint: BandHandle | undefined;
   let deafUntil = 0;
   function sing(): void {
@@ -318,10 +318,9 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
   let ready = app.hands.keys.size === 0;
   let gesture: { readonly breath: number; readonly pitch: number; readonly at: number } | undefined;
   const sounding = freePlay(app, { gesture: (_, breath, pitch) => {
-    if (app.audio.clock() < deafUntil) return;
     ghost = undefined;
     if (app.hands.keys.size === 0 && !breath) ready = true;
-    gesture = ready && breath && !playing ? { breath, pitch, at: app.audio.clock() } : undefined;
+    gesture = ready && breath && !playing ? { breath, pitch, at: Math.max(app.audio.clock(), deafUntil) } : undefined;
   } });
 
   let asked = 0;

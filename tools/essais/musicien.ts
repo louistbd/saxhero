@@ -108,6 +108,21 @@ export async function repondreAuxClics(page: Page, transposition: number, repons
   }, { midi: 67 + transposition, reponse });
 }
 
+/** Joue un air sur la batterie de « Créer » : hauteur écrite, premier temps, durée en temps. */
+export async function jouerUnAir(page: Page, air: readonly (readonly [midi: number, temps: number, duree: number])[], bpm: number, reponse = REPONSE): Promise<void> {
+  await page.locator(".decompte").waitFor({ state: "attached" });
+  await page.evaluate(async ({ air, temps, reponse }) => {
+    const { app } = window.saxhero;
+    // Le décompte se voit à l'écran : au passage à « 1 », il reste un temps.
+    const compte = (): string => document.querySelector(".decompte")!.textContent!;
+    while (compte() !== "2") await new Promise(requestAnimationFrame);
+    while (compte() === "2") await new Promise(requestAnimationFrame);
+    const un = app.audio.clock() + temps + reponse;
+    const { transposition } = app.player;
+    window.musicien.jouer(air.map(([midi, a, duree]) => ({ midi: midi + transposition, de: un + a * temps, a: un + (a + duree) * temps - 0.04 })));
+  }, { air, temps: 60 / bpm, reponse });
+}
+
 /** Joue le morceau en cours avec le vrai instrument, à l'heure qu'on entend. `fausses` : jouées un ton trop haut. */
 export async function jouerLeMorceau(page: Page, { retard = 0, reponse = REPONSE, fausses = [] }: { retard?: number; reponse?: number; fausses?: readonly number[] } = {}): Promise<void> {
   await expect(page.locator(".jeu.jouer")).toBeVisible();

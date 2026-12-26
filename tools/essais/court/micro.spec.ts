@@ -1,7 +1,12 @@
 /** Jouer de son vrai instrument, au micro. Un faux musicien souffle dans un faux micro ; tout le reste est vrai. */
 import type { Page } from "@playwright/test";
+import { wav } from "../../../src/audio/wav";
+import type { SongSource } from "../../../src/core/notation";
+import { RATE } from "../../../src/core/pulse";
+import { band } from "../../../src/core/sound.fixture";
+import type { Tune } from "../../../src/core/tune";
 import { bilan, expect, lancer, mains, NOTES, ouvrir, phase, RECORDS, REGLAGES, test } from "../aides";
-import { fauxMicro, jouerLeMorceau, jouerUnSol, REPONSE, repondreAuxClics } from "../musicien";
+import { fauxMicro, jouerLeMorceau, jouerUnAir, jouerUnSol, REPONSE, repondreAuxClics } from "../musicien";
 
 const ALTO = -9;
 /** Un instrument déjà réglé : le micro s'ouvre au premier clic. Le trajet du son compte la réponse du musicien, et un peu de navigateur. */
@@ -130,4 +135,53 @@ test("la tablature et le jeu libre écoutent : la note, et si elle est juste", a
   }, ALTO);
   // Cinq notes : de quoi se réécouter.
   await expect(page.getByRole("button", { name: "Réécouter" })).toBeVisible();
+});
+
+test("un ténor écrit son air, puis change une note en la jouant", async ({ page }) => {
+  await fauxMicro(page);
+  await ouvrir(page, { reglages: { real: { sax: regle("tenor") } } });
+  await prendre(page);
+  await page.getByRole("button", { name: "Créer", exact: true }).click();
+  await page.getByLabel("Vitesse").fill("120");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  const air = [[67, 0, 1], [69, 1, 1], [71, 2, 2], [74, 4, 2], [72, 6, 1]] as const;
+  await jouerUnAir(page, air, 120);
+  await page.waitForTimeout(4200);
+  await page.getByRole("button", { name: "J'ai fini" }).click();
+  await expect(page.locator(".etabli")).toBeVisible();
+  const notes = (): Promise<string> => page.evaluate(() => (JSON.parse(localStorage.getItem("saxhero.brouillon")!) as Tune).notes.map((n) => `${n.midi}@${n.tick / 48}+${n.ticks / 48}`).join(" "));
+  expect(await notes()).toBe("67@0+1 69@1+1 71@2+2 74@4+2 72@6+1");
+
+  // La note choisie s'entend ; la tenir ne change rien, en tenir une autre la remplace.
+  const choisie = page.locator(".note-choisie");
+  await page.keyboard.press("ArrowRight");
+  await expect(choisie).toContainText("la");
+  await page.waitForTimeout(1000);
+  await jouerUnSol(page, -14, 76);
+  await expect(choisie).toContainText("mi");
+  expect(await notes()).toBe("67@0+1 76@1+1 71@2+2 74@4+2 72@6+1");
+});
+
+test("sur sa musique, un ténor lit ses notes, et l'air garde les bons sons", async ({ page }) => {
+  await fauxMicro(page);
+  await ouvrir(page, { reglages: { real: { sax: regle("tenor") } } });
+  await prendre(page);
+  await page.getByRole("button", { name: "Ta musique" }).click();
+  const son = band({ bpm: 120, beats: 4, bars: 6, melody: [64, 67, 72, 71, 67, 69, 65, 69].map((midi, i) => ({ midi, tick: (4 + i) * 48, ticks: 44 })) });
+  await page.locator(".depot input").setInputFiles({ name: "Rue du port.wav", mimeType: "audio/wav", buffer: Buffer.from(wav([son.left, son.right], RATE, 0.8)) });
+  await expect(page.getByRole("heading", { name: "Ta partition" })).toBeVisible({ timeout: 40_000 });
+  await page.getByRole("button", { name: "Le jouer moi-même" }).click();
+  // Un ré, puis un mi du ténor : un do et un ré réels, que l'alto écrit la et si.
+  await jouerUnAir(page, [[74, 0, 2], [76, 2, 2]], 120);
+  await page.waitForTimeout(2800);
+  await page.getByRole("button", { name: "J'ai fini" }).click();
+  await expect(page.locator(".note-choisie")).toContainText("ré");
+  await page.getByRole("button", { name: "Garder" }).click();
+  await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port");
+  const { tune } = await page.evaluate(() => (JSON.parse(localStorage.getItem("saxhero.partitions")!) as SongSource[])[0]!);
+  expect(tune!.notes.map((n) => n.midi)).toEqual([69, 71]);
+  // Au jeu, il relit bien les notes qu'il a jouées.
+  await page.locator(".morceau.choisi .mode.jouer").click();
+  await expect(page.locator(".jeu.jouer")).toBeVisible();
+  expect(await page.evaluate(() => window.saxhero.run().timeline.notes.map((n) => n.midi))).toEqual([74, 76]);
 });
