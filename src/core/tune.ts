@@ -4,6 +4,7 @@ import { compileScore, TICKS, type SongSource } from "./notation";
 import { isRecorded, recordedFor, recordedSong } from "./recorded";
 import type { Recording } from "./recording";
 import { isStyle, MOST_TIMES, songFromSheet, type Style } from "./sheetSong";
+import { plainText } from "./text";
 import { tuneSheet, type TuneNote } from "./transcribe";
 import { songFor } from "./transpose";
 
@@ -46,8 +47,6 @@ const GRID = 4;
 
 const whole = (v: unknown, low: number, high: number): v is number => Number.isInteger(v) && (v as number) >= low && (v as number) <= high;
 const real = (v: unknown, low: number, high: number): v is number => Number.isFinite(v) && (v as number) >= low && (v as number) <= high;
-const clean = (text: string): string => text.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
-
 /** La plus longue musique qu'on ouvre, en secondes. */
 export const LONGEST_MUSIC = 720;
 function readRecording(value: unknown): Recording | undefined {
@@ -57,7 +56,7 @@ function readRecording(value: unknown): Recording | undefined {
   if (!real(seconds, 1, LONGEST_MUSIC) || !real(gain, 0, 20) || !real(cents, -100, 100) || !Array.isArray(beats) || beats.length < 2 || beats.length > MOST_BARS * 5) return undefined;
   // Les temps avancent toujours, et restent près du fichier.
   if (!beats.every((b: unknown, i) => real(b, -60, LONGEST_MUSIC + 60) && (i === 0 || b > beats[i - 1]))) return undefined;
-  return { id, file: clean(file).slice(0, 200), seconds, beats: beats as number[], gain, cents };
+  return { id, file: plainText(file).slice(0, 200), seconds, beats: beats as number[], gain, cents };
 }
 
 /** Relit un air venu d'un fichier ou du navigateur. On ne garde que ce qu'on connaît ; au moindre doute, rien. */
@@ -80,7 +79,7 @@ export function readTune(value: unknown): Tune | undefined {
     free = tick + ticks;
   }
   return {
-    title: clean(title).slice(0, 60).trim(), beats, bpm, style, times, notes: read,
+    title: plainText(title).slice(0, 60).trim(), beats, bpm, style, times, notes: read,
     ...(instrument !== "sax" && { instrument }),
     ...(music && { recording: music, swing: swing as number }),
   };

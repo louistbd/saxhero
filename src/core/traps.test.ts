@@ -6,6 +6,7 @@ import { readMidi } from "./midi";
 import { readMusicXml, SheetError, type Sheet } from "./musicxml";
 import { compileScore } from "./notation";
 import { firstChoice, songFromSheet } from "./sheetSong";
+import { openTuneFile } from "./tune";
 import { parseXml, textAt } from "./xml";
 
 /** Millisecondes. Un lecteur qui piétine met des dizaines de secondes, ou ne finit jamais. */
@@ -119,6 +120,18 @@ describe("fichier MIDI piégé", () => {
     expect(midi(48, [0, 0xff, 0x59, 2, 0x7f, 9, ...TUNE, ...END])).toBe("ouvert");
     expect(midi(48, [0, 0xff, 0x51, 3, 0, 0, 1, ...TUNE, ...END])).toBe("ouvert");
     expect(readMidi(midiBytes(48, [[0, 0xff, 3, 0x87, 0xa1, 0x20, ...many(118_944, [65]), ...TUNE, ...END]])).title.length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe("titres piégés", () => {
+  // Ces signes invisibles retournent le texte qui les suit : un titre pourrait en cacher un autre.
+  const tricky = "Air\u202e gentil\u2066\u200f\u0007 ";
+  it("les signes invisibles ne passent pas", () => {
+    const sheet = readMusicXml(page().replace("<score-partwise>", `<score-partwise><work><work-title>${tricky}</work-title></work>`));
+    expect(sheet.title).toBe("Air gentil");
+    expect(readMidi(midiFile({ title: tricky, tracks: [{ notes: tune("C5:4 D5:4") }] })).title).toBe("Air gentil");
+    const shared = openTuneFile(JSON.stringify({ saxhero: 1, tune: { title: tricky, beats: 4, bpm: 100, style: "swing", times: 1, notes: [{ midi: 70, tick: 0, ticks: 48 }] } }));
+    expect(shared?.title).toBe("Air gentil");
   });
 });
 

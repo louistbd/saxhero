@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import site from "./vercel.json";
+import site from "./vercel.json" with { type: "json" };
 
 /** Les en-têtes du futur site, servis aussi sur l'ordinateur : ce qu'on essaie est ce qui sera en ligne. */
 const headers = Object.fromEntries(site.headers.flatMap((h) => h.headers.map(({ key, value }) => [key, value])));

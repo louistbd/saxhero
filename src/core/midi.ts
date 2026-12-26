@@ -6,6 +6,7 @@ import { listIn, SheetError, tooManyNotes, type Sheet, type SheetNote } from "./
 import { TICKS } from "./notation";
 import { findKey, type HeardNote } from "./harmony";
 import { namePitch } from "./spelling";
+import { plainText } from "./text";
 import { writeDown } from "./transcribe";
 
 // ── Le fichier ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -48,8 +49,7 @@ const LONGEST_TEXT = 200;
 /** Les vieux logiciels écrivent en Latin-1, les récents en UTF-8. */
 function textOf(data: Uint8Array): string {
   const bytes = data.subarray(0, LONGEST_TEXT);
-  const clean = (s: string): string => s.replace(/[\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim();
-  try { return clean(decodeURIComponent([...bytes].map((b) => `%${b.toString(16).padStart(2, "0")}`).join(""))); } catch { return clean(String.fromCharCode(...bytes)); }
+  try { return plainText(decodeURIComponent([...bytes].map((b) => `%${b.toString(16).padStart(2, "0")}`).join(""))); } catch { return plainText(String.fromCharCode(...bytes)); }
 }
 
 function contentsOf(bytes: Uint8Array): Contents {

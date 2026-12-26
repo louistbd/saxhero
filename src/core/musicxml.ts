@@ -3,6 +3,7 @@
  * On en garde une seule voix, celle du haut, et les accords chiffrés. Reprises et renvois sont déroulés.
  */
 import { TICKS } from "./notation";
+import { plainText } from "./text";
 import { all, child, parseXml, textAt, type XmlNode } from "./xml";
 
 /** Ce que le joueur doit savoir : le message s'affiche tel quel. */
@@ -442,7 +443,7 @@ export function readMusicXml(text: string): Sheet {
   const parts = played.filter((p) => p.notes.length > 0);
   if (parts.length === 0) throw new SheetError("Il n'y a aucune note dans cette partition.");
   return {
-    title: textAt(root, "work", "work-title") || textAt(root, "movement-title"), composer: composer.replace(/\s+/g, " ").trim(),
+    title: plainText(textAt(root, "work", "work-title") || textAt(root, "movement-title")), composer: plainText(composer),
     bpm: found.bpm, words: found.words.join(" ; "),
     parts: parts.map(({ r, notes, everything, chords }) => {
       const from = chords.length > 0 ? { chords, r } : grid;
