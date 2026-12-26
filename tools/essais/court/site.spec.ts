@@ -55,6 +55,23 @@ test("le site construit démarre, reste léger, lance une partie, et ne parle à
   await enfermee(page, erreurs);
 });
 
+test("en ligne, aucun autre site ne peut cacher le jeu dans une de ses pages, et le jeu ne demande que le micro et les instruments électroniques", async ({ page, request, erreurs }) => {
+  const entetes = (await request.get("http://localhost:5198/")).headers();
+  expect(entetes["content-security-policy"]).toBe("frame-ancestors 'none'");
+  expect(entetes["x-content-type-options"]).toBe("nosniff");
+  expect(entetes["referrer-policy"]).toBe("no-referrer");
+  expect(entetes["cross-origin-opener-policy"]).toBe("same-origin");
+  const permis = entetes["permissions-policy"]!.split(", ");
+  expect(permis.filter((p) => !p.endsWith("=()"))).toEqual(["microphone=(self)", "midi=(self)"]);
+  // Une page piège essaie de l'afficher chez elle, pour faire cliquer sur autre chose que ce qu'on voit.
+  await page.route("http://localhost:5198/piege", (route) => route.fulfill({ contentType: "text/html", body: `<iframe src="http://localhost:5198/"></iframe>` }));
+  await page.goto("http://localhost:5198/piege");
+  // Largement le temps de s'ouvrir, s'il en avait le droit.
+  await page.waitForTimeout(2000);
+  await expect(page.frameLocator("iframe").locator(".ecran")).toHaveCount(0);
+  erreurs.length = 0;
+});
+
 test("le fichier unique s'ouvre d'un double-clic, sans internet, et garde les réglages", async ({ page, erreurs }) => {
   const racine = resolve(import.meta.dirname, "../../..");
   execFileSync(process.execPath, ["tools/fichier-unique.mjs"], { cwd: racine });
