@@ -34,6 +34,14 @@ npm run dev
 Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox.
 Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui retarde le son.
 
+## Jouer de son vrai instrument
+
+Tu as un saxophone ou une trompette ? À l'accueil, clique sur « Avec ton sax » ou « Avec ta trompette », et autorise le micro. Tiens un sol,
+puis réponds à huit clics : le jeu sait alors si tu joues du soprano, de l'alto, du ténor, du baryton ou de la trompette, et l'orchestre se met
+dans ton ton. Mets un casque, avec un fil si tu peux : le micro ne doit entendre que toi.
+
+Le son du micro reste dans ton ordinateur : il n'est ni envoyé ni gardé.
+
 ## La tournée
 
 Le bouton doré de l'accueil. Huit villes à gagner, de La Nouvelle-Orléans à Paris, avec quatre morceaux chacune. Réussis-en trois

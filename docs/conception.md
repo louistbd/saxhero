@@ -96,6 +96,26 @@ Demandée par Louis : « un mode trompette complet ». Les mêmes écrans et les
 - Cinq sons au choix : trompette chantante (au départ), de velours, de fanfare, bouchée, et canard.
 - **À confirmer par un trompettiste** : les touches du souffle, la justesse des doigtés et le plaisir de jeu.
 
+## Le vrai instrument
+
+Le clavier reste la façon normale de jouer. Mais celui qui a un sax ou une trompette chez lui peut les prendre : à l'accueil, « Avec ton
+sax » ou « Avec ta trompette ». Le jeu écoute au micro, et tout le reste est pareil : mêmes morceaux, même partition, même jugement.
+
+- **Régler en trente secondes** : ouvrir le micro, tenir un sol, puis jouer un sol court sur huit clics. Le sol dit quel instrument joue
+  (soprano, alto, ténor, baryton ou trompette) et comment il est accordé ; les clics disent combien de temps met le son. C'est fait une fois
+  pour toutes, et se corrige à l'accueil avec « Régler », ou d'un clic au bilan si l'on est toujours en retard.
+- Le joueur lit toujours les mêmes notes : c'est l'orchestre qui passe dans le ton de son instrument.
+- **L'oreille** (`src/core/live.ts`) cherche la hauteur toutes les 5 ms environ, et sépare deux notes pareilles au coup de langue. Les notes
+  attendues l'aident dans le doute, à l'octave surtout, mais une fausse note reste fausse. Contrôlée sur des prises de vrais musiciens
+  (11 au sax, 5 à la trompette, 2 513 notes) : 99 % des notes réussies, entendues 30 ms environ après le début du son.
+- Un accordeur à aiguille remplace le clavier dessiné dans Jeu libre et Tablature : dans le vert, la note est juste.
+- Au micro, pas de couacs, pas de souffle automatique, et ses propres records. Changer de fenêtre ne met pas en pause : les mains sont sur
+  l'instrument.
+- Un casque est conseillé : sans lui, le micro entend aussi l'orchestre.
+- Le son du micro est écouté sur l'ordinateur, au fur et à mesure. Il n'est ni envoyé ni gardé. Le micro ne s'ouvre qu'à la demande du
+  joueur, et se ferme dès qu'il revient au clavier.
+- **À confirmer par un saxophoniste et un trompettiste** : aucun vrai micro n'a encore été essayé dans une vraie pièce.
+
 ## Le jugement
 
 - Le début d'une note est le plus tardif de deux instants : le souffle et l'arrivée du bon doigté.
