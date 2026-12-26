@@ -277,8 +277,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
 
   const onHidden = (): void => { if (document.hidden && run.phase === "joue") togglePause(); };
   document.addEventListener("visibilitychange", onHidden);
-  // Dans une autre fenêtre, le clavier n'arrive plus jusqu'ici. Écouter le modèle reste possible.
-  const onBlur = (): void => { if (run.phase === "joue" && !demo && !listening && !(document.activeElement instanceof HTMLSelectElement)) togglePause(); };
+  // Dans une autre fenêtre, le clavier n'arrive plus jusqu'ici. Le micro, si ; et écouter le modèle reste possible.
+  const onBlur = (): void => { if (run.phase === "joue" && !demo && !listening && !app.real && !(document.activeElement instanceof HTMLSelectElement)) togglePause(); };
   addEventListener("blur", onBlur);
   app.onHands((at, hands) => run.input(at, hands));
   app.awaits = () => run.awaited;

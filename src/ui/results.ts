@@ -73,6 +73,15 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
     : first === undefined ? "Aucune note ratée" : missed.size > 1 ? "Quelques notes ratées, çà et là" : `Une seule note ratée, mesure ${score.notes[first]!.measure + 1}`;
   const ms = Math.round(s.averageDelta * 1000);
   const timing = Math.abs(ms) < 12 ? "Tu es bien au centre du temps." : `En moyenne, tu joues ${Math.abs(ms)} ms ${ms < 0 ? "en avance" : "en retard"}.`;
+  /** Un décalage régulier vient souvent du matériel : on propose de le retirer. Au micro, un clic suffit, et une fois. */
+  let corrected = false;
+  function advice(): HTMLElement {
+    const line = h("p", { class: "conseil", aria: { live: "polite" } }, corrected ? "Décalage corrigé : la prochaine partie en tiendra compte." : timing);
+    if (corrected || Math.abs(ms) < 35 || s.justesse <= 0.5) return line;
+    const fix = app.real ? (): void => { app.delayReal(s.averageDelta); corrected = true; line.replaceWith(advice()); } : next.setLatency;
+    line.append(h("button", { type: "button", class: "lien", onclick: fix }, app.real ? "Corriger ce décalage" : "Régler la latence"));
+    return line;
+  }
 
   /** Un gain, avec ses images. */
   const gain = (pictures: readonly Node[], title: string, text: string, fresh: boolean): HTMLElement =>
@@ -110,9 +119,9 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
         h("div", { class: fresh ? "resultat" : "resultat deja-vu" }, medal(pearls), h("p", { class: "total" }, total, h("span", {}, record ? "Nouveau record !" : "points")),
           relief(bars, hard, where, () => next.practise(hard!))),
         ...gains(fresh),
-        h("dl", { class: "comptes" }, row("Parfait", String(c.parfait), "parfait"), row("Bien", String(c.bien), "bien"), row("Juste", String(c.juste), "juste"), row("Raté", String(c.raté), "rate"), row("Couacs", String(c.couac), "couac")),
+        h("dl", { class: "comptes" }, row("Parfait", String(c.parfait), "parfait"), row("Bien", String(c.bien), "bien"), row("Juste", String(c.juste), "juste"), row("Raté", String(c.raté), "rate"), !app.real && row("Couacs", String(c.couac), "couac")),
         h("dl", { class: "bilan" }, row("Justesse", percent(s.justesse)), row("Rythme", percent(s.rythme)), row("Tenue des notes", percent(s.tenue)), row("Meilleure série", String(s.bestStreak))),
-        h("p", { class: "conseil" }, timing, Math.abs(ms) >= 35 && s.justesse > 0.5 && h("button", { type: "button", class: "lien", onclick: next.setLatency }, "Régler la latence")),
+        advice(),
         h("div", { class: "modes" }, !!main && button(...main, true), button("Rejouer", next.again, !main), button("Réécouter", next.listen),
           news?.what !== "ville" && button(app.menu.city ? "La tournée" : "Autre morceau", next.leave)));
       // Le total monte sous les yeux du joueur.
