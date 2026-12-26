@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Heard } from "./ear";
-import { INSTRUMENTS } from "./instruments";
+import { INSTRUMENTS, instrumentOf } from "./instruments";
 import { compileScore, makeTimeline, TICKS } from "./notation";
 import { firstWish, recordedTune, titleOf, wholeSong, type Listening, type RecordedTune, type Wish } from "./recorded";
 import { fileTime } from "./recording";
+import { realsOf } from "./real";
+import { songFor } from "./transpose";
 import { openTuneFile, readTune, tuneFile, tuneFor, tuneSong } from "./tune";
 
 /** Une musique au métronome : ♩ = 120, le premier temps d'une mesure à 1,2 s. */
@@ -116,6 +118,21 @@ describe("les hauteurs", () => {
     expect(trumpet.notes.every((n) => n.midi >= INSTRUMENTS.trompette.lowest && n.midi <= INSTRUMENTS.trompette.highest)).toBe(true);
     expect(tuneFor(trumpet, "sax").notes.map((n) => n.midi % 12)).toEqual(sax.notes.map((n) => n.midi % 12));
     expect(tuneSong(trumpet).instrument).toBe("trompette");
+  });
+});
+
+describe("avec un vrai saxophone, quel qu'il soit", () => {
+  const song = tuneSong(recordedTune(music({ heard: AIR }), wish(), FILE, "sax"));
+  it.each(realsOf("sax"))("au $name, la partition change et les sons restent ceux du disque", ({ player }) => {
+    const there = songFor(song, "sax", player.transposition);
+    const score = compileScore(there);
+    expect(instrumentOf(there).transposition).toBe(player.transposition);
+    // À l'octave de l'instrument, mais dans le ton du disque.
+    const apart = score.notes.map((n, i) => n.midi + player.transposition - AIR[i]!.midi);
+    expect(new Set(apart).size).toBe(1);
+    expect(apart[0]! % 12).toBeCloseTo(0);
+    for (const n of score.notes) expect(n.midi >= player.lowest && n.midi <= player.highest).toBe(true);
+    expect([there.id, there.tune]).toEqual([song.id, song.tune]);
   });
 });
 

@@ -45,6 +45,9 @@ const bare = new Map(Array.from({ length: HIGHEST_TRUMPET - LOWEST_TRUMPET + 1 }
 export const VALVES_ONLY: Instrument = { ...trompette, fingerings: (midi) => bare.get(midi) ?? trumpetFingerings(midi) };
 
 export const isInstrument = (id: unknown): id is InstrumentId => typeof id === "string" && Object.hasOwn(INSTRUMENTS, id);
-/** L'instrument pour lequel un morceau est écrit : le sax, sauf s'il en nomme un autre. */
-export const instrumentOf = (song: { readonly instrument?: InstrumentId }): Instrument => INSTRUMENTS[song.instrument ?? "sax"];
+/** L'instrument pour lequel un morceau est écrit : le sax alto, sauf s'il en nomme un autre ou sonne à une autre hauteur. */
+export function instrumentOf({ instrument = "sax", transposition }: { readonly instrument?: InstrumentId; readonly transposition?: number }): Instrument {
+  const own = INSTRUMENTS[instrument];
+  return transposition === undefined ? own : { ...own, transposition };
+}
 export const usualFingering = (instrument: Instrument, midi: number): Fingering => instrument.fingerings(midi)[0]!.keys;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SONGS } from "../songs";
 import { INSTRUMENTS, instrumentOf } from "./instruments";
+import { REALS, realsOf } from "./real";
 import { compileScore, keyAlter, parseChords, type SongSource } from "./notation";
 import { parsePitch, pitchToMidi } from "./pitch";
 import { JAMS } from "../songs/jams";
@@ -52,6 +53,34 @@ describe("le même morceau à la trompette", () => {
   });
 });
 
+describe("le même morceau pour un vrai saxophone", () => {
+  const for_ = (id: "soprano" | "alto" | "tenor" | "baryton"): SongSource => songFor(tiny, "sax", REALS[id].player.transposition);
+  it("se lit toujours pareil", () => {
+    for (const { id } of realsOf("sax")) {
+      const song = for_(id as "alto");
+      expect([song.melody, song.fifths, instrumentOf(song).id]).toEqual([tiny.melody, 1, "sax"]);
+    }
+    expect(for_("alto")).toBe(tiny);
+  });
+  it("sonne à la hauteur de l'instrument, et l'orchestre le suit", () => {
+    expect(instrumentOf(for_("tenor")).transposition).toBe(-14);
+    // Le ténor sonne une quarte plus bas que l'alto : l'orchestre aussi.
+    expect([for_("tenor").chords, for_("tenor").horns]).toEqual(["F Bb7 | Am7b5/Eb", "[A3 C4]:2 r:2 | F3:1"]);
+    expect([for_("soprano").chords, for_("soprano").horns]).toEqual(["F Bb7 | Am7b5/Eb", "[A4 C5]:2 r:2 | F4:1"]);
+    // Le baryton joue l'octave en dessous : l'orchestre ne bouge pas.
+    expect([for_("baryton").chords, for_("baryton").horns]).toEqual([tiny.chords, tiny.horns]);
+  });
+  it("revient à l'alto du jeu sans rien perdre", () => {
+    const back = songFor(for_("tenor"), "sax");
+    expect([back.melody, back.chords, back.horns, instrumentOf(back)]).toEqual([tiny.melody, tiny.chords, tiny.horns, INSTRUMENTS.sax]);
+  });
+  it("un air écrit pour la trompette se joue aussi au ténor", () => {
+    const song = songFor(songFor(tiny, "trompette"), "sax", -14);
+    expect([song.melody, song.chords, song.horns]).toEqual([tiny.melody, "F Bb7 | Am7b5/Eb", "[A4 C5]:2 r:2 | F4:1"]);
+    expect([instrumentOf(song).id, instrumentOf(song).transposition]).toEqual(["sax", -14]);
+  });
+});
+
 describe("les bonnes notes du jeu libre", () => {
   it("sonnent pareil à la trompette, là où elle joue sans effort", () => {
     expect(scaleFor(["D4", "E4", "G4", "A4", "C5"], "trompette")).toEqual(["G4", "A4", "C5", "D5", "F5"]);
@@ -61,6 +90,28 @@ describe("les bonnes notes du jeu libre", () => {
       const [sax, trumpet] = [jam.notes, scaleFor(jam.notes, "trompette")].map((list) => list.map((n) => pitchToMidi(parsePitch(n)))) as [number[], number[]];
       expect(trumpet.map((m) => mod12(m + INSTRUMENTS.trompette.transposition))).toEqual(sax.map((m) => mod12(m + INSTRUMENTS.sax.transposition)));
       expect([Math.min(...trumpet) >= 60, Math.max(...trumpet) <= 79]).toEqual([true, true]);
+    }
+  });
+});
+
+describe.each(realsOf("sax").filter((r) => r.id !== "alto"))("tous les morceaux au $name", ({ player }) => {
+  it("gardent leur mélodie, et un orchestre d'accord avec elle", () => {
+    for (const song of SONGS) {
+      const there = songFor(song, "sax", player.transposition);
+      expect(there.melody, song.id).toBe(song.melody);
+      const move = player.transposition - INSTRUMENTS.sax.transposition;
+      const [before, after] = [compileScore(song), compileScore(there)];
+      after.chords.forEach((c, i) => {
+        if (c.symbol === "N") return;
+        const [a, b] = [parseChords(c.symbol), parseChords(before.chords[i]!.symbol)];
+        expect([a.root, a.bass, a.intervals], `${song.id}, accord ${i}`).toEqual([mod12(b.root + move), mod12(b.bass + move), b.intervals]);
+      });
+      // Les cuivres et le piano restent à portée : jamais plus d'une quinte d'écart avec l'original.
+      for (const part of ["horns", "leftHand"] as const) {
+        const [was, is] = [parts(song[part]), parts(there[part])];
+        expect(is.map((m) => mod12(m - move)), `${song.id}, ${part}`).toEqual(was.map(mod12));
+        for (const [i, m] of is.entries()) expect(Math.abs(m - was[i]!), `${song.id}, ${part}`).toBeLessThanOrEqual(7);
+      }
     }
   });
 });

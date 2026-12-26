@@ -28,6 +28,8 @@ export interface SongSource {
   readonly title: string;
   /** Pour quel instrument il est écrit. Rien : le sax alto. `songFor` passe de l'un à l'autre. */
   readonly instrument?: InstrumentId;
+  /** De la note écrite à la note entendue, en demi-tons, pour un vrai saxophone qui n'est pas un alto. */
+  readonly transposition?: number;
   /** Auteur et date, tels qu'affichés. */
   readonly credit: string;
   readonly level: Level;

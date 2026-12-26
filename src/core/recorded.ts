@@ -131,9 +131,9 @@ export type RecordedTune = Tune & { readonly recording: Recording };
 export const isRecorded = (tune: Tune): tune is RecordedTune => tune.recording !== undefined;
 
 /** Les mêmes sons pour un autre instrument : lui lit d'autres notes, la musique ne change pas de ton. */
-export function recordedFor(tune: RecordedTune, to: InstrumentId): RecordedTune {
+export function recordedFor(tune: RecordedTune, to: InstrumentId, transposition = INSTRUMENTS[to].transposition): RecordedTune {
   const { instrument = "sax", ...air } = tune;
-  const midis = written(tune.notes.map((n) => n.midi + INSTRUMENTS[instrument].transposition), INSTRUMENTS[to]);
+  const midis = written(tune.notes.map((n) => n.midi + INSTRUMENTS[instrument].transposition), { ...INSTRUMENTS[to], transposition });
   return { ...air, notes: tune.notes.map((n, i) => ({ ...n, midi: midis[i]! })), ...(to !== "sax" && { instrument: to }) };
 }
 

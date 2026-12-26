@@ -35,13 +35,15 @@ export function scaleFor(notes: readonly string[], to: InstrumentId): readonly s
 /**
  * Le même morceau pour un autre instrument. Le joueur lit les mêmes notes ; comme elles ne sonnent pas à la même hauteur,
  * c'est l'orchestre qui change de ton. La mélodie ne bouge que si elle sort de l'étendue.
+ * `sounds` : de la note écrite à la note entendue, pour un vrai saxophone qui n'est pas un alto.
  */
-export function songFor(song: SongSource, to: InstrumentId): SongSource {
+export function songFor(song: SongSource, to: InstrumentId, sounds = INSTRUMENTS[to].transposition): SongSource {
   const from = instrumentOf(song);
-  const target = INSTRUMENTS[to];
-  if (from === target) return song;
+  const target: Instrument = { ...INSTRUMENTS[to], transposition: sounds };
+  if (from.id === to && from.transposition === sounds) return song;
+  const own = { ...(to !== "sax" && { instrument: to }), ...(sounds !== INSTRUMENTS[to].transposition && { transposition: sounds }) };
   // Un enregistrement ne change pas de ton : c'est la partition qui change. Le morceau reste le même, avec ses records.
-  if (song.tune && isRecorded(song.tune)) return { ...recordedSong(recordedFor(song.tune, to)), id: song.id, tune: song.tune };
+  if (song.tune && isRecorded(song.tune)) return { ...recordedSong(recordedFor(song.tune, to, sounds)), ...own, id: song.id, tune: song.tune };
   const midis = [...song.melody.matchAll(NOTE)].map(([name]) => pitchToMidi(parsePitch(name)));
   const shift = shiftFor(midis, song.fifths, target);
   const up = fifthsUp(song.fifths, shift);
@@ -49,15 +51,15 @@ export function songFor(song: SongSource, to: InstrumentId): SongSource {
     const midi = pitchToMidi(parsePitch(name)) + shift;
     return moved(name, shift + (midi > target.highest ? -12 : midi < target.lowest ? 12 : 0), up);
   };
-  // Le chemin de l'orchestre : de la note entendue avant à celle qu'on entend maintenant.
-  const heard = shift + target.transposition - from.transposition;
+  // Le chemin de l'orchestre : de la note entendue avant à celle qu'on entend maintenant. Une octave entière ne change rien à l'accord.
+  const heard = (shift + target.transposition - from.transposition) % 12;
   const concert = song.fifths + fifthsUp(song.fifths, from.transposition);
   const around = fifthsUp(concert, heard);
   const part = (text: string): string => text.replace(NOTE, (name) => moved(name, heard, around));
-  const { instrument: _, horns, leftHand, ...rest } = song;
+  const { instrument: _, transposition: __, horns, leftHand, ...rest } = song;
   return {
     ...rest,
-    ...(to !== "sax" && { instrument: to }),
+    ...own,
     fifths: song.fifths + up,
     melody: song.melody.replace(NOTE, fold),
     chords: song.chords.replace(/[A-G][#b]?/g, (root) => spell(placeOf(root[0]!, { "#": 1, b: -1 }[root[1] ?? ""] ?? 0) + around, -6, 6)),
