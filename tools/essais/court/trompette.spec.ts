@@ -72,7 +72,7 @@ test("à l'accueil, V change d'instrument, et le choix est gardé", async ({ pag
   const son = page.getByRole("region", { name: "Son" });
   await expect(son).toContainText("Alto chantant");
   await page.keyboard.press("KeyV");
-  await expect(page.getByRole("button", { name: "Trompette" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Trompette", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(son).toContainText("Trompette chantante");
   await page.keyboard.press("KeyC");
   await expect(son).toContainText("Trompette de velours");
