@@ -105,8 +105,8 @@ test("le joueur enregistre son propre air sur sa musique, et un fichier illisibl
   await expect(page.getByRole("heading", { name: "Ta partition" })).toBeVisible({ timeout: 40_000 });
 
   await page.getByRole("button", { name: "Le jouer moi-même" }).click();
-  await expect(page.locator(".decompte")).toHaveText("1");
-  await expect(page.locator(".decompte")).toHaveText("");
+  // Un chiffre du décompte ne dure qu'une demi-seconde : on regarde à chaque image.
+  for (const chiffre of ["1", ""]) await page.waitForFunction((c) => document.querySelector(".decompte")?.textContent === c, chiffre);
   for (const touche of ["KeyS", "KeyD"]) await page.keyboard.press(touche, { delay: 450 });
   await page.getByRole("button", { name: "J'ai fini" }).click();
   await expect(page.getByLabel("Titre")).toHaveValue("Rue du port");
