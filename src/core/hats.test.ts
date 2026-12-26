@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { SONGS } from "../songs";
-import { FIRST_HAT, goalOf, HATS, ownsHat, rewardFor, shines } from "./hats";
+import { FIRST_HAT, goalOf, HATS, ownsHat, rewardFor, shines, TOUR_HAT } from "./hats";
 
 describe("chapeaux", () => {
-  it("celui de départ, puis un par morceau au plus, dans le même ordre", () => {
+  it("celui de départ, un par morceau au plus, dans le même ordre, puis celui de la tournée", () => {
     const known = new Set(HATS.map((h) => h.id));
-    expect(HATS.map((h) => h.id)).toEqual([FIRST_HAT, ...SONGS.map((s) => s.id).filter((id) => known.has(id))]);
+    expect(HATS.map((h) => h.id)).toEqual([FIRST_HAT, ...SONGS.map((s) => s.id).filter((id) => known.has(id)), TOUR_HAT]);
+  });
+  it("celui de la tournée se gagne et brille comme les autres, avec le rang de la tournée entière", () => {
+    expect(ownsHat(TOUR_HAT, undefined)).toBe(false);
+    expect(rewardFor(TOUR_HAT, undefined, 3)).toBe("chapeau");
+    expect(rewardFor(TOUR_HAT, 3, 5)).toBe("éclat");
   });
   it("le premier est toujours à soi, les autres se gagnent au rang B", () => {
     expect(ownsHat(FIRST_HAT, undefined)).toBe(true);

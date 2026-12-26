@@ -1,7 +1,7 @@
 /** Le bilan d'une partie : la lettre, le score, où ça a coincé, et ce qu'on peut faire ensuite. */
-import { goalOf, HATS, rewardFor, type Reward } from "../core/hats";
+import { goalOf, HATS, rewardFor, TOUR_HAT, type Reward } from "../core/hats";
 import { barResults, hardestPassage, type Passage } from "../core/stumbles";
-import { newsFrom, nextSong, PASSED, STOPS, stopGoal, type TourNews } from "../core/tour";
+import { newsFrom, nextSong, PASSED, STOPS, stopGoal, tourRank, type TourNews } from "../core/tour";
 import { publicFile } from "../files";
 import { SONGS } from "../songs";
 import type { App } from "./app";
@@ -56,9 +56,10 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
   const { counts: c, pearls } = s;
   const old = rankOf(song.id);
   const before = (id: string): number | undefined => (id === song.id ? old : rankOf(id));
+  const tourBefore = tourRank(before);
   const record = saveBest(song.id, wayOf(app.settings), s) && s.points > 0;
   saveRank(song.id, app.instrument, pearls);
-  const rewards = ([[song.id, rewardFor(song.id, old, pearls)]] as const).filter((r): r is [string, Reward] => r[1] !== undefined);
+  const rewards = ([[song.id, rewardFor(song.id, old, pearls)], [TOUR_HAT, rewardFor(TOUR_HAT, tourBefore, tourRank(rankOf))]] as const).filter((r): r is [string, Reward] => r[1] !== undefined);
   // Gagné : le canard le met aussitôt, sous les yeux du joueur.
   for (const [hat] of rewards) app.update({ hat });
   const goal = goalOf(song.id, rankOf(song.id));
@@ -83,7 +84,7 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
     const [won, bright] = [of("chapeau"), of("éclat")];
     const icons = (ids: readonly string[]): Node[] => ids.map((id) => hatIcon(id, true));
     if (won.length) lines.push(gain(icons(won), won.length > 1 ? "Nouveaux chapeaux !" : "Nouveau chapeau !", `Tu gagnes ${named(won)}. À retrouver au vestiaire.`, fresh));
-    if (bright.length) lines.push(gain(icons(bright), "Ça brille !", `Rang S : ${named(bright)} scintille${bright.length > 1 ? "nt" : ""}.`, fresh));
+    if (bright.length) lines.push(gain(icons(bright), "Ça brille !", `${bright.includes(TOUR_HAT) ? "Complet partout" : "Rang S"} : ${named(bright)} scintille${bright.length > 1 ? "nt" : ""}.`, fresh));
     const said = news && announce(news);
     if (said) lines.push(gain([h("img", { class: "voyage", alt: "", src: publicFile(`voyage/${said[0]}.webp`) })], said[1], said[2], fresh));
     else if (news) lines.push(h("p", { class: "gain a-venir" }, stopGoal(news.state)));

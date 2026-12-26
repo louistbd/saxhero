@@ -1,8 +1,9 @@
 /** Réglages et records, gardés dans ce navigateur seulement. */
 import type { Volumes } from "../audio/types";
-import { FIRST_HAT } from "../core/hats";
+import { FIRST_HAT, TOUR_HAT } from "../core/hats";
 import { isInstrument, type InstrumentId } from "../core/instruments";
 import type { Summary } from "../core/score";
+import { tourRank } from "../core/tour";
 import { DEFAULT_BINDINGS, readBindings, type Bindings, type LayoutChoice } from "../input/bindings";
 
 export interface Settings {
@@ -150,6 +151,8 @@ export function rankOf(songId: string, instrument?: InstrumentId): number | unde
     .flatMap((i) => [kept[songKey(songId, i)], ...WAYS[i].map((way) => bestOf(songId, way)?.pearls)]).filter((r): r is number => typeof r === "number");
   return ranks.length > 0 ? Math.max(...ranks) : undefined;
 }
+/** Le rang qui donne un chapeau : celui de son morceau, ou celui de la tournée entière. */
+export const hatRank = (hatId: string): number | undefined => (hatId === TOUR_HAT ? tourRank(rankOf) : rankOf(hatId));
 export function saveRank(songId: string, instrument: InstrumentId, rank: number): void {
   if (rank > (rankOf(songId, instrument) ?? -1)) write(RANKS_KEY, { ...read(RANKS_KEY), [songKey(songId, instrument)]: rank });
 }

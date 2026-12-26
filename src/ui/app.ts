@@ -11,7 +11,7 @@ import { chooseLayout, keyLabels, type Action } from "../input/bindings";
 import { Fingers } from "../input/fingers";
 import { findMusic } from "./musicFiles";
 import type { Hands } from "./run";
-import { loadSettings, rankOf, saveSettings, type Settings } from "./store";
+import { hatRank, loadSettings, saveSettings, type Settings } from "./store";
 
 export interface Screen {
   readonly el: HTMLElement;
@@ -184,7 +184,7 @@ export class App {
 
   /** Le chapeau choisi, ou celui de départ s'il n'est pas encore gagné. */
   #wornHat(): App["hat"] {
-    const rank = rankOf(this.settings.hat);
+    const rank = hatRank(this.settings.hat);
     return ownsHat(this.settings.hat, rank) ? { id: this.settings.hat, shiny: shines(rank) } : { id: FIRST_HAT, shiny: false };
   }
 

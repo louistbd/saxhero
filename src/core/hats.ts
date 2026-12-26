@@ -1,12 +1,14 @@
-/** Les chapeaux du canard : un par morceau, à gagner en le jouant bien. */
+/** Les chapeaux du canard : un par morceau, à gagner en le jouant bien, et un au bout de la tournée. */
 export interface Hat {
-  /** Identifiant du morceau qui le fait gagner, sauf pour celui de départ. */
+  /** Identifiant du morceau qui le fait gagner, sauf pour celui de départ et celui de la tournée. */
   readonly id: string;
   /** Avec son article, pour les phrases. */
   readonly name: string;
 }
 
 export const FIRST_HAT = "rose";
+/** Il se gagne avec le rang de la tournée entière : tourRank, dans tour.ts. */
+export const TOUR_HAT = "tournee";
 /** Dans l'ordre des morceaux. */
 export const HATS: readonly Hat[] = [
   { id: FIRST_HAT, name: "le chapeau rose" },
@@ -26,6 +28,7 @@ export const HATS: readonly Hat[] = [
   { id: "montagne", name: "la couronne de cristaux" },
   { id: "cancan", name: "le haut-de-forme" },
   { id: "hongroise", name: "la toque à plumes" },
+  { id: TOUR_HAT, name: "la tour Eiffel de poche" },
 ];
 
 /** Rang de 0 (E) à 5 (S). */
@@ -39,9 +42,9 @@ export const shines = (rank: Rank): boolean => (rank ?? -1) >= TO_SHINE;
 
 export type Reward = "chapeau" | "éclat";
 /** Ce qu'une partie vient de faire gagner, d'après le meilleur rang d'avant et celui d'aujourd'hui. */
-export function rewardFor(songId: string, before: Rank, now: number): Reward | undefined {
-  if (!HATS.some((h) => h.id === songId)) return undefined;
-  if (!ownsHat(songId, before)) return ownsHat(songId, now) ? "chapeau" : undefined;
+export function rewardFor(hatId: string, before: Rank, now: Rank): Reward | undefined {
+  if (!HATS.some((h) => h.id === hatId)) return undefined;
+  if (!ownsHat(hatId, before)) return ownsHat(hatId, now) ? "chapeau" : undefined;
   return !shines(before) && shines(now) ? "éclat" : undefined;
 }
 

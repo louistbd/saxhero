@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_BINDINGS, rebind } from "../input/bindings";
 import type { Summary } from "../core/score";
-import { bestOf, DEFAULT_SETTINGS, KEYS_VERSION, learntSteps, parseSettings, rankOf, saveBest, saveRank, saveStep, wayOf } from "./store";
+import { TOUR_HAT } from "../core/hats";
+import { STOPS } from "../core/tour";
+import { bestOf, DEFAULT_SETTINGS, hatRank, KEYS_VERSION, learntSteps, parseSettings, rankOf, saveBest, saveRank, saveStep, wayOf } from "./store";
 
 describe("réglages", () => {
   it("part des réglages d'origine", () => expect(parseSettings({})).toEqual(DEFAULT_SETTINGS));
@@ -52,6 +54,14 @@ describe("records et rangs", () => {
     saveBest("jingle", "auto", game(500, 5));
     saveBest("jingle", "auto", game(900, 3));
     expect(rankOf("jingle")).toBe(5);
+  });
+  it("le chapeau d'un morceau suit son rang, celui de la tournée attend toutes les villes", () => {
+    const songs = STOPS.flatMap(({ songs: four, encore }) => [...four, encore]);
+    const last = songs.pop()!;
+    for (const id of songs) saveRank(id, "sax", 2);
+    expect([hatRank(songs[0]!), hatRank(TOUR_HAT)]).toEqual([2, undefined]);
+    saveRank(last, "trompette", 4);
+    expect(hatRank(TOUR_HAT)).toBe(3);
   });
   it("chaque façon de jouer a ses records", () => {
     const trumpet = { ...DEFAULT_SETTINGS, instrument: "trompette" as const };

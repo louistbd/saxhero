@@ -20,9 +20,16 @@ from mathutils import Vector
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("decors3d", HERE / "decors-3d.py")
-decors3d = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(decors3d)
+
+
+def load(name, file):
+    spec = importlib.util.spec_from_file_location(name, HERE / file)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+decors3d = load("decors3d", "decors-3d.py")
 heros3d, sax3d = decors3d.heros3d, decors3d.sax3d
 V, UP, unit, rad = sax3d.V, sax3d.UP, sax3d.unit, sax3d.rad
 OR = "#FFC53D|0.22|0|1"
@@ -377,12 +384,22 @@ class Hats(decors3d.Set):
             self.feather([root, root + V(0.12 * lean, -0.8, tall * 0.42), root + V(0.45 * lean, -0.6, tall * 0.80), root + V(lean * 1.25, 0, tall)], 3.2, color, (math.cos(a), math.sin(a), 0), "#FFF1D0", soft=True)
         self.gem(root + V(0.5, -0.9, 0), 2.0, "#3FC8FF")
 
+    def tournee(self):
+        """Le souvenir de la tournée : une tour Eiffel dorée, sur trois étages bleu, blanc, rouge."""
+        for r, z, h, color in ((13.8, -0.2, 3.5, "#E8283F"), (12.1, 3.2, 3.0, "#FFFFFF"), (10.4, 6.1, 2.8, "#2B4FD0")):
+            self.lathe([(r - 1.6, z), (r - 0.4, z), (r, z + 0.4), (r, z + h - 0.7), (r - 0.7, z + h), (0.001, z + h)], AXIS, UP, f"{color}|0.45", 72)
+        before = set(bpy.data.objects)
+        load("villes3d", "villes-3d.py").tour_eiffel(self, AXIS[0], AXIS[1], 8.6, 25, OR, 0.42)
+        # Une tour de poche : plus trapue que la vraie, pour se lire de loin.
+        for o in set(bpy.data.objects) - before:
+            self.bend(o, lambda p: AXIS + (p - AXIS) * V(1.6, 1.6, 1))
+
 
 NAMES = ("rose", "jingle", "lumiere", "trottoir", "facettes", "saints", "velours", "lac", "carmen", "montagne", "entertainer", "cancan",
-         "joie", "aurevoir", "grace", "glory", "hongroise")
+         "joie", "aurevoir", "grace", "glory", "hongroise", "tournee")
 FRAMES = [(name, k) for name, (_, count, _) in heros3d.LOOPS.items() for k in range(count)]
 FOLDER = heros3d.HEROS / "chapeaux"
-HEAVY = {"joie": 200_000}  # la perruque, grande et pleine de détails, s'abîme si on la serre trop
+HEAVY = {"joie": 200_000, "tournee": 170_000}  # la perruque et la tour, pleines de détails, s'abîment si on les serre trop
 ABOVE = 200                # pixels ajoutés au-dessus de la case de 800
 
 

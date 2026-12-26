@@ -215,4 +215,5 @@ export const HATS: Readonly<Record<string, { readonly file: string; readonly x: 
   hongroise: { file: "heros/chapeaux/hongroise.webp", x: 46, y: -40, width: 419, height: 364 },
   glory: { file: "heros/chapeaux/glory.webp", x: 90, y: -13, width: 389, height: 354 },
   grace: { file: "heros/chapeaux/grace.webp", x: 94, y: -5, width: 355, height: 288 },
+  tournee: { file: "heros/chapeaux/tournee.webp", x: 93, y: -57, width: 367, height: 379 },
 };
