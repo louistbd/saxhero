@@ -53,16 +53,13 @@ describe("l'oreille en direct", () => {
     expect(hear(reed([{ midi: 60, from: 0, to: 0.001 }], { seconds: 1.5, noise: 0.01 }))).toEqual([]);
   });
 
-  it("nomme chaque note, du plus grave au plus aigu", () => {
-    for (const range of [{ lowest: 49, highest: 81 }, { lowest: 37, highest: 69 }, { lowest: 52, highest: 84 }]) {
-      for (let midi = range.lowest; midi <= range.highest; midi++) {
-        const heard = hear(reed([{ midi, from: 0.2, to: 0.7 }]), range);
-        expect(notes(heard), `note ${midi}`).toEqual([String(midi)]);
-        expect(starts(heard)[0], `note ${midi}`).toBeCloseTo(0.2, 1);
-        expect(Math.abs(starts(heard)[0]! - 0.2), `début de ${midi}`).toBeLessThan(0.025);
-        expect(heard.at(-1)!.breath).toBe(0);
-        expect(Math.abs(heard.at(-1)!.at - 0.7), `fin de ${midi}`).toBeLessThan(0.06);
-      }
+  it.each([["alto", 49, 81], ["baryton", 37, 69], ["soprano", 56, 88], ["trompette", 52, 82]] as const)("nomme chaque note, du plus grave au plus aigu : %s", (_, lowest, highest) => {
+    for (let midi = lowest; midi <= highest; midi++) {
+      const heard = hear(reed([{ midi, from: 0.1, to: 0.4 }], { seconds: 0.55 }), { lowest, highest });
+      expect(notes(heard), `note ${midi}`).toEqual([String(midi)]);
+      expect(Math.abs(starts(heard)[0]! - 0.1), `début de ${midi}`).toBeLessThan(0.025);
+      expect(heard.at(-1)!.breath).toBe(0);
+      expect(Math.abs(heard.at(-1)!.at - 0.4), `fin de ${midi}`).toBeLessThan(0.06);
     }
   });
 
