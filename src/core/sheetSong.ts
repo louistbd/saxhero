@@ -5,7 +5,7 @@
 import { effortOf, levelFor } from "./effort";
 import { findChords, type HeardNote } from "./harmony";
 import { INSTRUMENTS, type Instrument, type InstrumentId } from "./instruments";
-import { SheetError, SUS, type Sheet, type SheetChord, type SheetNote, type SheetPart } from "./musicxml";
+import { listIn, SheetError, SUS, type Sheet, type SheetChord, type SheetNote, type SheetPart } from "./musicxml";
 import { parseChords, TICKS, type Section, type SongSource } from "./notation";
 import { ALTO_TRANSPOSITION, parsePitch, pitchToMidi } from "./pitch";
 import { fifthsUp, placeOf, spell } from "./spelling";
@@ -119,7 +119,7 @@ export function onlyBand(sheet: Sheet): string | undefined {
 function snapper(points: readonly number[]): (tick: number) => number {
   const beatOf = (tick: number): number => Math.floor(tick / TICKS + 1e-6);
   const beats = new Map<number, number[]>();
-  for (const p of points) beats.set(beatOf(p), [...(beats.get(beatOf(p)) ?? []), p - beatOf(p) * TICKS]);
+  for (const p of points) listIn(beats, beatOf(p)).push(p - beatOf(p) * TICKS);
   const grids = new Map([...beats].map(([beat, xs]) => {
     const miss = (grid: number): number => xs.reduce((sum, x) => sum + Math.abs(x - Math.round(x / grid) * grid), 0);
     return [beat, [12, 16, 6, 8].find((g) => miss(g) < 0.5) ?? [12, 8, 6].reduce((best, g) => (miss(g) < miss(best) ? g : best))];
@@ -273,7 +273,10 @@ export function songFromSheet(file: Sheet, choice: SheetChoice, instrument: Inst
 
   /** Mesures du morceau, puis une dernière pour que l'orchestre conclue. */
   const count = Math.ceil(Math.max(notes.at(-1)!.to, at(part.ticks)) / bar - 1e-6) + 1;
-  if (count > LONGEST) throw new SheetError(choice.times > 1 ? `Avec le thème joué ${choice.times} fois, ce serait trop long : ${count} mesures.` : `Cette partition est trop longue : ${count} mesures, reprises comprises.`);
+  if (count > LONGEST) {
+    const bars = count < 1e6 ? `${count.toLocaleString("fr-FR")} mesures` : "plus d'un million de mesures";
+    throw new SheetError(choice.times > 1 ? `Avec le thème joué ${choice.times} fois, ce serait trop long : ${bars}.` : `Cette partition est trop longue : ${bars}, reprises comprises.`);
+  }
   // Une dernière note tenue jusqu'au bout se tient encore sur l'accord de fin : le sax et l'orchestre finissent ensemble.
   const held = notes.at(-1)!;
   if (held.to === (count - 1) * bar && held.to - held.from >= bar / 2) held.to = count * bar;

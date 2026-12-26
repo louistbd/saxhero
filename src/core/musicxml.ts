@@ -61,18 +61,18 @@ export interface Sheet {
 
 /** Accord suspendu : la quarte à la place de la tierce. Se joue comme un accord de septième mineure posé sur une autre basse. */
 export const SUS = "sus";
-const KINDS: Record<string, string> = {
+const KINDS: ReadonlyMap<string, string> = new Map(Object.entries({
   major: "", minor: "m", augmented: "aug", diminished: "dim", dominant: "7", "major-seventh": "maj7", "minor-seventh": "m7",
   "diminished-seventh": "dim7", "augmented-seventh": "aug", "half-diminished": "m7b5", "major-minor": "m6", "minor-major": "m6", "major-sixth": "6",
   "minor-sixth": "m6", "dominant-ninth": "9", "major-ninth": "maj7", "minor-ninth": "m7", "dominant-11th": "9", "major-11th": "maj7",
   "minor-11th": "m7", "dominant-13th": "13", "major-13th": "maj7", "minor-13th": "m7", "suspended-second": "", "suspended-fourth": SUS,
-};
+}));
 
 /** L'accord connu le plus proche : les couleurs que l'orchestre ne sait pas jouer sont laissées de côté. */
 function qualityOf(harmony: XmlNode): string {
   // Un nom inconnu garde au moins sa tierce.
   const kind = textAt(harmony, "kind");
-  const quality = KINDS[kind] ?? (/minor/.test(kind) || /^(m(?!a)|-)/.test(child(harmony, "kind")?.attributes.get("text") ?? "") ? "m" : "");
+  const quality = KINDS.get(kind) ?? (/minor/.test(kind) || /^(m(?!a)|-)/.test(child(harmony, "kind")?.attributes.get("text") ?? "") ? "m" : "");
   const altered = (value: number, alter: number): boolean =>
     all(harmony, "degree").some((d) => Number(textAt(d, "degree-value")) === value && Number(textAt(d, "degree-alter")) === alter);
   if (quality === "m7" && altered(5, -1)) return "m7b5";
@@ -110,6 +110,34 @@ interface Bar {
   filled: number;
   /** Mesure annoncée comme incomplète. */
   readonly partial: boolean;
+}
+
+// ── Ce qu'un fichier a le droit de dire ───────────────────────────────────────────────────────────────────────
+// Il vient de n'importe où : une valeur impossible est ignorée, comme si elle n'était pas écrite.
+
+/** Valeur du métronome, en noires. */
+const UNITS: ReadonlyMap<string, number> = new Map([["whole", 4], ["half", 2], ["quarter", 1], ["eighth", 0.5]]);
+/** Au-delà, le fichier est abîmé : un grand orchestre n'a pas cent parties, ni une partie vingt mille notes. */
+const MOST_PARTS = 200;
+const MOST_BARS = 5000;
+const MOST_NOTES = 40_000;
+export const tooManyNotes = (most: number): SheetError => new SheetError(`Il y a trop de notes dans ce fichier : plus de ${most.toLocaleString("fr-FR")}.`);
+const within = (value: number, low: number, high: number): number | undefined => (value >= low && value <= high ? value : undefined);
+/** La lettre et l'altération d'une note ou d'un accord. */
+function letterOf(node: XmlNode | undefined, of: "" | "root-" | "bass-" = ""): SheetChord["root"] | undefined {
+  const step = textAt(node, `${of}step`);
+  const alter = within(Math.round(Number(textAt(node, `${of}alter`)) || 0), -2, 2);
+  return /^[A-G]$/.test(step) && alter !== undefined ? { step, alter } : undefined;
+}
+function pitchOf(node: XmlNode | undefined): SheetPitch | undefined {
+  const [letter, octave] = [letterOf(node), textAt(node, "octave")];
+  return letter && /^\d$/.test(octave) ? { ...letter, octave: Number(octave) } : undefined;
+}
+/** « 3+2 » : les groupes s'ajoutent. */
+function meterOf(time: XmlNode | undefined): Meter | undefined {
+  const beats = within(textAt(time, "beats").split("+").reduce((sum, x) => sum + Number(x), 0), 1, 64);
+  const beatType = Number(textAt(time, "beat-type"));
+  return beats !== undefined && Number.isInteger(beats) && [1, 2, 4, 8, 16, 32, 64].includes(beatType) ? { beats, beatType } : undefined;
 }
 
 /** Les mesures dans l'ordre où on les joue : reprises, cases, da capo, coda. */
@@ -159,10 +187,17 @@ function topLine(notes: readonly SheetNote[]): SheetNote[] {
   return line;
 }
 
+/** La liste rangée sous ce nom, neuve la première fois. */
+export function listIn<K, V>(map: Map<K, V[]>, key: K): V[] {
+  let list = map.get(key);
+  if (!list) map.set(key, list = []);
+  return list;
+}
+
 /** La voix principale : la plus haute de celles qui jouent vraiment. */
 function leadVoice(notes: readonly { readonly voice: string; readonly pitch: SheetPitch }[]): string {
   const voices = new Map<string, number[]>();
-  for (const n of notes) voices.set(n.voice, [...(voices.get(n.voice) ?? []), heightOf(n.pitch)]);
+  for (const n of notes) listIn(voices, n.voice).push(heightOf(n.pitch));
   const most = Math.max(...[...voices.values()].map((v) => v.length));
   const mean = (v: readonly number[]): number => v.reduce((a, b) => a + b, 0) / v.length;
   return [...voices].filter(([, v]) => v.length >= most / 2).sort((a, b) => mean(b[1]) - mean(a[1]))[0]![0];
@@ -211,43 +246,37 @@ function readPart(part: XmlNode, name: string, found: Found): RawPart {
     let lastStart = 0;
     let longest = 0;
     let closing = false;
-    const length = (node: XmlNode): number => ((Number(textAt(node, "duration")) || 0) / divisions) * TICKS;
+    const length = (node: XmlNode): number => Math.max(0, ((Number(textAt(node, "duration")) || 0) / divisions) * TICKS);
 
     for (const e of measure.children) {
       if (e.name === "attributes") {
-        divisions = Number(textAt(e, "divisions")) || divisions;
+        divisions = within(Number(textAt(e, "divisions")), 1, 1e6) ?? divisions;
         const key = textAt(e, "key", "fifths");
-        if (key !== "") fifths ??= Number(key) || 0;
-        const time = child(e, "time");
-        const [beats, beatType] = [textAt(time, "beats"), Number(textAt(time, "beat-type"))];
-        // « 3+2 » : les groupes s'ajoutent.
-        if (beats && beatType) { meter = { beats: beats.split("+").reduce((sum, x) => sum + Number(x), 0), beatType }; timed = true; }
+        if (key !== "") fifths ??= within(Math.round(Number(key)), -11, 11);
+        const time = meterOf(child(e, "time"));
+        if (time) { meter = time; timed = true; }
         const move = child(e, "transpose");
-        if (move) transpose = (Number(textAt(move, "chromatic")) || 0) + 12 * (Number(textAt(move, "octave-change")) || 0);
+        if (move) transpose = within(Math.round((Number(textAt(move, "chromatic")) || 0) + 12 * (Number(textAt(move, "octave-change")) || 0)), -48, 48) ?? transpose;
       } else if (e.name === "note") {
         if (child(e, "grace")) continue;
         const ticks = length(e);
         const stacked = !!child(e, "chord");
         const tick = stacked ? lastStart : cursor;
         if (!stacked) { lastStart = cursor; cursor += ticks; longest = Math.max(longest, cursor); }
-        const pitch = child(e, "pitch");
+        const pitch = pitchOf(child(e, "pitch"));
         // Une barre oblique dans une grille de solo veut dire « improvise », pas « joue un si ».
         if (!pitch || child(e, "cue") || /slash/.test(textAt(e, "notehead")) || ticks <= 0 || Number(textAt(e, "staff") || 1) !== 1) continue;
         bar.notes.push({
-          tick, ticks, pitch: { step: textAt(pitch, "step"), alter: Math.round(Number(textAt(pitch, "alter")) || 0), octave: Number(textAt(pitch, "octave")) },
-          voice: textAt(e, "voice") || "1", tieStop: hasTie(e, "stop"), tieStart: hasTie(e, "start"),
+          tick, ticks, pitch, voice: textAt(e, "voice") || "1", tieStop: hasTie(e, "stop"), tieStart: hasTie(e, "start"),
         });
       } else if (e.name === "backup") cursor = Math.max(0, cursor - length(e));
       else if (e.name === "forward") { cursor += length(e); longest = Math.max(longest, cursor); }
       else if (e.name === "harmony") {
-        const root = child(e, "root");
+        const root = letterOf(child(e, "root"), "root-");
         if (!root || textAt(e, "kind") === "none") continue;
-        const bass = child(e, "bass");
         const offset = ((Number(textAt(e, "offset")) || 0) / divisions) * TICKS;
         bar.chords.push({
-          tick: Math.max(0, cursor + offset), quality: qualityOf(e),
-          root: { step: textAt(root, "root-step"), alter: Number(textAt(root, "root-alter")) || 0 },
-          bass: bass && { step: textAt(bass, "bass-step"), alter: Number(textAt(bass, "bass-alter")) || 0 },
+          tick: Math.max(0, cursor + offset), quality: qualityOf(e), root, bass: letterOf(child(e, "bass"), "bass-"),
         });
       } else if (e.name === "sound") readSound(e, flow);
       else if (e.name === "direction") {
@@ -265,7 +294,7 @@ function readPart(part: XmlNode, name: string, found: Found): RawPart {
           if ([words, ...all(type, "rehearsal").map((r) => r.text)].some((w) => /^\W*coda\W*$/i.test(w))) flow.coda = true;
           const metronome = child(type, "metronome");
           const perMinute = Number(/[\d.]+/.exec(textAt(metronome, "per-minute"))?.[0]);
-          const unit = { whole: 4, half: 2, quarter: 1, eighth: 0.5 }[textAt(metronome, "beat-unit")];
+          const unit = UNITS.get(textAt(metronome, "beat-unit"));
           if (perMinute > 0 && unit) found.bpm ??= perMinute * unit * (child(metronome, "beat-unit-dot") ? 1.5 : 1);
         }
       } else if (e.name === "barline") {
@@ -341,6 +370,8 @@ function unroll(raw: RawPart, steps: readonly Step[]): Pick<SheetPart, "notes" |
   const notes: Played[] = [];
   const chords: SheetChord[] = [];
   const marks: { tick: number; name: string }[] = [];
+  /** Où sont les notes de chaque hauteur : une liaison se cherche parmi les dernières de la sienne. */
+  const places = new Map<number, number[]>();
   /** Début de la mesure précédente. */
   let before = 0;
   for (const { index, at, length, over } of steps) {
@@ -352,10 +383,13 @@ function unroll(raw: RawPart, steps: readonly Step[]): Pick<SheetPart, "notes" |
       const n = { ...x, ticks: Math.min(x.ticks, length - x.tick) };
       const tick = at + n.tick;
       // Certains logiciels n'écrivent que le début de la liaison, ou que la fin. Avec les deux, elle passe par-dessus une mesure trop courte.
-      const held = notes.findLastIndex((x) => (n.tieStop || x.tieStart) && heightOf(x.pitch) === heightOf(n.pitch)
-        && (Math.abs(x.tick + x.ticks - tick) < 1e-6 || (n.tieStop && x.tieStart && n.tick === 0 && x.tick >= before && x.tick < at)));
-      if (held >= 0) notes[held] = { ...notes[held]!, ticks: tick + n.ticks - notes[held]!.tick, tieStart: n.tieStart };
-      else notes.push({ ...n, tick });
+      const alike = listIn(places, heightOf(n.pitch));
+      const held = alike.slice(-24).findLast((i) => {
+        const x = notes[i]!;
+        return (n.tieStop || x.tieStart) && (Math.abs(x.tick + x.ticks - tick) < 1e-6 || (n.tieStop && x.tieStart && n.tick === 0 && x.tick >= before && x.tick < at));
+      });
+      if (held !== undefined) notes[held] = { ...notes[held]!, ticks: tick + n.ticks - notes[held]!.tick, tieStart: n.tieStart };
+      else alike.push(notes.push({ ...n, tick }) - 1);
     }
     for (const c of bar?.chords ?? []) chords.push({ ...c, tick: at + c.tick });
     for (const m of bar?.marks ?? []) marks.push({ tick: at, name: m });
@@ -371,11 +405,13 @@ export function readMusicXml(text: string): Sheet {
   if (root.name !== "score-partwise") throw new SheetError("Ce fichier n'est pas une partition MusicXML.");
   const names = new Map(all(child(root, "part-list"), "score-part").map((p) => [p.attributes.get("id") ?? "", textAt(p, "part-name")]));
   const found: Found = { bpm: undefined, words: [] };
-  const raws = all(root, "part").map((p, i) => readPart(p, names.get(p.attributes.get("id") ?? "") || `Partie ${i + 1}`, found));
+  const raws = all(root, "part").slice(0, MOST_PARTS).map((p, i) => readPart(p, names.get(p.attributes.get("id") ?? "") || `Partie ${i + 1}`, found));
   if (!raws.some((r) => r.bars.some((b) => b.notes.length > 0))) throw new SheetError("Il n'y a aucune note dans cette partition.");
 
   // Reprises et renvois ne sont parfois écrits que sur une partie : ils valent pour toutes.
   const longest = raws.reduce((best, r) => (r.bars.length > best.bars.length ? r : best));
+  if (longest.bars.length > MOST_BARS) throw new SheetError(`Cette partition est trop longue : ${longest.bars.length.toLocaleString("fr-FR")} mesures.`);
+  if (raws.some((r) => r.bars.reduce((sum, b) => sum + b.notes.length, 0) > MOST_NOTES)) throw tooManyNotes(MOST_NOTES);
   const flow = longest.bars.map((_, i) => raws.reduce<Flow>((f, r) => ({ ...f, ...r.bars[i]?.flow }), {}));
   const signs = flow.flatMap((f, i) => (f.sign ? [i] : []));
   if (signs.length > 1 && !flow.some((f) => f.coda)) flow[signs.at(-1)!]!.coda = true;
@@ -392,8 +428,10 @@ export function readMusicXml(text: string): Sheet {
   const whole = meters.map(lengthOf);
   const filled = most.map((f, i) => (f > whole[i]! && (written[i]!.silent || written[i]!.lengths.some((x) => Math.abs(x - whole[i]!) < 1e-6)) ? whole[i]! : f));
   const { steps, pickup, ticks } = layOut(playOrder(flow), raws, flow, filled, whole);
-  const count = (m: Meter): number => meters.filter((x) => x.beats === m.beats && x.beatType === m.beatType).length;
-  const main = meters.reduce((best, m) => (count(m) > count(best) ? m : best));
+  const counts = new Map<string, number>();
+  const nameOf = (m: Meter): string => `${m.beats}/${m.beatType}`;
+  for (const m of meters) counts.set(nameOf(m), (counts.get(nameOf(m)) ?? 0) + 1);
+  const main = meters.reduce((best, m) => (counts.get(nameOf(m))! > counts.get(nameOf(best))! ? m : best));
 
   const played = raws.map((r) => ({ r, ...unroll(r, steps) }));
   // De même, les accords sont souvent au-dessus d'une seule partie.
@@ -401,10 +439,12 @@ export function readMusicXml(text: string): Sheet {
   const marks = played.map((p) => p.marks).reduce((best, m) => (m.length > best.length ? m : best));
   const creators = all(child(root, "identification"), "creator");
   const composer = (creators.find((c) => c.attributes.get("type") === "composer") ?? creators[0])?.text ?? "";
+  const parts = played.filter((p) => p.notes.length > 0);
+  if (parts.length === 0) throw new SheetError("Il n'y a aucune note dans cette partition.");
   return {
     title: textAt(root, "work", "work-title") || textAt(root, "movement-title"), composer: composer.replace(/\s+/g, " ").trim(),
     bpm: found.bpm, words: found.words.join(" ; "),
-    parts: played.filter((p) => p.notes.length > 0).map(({ r, notes, everything, chords }) => {
+    parts: parts.map(({ r, notes, everything, chords }) => {
       const from = chords.length > 0 ? { chords, r } : grid;
       return {
         name: r.name, transpose: r.transpose, fifths: r.fifths, ...main, notes, everything,
