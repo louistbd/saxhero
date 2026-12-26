@@ -146,6 +146,19 @@ Chicago, Harlem, Broadway et Paris. Une affiche de concert par ville, et la rout
 - Sons : échantillons libres retravaillés pour les sax, les trompettes et l'orchestre, le reste est calculé. La liste, les
   licences et les modifications sont dans [CREDITS.md](../CREDITS.md). Seul l'instrument choisi se charge.
 
+## Sécurité
+
+- Le jeu n'a ni compte, ni serveur, ni secret. Records, partitions, musique et réglages restent dans le navigateur du joueur.
+- La page ne charge que ses propres fichiers et ne peut rien envoyer ailleurs : c'est le navigateur qui l'interdit (`index.html`), même si
+  une erreur se glissait un jour dans le code. Le fichier unique va plus loin : il ne lance que ses deux scripts, reconnus à leur empreinte
+  (`tools/fichier-unique.mjs`). Les en-têtes du site sont dans `vercel.json`. Les essais tentent de sortir, et doivent échouer.
+- Un fichier déposé vient de n'importe où : partition, MIDI, archive, morceau partagé. Les lecteurs (`src/core/xml.ts`, `musicxml.ts`, `midi.ts`,
+  `tune.ts`, `src/ui/sheetFile.ts`) lisent d'un seul trait, ignorent les valeurs impossibles et refusent ce qui est démesuré, avec un message
+  clair. `src/core/traps.test.ts` leur donne des fichiers faits exprès pour bloquer la page.
+- Ce que le navigateur a gardé peut être abîmé : un rang, un record ou une partition impossibles sont ignorés, le reste s'ouvre.
+- Le texte d'un fichier s'affiche comme du texte, jamais comme du code : pas de `innerHTML` dans le projet.
+- Les outils : installés sans rien lancer (`.npmrc`), pris sur GitHub à leur numéro exact, et contrôlés chaque lundi (`securite.yml`).
+
 ## Musique
 
 - Aucun morceau protégé, aucun enregistrement existant : tous les accompagnements sont les nôtres.

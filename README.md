@@ -110,6 +110,7 @@ Tout se change dans les réglages. Échap met en pause. Pour débuter, garde le 
 3. Vercel reconnaît Vite : commande `npm run build`, dossier `dist`. Ne rien changer, cliquer sur « Deploy ».
 
 Ensuite, chaque commit poussé sur `main` met le site à jour tout seul. Il n'y a ni compte, ni serveur, ni secret.
+Les protections du site sont déjà dans `vercel.json`.
 
 ## Travailler sur le jeu
 
@@ -122,5 +123,6 @@ vérifie les types, lance les tests et construit le site.
 Pour faire relire les doigtés par un saxophoniste ou un trompettiste : écran « Tablature », puis « Fiche à relire », et imprimer.
 
 - [Conception](docs/conception.md)
+- [Sécurité](SECURITY.md)
 - [Règles du dépôt](AGENTS.md)
 - [Sources des doigtés et des mélodies](docs/sources.md)
