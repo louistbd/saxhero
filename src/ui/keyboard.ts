@@ -35,8 +35,8 @@ export interface KeyboardView {
 /** Les clés dont il faut vraiment toucher la touche : celle du bis enfonce déjà la première clé. */
 export const keysToTouch = (keys: Fingering): Key[] => [...keys].filter((k) => !(k === "g1" && keys.has("bis")));
 
-/** `free` : jeu libre. Là, même en souffle automatique, la touche de souffle sert encore à jouer sans rien enfoncer. */
-export function createKeyboard(app: App, free = false): KeyboardView {
+/** Tout le clavier, pour jouer librement. Même en souffle automatique, la touche de souffle sert encore : elle joue sans rien enfoncer. */
+export function createKeyboard(app: App): KeyboardView {
   const el = h("div", { class: "clavier", role: "img", aria: { label: "Clavier : les touches à enfoncer sont en surbrillance" } });
   const caps = new Map<Action, HTMLElement[]>();
   let drawn = "";
@@ -48,8 +48,8 @@ export function createKeyboard(app: App, free = false): KeyboardView {
     caps.clear();
     el.replaceChildren(...KEYBOARD_ROWS.map((row, i) => h("div", { class: `rangee r${i + 1}` }, ...row.map((code) => {
       const action = actionOf.get(code);
-      // Une seule touche de souffle suffit à l'image, et seulement si elle sert.
-      if (!action || (action === "souffle" && (bindings.souffle[0] !== code || (autoBreath && !free))))
+      // Une seule touche de souffle suffit à l'image.
+      if (!action || (action === "souffle" && bindings.souffle[0] !== code))
         return h("span", { class: "case vide" }, h("b", {}, codeLabel(code)));
       const role = action === "souffle" && autoBreath ? "do♯" : ROLE[action];
       const cap = h("span", { class: MAIN.includes(action) || (action === "souffle" && !autoBreath) ? "case nacre" : "case" }, h("b", {}, codeLabel(code)), h("small", {}, role));

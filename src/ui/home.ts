@@ -14,7 +14,8 @@ import { createLauncher } from "./launch";
 import { createLobby, logo } from "./lobby";
 import { allSongs } from "./library";
 import { musicScreen } from "./music";
-import { hatIcon, instrumentPicker, medal, minutes, modeButtons, MODES, stars, voicePicker } from "./parts";
+import { microScreen, realName, takeReal } from "./micro";
+import { handsPicker, hatIcon, instrumentPicker, medal, minutes, modeButtons, MODES, stars, voicePicker } from "./parts";
 import { createPreview } from "./preview";
 import { sheetsScreen } from "./sheets";
 import { settingsScreen } from "./settings";
@@ -124,6 +125,14 @@ export function homeScreen(app: App): Screen {
     app.show(app.welcomed ? homeScreen : firstStepsScreen);
   });
 
+  /** Au clavier, on choisit le son de l'instrument. Avec le sien, c'est lui qu'on entend. */
+  const hands = handsPicker(app, (real) => {
+    app.audio.effect("valider");
+    if (real) return void takeReal(app, el);
+    app.playKeys();
+    app.show(homeScreen);
+  });
+
   const go = (to: (a: App) => Screen) => (): void => { app.audio.effect("valider"); app.show(to); };
   const el = h("main", { class: "ecran accueil" }, lobby.canvas,
     h("header", { class: "entete" }, logo(),
@@ -138,8 +147,9 @@ export function homeScreen(app: App): Screen {
         h("button", { type: "button", class: "lien", onclick: go(settingsScreen) }, "Réglages"))),
     filters.length > 1 && h("div", { class: "filtres", role: "group", aria: { label: "Choix des morceaux" } }, ...filters.map(({ el: b }) => b), search),
     list,
-    h("section", { class: "choix" }, instrument.el, voice.el),
-    h("p", { class: "aide-touches" }, h("kbd", {}, "V"), " instrument ", h("kbd", {}, "X"), h("kbd", {}, "C"), " son ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
+    h("section", { class: "choix" }, instrument.el, hands,
+      app.real ? h("div", { class: "vrai-instrument" }, h("b", {}, realName(app.real.id)), h("button", { type: "button", class: "lien", onclick: go(microScreen) }, "Régler")) : voice.el),
+    h("p", { class: "aide-touches" }, h("kbd", {}, "V"), " instrument ", ...(app.real ? [] : [h("kbd", {}, "X"), h("kbd", {}, "C"), " son "]), h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
     status);
 
   function filter(f: Filter): void {
@@ -200,7 +210,7 @@ export function homeScreen(app: App): Screen {
       return true;
     }
     if (e.code === "KeyX" || e.code === "KeyC") {
-      if (down && !e.repeat) voice.turn(e.code === "KeyC" ? 1 : -1);
+      if (down && !e.repeat && !app.real) voice.turn(e.code === "KeyC" ? 1 : -1);
       return true;
     }
     if (e.code === "KeyV") {

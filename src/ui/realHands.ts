@@ -36,6 +36,11 @@ export class RealHands {
     return this.#ears.hands;
   }
 
+  /** Pour l'accordeur : la note réelle du moment avec ses centièmes, si elle est claire. */
+  get tuning(): number | undefined {
+    return this.#ears.tuning;
+  }
+
   /** À appeler à chaque image. `now` : `performance.now()`. */
   listen(now: number): void {
     if (this.#lost) return;

@@ -175,6 +175,10 @@ export function overlay(): Overlay {
 export const choice = (text: string, onclick: () => void, main = false): HTMLButtonElement =>
   h("button", { type: "button", class: main ? "mode jouer" : "mode", onclick }, h("b", {}, text));
 
+/** Au clavier, ou avec son vrai instrument. */
+export const handsPicker = (app: App, onPick: (real: boolean) => void): HTMLElement =>
+  picker("Jouer", [[false, "Au clavier"], [true, app.instrument === "sax" ? "Avec ton sax" : "Avec ta trompette"]], () => !!app.real, (real) => { if (real !== !!app.real) onPick(real); });
+
 const INSTRUMENT_NAMES = [["sax", "Saxophone"], ["trompette", "Trompette"]] as const satisfies readonly (readonly [InstrumentId, string])[];
 /** Saxophone ou trompette. `turn` passe de l'un à l'autre. */
 export function instrumentPicker(app: App, onPick: (id: InstrumentId) => void): { readonly el: HTMLElement; turn(): void } {

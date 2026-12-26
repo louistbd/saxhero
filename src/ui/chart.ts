@@ -6,9 +6,9 @@ import { PALETTE } from "../render/palette";
 import { createSaxRenderer } from "../render/sax";
 import { createTrumpetRenderer } from "../render/trumpet";
 import { freePlay, type App, type Screen } from "./app";
+import { createStation } from "./dial";
 import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
-import { createKeyboard } from "./keyboard";
 import { fingeringText, pistons, saxBox } from "./parts";
 import { backdrop, themeNamed, wear } from "./themes";
 import { reviewScreen } from "./review";
@@ -30,7 +30,7 @@ export function chartScreen(app: App): Screen {
   let expected: Fingering = app.fingering(midi);
   const view = surface(trumpet ? "trompette-canvas" : "sax-canvas", `${trumpet ? "Trompette : les pistons" : "Saxophone : les clés"} de la note choisie ${trumpet ? "sont montrés" : "sont entourées"}`);
   const picture = trumpet ? drawTrumpet() : drawSax();
-  const keyboard = createKeyboard(app, true);
+  const station = createStation(app);
   const sounding = freePlay(app);
   const sheet = h("div", { class: "fiche" });
   const heard = h("p", { class: "note-jouee", aria: { live: "off" } });
@@ -84,18 +84,18 @@ export function chartScreen(app: App): Screen {
       h("div", { class: "registres" }, ...rows.map((r, i) =>
         h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => m <= r.to && m > (rows[i - 1]?.to ?? 0)).map((m) => buttons.get(m)!)))),
       sheet),
-    h("section", { class: "poste" }, keyboard.el, heard),
+    h("section", { class: "poste" }, station.el, heard),
     h("aside", { class: "etui" }, view.canvas));
 
   const stop = everyFrame(() => {
     const { keys, state } = app.hands;
     const blows = sounding() !== undefined;
     const right = player.gives(keys, midi);
-    heard.textContent = !blows ? "Essaie ce doigté sur le clavier." : right ? `${frenchNameOfMidi(state.pitch)} : c'est la bonne note.` : `Tu joues ${frenchNameOfMidi(state.pitch)} ${player.registerOf(state.pitch)}.`;
+    heard.textContent = !blows ? (app.real ? "Joue cette note." : "Essaie ce doigté sur le clavier.") : right ? `${frenchNameOfMidi(state.pitch)} : c'est la bonne note.` : `Tu joues ${frenchNameOfMidi(state.pitch)} ${player.registerOf(state.pitch)}.`;
     heard.classList.toggle("bonne", blows && right);
-    keyboard.draw({ pressed: keys, expected, blowing: state.breath > 0, right });
+    station.draw({ pressed: keys, expected, blowing: state.breath > 0, right });
     picture(keys, blows);
   });
   wear(el, themeNamed("saints"));
-  return { el, destroy: () => { stop(); view.destroy(); } };
+  return { el, destroy: () => { stop(); view.destroy(); station.destroy(); } };
 }

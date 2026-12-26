@@ -33,6 +33,7 @@ describe("réglages", () => {
     expect(parseSettings({ real: { sax, trompette } }).real).toEqual({ sax, trompette });
     expect(parseSettings({ real: { sax: trompette, trompette } }).real).toEqual({ trompette });
     for (const broken of [undefined, null, 4, "alto", [], { sax: null }, { sax: { ...sax, lag: "vite" } }]) expect(parseSettings({ real: broken }).real, JSON.stringify(broken)).toEqual({});
+    expect([parseSettings({ microphone: "casque" }).microphone, parseSettings({ microphone: 4 }).microphone]).toEqual(["casque", ""]);
   });
 });
 

@@ -118,6 +118,10 @@ export class App {
   get real(): Real | undefined {
     return this.#real?.hands.real;
   }
+  /** La note réelle que joue le vrai instrument, avec ses centièmes. */
+  get tuning(): number | undefined {
+    return this.#real?.hands.tuning;
+  }
   /** Le joueur prend son vrai instrument, déjà réglé. `lost` : l'écran à montrer si le micro se débranche. */
   playReal(microphone: Microphone, real: Real, lost: Menu["screen"]): void {
     this.playKeys();

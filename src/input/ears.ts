@@ -3,14 +3,14 @@ import type { MicroSound } from "../audio/micro";
 import { usualFingering } from "../core/instruments";
 import type { Fingering } from "../core/keys";
 import { LiveEar } from "../core/live";
-import type { RealInstrument } from "../core/real";
+import { TUNING_NOTE, type RealInstrument } from "../core/real";
 import type { TakeHands } from "../core/take";
 
 const NONE: Fingering = new Set();
 
 export class Ears {
-  /** Ce que joue le joueur en ce moment : la note écrite, et son doigté habituel. */
-  hands: Omit<TakeHands, "at"> = { state: { breath: 0, pitch: 0 }, keys: NONE };
+  /** Ce que joue le joueur en ce moment : la note écrite, et son doigté habituel. Avant sa première note, celle qui l'a accordé. */
+  hands: Omit<TakeHands, "at"> = { state: { breath: 0, pitch: TUNING_NOTE }, keys: NONE };
   readonly real: RealInstrument;
   readonly #rate: number;
   readonly #cents: number;
@@ -32,6 +32,11 @@ export class Ears {
   /** Les notes écrites que le jeu attend en ce moment. Elles aident dans le doute, rien de plus. */
   await(notes: readonly number[]): void {
     this.#ear.hopes = notes.map((midi) => midi + this.real.player.transposition);
+  }
+
+  /** Pour l'accordeur : la note réelle du moment avec ses centièmes, si elle est claire. */
+  get tuning(): number | undefined {
+    return this.#ear.now.midi;
   }
 
   /** La suite du son. Rend les gestes dans l'ordre, chacun avec l'heure du contexte audio où le micro l'a entendu. */
