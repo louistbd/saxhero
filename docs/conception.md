@@ -114,6 +114,20 @@ Demandée par Louis : « un mode trompette complet ». Les mêmes écrans et les
 - Tous se choisissent au vestiaire ; ceux qui restent à gagner n'y sont que des ombres.
 - Aucun achat, aucun compte à rebours, rien à faire chaque jour : on rejoue parce qu'on en a envie.
 
+## La tournée
+
+Un chemin à suivre parmi tous les morceaux : huit villes sur la route du jazz, La Nouvelle-Orléans, Memphis, Saint-Louis, Kansas City,
+Chicago, Harlem, Broadway et Paris. Une affiche de concert par ville, et la route en bas de l'écran.
+
+- Quatre morceaux par ville, puis un **rappel** : quarante en tout, du plus facile au plus difficile (`src/core/tour.ts`).
+- Trois morceaux au rang C ou mieux, et le public demande le rappel. Rang C au rappel : la ville est gagnée, et le vapeur, le train ou le
+  paquebot part pour la suivante. Rang B partout : la ville affiche **complet**.
+- On joue dans le décor de la ville, et le bilan propose la suite : le rappel, le morceau suivant, ou la route.
+- Rien de plus n'est enregistré que les rangs des morceaux : ce qui était déjà gagné compte, et rien ne se perd.
+- C'est un chemin, pas un verrou : tous les morceaux restent ouverts à l'accueil.
+- Les huit villes gagnées donnent un chapeau, la tour Eiffel de poche. Complet partout, elle brille.
+- Une phrase par ville dit ce qu'elle a donné au jazz ; chaque fait a sa source ([sources.md](sources.md)).
+
 ## Après la partie
 
 - Le bilan montre le morceau mesure par mesure : une colonne pleine et verte, tout y est juste ; plus elle est rouge, plus

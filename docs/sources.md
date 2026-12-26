@@ -994,6 +994,28 @@ Le champ `playedBy` d'un morceau dit seulement que l'un d'eux l'a enregistré. R
   *Why Do I Love You?* (12 mars 1951) et *La Paloma* (janvier 1952) :
   [South of the Border](https://jazzjournal.co.uk/2020/12/04/charlie-parker-south-of-the-border/).
 
+## Les villes de la tournée
+
+Une phrase par ville, dans `src/core/tour.ts`. Lu dans des pages ou des extraits donnés par un moteur de recherche.
+
+- **La Nouvelle-Orléans**, les défilés, les fêtes et les bals :
+  [National Park Service, A New Orleans Jazz History](https://www.nps.gov/jazz/learn/historyculture/jazz_history.htm).
+- **Memphis** : W. C. Handy publie lui-même *The Memphis Blues* en septembre 1912 :
+  [National Park Service](https://www.nps.gov/locations/lowermsdeltaregion/wc-handy.htm),
+  [IMSLP](https://imslp.org/wiki/The_Memphis_Blues_(Handy,_W._C.)).
+- **Saint-Louis** : Scott Joplin y habite de 1901 à 1903, et *The Entertainer* paraît en 1902 :
+  [maison de Scott Joplin](https://en.wikipedia.org/wiki/Scott_Joplin_House_State_Historic_Site).
+- **Kansas City**, où Charlie Parker a grandi : [The Clio](https://theclio.com/entry/148548),
+  [université du Missouri à Kansas City](https://libweb.umkc.edu/exhibits/saxophone). Ses enregistrements des cinq airs : listes ci-dessus.
+- **Chicago** : Louis Armstrong arrive par le train à l'été 1922 pour rejoindre King Oliver. Les sources hésitent entre juillet et août,
+  le jeu ne dit donc que l'année : [Louis Armstrong House](https://www.louisarmstronghouse.org/?p=4446).
+- **Harlem** : l'orchestre de Duke Ellington entre au Cotton Club le 4 décembre 1927
+  ([Cotton Club](https://en.wikipedia.org/wiki/Cotton_Club)) ; *Ain't Misbehavin'*, de Fats Waller, est créé au Connie's Inn en 1929
+  ([Connie's Inn](https://en.wikipedia.org/wiki/Connie%27s_Inn)).
+- **Broadway** : *I Got Rhythm* vient de *Girl Crazy*, créé le 14 octobre 1930 : [IBDB](https://www.ibdb.com/production.php?id=11231).
+- **Paris** : premiers disques du Quintette du Hot Club de France en décembre 1934, dont *Dinah* :
+  [Wikipédia](https://en.wikipedia.org/wiki/Quintette_du_Hot_Club_de_France).
+
 ## Mesures du son
 
 `node tools/mesurer-son.mjs` rend le jeu hors ligne dans Chromium et contrôle attaques, justesse, tenue de

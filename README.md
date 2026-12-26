@@ -34,6 +34,12 @@ npm run dev
 Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox.
 Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui retarde le son.
 
+## La tournée
+
+Le bouton doré de l'accueil. Huit villes à gagner, de La Nouvelle-Orléans à Paris, avec quatre morceaux chacune. Réussis-en trois
+(rang C ou mieux), et le public demande un rappel. Réussis le rappel : la ville est à toi, et la suivante s'ouvre. Tous les morceaux
+restent aussi à l'accueil, sans rien à débloquer.
+
 ## Jouer sur sa propre musique
 
 À l'accueil, « Ta musique » ouvre une chanson que tu as sur ton ordinateur, en `.mp3`, `.m4a`, `.ogg`, `.flac` ou `.wav`. Le jeu l'écoute

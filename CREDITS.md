@@ -54,7 +54,7 @@ Modifications (`tools/fabriquer-orchestre.mjs`) : début coupé, fin en fondu, h
 
 ## Dessins
 
-- Canard, chapeaux, décors, sax et trompette du jeu : modèles 3D originaux faits pour Sax Hero (dossier `tools`), calculés avec [Blender](https://www.blender.org/).
+- Canard, chapeaux, décors, véhicules, sax et trompette du jeu : modèles 3D originaux faits pour Sax Hero (dossier `tools`), calculés avec [Blender](https://www.blender.org/).
   Aucune image ni aucun modèle existant n'est repris. Photos regardées pour les proportions : [docs/sources.md](docs/sources.md).
 
 ## Polices
