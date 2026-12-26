@@ -2,6 +2,8 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
+    <!-- Le navigateur ne laisse la page charger que ses propres fichiers, et ne lui laisse rien envoyer ailleurs. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0C1440" />
     <meta name="description" content="Joue du saxophone ou de la trompette avec ton clavier et les vrais doigtés, sur un accompagnement jazz." />

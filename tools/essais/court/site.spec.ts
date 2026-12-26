@@ -2,10 +2,40 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import type { Page } from "@playwright/test";
 import { SONGS } from "../../../src/songs";
 import { commencer, expect, noter, REGLAGES, sonsPrets, test } from "../aides";
 
-test("le site construit démarre, reste léger et lance une partie", async ({ page }) => {
+/** Essaie de parler à un autre site et de glisser un script : le navigateur doit tout refuser. Ses plaintes sont voulues, on les efface. */
+async function enfermee(page: Page, erreurs: string[]): Promise<void> {
+  expect(erreurs, "une vraie partie ne demande rien d'interdit").toEqual([]);
+  const refus = await page.evaluate(async () => {
+    const vus = new Set<string>();
+    document.addEventListener("securitypolicyviolation", (e) => vus.add(e.effectiveDirective));
+    await fetch("https://ailleurs.invalid/", { method: "POST", body: "secret", mode: "no-cors" }).catch(() => {});
+    navigator.sendBeacon("https://ailleurs.invalid/", "secret");
+    new Image().src = "https://ailleurs.invalid/image.png";
+    for (const source of ["https://ailleurs.invalid/code.js", ""]) {
+      const script = document.createElement("script");
+      // Les navigateurs récents refusent déjà d'écrire dans un script.
+      try { if (source) script.src = source; else script.textContent = "window.intrus = true"; } catch { /* refusé */ }
+      document.head.append(script);
+    }
+    const cadre = document.createElement("iframe");
+    cadre.src = "https://ailleurs.invalid/";
+    document.body.append(cadre);
+    await new Promise((fini) => setTimeout(fini, 500));
+    return { vus: [...vus], intrus: "intrus" in window };
+  });
+  expect(refus.vus).toEqual(expect.arrayContaining(["connect-src", "img-src"]));
+  // Un cadre suit la règle générale : certains navigateurs donnent son nom à elle.
+  expect(refus.vus.some((regle) => /^(frame|child|default)-src$/.test(regle)), refus.vus.join(", ")).toBe(true);
+  expect(refus.intrus).toBe(false);
+  await page.goto("about:blank");
+  erreurs.length = 0;
+}
+
+test("le site construit démarre, reste léger, lance une partie, et ne parle à personne", async ({ page, erreurs }) => {
   // Ce que le joueur télécharge vraiment : les morceaux sont du texte, compressé quatre fois en route.
   let poids = 0;
   page.on("requestfinished", (r) => void r.sizes().then((s) => { poids += s.responseBodySize; }, () => {}));
@@ -22,9 +52,10 @@ test("le site construit démarre, reste léger et lance une partie", async ({ pa
   await expect(page.locator(".verdict.decompte")).toBeVisible();
   // Rien de ce qui sert aux essais ne part en ligne.
   expect(await page.evaluate(() => "saxhero" in window)).toBe(false);
+  await enfermee(page, erreurs);
 });
 
-test("le fichier unique s'ouvre d'un double-clic, sans internet, et garde les réglages", async ({ page }) => {
+test("le fichier unique s'ouvre d'un double-clic, sans internet, et garde les réglages", async ({ page, erreurs }) => {
   const racine = resolve(import.meta.dirname, "../../..");
   execFileSync(process.execPath, ["tools/fichier-unique.mjs"], { cwd: racine });
   const reseau: string[] = [];
@@ -38,5 +69,6 @@ test("le fichier unique s'ouvre d'un double-clic, sans internet, et garde les r�
   await page.reload();
   await commencer(page);
   await expect(page.locator(".accueil")).toBeVisible();
+  await enfermee(page, erreurs);
   expect(reseau).toEqual([]);
 });
