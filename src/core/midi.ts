@@ -2,7 +2,7 @@
  * Lecture d'un fichier MIDI. Il dit quelles touches s'enfoncent et quand, pas ce qu'on lirait sur une partition : la mélodie,
  * l'armure et les figures se retrouvent ici. Ses hauteurs sont celles qu'on entend, quel que soit l'instrument.
  */
-import { SheetError, type Sheet, type SheetNote } from "./musicxml";
+import { listIn, SheetError, tooManyNotes, type Sheet, type SheetNote } from "./musicxml";
 import { TICKS } from "./notation";
 import { findKey, type HeardNote } from "./harmony";
 import { namePitch } from "./spelling";
@@ -35,18 +35,26 @@ interface Contents {
   marks: { tick: number; name: string }[];
   /** Le fichier s'arrête au milieu de quelque chose. */
   cut: boolean;
+  /** Combien de notes, batterie comprise. */
+  notes: number;
 }
 const DRUMS = 9;
+/** Mesures et notes : au-delà, le fichier est abîmé, ou ce n'est pas un morceau. */
+const LONGEST = 1000;
+const MOST_NOTES = 100_000;
 
+/** Un titre ou un repère n'a pas besoin de plus d'octets. */
+const LONGEST_TEXT = 200;
 /** Les vieux logiciels écrivent en Latin-1, les récents en UTF-8. */
-function textOf(bytes: Uint8Array): string {
+function textOf(data: Uint8Array): string {
+  const bytes = data.subarray(0, LONGEST_TEXT);
   const clean = (s: string): string => s.replace(/[\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim();
   try { return clean(decodeURIComponent([...bytes].map((b) => `%${b.toString(16).padStart(2, "0")}`).join(""))); } catch { return clean(String.fromCharCode(...bytes)); }
 }
 
 function contentsOf(bytes: Uint8Array): Contents {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const found: Contents = { title: "", voices: [], drums: [], tempos: [], meters: [], key: undefined, marks: [], cut: false };
+  const found: Contents = { title: "", voices: [], drums: [], tempos: [], meters: [], key: undefined, marks: [], cut: false, notes: 0 };
   // Un fichier .rmi range le MIDI dans une enveloppe : on cherche son en-tête.
   let at = bytes.findIndex((_, i) => bytes[i] === 0x4d && bytes[i + 1] === 0x54 && bytes[i + 2] === 0x68 && bytes[i + 3] === 0x64);
   if (at < 0 || at + 14 > bytes.length) throw new SheetError("Ce fichier MIDI est abîmé.");
@@ -86,6 +94,7 @@ function readTrack(bytes: Uint8Array, from: number, end: number, scale: number, 
     const key = held.get(channel * 128 + midi);
     if (!key) return;
     held.delete(channel * 128 + midi);
+    if (++found.notes > MOST_NOTES) throw tooManyNotes(MOST_NOTES);
     if (now > key.tick) voices.get(channel)!.keys.push({ midi, tick: key.tick * scale, ticks: (now - key.tick) * scale, velocity: key.velocity });
   };
   const readMeta = (type: number, data: Uint8Array): void => {
@@ -116,7 +125,7 @@ function readTrack(bytes: Uint8Array, from: number, end: number, scale: number, 
         const two = byte() & 0x7f;
         if (order !== 0x80 && order !== 0x90) continue;
         const struck = order === 0x90 && two > 0;
-        if (channel === DRUMS) { if (struck) found.drums.push(now * scale); continue; }
+        if (channel === DRUMS) { if (struck && ++found.notes <= MOST_NOTES) found.drums.push(now * scale); continue; }
         release(channel, one);
         if (!struck) continue;
         if (!voices.has(channel)) voices.set(channel, { name: "", keys: [], program: programs.get(channel) ?? 0 });
@@ -151,8 +160,10 @@ function layOut(meters: readonly Meter[], end: number): Layout {
   const sorted = [...(meters.some((m) => m.tick <= 0) ? [] : [first]), ...meters].sort((a, b) => a.tick - b.tick);
   // Deux chiffrages au même endroit : le dernier écrit compte.
   const spans = sorted.filter((m, i) => sorted[i + 1]?.tick !== m.tick && m.tick < end).map((m, i, all) => ({ ...m, ticks: (all[i + 1]?.tick ?? end) - m.tick }));
-  const time = (m: Meter): number => spans.filter((s) => s.beats === m.beats && s.beatType === m.beatType).reduce((sum, s) => sum + s.ticks, 0);
-  const main = spans.reduce((best, m) => (time(m) > time(best) ? m : best), spans[0] ?? { ...first, ticks: 0 });
+  const times = new Map<string, number>();
+  const time = (m: Meter): number => times.get(`${m.beats}/${m.beatType}`)!;
+  for (const s of spans) times.set(`${s.beats}/${s.beatType}`, (times.get(`${s.beats}/${s.beatType}`) ?? 0) + s.ticks);
+  const main = spans.length > 0 ? spans.reduce((best, m) => (time(m) > time(best) ? m : best)) : { ...first, ticks: 0 };
   const bar = (main.beats * TICKS * 4) / main.beatType;
   const pickup = spans.length > 1 && spans[0]!.ticks < bar - 1 ? spans[0]!.ticks : 0;
   let added = 0;
@@ -161,7 +172,13 @@ function layOut(meters: readonly Meter[], end: number): Layout {
     if (i > 0 || pickup === 0) added += Math.ceil(s.ticks / bar - 0.02) * bar - s.ticks;
     return shift;
   });
-  return { main, pickup, place: (tick) => tick + (shifts.findLast((s) => s.tick <= tick + 1e-6)?.by ?? 0) };
+  /** Le dernier changement avant cet instant, cherché de moitié en moitié : il peut y en avoir un par mesure. */
+  const place = (tick: number): number => {
+    let [low, high] = [0, shifts.length];
+    while (low < high) { const middle = (low + high) >> 1; if (shifts[middle]!.tick <= tick + 1e-6) low = middle + 1; else high = middle; }
+    return tick + (shifts[low - 1]?.by ?? 0);
+  };
+  return { main, pickup, place };
 }
 
 // ── La mélodie ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -219,7 +236,7 @@ const exact = (tick: number): boolean => EXACT.some((x) => Math.abs(phaseOf(tick
 /** Où tombe vraiment la deuxième croche : 24 quand elles sont droites, 32 dans un swing franc. Rien s'il n'y en a pas assez pour le dire. */
 function secondEighth(onsets: readonly number[]): number | undefined {
   const beats = new Map<number, number[]>();
-  for (const t of onsets) { const beat = Math.floor(t / TICKS); beats.set(beat, [...(beats.get(beat) ?? []), phaseOf(t)]); }
+  for (const t of onsets) listIn(beats, Math.floor(t / TICKS)).push(phaseOf(t));
   const seconds = [...beats.values()].filter((xs) => !xs.some((x) => x > 12.5 && x < 20)).flatMap((xs) => xs.filter((x) => x > 20.5 && x < 35)).sort((a, b) => a - b);
   return seconds.length < 4 ? undefined : seconds[Math.floor(seconds.length / 2)];
 }
@@ -251,7 +268,7 @@ function tidyHand(line: readonly Key[], bpm: number, swing: number): { midi: num
 function tidy(line: readonly Key[], swung: boolean): { midi: number; tick: number; ticks: number }[] {
   const beats = new Map<number, number[]>();
   const beatOf = (tick: number): number => Math.floor((tick + 1.5) / TICKS);
-  for (const k of line) beats.set(beatOf(k.tick), [...(beats.get(beatOf(k.tick)) ?? []), k.tick - beatOf(k.tick) * TICKS]);
+  for (const k of line) listIn(beats, beatOf(k.tick)).push(k.tick - beatOf(k.tick) * TICKS);
   const grids = new Map([...beats].map(([beat, xs]) => {
     const miss = (grid: number): number => xs.reduce((sum, x) => sum + Math.max(0, Math.abs(x - Math.round(x / grid) * grid) - 1), 0);
     // Un triolet de noires : une attaque au deuxième tiers de ce temps, la suivante au premier tiers du temps d'après.
@@ -308,9 +325,6 @@ function keyOf(keys: readonly Key[], said: Contents["key"], search: (among: read
 /** Le style qui va avec ces croches, avec les mots que `firstChoice` connaît. */
 const feelOf = (second: number | undefined, bpm: number, drums: boolean): string =>
   second === undefined || second >= 27 ? "" : bpm < 100 ? "soul" : bpm < 118 && drums ? "funk" : "bossa";
-
-/** Mesures : au-delà, le fichier est abîmé, ou ce n'est pas un morceau. */
-const LONGEST = 1000;
 
 export function readMidi(bytes: Uint8Array): Sheet {
   const file = contentsOf(bytes);

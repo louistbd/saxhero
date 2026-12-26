@@ -38,6 +38,12 @@ const word = (n: number, bytes: number): number[] => Array.from({ length: bytes 
 const letters = (s: string): number[] => [...new TextEncoder().encode(s)];
 const meta = (type: number, data: readonly number[]): number[] => [0xff, type, ...varlen(data.length), ...data];
 
+/** Un fichier fait d'octets déjà prêts, une liste par piste. */
+export function midiBytes(division: number, tracks: readonly (readonly number[])[], format = 1): Uint8Array<ArrayBuffer> {
+  return new Uint8Array([...letters("MThd"), ...word(6, 4), ...word(format, 2), ...word(tracks.length, 2), ...word(division, 2),
+    ...tracks.flatMap((t) => [...letters("MTrk"), ...word(t.length, 4), ...t])]);
+}
+
 interface Event { readonly at: number; readonly order: number; readonly bytes: readonly number[] }
 
 /** Une piste : écarts de temps, et statut répété sous-entendu, comme dans les vrais fichiers. */
@@ -50,7 +56,7 @@ function chunk(events: readonly Event[]): number[] {
     status = e.bytes[0]! < 0xf0 ? e.bytes[0]! : 0;
   }
   out.push(...varlen(0), ...meta(0x2f, []));
-  return [...letters("MTrk"), ...word(out.length, 4), ...out];
+  return out;
 }
 
 export function midiFile({ tracks, bpm = 120, tempos = [{ tick: 0, bpm }], meters = [{ tick: 0, beats: 4, beatType: 4 }], fifths, minor = false, title, marks = [], division = 480, format = 1 }: Fixture): Uint8Array<ArrayBuffer> {
@@ -72,7 +78,7 @@ export function midiFile({ tracks, bpm = 120, tempos = [{ tick: 0, bpm }], meter
     ];
   });
   const all = format === 0 ? [[...head, ...bodies.flat()]] : [head, ...bodies];
-  return new Uint8Array([...letters("MThd"), ...word(6, 4), ...word(format, 2), ...word(all.length, 2), ...word(division, 2), ...all.flatMap(chunk)]);
+  return midiBytes(division, all.map(chunk), format);
 }
 
 /** « C4:4 r:4 D4:8 » en notes qui se suivent, à partir de `tick`. */

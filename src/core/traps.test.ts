@@ -1,6 +1,8 @@
 /** Des fichiers faits exprès pour bloquer la page. Chacun s'ouvre, ou se refuse avec une phrase claire, et vite. */
 import { describe, expect, it } from "vitest";
 import { arrange } from "../audio/band";
+import { midiBytes, midiFile, tune } from "./midi.fixture";
+import { readMidi } from "./midi";
 import { readMusicXml, SheetError, type Sheet } from "./musicxml";
 import { compileScore } from "./notation";
 import { firstChoice, songFromSheet } from "./sheetSong";
@@ -101,6 +103,25 @@ describe("partition piégée", () => {
   });
 });
 
+describe("fichier MIDI piégé", () => {
+  const END = [0, 0xff, 0x2f, 0];
+  const TUNE = [60, 64, 67, 72].flatMap((n) => [0, 0x90, n, 90, 48, 0x80, n, 0]);
+  const many = (count: number, piece: readonly number[]): number[] => Array.from({ length: count }, () => piece).flat();
+  const midi = (division: number, track: readonly number[]): string => opened(() => readMidi(midiBytes(division, [track])));
+  it("cent mille notes presque au même instant", () => {
+    expect(midi(32767, [...many(90_000, [0, 0x90, 60, 90, 1, 0x80, 60, 0]), ...END])).toBe("ouvert");
+    expect(midi(32767, [...many(110_000, [0, 0x90, 60, 90, 1, 0x80, 60, 0]), ...END])).toMatch(/trop de notes/);
+  });
+  it("cent mille changements de mesure", () => {
+    for (const division of [48, 480]) expect(midi(division, [...many(50_000, [1, 0xff, 0x58, 4, 4, 2, 24, 8, 1, 0xff, 0x58, 4, 3, 2, 24, 8]), ...TUNE, ...END])).toBe("ouvert");
+  });
+  it("une armure, une vitesse ou un titre impossibles", () => {
+    expect(midi(48, [0, 0xff, 0x59, 2, 0x7f, 9, ...TUNE, ...END])).toBe("ouvert");
+    expect(midi(48, [0, 0xff, 0x51, 3, 0, 0, 1, ...TUNE, ...END])).toBe("ouvert");
+    expect(readMidi(midiBytes(48, [[0, 0xff, 3, 0x87, 0xa1, 0x20, ...many(118_944, [65]), ...TUNE, ...END]])).title.length).toBeLessThanOrEqual(200);
+  });
+});
+
 describe("fichiers abîmés au hasard", () => {
   /** Un hasard qui se répète : le même numéro donne toujours le même fichier. */
   const dice = (seed: number) => (): number => {
@@ -121,6 +142,15 @@ describe("fichiers abîmés au hasard", () => {
         text = k % 2 === 0 ? `${text.slice(0, m.index + 1)}${HARD[Math.floor(r() * HARD.length)]}${text.slice(m.index + 1 + m[1]!.length)}` : r() < 0.4 ? text.slice(0, m.index) + text.slice(m.index + m[0].length) : text;
       }
       expect(opened(() => readMusicXml(text)), `numéro ${seed}`).not.toBe("notes impossibles");
+    }
+  });
+  it("un fichier MIDI dont des octets ont changé", () => {
+    const whole = midiFile({ title: "Air", tracks: [{ name: "Sax", program: 65, notes: tune("C5:4 D5:8 E5:8 F5:2 G5:4 A5:4 G5:2 E5:1 ".repeat(6)) }, { program: 33, notes: tune("C3:2 G2:2 ".repeat(20)) }] });
+    for (let seed = 0; seed < 60; seed++) {
+      const r = dice(seed);
+      const bytes = whole.slice(0, r() < 0.2 ? Math.floor(r() * whole.length) : undefined);
+      for (let k = 0; k < 8; k++) bytes[8 + Math.floor(r() * bytes.length)] = Math.floor(r() * 256);
+      expect(opened(() => readMidi(bytes)), `numéro ${seed}`).not.toBe("notes impossibles");
     }
   });
 });
