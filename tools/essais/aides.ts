@@ -6,8 +6,8 @@ import type { Run } from "../../src/ui/run";
 
 declare global {
   interface Window {
-    /** Posé par src/ui/game.ts, en développement seulement. */
-    saxhero: { app: App; run: () => Run };
+    /** Posé par src/ui/game.ts et src/ui/micro.ts, en développement seulement. */
+    saxhero: { app: App; run: () => Run; clics?: { premier: number; ecart: number; ecoute: number; reponses: number } };
     /** Tout ce que le jeu a annoncé au joueur : « Parfait », « Couac ! »… */
     verdicts: string[];
     /** Arrête le robot et lui fait lever les doigts. */
