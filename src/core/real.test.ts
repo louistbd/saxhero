@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { usualFingering } from "./instruments";
-import { REALS, realsOf, roundTrip, tunedBy, TUNING_NOTE } from "./real";
+import { readReal, REALS, realsOf, roundTrip, tunedBy, TUNING_NOTE } from "./real";
 
 describe("reconnaître le vrai instrument", () => {
   it("d'après la hauteur de son sol", () => {
@@ -25,6 +25,16 @@ describe("reconnaître le vrai instrument", () => {
     for (const { player } of realsOf("sax")) expect([...usualFingering(player, TUNING_NOTE)]).toEqual(["g1", "g2", "g3"]);
     expect([...usualFingering(REALS.trompette.player, 69)]).toEqual(["p1", "p2"]);
     expect(REALS.tenor.player.transposition).toBe(-14);
+  });
+});
+
+describe("garder le réglage", () => {
+  const real = { id: "tenor", lag: 0.08, cents: -12 };
+  it("se relit tel quel, sans rien garder d'autre", () => expect(readReal({ ...real, autre: 1 }, "sax")).toEqual(real));
+  it("abîmé, ou pour un autre instrument, il se refait", () => {
+    for (const broken of [undefined, null, 3, "tenor", {}, { ...real, id: "flûte" }, { ...real, id: "toString" }, { ...real, lag: "0" }, { ...real, lag: 5 }, { ...real, lag: NaN }, { ...real, cents: 90 }, { id: "tenor" }])
+      expect(readReal(broken, "sax"), JSON.stringify(broken)).toBeUndefined();
+    expect(readReal(real, "trompette")).toBeUndefined();
   });
 });
 

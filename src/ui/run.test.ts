@@ -1,33 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { AudioEngine, BandRequest } from "../audio/types";
 import { primaryFingering } from "../core/fingerings";
-import type { PlayerState } from "../core/judge";
 import { VALVES_ONLY } from "../core/instruments";
 import { fingering, type Key } from "../core/keys";
 import { compileScore, type SongSource } from "../core/notation";
-import type { TakeSound } from "../core/take";
 import { songFor } from "../core/transpose";
 import { trumpetNotes } from "../core/trumpet";
 import { saints } from "../songs/saints";
+import { fakeAudio } from "./audio.fixture";
 import { Run, type RunOptions } from "./run";
 
-/** Faux moteur : une horloge qu'on avance à la main, avec 40 ms de latence de sortie. */
-function fakeAudio(): AudioEngine & { now: number; bands: BandRequest[]; takes: { sounds: readonly TakeSound[]; zero: number }[]; stopped: number; played: PlayerState[] } {
-  const a = {
-    now: 10, bands: [] as BandRequest[], takes: [] as { sounds: readonly TakeSound[]; zero: number }[], stopped: 0, played: [] as PlayerState[],
-    music: undefined, openMusic: async () => {}, load: async () => {}, unlock: async () => {},
-    clock: () => a.now,
-    heard: () => a.now - 0.04,
-    heardAt: (ms: number) => ms / 1000 - 0.04,
-    shownAt: (ms: number) => ms / 1000 - 0.04,
-    play: (s: PlayerState) => { const l = a.played.at(-1); if (l?.breath !== s.breath || l?.pitch !== s.pitch) a.played.push(s); },
-    startBand: (r: BandRequest) => { a.bands.push(r); return { stop: () => { a.stopped++; } }; },
-    startTake: (sounds: readonly TakeSound[], zero: number) => { a.takes.push({ sounds, zero }); return { stop: () => { a.stopped++; } }; },
-    recordTake: async () => new Blob(),
-    click: () => {}, setVolumes: () => {}, setVoice: async () => {}, effect: () => {},
-  };
-  return a;
-}
 /** Un couplet fixe : ces tests ne changent pas quand on arrange les vrais morceaux. */
 const couplet: SongSource = {
   ...saints, arrangement: undefined, horns: undefined, sections: [{ name: "Couplet", from: 1, to: 16 }],
@@ -349,6 +330,118 @@ describe("une partie à la trompette, lèvres automatiques", () => {
       // Sans rien changer, on n'avance pas, même si la note suivante se joue avec les mêmes pistons.
       if (valves(next.midi).join() === valves(n.midi).join()) { wait(); expect(run.next).toBe(following); }
     }
+  });
+});
+
+describe("une partie au micro, avec un vrai instrument", () => {
+  /** Le son fait le tour en 70 ms de plus que ce que le jeu sait déjà, et l'oreille met 60 ms à être sûre d'elle. */
+  const LAG = 0.07, SURE = 0.06;
+  const live = (over: Partial<RunOptions> = {}): RunOptions => options({ live: { lag: LAG }, ...over });
+  /** Un musicien : chaque note part à son heure, mais le jeu ne l'apprend que plus tard. Rend ce que l'oreille savait attendre. */
+  function musician(run: Run, audio: ReturnType<typeof fakeAudio>, stop = (): boolean => false): { note: number; awaited: readonly number[] }[] {
+    const late: { due: number; ms: number; midi: number; breath: number }[] = [];
+    const known: { note: number; awaited: readonly number[] }[] = [];
+    let breath = 100, played = -1, zero = NaN;
+    for (let i = 0; i < 40_000 && run.phase === "joue" && !stop(); i++) {
+      audio.now += 0.01;
+      const band = audio.bands.at(-1)!;
+      const start = band.startAt - run.timeline.seconds(band.fromTick);
+      if (start !== zero) { zero = start; played = -1; }
+      const t = audio.heard() - zero;
+      const note = run.timeline.notes.findLast((n) => n.start <= t + 1e-9);
+      if (note && note.index !== played && t < note.end) {
+        played = note.index;
+        late.push({ due: audio.now + LAG + SURE, ms: audio.now * 1000, midi: note.midi, breath: ++breath });
+      }
+      // L'oreille entend le début de la note `LAG` plus tard : ce que le jeu attend est encore vrai à ce moment-là.
+      const heard = run.timeline.notes.findLast((n) => n.start <= t - LAG + 1e-9);
+      if (heard && known.at(-1)?.note !== heard.index) known.push({ note: heard.index, awaited: run.awaited });
+      while (late[0] && late[0].due <= audio.now) {
+        const { ms, midi, breath: b } = late.shift()!;
+        run.input(ms, { state: { breath: b, pitch: midi }, keys: primaryFingering(midi) });
+      }
+      run.frame(audio.now * 1000);
+    }
+    return known;
+  }
+
+  it("juge chaque note à l'heure où elle est partie, même apprise en retard", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, live());
+    run.start();
+    musician(run, audio);
+    expect(run.score.summary().counts).toEqual({ parfait: score.notes.length, bien: 0, juste: 0, raté: 0, couac: 0 });
+    const heard = run.take.sounds.filter((s) => s.breath);
+    expect(heard.length).toBe(score.notes.length);
+    for (const [i, s] of heard.entries()) expect(Math.abs(s.at - run.timeline.notes[i]!.start)).toBeLessThan(0.011);
+  });
+  it("sans cette patience, elles seraient perdues", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, options());
+    run.start();
+    musician(run, audio);
+    expect(run.score.summary().counts.parfait).toBeLessThan(score.notes.length / 2);
+  });
+  it("dit à l'oreille quelles notes peuvent sonner, et lesquelles se répètent", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, live());
+    run.start();
+    expect(run.awaited).toEqual([]);
+    const known = musician(run, audio);
+    expect(known.length).toBe(score.notes.length);
+    for (const { note, awaited } of known) expect(awaited).toContain(score.notes[note]!.midi);
+    // Deux la de suite : le second est attendu pendant que le premier finit.
+    const again = score.notes.findIndex((n, i) => i > 0 && n.midi === score.notes[i - 1]!.midi);
+    expect(known[again]!.awaited.filter((m) => m === score.notes[again]!.midi).length).toBeLessThanOrEqual(2);
+    expect(Math.max(...known.map((k) => k.awaited.length))).toBeLessThanOrEqual(3);
+  });
+  it("un bruit dans la pièce n'est pas une faute", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, live());
+    run.start();
+    robot(run, audio, 0, 0.5);
+    run.input(audio.now * 1000, { state: { breath: 7, pitch: 80 }, keys: new Set() });
+    run.input(audio.now * 1000 + 20, { state: { breath: 0, pitch: 80 }, keys: new Set() });
+    musician(run, audio);
+    expect(run.score.summary().counts.couac).toBe(0);
+    expect(run.couacs).toEqual([]);
+  });
+  it("en boucle, laisse à la dernière note le temps d'être entendue", () => {
+    const audio = fakeAudio();
+    // La dernière croche part 125 ms avant la fin du passage : on l'apprend quand il est déjà fini.
+    const quick = compileScore({ ...couplet, bpm: 240, sections: [{ name: "Tout", from: 1, to: 2 }], preview: { from: 1, to: 2 }, melody: "r:4 F4:4 A4:4 r:8 Bb4:8 | C5:1", chords: "Ab | Ab" });
+    const run = new Run(quick, audio, live({ mode: "entrainer", loop: true, toMeasure: 1 }));
+    const laps: number[] = [];
+    run.onLap = (s) => { laps.push(s.counts.raté); };
+    run.start();
+    musician(run, audio, () => laps.length > 2);
+    expect(laps.every((missed) => missed === 0)).toBe(true);
+  });
+  it("après une pause, la note qu'on venait de jouer peut se rejouer", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, live());
+    run.start();
+    // On s'arrête juste après le début de la troisième note : le jeu ne l'a pas encore apprise.
+    musician(run, audio, () => run.time >= run.timeline.notes[2]!.start + 0.1);
+    run.pause();
+    expect([...run.results.keys()]).toEqual([0, 1]);
+    audio.now += 3;
+    run.resume();
+    musician(run, audio);
+    expect(run.score.summary().counts.parfait).toBe(score.notes.length);
+  });
+  it("Apprendre : attend la note, et sait que la précédente peut encore sonner", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, live({ mode: "apprendre" }));
+    run.start();
+    const [first, second] = score.notes;
+    expect(run.awaited).toEqual([first!.midi]);
+    run.input(audio.now * 1000, { state: { breath: 1, pitch: first!.midi }, keys: primaryFingering(first!.midi) });
+    expect(run.next).toBe(1);
+    expect(run.awaited).toEqual([first!.midi, second!.midi]);
+    // On ne tient rien : ce n'est pas la bonne note, même si la dernière jouée était celle-là.
+    run.input(audio.now * 1000, { state: { breath: 0, pitch: second!.midi }, keys: new Set() });
+    expect(run.right).toBe(false);
   });
 });
 

@@ -4,7 +4,7 @@
  */
 import type { AudioEngine, BandHandle } from "../audio/types";
 import { instrumentOf, usualFingering, type Instrument } from "../core/instruments";
-import { Judge, plays, type JudgeEvent, type PlayerState } from "../core/judge";
+import { Judge, plays, WINDOWS, type JudgeEvent, type PlayerState } from "../core/judge";
 import type { Fingering } from "../core/keys";
 import { makeTimeline, TICKS, type Score, type TimedNote, type Timeline } from "../core/notation";
 import { WaitingGuide } from "../core/practice";
@@ -37,6 +37,8 @@ export interface RunOptions {
   readonly notes?: { readonly from: number; readonly to: number } | undefined;
   /** Les doigtés à montrer. Sans lui, ceux de l'instrument du morceau. */
   readonly instrument?: Instrument;
+  /** Au micro. `lag` : les secondes que met le son à faire le tour, en plus de ce que l'horloge sait déjà. */
+  readonly live?: { readonly lag: number } | undefined;
 }
 
 export interface Hands {
@@ -46,6 +48,8 @@ export interface Hands {
 
 /** Marge pour laisser arriver un geste avant de déclarer une note manquée. */
 const EVENT_GRACE = 0.03;
+/** Au micro, l'oreille a besoin de temps pour être sûre d'une note : presque toujours moins que ça. */
+const LISTENING = 0.13;
 /** Avance avec laquelle on montre les doigts de la note suivante, au plus. */
 const PREPARE = 0.45;
 /** Temps pour programmer les premiers sons. */
@@ -80,6 +84,8 @@ export class Run {
   readonly #toTick: number;
   readonly #from: number;
   readonly #to: number;
+  /** Temps laissé à un geste pour arriver jusqu'ici. */
+  readonly #grace: number;
   #hands: Hands;
   #judge: Judge;
   #guide: WaitingGuide;
@@ -107,6 +113,7 @@ export class Run {
   constructor(score: Score, audio: AudioEngine, options: RunOptions) {
     this.#audio = audio;
     this.options = options;
+    this.#grace = options.live ? options.live.lag + LISTENING : EVENT_GRACE;
     this.#instrument = options.instrument ?? instrumentOf(score.song);
     this.#hands = { state: { breath: 0, pitch: this.#instrument.lowest }, keys: new Set() };
     this.timeline = makeTimeline(score, options.mode === "apprendre" ? 1 : options.speed);
@@ -167,6 +174,14 @@ export class Run {
     return this.time < held.end - ahead ? held.index : next;
   }
 
+  /** Au micro : les notes qui peuvent sonner dans le son qu'on reçoit maintenant. Une note répétée y est deux fois. */
+  get awaited(): readonly number[] {
+    if (this.options.mode === "apprendre") return this.#notes.slice(Math.max(0, this.#guide.index - 1), this.#guide.index + 1).map((n) => n.midi);
+    if (this.phase !== "joue") return [];
+    const t = this.#audio.heard() - this.#zero - (this.options.live?.lag ?? 0);
+    return this.#notes.filter((n) => t > n.start - WINDOWS.juste && t < n.end + EVENT_GRACE).map((n) => n.midi);
+  }
+
   /** Temps restant du décompte, en temps entiers ; 0 = le morceau est parti. */
   get countdown(): number {
     if (this.phase !== "joue" || this.options.mode === "apprendre" || this.options.replay || this.time >= this.#listenStart()) return 0;
@@ -204,6 +219,8 @@ export class Run {
     if (demo) return true;
     if (autoBreath && mode !== "apprendre") return !this.sounding.wrong;
     const target = this.timeline.notes[this.target];
+    // Au micro, il n'y a pas de doigts à voir sans le son.
+    if (this.options.live && !this.#hands.state.breath) return false;
     if (!this.blowing || mode === "apprendre") return !!target && plays(this.#hands.state, target.midi);
     return this.#expects(this.#heard.pitch);
   }
@@ -218,7 +235,7 @@ export class Run {
   pause(): void {
     if (this.phase !== "joue") return;
     this.phase = "pause";
-    this.#tape.pause(this.time, this.#pitchOf(this.#hands.state));
+    this.#tape.pause(this.#known, this.#pitchOf(this.#hands.state));
     this.#silence();
   }
 
@@ -228,7 +245,7 @@ export class Run {
     this.#lastFrame = Infinity;
     if (this.options.mode === "apprendre") return;
     // On repart au début de la mesure, après un décompte.
-    const paused = Math.max(this.time, this.#from);
+    const paused = Math.max(this.#known, this.#from);
     const measure = this.timeline.score.measures.findLast(
       (m) => m.tick >= this.#fromTick && this.timeline.seconds(m.tick) <= paused + 1e-6,
     );
@@ -285,17 +302,26 @@ export class Run {
     if (this.options.replay) this.#replay(this.#audio.heard() - this.#zero);
     else if (!this.options.demo) {
       const now = this.#audio.heard() - this.#zero - this.options.latency;
-      const judged = now - EVENT_GRACE;
+      const judged = now - this.#grace;
       if (judged >= this.#listenFrom) {
         if (this.#stale) this.#catchUp(this.#listenFrom);
         this.#report(this.#judge.advance(judged));
       }
       this.#sound(now);
     }
-    if (this.time > this.#to + (this.options.loop ? 0 : TAIL)) {
+    if (this.time > this.#to + (this.options.loop ? this.#late : TAIL)) {
       if (this.options.loop) this.#lap();
       else this.#finish();
     }
+  }
+
+  /** Au micro, ce qui vient d'être joué n'est pas encore arrivé jusqu'ici. */
+  get #late(): number {
+    return this.options.live ? this.#grace : 0;
+  }
+  /** Jusqu'où l'on sait déjà tout ce que le joueur a fait. */
+  get #known(): number {
+    return this.time - this.#late;
   }
 
   #countInBeats(): number {
@@ -388,6 +414,7 @@ export class Run {
   /** Au souffle automatique, un soliste joue proprement ce que les doigts choisissent. */
   #voice(): Sounding {
     const { state, keys } = this.#hands;
+    if (this.options.live) return state;
     if (!this.#soloing) return this.#instrument.id === "trompette" ? this.#blown() : state;
     if (this.options.mode !== "apprendre") return this.#soloist.at(this.#audio.clock() - this.#zero, state.pitch, keys.size === 0);
     // Apprendre : on entend ce que font les doigts une fois posés, et le do♯ (aucune clé) quand c'est lui qu'on attend.
@@ -417,6 +444,8 @@ export class Run {
 
   #report(events: readonly JudgeEvent[]): void {
     for (const e of events) {
+      // Au micro, un bruit n'est pas un couac : la pièce aussi fait du bruit.
+      if (this.options.live && e.type === "couac") continue;
       this.#tape.verdict(e);
       this.score.add(e);
       if (e.type === "couac") {

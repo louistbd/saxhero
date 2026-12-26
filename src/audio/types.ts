@@ -1,6 +1,7 @@
 /** Contrat entre le son et le reste du jeu. Implémenté par `createAudioEngine()` dans `engine.ts`. */
 import type { PlayerState } from "../core/judge";
 import type { BandEvent } from "./band";
+import type { Microphone } from "./micro";
 import type { Timeline } from "../core/notation";
 import type { TakeSound } from "../core/take";
 
@@ -92,6 +93,15 @@ export interface AudioEngine {
    * Toutes les heures sont en secondes du fichier : `startAt` des orchestres, et `zero` de la prise.
    */
   recordTake(o: { readonly bands: readonly BandRequest[]; readonly sounds: readonly TakeSound[]; readonly zero: number; readonly seconds: number }, onProgress?: (ratio: number) => void): Promise<Blob>;
+  /** Ouvre un micro : celui de l'ordinateur, ou celui qu'on nomme. Dans un geste du joueur, à qui le navigateur demande son accord. Échoue avec une `MicroError`. */
+  openMicrophone(id?: string): Promise<Microphone>;
+  /** Les micros de l'ordinateur, une fois l'accord donné. */
+  microphones(): Promise<readonly { readonly id: string; readonly name: string }[]>;
+  /**
+   * Le joueur joue de son vrai instrument. Celui du jeu ne double pas : `play` se tait. Ce que le jeu rejoue sonne à la hauteur
+   * du vrai. `transposition` : de la note écrite à la note entendue ; sans elle, l'instrument du jeu revient.
+   */
+  setReal(transposition: number | undefined): void;
   /** Un clic isolé, pour régler la latence. */
   click(at: number, accent: boolean): void;
   setVolumes(volumes: Volumes): void;

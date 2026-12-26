@@ -22,6 +22,26 @@ export const REALS: Readonly<Record<RealId, RealInstrument>> = {
 export const isReal = (id: unknown): id is RealId => typeof id === "string" && Object.hasOwn(REALS, id);
 export const realsOf = (family: InstrumentId): readonly RealInstrument[] => Object.values(REALS).filter(({ player }) => player.id === family);
 
+/** L'instrument du joueur, une fois réglé. */
+export interface Real {
+  readonly id: RealId;
+  /** Entre l'instant où une note est jouée et celui où elle arrive au jeu, en secondes, sans compter la latence que le navigateur connaît déjà. */
+  readonly lag: number;
+  /** Son écart au diapason, en centièmes de demi-ton. */
+  readonly cents: number;
+}
+const LONGEST_LAG = 1;
+/** Un casque très en retard, dont le navigateur annonce trop : le reste du tour peut être négatif. */
+const SHORTEST_LAG = -0.2;
+export const MOST_CENTS = 45;
+/** Relit un réglage gardé dans le navigateur. Au moindre doute, rien : le réglage prend dix secondes. */
+export function readReal(value: unknown, family: InstrumentId): Real | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { id, lag, cents } = value as Record<string, unknown>;
+  const within = (v: unknown, low: number, high: number): v is number => typeof v === "number" && v >= low && v <= high;
+  return isReal(id) && REALS[id].player.id === family && within(lag, SHORTEST_LAG, LONGEST_LAG) && within(cents, -MOST_CENTS, MOST_CENTS) ? { id, lag, cents } : undefined;
+}
+
 /** La note du réglage : un sol, avec trois doigts et sans octave au sax, sans piston à la trompette. */
 export const TUNING_NOTE = 67;
 /** Désaccord accepté, en demi-tons : au-delà, ce serait peut-être la note d'à côté. */

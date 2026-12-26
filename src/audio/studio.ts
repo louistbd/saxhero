@@ -96,8 +96,10 @@ export class Studio {
   readonly #effects: GainNode;
   /** Voix du joueur ; ses sons, son balancement et sa salle sont prêts dans `#players`. */
   #timbre: SaxVoice = VOICES.sax[0]!;
-  /** De la note écrite à la note entendue, pour l'instrument du joueur. */
+  /** De la note écrite à la note entendue, pour l'instrument du joueur dans le jeu. */
   #transposition = PLAYED.sax.transposition;
+  /** La même chose pour son vrai instrument, s'il en joue : celui du jeu n'a alors plus qu'à se taire. */
+  #real: number | undefined;
   readonly #players = new Map<string, Player>();
   #taken = 0;
   /** Ce que joue le joueur en ce moment. */
@@ -162,6 +164,7 @@ export class Studio {
     for (const [name, buffer] of this.#made) twin.#made.set(name, buffer);
     twin.#timbre = this.#timbre;
     twin.#transposition = this.#transposition;
+    twin.#real = this.#real;
     twin.music = this.music;
     for (const [midi, sound] of this.#player(this.#timbre).sounds) twin.#player(this.#timbre).sounds.set(midi, sound);
     const { sax, band, clicks } = (twin.#volumes = this.#volumes);
@@ -197,6 +200,10 @@ export class Studio {
     if (transposition === this.#transposition) return;
     this.play({ breath: 0, pitch: this.#live.state.pitch });
     this.#transposition = transposition;
+  }
+  useReal(transposition: number | undefined): void {
+    this.play({ breath: 0, pitch: this.#live.state.pitch });
+    this.#real = transposition;
   }
   /** Met une voix en place ; une note en cours est reprise avec elle. */
   useVoice(voice: SaxVoice): void {
@@ -365,7 +372,7 @@ export class Studio {
   }
 
   play(next: SaxGesture): void {
-    this.perform(this.#live, next, this.ctx.currentTime);
+    this.perform(this.#live, this.#real === undefined ? next : { ...next, breath: 0 }, this.ctx.currentTime);
   }
   /** Quelqu'un d'autre que le joueur, avec la même voix. Le son sort par `out`. */
   openLine(out: AudioNode): WindLine {
@@ -387,7 +394,8 @@ export class Studio {
       line.quiet = at;
       return undefined;
     }
-    const concert = next.pitch + this.#transposition;
+    const sounds = this.#real ?? this.#transposition;
+    const concert = next.pitch + sounds;
     if (next.wrong) {
       if (old) this.#close(old, at, tongue);
       return this.#shot(this.#quack(duckPitch(concert)), at, MIX.quack, out);
@@ -395,7 +403,7 @@ export class Studio {
     if (!old && at - line.quiet > 0.3) line.phrase = at;
     const attack = next.breath !== before.breath || !old;
     const voice = this.#saxVoice(concert, at, attack, out,
-      attack ? { seconds: next.seconds } : { seconds: next.seconds, from: before.pitch + this.#transposition });
+      attack ? { seconds: next.seconds } : { seconds: next.seconds, from: before.pitch + sounds });
     if (old) this.#close(old, at, attack ? tongue : slur * 0.6, attack ? 0 : slurHold);
     if (voice) this.#open(voice, at, MIX.sax * level * nuance(concert, at - line.phrase), attack);
     line.voice = voice;

@@ -4,6 +4,7 @@ import { TICKS } from "../core/notation";
 import type { TakeSound } from "../core/take";
 import { arrange } from "./band";
 import { heardTime, SteadyClock } from "./clock";
+import { listMicrophones, openMicrophone } from "./micro";
 import { cueOf } from "./music";
 import { Stretcher } from "./stretch";
 import { modelNotes, Studio } from "./studio";
@@ -224,6 +225,9 @@ export function createAudioEngine(): AudioEngine {
       const sound = await offline.startRendering();
       return new Blob([wav([sound.getChannelData(0), sound.getChannelData(1)], sound.sampleRate, PEAK)], { type: "audio/wav" });
     },
+    openMicrophone: (id) => openMicrophone(ctx, id),
+    microphones: listMicrophones,
+    setReal: (transposition) => studio.useReal(transposition),
     click: (at, accent) => void studio.click(at, accent),
     setVolumes: (v) => studio.setVolumes(v),
   };
