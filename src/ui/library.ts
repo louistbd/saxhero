@@ -2,20 +2,27 @@
 import { arrange } from "../audio/band";
 import { effortOf } from "../core/effort";
 import { compileScore, type Level, type SongSource } from "../core/notation";
-import { isMine } from "../core/sheetSong";
+import { isMine, isStyle } from "../core/sheetSong";
 import { readTune, type Tune } from "../core/tune";
 import { SONGS } from "../songs";
 import { tidyMusic } from "./musicFiles";
 
 const KEY = "saxhero.partitions";
 
+const LEVELS: readonly Level[] = ["Facile", "Moyen", "Difficile"];
+/** Ce que les écrans affichent et mesurent d'un morceau est bien là. */
+function whole({ id, title, credit, mood, melody, chords, level, style, bpm, swing, preview, sections }: Partial<SongSource>): boolean {
+  const number = (...values: unknown[]): boolean => values.every((v) => Number.isFinite(v) && (v as number) > 0);
+  return [id, title, credit, mood, melody, chords].every((x) => typeof x === "string") && LEVELS.includes(level!) && isStyle(style)
+    && number(bpm, swing, preview?.from) && Array.isArray(sections) && sections.every((s) => typeof s.name === "string" && number(s.from, s.to));
+}
 /** Une partition abîmée ne doit pas empêcher l'accueil de s'ouvrir. */
 function playable(song: unknown): song is SongSource {
   try {
-    const { recording } = song as SongSource;
+    if (!whole(song as SongSource) || !isMine(song as SongSource)) return false;
     const score = compileScore(song as SongSource);
     // Sur la musique du joueur, il n'y a pas d'orchestre à écrire.
-    return isMine(song as SongSource) && score.notes.length > 0 && (recording !== undefined || arrange(score).length > 0);
+    return score.notes.length > 0 && ((song as SongSource).recording !== undefined || arrange(score).length > 0);
   } catch {
     return false;
   }
@@ -29,7 +36,6 @@ export function mySongs(): readonly SongSource[] {
   }
 }
 
-const LEVELS: readonly Level[] = ["Facile", "Moyen", "Difficile"];
 let ranked: readonly SongSource[] | undefined;
 /** Du plus facile au plus difficile, puis les partitions du joueur, dans l'ordre où il les a ajoutées. */
 export function allSongs(): readonly SongSource[] {

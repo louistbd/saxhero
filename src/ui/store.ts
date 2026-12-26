@@ -86,6 +86,8 @@ function write(key: string, value: unknown): void {
 
 const number = (v: unknown, fallback: number, min: number, max: number): number =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+/** Un rang : de 0 (E) à 5 (S). Tout autre nombre est abîmé. */
+const isRank = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 5;
 const bool = (v: unknown, fallback: boolean): boolean => (typeof v === "boolean" ? v : fallback);
 
 export function parseSettings(raw: Record<string, unknown>): Settings {
@@ -129,7 +131,7 @@ const bestKey = (songId: string, way: Way): string => `${songId}/${way}`;
 
 export function bestOf(songId: string, way: Way): Best | undefined {
   const b = read(BEST_KEY)[bestKey(songId, way)] as Partial<Best> | undefined;
-  return b && typeof b.points === "number" && typeof b.pearls === "number" ? { points: b.points, pearls: b.pearls } : undefined;
+  return b && Number.isFinite(b.points) && b.points! >= 0 && isRank(b.pearls) ? { points: b.points!, pearls: b.pearls } : undefined;
 }
 
 /** Enregistre le score s'il bat le record. Renvoie vrai si c'est un record. */
@@ -148,7 +150,7 @@ const songKey = (songId: string, instrument: InstrumentId): string => (instrumen
 export function rankOf(songId: string, instrument?: InstrumentId): number | undefined {
   const kept = read(RANKS_KEY);
   const ranks = (instrument ? [instrument] : (["sax", "trompette"] as const))
-    .flatMap((i) => [kept[songKey(songId, i)], ...WAYS[i].map((way) => bestOf(songId, way)?.pearls)]).filter((r): r is number => typeof r === "number");
+    .flatMap((i) => [kept[songKey(songId, i)], ...WAYS[i].map((way) => bestOf(songId, way)?.pearls)]).filter(isRank);
   return ranks.length > 0 ? Math.max(...ranks) : undefined;
 }
 /** Le rang qui donne un chapeau : celui de son morceau, ou celui de la tournée entière. */

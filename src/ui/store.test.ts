@@ -49,6 +49,16 @@ describe("records et rangs", () => {
     saveBest("jingle", "souffle", game(500, 3));
     expect(rankOf("jingle")).toBe(3);
   });
+  it("ignore un rang ou un record impossible, et garde les autres", () => {
+    localStorage.setItem("saxhero.rangs", JSON.stringify({ a: 99, b: -1, c: 2.5, d: "S", e: null, bon: 4 }));
+    expect(["a", "b", "c", "d", "e", "bon"].map((id) => rankOf(id))).toEqual([undefined, undefined, undefined, undefined, undefined, 4]);
+    localStorage.setItem("saxhero.records", '{"a/auto":{"points":1e999,"pearls":3},"b/auto":{"points":-5,"pearls":3},"c/auto":{"points":10,"pearls":9},"d/auto":7,"bon/auto":{"points":900,"pearls":3}}');
+    expect(["a", "b", "c", "d", "bon"].map((id) => bestOf(id, "auto"))).toEqual([undefined, undefined, undefined, undefined, { points: 900, pearls: 3 }]);
+    // Une nouvelle partie remplace ce qui était abîmé.
+    expect(saveBest("a", "auto", game(300, 1))).toBe(true);
+    saveRank("a", "sax", 1);
+    expect([bestOf("a", "auto")?.points, rankOf("a")]).toEqual([300, 1]);
+  });
   it("un meilleur score au rang plus bas ne fait rien perdre", () => {
     saveRank("jingle", "sax", 5);
     saveBest("jingle", "auto", game(500, 5));
