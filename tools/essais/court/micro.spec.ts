@@ -5,6 +5,7 @@ import type { SongSource } from "../../../src/core/notation";
 import { RATE } from "../../../src/core/pulse";
 import { band } from "../../../src/core/sound.fixture";
 import type { Tune } from "../../../src/core/tune";
+import type { SoloRun } from "../../../src/ui/soloRun";
 import { bilan, expect, lancer, mains, noter, NOTES, ouvrir, phase, RECORDS, REGLAGES, test } from "../aides";
 import { entendu, fauxMicro, jouerLeMorceau, jouerUnAir, jouerUnSol, REPONSE, repondreAuxClics } from "../musicien";
 
@@ -143,6 +144,18 @@ test("la tablature et le jeu libre écoutent : la note, et si elle est juste", a
   }, ALTO);
   // Cinq notes : de quoi se réécouter.
   await expect(page.getByRole("button", { name: "Réécouter" })).toBeVisible();
+});
+
+test("improviser avec son vrai saxophone : ses notes s'écrivent à leur place", async ({ page }) => {
+  await fauxMicro(page);
+  await ouvrir(page, { reglages: { real: { sax: regle("alto") } } });
+  await prendre(page);
+  await lancer(page, "improviser");
+  // Un temps du morceau d'essai dure 0,4 seconde. Hauteur, premier temps, durée en temps.
+  const air = [[67, 1, 1], [71, 3, 2], [69, 6, 1], [78, 9, 2]] as const;
+  await jouerLeMorceau(page, { air: air.map(([midi, a, duree], index) => ({ index, midi, start: a * 0.4, end: (a + duree) * 0.4 })) });
+  await expect(page.locator(".etiquette .total")).toContainText(/^4notes, dont/, { timeout: 25_000 });
+  expect(await page.evaluate(() => (window.saxhero.run() as unknown as SoloRun).page.score.notes.map((n) => `${n.midi}@${n.tick / 48}+${n.ticks / 48}`).join(" "))).toBe("67@1+1 71@3+2 69@6+1 78@9+2");
 });
 
 test("un ténor écrit son air, puis change une note en la jouant", async ({ page }) => {
