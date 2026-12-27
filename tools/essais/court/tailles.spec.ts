@@ -1,0 +1,56 @@
+/** Un petit portable : une fois les barres du navigateur ôtées, il reste peu de hauteur. Rien ne doit y être coupé ni caché. */
+import type { Page } from "@playwright/test";
+import { expect, ouvrir, quitter, test } from "../aides";
+
+/** Ce qui dépasse de l'écran ou de son cadre, et les boutons qu'autre chose recouvre. Ce qui défile exprès ne compte pas. */
+const coupes = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const nom = (e: Element): string => `${e.tagName.toLowerCase()} « ${(e.getAttribute("aria-label") ?? e.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40)} »`;
+  const defile = (e: Element): boolean => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY);
+  return [...document.querySelectorAll("#app :is(button, select, input, h1, h2, h3, p, kbd, li, canvas.schema)")].flatMap((e) => {
+    const r = e.getBoundingClientRect();
+    // Le chiffre du décompte arrive de très grand : c'est voulu.
+    if (!r.width || !r.height || e.closest(".cache, .decompte") || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return [];
+    let [gauche, haut, droite, bas] = [0, 0, innerWidth, innerHeight];
+    for (let p = e.parentElement; p; p = p.parentElement) {
+      if (defile(p)) return [];
+      const { overflowX, overflowY } = getComputedStyle(p);
+      if (overflowX === "visible" && overflowY === "visible") continue;
+      const c = p.getBoundingClientRect();
+      [gauche, haut, droite, bas] = [Math.max(gauche, c.left), Math.max(haut, c.top), Math.min(droite, c.right), Math.min(bas, c.bottom)];
+    }
+    const trop = Math.max(gauche - r.left, haut - r.top, r.right - droite, r.bottom - bas);
+    if (trop > 3) return [`${nom(e)} coupé de ${Math.round(trop)} px`];
+    const dessus = e.matches("button, select, input") ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : e;
+    return !dessus || e.contains(dessus) || dessus.contains(e) ? [] : [`${nom(e)} caché par ${nom(dessus)}`];
+  });
+});
+
+for (const instrument of ["sax", "trompette"] as const)
+  test(`rien n'est coupé sur un petit portable : ${instrument}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 593 });
+    await ouvrir(page, { vraisMorceaux: true, reglages: { previews: false, instrument, trumpetWelcomed: true } });
+    await expect.poll(() => coupes(page), "accueil").toEqual([]);
+    for (const ecran of ["La tournée", "Ta musique", "Créer", "Mes partitions", "Vestiaire", "Jeu libre", "Tablature", "Réglages"]) {
+      await page.getByRole("button", { name: ecran, exact: true }).click();
+      await expect(page.getByRole("heading", { name: ecran, level: 1 })).toBeVisible();
+      await expect.poll(() => coupes(page), ecran).toEqual([]);
+      if (ecran === "Tablature") {
+        const fiche = page.locator(".tablature .fiche");
+        // Les notes qui ont le plus de doigtés : quatre au sax, trois à la trompette.
+        for (const note of instrument === "sax" ? ["si♭ médium", "fa♯ aigu"] : ["do♯ médium", "mi médium"]) {
+          await page.getByRole("button", { name: note, exact: true }).click();
+          expect(await fiche.evaluate((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]), `la fiche tient : ${note}`).toEqual([0, 0]);
+          await expect.poll(() => coupes(page), note).toEqual([]);
+        }
+      }
+      await page.getByRole("button", { name: "Retour" }).click();
+      await expect(page.locator(".morceaux")).toBeVisible();
+    }
+    for (const mode of ["Jouer", "Apprendre", "S'entraîner"]) {
+      await page.getByRole("button", { name: mode, exact: true }).click();
+      await expect(page.locator(".jeu, .apprendre").first()).toBeVisible();
+      await expect.poll(() => coupes(page), mode).toEqual([]);
+      if (mode === "Apprendre") await page.getByRole("button", { name: "Quitter" }).click(); else await quitter(page);
+      await expect(page.locator(".morceaux")).toBeVisible();
+    }
+  });

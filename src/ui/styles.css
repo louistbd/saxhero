@@ -411,8 +411,9 @@ progress::-moz-progress-bar { background: var(--or); }
 .notes { padding: 0 1.8rem; min-height: 0; display: flex; flex-direction: column; gap: 1rem; }
 .registres { display: grid; gap: .6rem; }
 .registre { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-.registre h3 { width: 7.6rem; font-size: 1rem; color: #fff; -webkit-text-stroke: .28em var(--encre); paint-order: stroke fill; }
-.note { min-width: 2.9rem; padding: .3rem .4rem; border-width: .16rem; border-radius: .7rem; box-shadow: 0 .2rem 0 var(--encre); font: 400 1rem/1.2 var(--titre); }
+.registre h3 { width: 8rem; white-space: nowrap; font-size: 1rem; color: #fff; -webkit-text-stroke: .28em var(--encre); paint-order: stroke fill; }
+/* Seize notes sur la première ligne du sax : elles tiennent toutes sur un écran large. */
+.note { min-width: 2.7rem; padding: .3rem .3rem; border-width: .16rem; border-radius: .7rem; box-shadow: 0 .2rem 0 var(--encre); font: 400 1rem/1.2 var(--titre); }
 .note.alteree { background: #E4D8F4; }
 .note[aria-pressed="true"], .doigte-choix[aria-pressed="true"] { background: var(--or); }
 .tablature .fiche { flex-direction: row; gap: 2rem; align-self: flex-start; }
@@ -432,7 +433,29 @@ progress::-moz-progress-bar { background: var(--or); }
 .tablature.trompette .doigte { flex-direction: column; align-items: flex-start; }
 .tablature.trompette .doigtes { align-self: center; }
 .tablature.trompette .doigte-choix { gap: .6rem; padding: .9rem .8rem .7rem; }
+/* Trois doigtés pour la même note : des pistons plus petits, pour que tout tienne. */
+.tablature.trompette .fiche:has(.doigte-choix:nth-child(3)) {
+  padding-inline: 1.2rem; gap: .6rem;
+  & .fiche-note { flex: none; } & h2 strong { font-size: 3.4rem; }
+  & .doigtes { gap: .5rem; } & .doigte-choix { padding-inline: .5rem; }
+  & .pistons { gap: .2rem; } & .pistons i { width: 1.8rem; height: 1.8rem; font-size: 1rem; }
+}
 .trompette-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Écran bas, comme un petit portable : la fiche du sax passe à droite du clavier, avec un seul schéma, ou se passe de schéma. */
+@media (max-height: 700px) and (min-width: 1200px) {
+  .tablature:not(.trompette) .fiche { position: absolute; left: 44rem; bottom: 5.6rem; }
+  .tablature:not(.trompette) .doigtes { display: grid; grid-template: repeat(3, 1fr) / auto; align-items: center; gap: .6rem; }
+  .tablature:not(.trompette) .doigte-choix { grid-column: 2; max-width: 9.5rem; line-height: 1.15; }
+  .tablature:not(.trompette) .doigte-choix[aria-pressed="true"] { grid-area: 1 / 1 / -1 / 2; max-width: 8rem; }
+  .tablature:not(.trompette) .doigte-choix[aria-pressed="false"] .schema { display: none; }
+}
+@media (max-height: 700px) and (max-width: 1199px) {
+  .tablature:not(.trompette) .fiche { padding: .3rem 1.2rem .5rem; gap: 1.4rem; align-items: center; }
+  .tablature:not(.trompette) .fiche-note { gap: .2rem; flex: none; }
+  .tablature:not(.trompette) .fiche-note h2 strong { font-size: 2rem; }
+  .tablature:not(.trompette) :is(.schema, .credit) { display: none; }
+}
+@media (max-height: 620px) { .tablature.trompette .fiche { padding-block: .5rem; } .tablature.trompette .fiche-note { gap: .35rem; } .tablature.trompette .fiche-note h2 strong { font-size: 3.4rem; } }
 .poste { padding: .8rem 1.8rem 1.4rem; display: flex; align-items: flex-end; gap: 1.4rem; flex-wrap: wrap; }
 .etui { position: relative; min-height: 0; }
 .tablature .etui { grid-area: 1 / 2 / 4 / 3; z-index: -1; }
