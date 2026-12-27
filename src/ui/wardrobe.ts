@@ -86,7 +86,7 @@ export function wardrobeScreen(app: App): Screen {
       : goal ? `Rang ${goal.rank} sur ${hat.song.title} pour ${it} ${goal.rank === "S" ? "faire briller" : "gagner"}.` : "Rang S : il brille de mille feux.".replace("il", it === "la" ? "elle" : "il");
     go.textContent = elsewhere?.go ?? "Aller au morceau";
     go.hidden = !goal || (!hat.song && !elsewhere);
-    void loadScene(app.instrument, place(), hat.id);
+    void loadScene(app, place(), hat.id);
   }
   const place = (): string => hats[at]!.song?.id ?? hats[at]!.elsewhere?.decor ?? SONGS[0]!.id;
 

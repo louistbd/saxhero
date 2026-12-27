@@ -110,7 +110,7 @@ export function tourScreen(app: App): Screen {
     old.replaceWith(sheet);
     steps.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
     pick(nextSong(s, rankOf, last));
-    void loadScene(app.instrument, s.stop.id, app.hat.id).then(() => { if (at === i) decor = s.stop.id; });
+    void loadScene(app, s.stop.id, app.hat.id).then(() => { if (at === i) decor = s.stop.id; });
   }
 
   const back = (): void => { app.audio.effect("retour"); app.show(homeScreen); };

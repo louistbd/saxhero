@@ -1,4 +1,5 @@
 /** Fluidité : combien d'images par seconde, et combien de temps le jeu lui-même prend pour dessiner. */
+import type { Page } from "@playwright/test";
 import { expect, lancer, noter, ouvrir, test } from "../aides";
 
 test("le dessin d'une image laisse de la marge", async ({ page }) => {
@@ -72,4 +73,42 @@ test("la partition défile sans à-coups, même quand l'heure du son en a", asyn
   noter(`à-coups d'une image à l'autre : heure du son ${dire(sauts.entendue)} ; partition ${dire(sauts.montree)} (${sauts.images} images)`);
   expect(sauts.images).toBeGreaterThan(30);
   expect(sauts.montree.presque).toBeLessThan(0.7);
+});
+
+/** Compte les images posées sur les canevas pendant `ms`. */
+const dessins = (page: Page, ms: number): Promise<number> => page.evaluate(async (ms) => {
+  const fenetre = window as unknown as { dessins?: number };
+  if (fenetre.dessins === undefined) {
+    const proto = CanvasRenderingContext2D.prototype;
+    const dessiner = proto.drawImage;
+    proto.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
+      fenetre.dessins!++;
+      return (dessiner as (...a: unknown[]) => void).apply(this, a);
+    } as typeof proto.drawImage;
+  }
+  fenetre.dessins = 0;
+  await new Promise((r) => setTimeout(r, ms));
+  return fenetre.dessins;
+}, ms);
+
+test("quand rien ne bouge, l'accueil ne se redessine pas ; dès qu'on choisit un morceau, si", async ({ page }) => {
+  await ouvrir(page, { vraisMorceaux: true });
+  await page.waitForTimeout(1500);
+  // Une image par seconde au plus, de trois dessins : le décor, le canard, son chapeau. Il y en avait cent quatre-vingts.
+  expect(await dessins(page, 3000)).toBeLessThanOrEqual(12);
+  const change = dessins(page, 1000);
+  await page.keyboard.press("ArrowDown");
+  expect(await change).toBeGreaterThanOrEqual(3);
+  expect(await page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>("canvas.decor")!;
+    const { data } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+    // Ni vide, ni le fond uni d'attente : un vrai décor.
+    return new Set(Array.from({ length: 400 }, (_, i) => data.slice(i * 4000, i * 4000 + 3).join())).size;
+  })).toBeGreaterThan(50);
+});
+
+test("le décor animé, lui, vit à chaque image", async ({ page }) => {
+  await ouvrir(page, { reglages: { motion: true } });
+  await page.waitForTimeout(1500);
+  expect(await dessins(page, 2000)).toBeGreaterThan(90);
 });

@@ -25,7 +25,7 @@ export async function loadEcho(app: App, from: Jam | undefined): Promise<((app: 
   const jam = from ?? JAMS[0]!;
   await app.audio.unlock();
   const partner = app.audio.loadVoice(PARTNER[app.instrument].voice).then(() => true, (error: unknown) => { console.warn(error); return false; });
-  const ready = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, partner, loadScene(app.instrument, jam.decor, app.hat.id)]);
+  const ready = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, partner, loadScene(app, jam.decor, app.hat.id)]);
   return ready[0] && ready[1] ? (a) => echoScreen(a, jam, from) : undefined;
 }
 

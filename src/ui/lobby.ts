@@ -1,6 +1,7 @@
 /** Le fond vivant des menus : le décor du morceau, et le canard qui joue. */
 import type { HeroAct } from "../render/heros-data";
-import { drawBackdrop, drawConfetti, drawHero, hatReady, rightOf, type HatView } from "../render/scene";
+import { pictures } from "../render/pictures";
+import { decorReady, drawBackdrop, drawConfetti, drawHero, hatReady, rightOf, type HatView } from "../render/scene";
 import type { App } from "./app";
 import { surface } from "./dom";
 
@@ -39,11 +40,19 @@ export function createDresser(app: App): (delay?: number) => HatView {
   };
 }
 
+/** Une image immobile est redessinée quand même de temps en temps, au cas où le navigateur l'aurait perdue. En millisecondes. */
+const REFRESH = 1000;
+
 export function createLobby(app: App): Lobby {
   const view = surface("decor", app.instrument === "sax" ? "Un canard joue du saxophone" : "Un canard joue de la trompette");
   const dress = createDresser(app);
   let beat = 0;
   let last = performance.now();
+  /** Le dernier décor prêt : il reste jusqu'à ce que le suivant le soit. */
+  let backdrop: { readonly song: string; readonly mirror: boolean } | undefined;
+  /** Ce qui est à l'écran, et depuis quand. */
+  let shown = "";
+  let drawnAt = -Infinity;
   return {
     canvas: view.canvas,
     draw({ song, bpm, at, size, floor = 0.955, mirror = false, act = "joue", level = 1 }) {
@@ -53,14 +62,21 @@ export function createLobby(app: App): Lobby {
       const { width, height } = view;
       if (width < 100 || height < 100) return;
       const { calm, instrument } = app;
+      if (!backdrop || decorReady(song)) backdrop = { song, mirror };
+      const hat = dress();
+      // Au calme, rien ne bouge tout seul : on ne redessine que ce qui a changé. Le ventilateur de l'ordinateur se tait.
+      const wanted = [backdrop.song, backdrop.mirror, instrument, act, level, at, size, floor, width, height, devicePixelRatio, hat.id, hat.shiny, pictures.arrivals].join("|");
+      if (calm && !hat.change && wanted === shown && now - drawnAt < REFRESH) return;
+      shown = wanted;
+      drawnAt = now;
       const tall = Math.min(height * size, width * 0.5);
       // Le sax peut sortir un peu de l'image. La trompette s'y perdrait presque toute : le canard se décale.
       const x = instrument === "sax" ? width * at : Math.min(width * at, width * 0.985 - rightOf(instrument, 0, tall));
       const ctx = view.begin();
-      const scene = { song, beat, level, calm, mirror };
+      const scene = { ...backdrop, beat, level, calm };
       drawBackdrop(ctx, { x: 0, y: 0, width, height }, scene);
       if (level >= 4 && !calm) drawConfetti(ctx, { x: 0, y: 0, width, height }, beat, 60);
-      drawHero(ctx, x, height * floor, tall, { instrument, act, beat, blowing: act === "joue", calm, hat: dress() });
+      drawHero(ctx, x, height * floor, tall, { instrument, act, beat, blowing: act === "joue", calm, hat });
     },
     destroy: () => view.destroy(),
   };

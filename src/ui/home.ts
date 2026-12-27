@@ -183,7 +183,7 @@ export function homeScreen(app: App): Screen {
     card.el.append(modes, what);
     center(!app.calm);
     wear(el, themeOf(song));
-    void loadScene(app.instrument, song.id, app.hat.id);
+    void loadScene(app, song.id, app.hat.id);
     if (!app.calm) card.el.animate([{ transform: "scale(.94)" }, { transform: "scale(1.025)", offset: 0.45 }, { transform: "none" }], { duration: 260, easing: "ease-out" });
     preview.play(chosenSong());
   }

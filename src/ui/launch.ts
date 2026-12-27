@@ -26,7 +26,7 @@ export function createLauncher(app: App): Launcher {
       await app.audio.unlock();
       app.audio.effect("valider");
       const song = app.fit(source);
-      const [ready, music] = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, app.openMusic(song), loadScene(app.instrument, app.sceneOf(song), app.hat.id)]);
+      const [ready, music] = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, app.openMusic(song), loadScene(app, app.sceneOf(song), app.hat.id)]);
       if (mine === request) waiting = undefined;
       if (!ready || mine !== request) return;
       const play = (a: App): Screen => (mode === "apprendre" ? learnScreen(a, song) : gameScreen(a, song, mode));

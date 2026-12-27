@@ -1,10 +1,10 @@
 /** Le décor vivant autour de la partition : la scène, le canard, le public, et tout ce qui saute aux yeux. */
 import type { InstrumentId } from "../core/instruments";
-import { publicFile } from "../files";
 import { DECORS, HATS, HERO, TRUMPETER, type HeroAct } from "./heros-data";
 import { seeded } from "./layers";
 import { drawLettering } from "./lettering";
 import { PALETTE, withAlpha } from "./palette";
+import { pictures, posesOf } from "./pictures";
 import { drawNoteHead } from "./staff";
 import type { Box, NoteResult } from "./types";
 
@@ -15,33 +15,14 @@ const { encre: INK } = PALETTE;
 /** Le canard et son instrument. Les deux planches ont les mêmes cases et les mêmes poses, donc les mêmes chapeaux. */
 const PLAYERS: Readonly<Record<InstrumentId, { readonly file: string; readonly right: number; readonly bellX: number; readonly bellY: number }>> = { sax: HERO, trompette: TRUMPETER };
 
-const images = new Map<string, HTMLImageElement>();
 /** Le décor d'un morceau. Une partition ajoutée, « partition-bossa-1x2y3z », prend celui de son style. */
 export const decorOf = (song: string): string | undefined => DECORS[song] ?? DECORS[song.replace(/-[^-]*$/, "")];
-
-/** Une image de `public`, prête ou en route. */
-function picture(path: string): HTMLImageElement | undefined {
-  if (!path) return undefined;
-  let img = images.get(path);
-  if (!img) {
-    img = new Image();
-    img.src = publicFile(path);
-    images.set(path, img);
-  }
-  return img.complete && img.naturalWidth > 0 ? img : undefined;
-}
-/** Vrai quand une image est là, absente ou ratée : il n'y a plus rien à attendre. */
-function settled(path: string): boolean {
-  picture(path);
-  return !path || images.get(path)!.complete;
-}
-/** Prépare les images d'un morceau, le canard et le chapeau porté avant de jouer. */
-export async function loadScene(instrument: InstrumentId, song: string, hat = ""): Promise<void> {
-  const paths = [decorOf(song) ?? "", PLAYERS[instrument].file, HATS[hat]?.file ?? ""].filter(Boolean);
-  await Promise.all(paths.map(async (path) => {
-    picture(path);
-    await images.get(path)!.decode().catch(() => undefined);
-  }));
+/** Le décor est-il prêt à être montré ? */
+export const decorReady = (song: string): boolean => pictures.settled(decorOf(song) ?? "");
+/** Prépare les images d'un morceau, le canard et le chapeau porté avant de jouer. Au calme, les petites planches suffisent. */
+export async function loadScene({ instrument, calm }: { readonly instrument: InstrumentId; readonly calm: boolean }, song: string, hat = ""): Promise<void> {
+  const sheets = [PLAYERS[instrument].file, HATS[hat]?.file ?? ""];
+  await Promise.all([decorOf(song) ?? "", ...sheets.map(posesOf), ...(calm ? [] : sheets)].map((path) => pictures.load(path)));
 }
 
 export interface SceneView {
@@ -84,10 +65,10 @@ function drawSnow(ctx: Ctx, box: Box, beat: number): void {
 /** La scène, et sa lumière qui monte avec la série. */
 export function drawBackdrop(ctx: Ctx, box: Box, view: SceneView): void {
   const { x, y, width, height } = box;
-  const img = picture(decorOf(view.song) ?? "");
+  const img = pictures.get(decorOf(view.song) ?? "");
   if (img) {
-    const zoom = Math.max(width / img.naturalWidth, height / img.naturalHeight) * (view.calm ? 1 : 1.015 + pulseOf(view.beat) * 0.006);
-    const [w, h] = [img.naturalWidth * zoom, img.naturalHeight * zoom];
+    const zoom = Math.max(width / img.width, height / img.height) * (view.calm ? 1 : 1.015 + pulseOf(view.beat) * 0.006);
+    const [w, h] = [img.width * zoom, img.height * zoom];
     ctx.save();
     if (view.mirror) { ctx.translate(2 * x + width, 0); ctx.scale(-1, 1); }
     ctx.drawImage(img, x + (width - w) / 2, y + (height - h) / 2, w, h);
@@ -133,45 +114,46 @@ export interface HatView {
 /** Le nouveau chapeau tombe du ciel et touche la tête à cet instant, en secondes. */
 export const HAT_LANDING = 0.42;
 
-const hatBoxes = new Map<string, readonly Box[]>();
-/** Où est vraiment le chapeau dans chacune de ses cases : mesuré une fois, sur une copie quatre fois plus petite. */
-function hatBox(id: string, img: HTMLImageElement, frame: number): Box {
+/** Une case des planches, la même pour le canard et son chapeau. `still` : dans les petites, celles du jeu calme. */
+interface Cell { readonly still: boolean; readonly column: number; readonly row: number }
+const sheetOf = (file: string, { still }: Pick<Cell, "still">): ImageBitmap | undefined => pictures.get(still ? posesOf(file) : file);
+
+const hatBoxes = new Map<string, Box>();
+/** Où est vraiment le chapeau dans sa case : mesuré une fois, sur une copie quatre fois plus petite. */
+function hatBox(id: string, img: ImageBitmap, { still, column, row }: Cell): Box {
+  const key = `${id}|${still}|${column}|${row}`;
+  const known = hatBoxes.get(key);
+  if (known) return known;
   const { width, height } = HATS[id]!;
-  let boxes = hatBoxes.get(id);
-  if (!boxes) {
-    const k = 4;
-    const small = document.createElement("canvas");
-    small.width = Math.ceil(img.naturalWidth / k);
-    small.height = Math.ceil(img.naturalHeight / k);
-    const ctx = small.getContext("2d", { willReadFrequently: true })!;
-    ctx.drawImage(img, 0, 0, img.naturalWidth / k, img.naturalHeight / k);
-    const { data } = ctx.getImageData(0, 0, small.width, small.height);
-    boxes = Array.from({ length: HERO.columns * Math.round(img.naturalHeight / height) }, (_, i) => {
-      const [x0, y0] = [((i % HERO.columns) * width) / k, (Math.floor(i / HERO.columns) * height) / k];
-      let [left, top, right, bottom] = [width, height, 0, 0];
-      for (let y = Math.ceil(y0); y < Math.floor(y0 + height / k); y++)
-        for (let x = Math.ceil(x0); x < Math.floor(x0 + width / k); x++) {
-          if (data[(y * small.width + x) * 4 + 3]! < 40) continue;
-          [left, top] = [Math.min(left, (x - x0) * k), Math.min(top, (y - y0) * k)];
-          [right, bottom] = [Math.max(right, (x + 1 - x0) * k), Math.max(bottom, (y + 1 - y0) * k)];
-        }
-      return right > left ? { x: left, y: top, width: right - left, height: bottom - top } : { x: 0, y: 0, width, height };
-    });
-    hatBoxes.set(id, boxes);
-  }
-  return boxes[frame] ?? boxes[0]!;
+  const k = 4;
+  const [w, h] = [Math.floor(width / k), Math.floor(height / k)];
+  const small = document.createElement("canvas");
+  small.width = w;
+  small.height = h;
+  const ctx = small.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(img, column * width, row * height, width, height, 0, 0, width / k, height / k);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  let [left, top, right, bottom] = [w, h, 0, 0];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3]! < 40) continue;
+      [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x + 1), Math.max(bottom, y + 1)];
+    }
+  const box = right > left ? { x: left * k, y: top * k, width: (right - left) * k, height: (bottom - top) * k } : { x: 0, y: 0, width, height };
+  hatBoxes.set(key, box);
+  return box;
 }
 
-/** Le chapeau, dans le repère du canard : pieds en (0, 0). `frame` est la case du canard. */
-function drawHat(ctx: Ctx, id: string, frame: number, scale: number, height: number, shine: number | undefined): void {
+/** Le chapeau, dans le repère du canard : pieds en (0, 0). */
+function drawHat(ctx: Ctx, id: string, cell: Cell, scale: number, height: number, shine: number | undefined): void {
   const sheet = HATS[id];
-  const img = sheet && picture(sheet.file);
+  const img = sheet && sheetOf(sheet.file, cell);
   if (!img) return;
   const [w, h] = [sheet.width, sheet.height];
   const [x, y] = [(sheet.x - HERO.footX) * scale, (sheet.y - HERO.footY) * scale];
-  ctx.drawImage(img, (frame % HERO.columns) * w, Math.floor(frame / HERO.columns) * h, w, h, x, y, w * scale, h * scale);
+  ctx.drawImage(img, cell.column * w, cell.row * h, w, h, x, y, w * scale, h * scale);
   if (shine === undefined) return;
-  const box = hatBox(id, img, frame);
+  const box = hatBox(id, img, cell);
   const [left, top] = [x + box.x * scale, y + box.y * scale];
   for (let i = 0; i < 6; i++) {
     // Chaque étoile s'allume à son tour, sur deux temps.
@@ -186,12 +168,10 @@ const ICON = { width: 280, height: 210 } as const;
 export async function paintHat(canvas: HTMLCanvasElement, id: string, owned: boolean): Promise<void> {
   const sheet = HATS[id];
   if (!sheet) return;
-  picture(sheet.file);
-  await images.get(sheet.file)!.decode().catch(() => undefined);
-  const img = picture(sheet.file);
+  const img = await pictures.load(posesOf(sheet.file));
   const ctx = canvas.getContext("2d");
   if (!img || !ctx) return;
-  const box = hatBox(id, img, 0);
+  const box = hatBox(id, img, { still: true, column: 0, row: 0 });
   canvas.width = ICON.width;
   canvas.height = ICON.height;
   const zoom = Math.min(ICON.width / box.width, ICON.height / box.height) * 0.96;
@@ -204,29 +184,37 @@ export async function paintHat(canvas: HTMLCanvasElement, id: string, owned: boo
   ctx.globalCompositeOperation = "source-over";
 }
 /** L'image de ce chapeau est-elle prête à être portée ? */
-export const hatReady = (id: string): boolean => settled(HATS[id]?.file ?? "");
+export const hatReady = (id: string): boolean => pictures.settled(posesOf(HATS[id]?.file ?? ""));
+
+const ACTS = Object.keys(HERO.acts) as readonly HeroAct[];
+/** La case à montrer. Au calme, ou tant que les grandes planches arrivent, le canard et son chapeau gardent la pose. */
+function cellOf(view: HeroView): Cell {
+  const sheets = [PLAYERS[view.instrument].file, (view.hat && HATS[view.hat.id]?.file) ?? ""];
+  if (view.calm || !sheets.map((file) => pictures.settled(file)).every(Boolean)) return { still: true, column: ACTS.indexOf(view.act), row: 0 };
+  const act = HERO.acts[view.act];
+  const step = view.since === undefined ? Math.floor((view.beat / act.beats) * act.frames) : Math.min(act.frames - 1, Math.floor((view.since / 0.45) * act.frames));
+  const frame = act.first + (((step % act.frames) + act.frames) % act.frames);
+  return { still: false, column: frame % HERO.columns, row: Math.floor(frame / HERO.columns) };
+}
 
 /** Le canard, pieds posés en (x, y). Il se tasse et s'étire sur le temps. */
 export function drawHero(ctx: Ctx, x: number, y: number, height: number, view: HeroView): void {
-  const img = picture(PLAYERS[view.instrument].file);
+  const cell = cellOf(view);
+  const img = sheetOf(PLAYERS[view.instrument].file, cell);
   // On attend le chapeau pour ne jamais montrer le canard tête nue.
   if (!img || (view.hat && !hatReady(view.hat.id))) return;
-  const act = HERO.acts[view.act];
   const scale = height / HERO.tall;
-  const step = view.calm ? 0 : view.since === undefined ? Math.floor((view.beat / act.beats) * act.frames) : Math.min(act.frames - 1, Math.floor((view.since / 0.45) * act.frames));
-  const frame = act.first + (((step % act.frames) + act.frames) % act.frames);
-  const [sx, sy] = [(frame % HERO.columns) * HERO.width, Math.floor(frame / HERO.columns) * HERO.height];
   const bounce = view.calm ? 0 : pulseOf(view.beat);
   const puff = view.blowing && !view.calm ? 0.012 : 0;
   ctx.save();
   ctx.translate(x, y);
   if (view.act === "couac" && view.since !== undefined && !view.calm) ctx.rotate(Math.sin(view.since * 60) * 0.05 * Math.max(0, 1 - view.since * 2.4));
   ctx.scale(1 + bounce * 0.03 + puff, 1 - bounce * 0.035 + puff);
-  ctx.drawImage(img, sx, sy, HERO.width, HERO.height, -HERO.footX * scale, -HERO.footY * scale, HERO.width * scale, HERO.height * scale);
+  ctx.drawImage(img, cell.column * HERO.width, cell.row * HERO.height, HERO.width, HERO.height, -HERO.footX * scale, -HERO.footY * scale, HERO.width * scale, HERO.height * scale);
   if (view.hat) {
     const { id, shiny, change } = view.hat;
     const since = change ? change.since : Infinity;
-    if (since < 0) drawHat(ctx, change!.from, frame, scale, height, undefined);
+    if (since < 0) drawHat(ctx, change!.from, cell, scale, height, undefined);
     else {
       // L'ancien s'envole en tournant, le nouveau tombe et rebondit un peu.
       if (since < 0.8) {
@@ -235,13 +223,13 @@ export function drawHero(ctx: Ctx, x: number, y: number, height: number, view: H
         ctx.translate(0, -height * 0.85);
         ctx.rotate(-since * 7);
         ctx.translate(0, height * 0.85);
-        drawHat(ctx, change!.from, frame, scale, height, undefined);
+        drawHat(ctx, change!.from, cell, scale, height, undefined);
         ctx.restore();
       }
       const fall = Math.min(1, since / HAT_LANDING);
       const hop = since > HAT_LANDING && since < HAT_LANDING + 0.26 ? Math.sin(((since - HAT_LANDING) / 0.26) * Math.PI) * 0.045 : 0;
       ctx.translate(0, -height * ((1 - fall * fall) * 1.3 + hop));
-      drawHat(ctx, id, frame, scale, height, shiny ? (view.calm ? 0.5 : view.beat) : undefined);
+      drawHat(ctx, id, cell, scale, height, shiny ? (view.calm ? 0.5 : view.beat) : undefined);
     }
   }
   ctx.restore();

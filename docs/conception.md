@@ -185,6 +185,10 @@ aussitôt, de mémoire. Douze phrases, de deux à neuf notes. C'est ainsi que le
 - L'horloge audio est la seule référence de temps. La latence est compensée et réglable.
 - Sons : échantillons libres retravaillés pour les sax, les trompettes et l'orchestre, le reste est calculé. La liste, les
   licences et les modifications sont dans [CREDITS.md](../CREDITS.md). Seul l'instrument choisi se charge.
+- Les grandes images sont décompressées à l'avance, à côté du jeu, et gardées prêtes (`src/render/pictures.ts`) : un écran s'ouvre sans se figer.
+  Le jeu calme ne montre qu'une image de chaque geste. Elles ont leurs petites planches, à refaire avec `tools/poses.py` quand on change un
+  personnage ou un chapeau.
+- Quand rien ne bouge, rien ne se redessine : un menu immobile ne fait pas travailler l'ordinateur.
 
 ## Sécurité
 
