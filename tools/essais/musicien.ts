@@ -22,6 +22,8 @@ declare global {
       /** Combien de fois le jeu a demandé le micro, et combien il en tient encore. */
       demandes: number;
       ouverts(): number;
+      /** Le temps que met le son du musicien à traverser le faux micro, en millisecondes, relevé à chaque note. Il dépend du navigateur. */
+      trajets: number[];
     };
   }
 }
@@ -33,12 +35,37 @@ export const REPONSE = 0.09;
 export async function fauxMicro(page: Page, { refus, micros = ["Micro d'essai"] }: { refus?: string; micros?: readonly string[] } = {}): Promise<void> {
   await page.addInitScript(({ refus, micros }) => {
     let jeu: AudioContext | undefined;
+    /** Le même son avant et après le faux micro. */
+    let avant: AnalyserNode | undefined, apres: AnalyserNode | undefined;
+    const temoin = (source: AudioNode): AnalyserNode => {
+      const oreille = new AnalyserNode(jeu!, { fftSize: 32768 });
+      source.connect(oreille).connect(new GainNode(jeu!, { gain: 0 })).connect(jeu!.destination);
+      return oreille;
+    };
     const Contexte = window.AudioContext;
     window.AudioContext = class extends Contexte {
       constructor(options?: AudioContextOptions) {
         super(options);
         jeu ??= this;
       }
+      override createMediaStreamSource(flux: MediaStream): MediaStreamAudioSourceNode {
+        const source = super.createMediaStreamSource(flux);
+        apres = temoin(source);
+        return source;
+      }
+    };
+    /** Où commence la dernière note qu'entend cette oreille, compté depuis la fin de ce qu'elle garde. Rien si elle n'a pas entendu de silence avant. */
+    const attaque = (oreille: AnalyserNode): number | undefined => {
+      const son = new Float32Array(32768);
+      oreille.getFloatTimeDomainData(son);
+      const pas = 32, calme = Math.round(jeu!.sampleRate * 0.015);
+      const fort = (de: number): boolean => son.subarray(de, de + pas).some((x) => Math.abs(x) > 0.004);
+      let muet = 0, debut: number | undefined;
+      for (let i = 0; i + pas <= son.length; i += pas) {
+        if (!fort(i)) muet += pas;
+        else { if (muet >= calme) debut = i; muet = 0; }
+      }
+      return debut === undefined ? undefined : son.length - debut;
     };
     let bouche: GainNode | undefined;
     let sons: OscillatorNode[] = [];
@@ -47,7 +74,7 @@ export async function fauxMicro(page: Page, { refus, micros = ["Micro d'essai"] 
     // Les harmoniques d'une anche : ni sinus, ni fondamentale trop forte.
     const anche = (): PeriodicWave => jeu!.createPeriodicWave(new Float32Array(9), Float32Array.from([0, 0.55, 0.8, 0.5, 0.42, 0.3, 0.2, 0.12, 0.08]));
     window.musicien = {
-      refus, demandes: 0,
+      refus, demandes: 0, trajets: [],
       ouverts: () => pistes.filter((p) => p.readyState === "live").length,
       jouer(notes) {
         const onde = anche();
@@ -62,6 +89,11 @@ export async function fauxMicro(page: Page, { refus, micros = ["Micro d'essai"] 
           son.start(de);
           son.stop(a + 0.01);
           sons.push(son);
+          // Un peu avant la fin de la note, on compare son début des deux côtés du micro.
+          setTimeout(() => {
+            const [la, ici] = [avant && attaque(avant), apres && attaque(apres)];
+            if (la !== undefined && ici !== undefined) window.musicien.trajets.push(Math.round(((la - ici) / jeu!.sampleRate) * 1000));
+          }, Math.max(0, (a - 0.04 - jeu!.currentTime) * 1000));
         }
       },
       taire() { for (const son of sons) son.disconnect(); sons = []; },
@@ -73,6 +105,7 @@ export async function fauxMicro(page: Page, { refus, micros = ["Micro d'essai"] 
         if (window.musicien.refus) throw new DOMException("Refusé pour l'essai", window.musicien.refus);
         const sortie = jeu!.createMediaStreamDestination();
         entree().connect(sortie);
+        avant ??= temoin(entree());
         pistes.push(sortie.stream.getAudioTracks()[0]!);
         return sortie.stream;
       },
@@ -141,3 +174,13 @@ export async function jouerLeMorceau(page: Page, { retard = 0, reponse = REPONSE
     window.musicien.jouer(run().timeline.notes.map((n) => ({ midi: n.midi + transposition + (fausses.includes(n.index) ? 2 : 0), de: zero + n.start, a: zero + n.end - 0.03 })));
   }, { retard, reponse, fausses });
 }
+
+/** Ce que le jeu a entendu de la partie finie : chaque note, celle qu'il attendait à ce moment, et l'écart ; et ce que le faux micro a ajouté. À lire quand un essai échoue. */
+export const entendu = (page: Page): Promise<string> => page.evaluate(() => {
+  const { app, run } = window.saxhero;
+  const { take, timeline } = run();
+  return `trajet du faux micro ${window.musicien.trajets.splice(0).join(" ")} ms ; retard réglé ${Math.round((app.real?.lag ?? 0) * 1000)} ms ; entendu ` + take.sounds.filter((s) => s.breath).map((s) => {
+    const n = timeline.notes.reduce((a, b) => (Math.abs(b.start - s.at) < Math.abs(a.start - s.at) ? b : a));
+    return `${s.pitch}${s.pitch === n.midi ? "" : ` au lieu de ${n.midi}`} (${Math.round((s.at - n.start) * 1000)} ms)`;
+  }).join(", ");
+});

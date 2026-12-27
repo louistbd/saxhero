@@ -5,8 +5,8 @@ import type { SongSource } from "../../../src/core/notation";
 import { RATE } from "../../../src/core/pulse";
 import { band } from "../../../src/core/sound.fixture";
 import type { Tune } from "../../../src/core/tune";
-import { bilan, expect, lancer, mains, NOTES, ouvrir, phase, RECORDS, REGLAGES, test } from "../aides";
-import { fauxMicro, jouerLeMorceau, jouerUnAir, jouerUnSol, REPONSE, repondreAuxClics } from "../musicien";
+import { bilan, expect, lancer, mains, noter, NOTES, ouvrir, phase, RECORDS, REGLAGES, test } from "../aides";
+import { entendu, fauxMicro, jouerLeMorceau, jouerUnAir, jouerUnSol, REPONSE, repondreAuxClics } from "../musicien";
 
 const ALTO = -9;
 /** Un instrument déjà réglé : le micro s'ouvre au premier clic. Le trajet du son compte la réponse du musicien, et un peu de navigateur. */
@@ -42,8 +42,9 @@ test("un sol tenu et huit notes suffisent pour régler son alto ; le morceau se 
   await lancer(page, "jouer");
   await jouerLeMorceau(page, { fausses: [3] });
   const { justesse, ratees, parfaites } = await bilan(page);
-  expect([justesse, ratees]).toEqual([90, 1]);
-  expect(parfaites).toBeGreaterThanOrEqual(NOTES - 3);
+  const recit = await entendu(page);
+  expect([justesse, ratees], recit).toEqual([90, 1]);
+  expect(parfaites, recit).toBeGreaterThanOrEqual(NOTES - 3);
   await expect(page.locator(".comptes")).not.toContainText("Couacs");
   expect(Object.keys(await lire(page, RECORDS))).toEqual(["essai/micro"]);
 });
@@ -59,7 +60,9 @@ for (const [instrument, id, bouton, transposition] of [["sax", "tenor", "Avec to
     // Le morceau commence par un fa écrit : un la♭ à l'alto, un mi♭ au ténor comme à la trompette.
     expect(joue).toEqual({ ton: transposition, accords: "Eb | Eb | F7 | Eb" });
     const { justesse, ratees } = await bilan(page);
-    expect([justesse, ratees]).toEqual([100, 0]);
+    const recit = await entendu(page);
+    noter(`micro, ${id} : ${recit}`);
+    expect([justesse, ratees], recit).toEqual([100, 0]);
   });
 }
 
@@ -104,14 +107,19 @@ test("toujours en retard ? Un clic sur le bilan corrige le décalage", async ({ 
   await prendre(page);
   await lancer(page, "jouer");
   await jouerLeMorceau(page, { retard: 70 });
-  expect((await bilan(page)).ecart).toBeGreaterThan(40);
+  const { ecart: retard } = await bilan(page);
+  const premier = await entendu(page);
+  noter(`micro, 70 ms de retard : ${premier}`);
+  expect(retard, premier).toBeGreaterThan(40);
   await page.getByRole("button", { name: "Corriger ce décalage" }).click();
   await expect(page.locator(".conseil")).toContainText("Décalage corrigé");
   await page.getByRole("button", { name: "Rejouer" }).click();
   await jouerLeMorceau(page, { retard: 70 });
   const { ecart, parfaites } = await bilan(page);
-  expect(Math.abs(ecart)).toBeLessThan(30);
-  expect(parfaites).toBeGreaterThanOrEqual(NOTES - 3);
+  const ensuite = await entendu(page);
+  noter(`micro, le même retard corrigé : ${ensuite}`);
+  expect(Math.abs(ecart), ensuite).toBeLessThan(30);
+  expect(parfaites, ensuite).toBeGreaterThanOrEqual(NOTES - 3);
 });
 
 test("la tablature et le jeu libre écoutent : la note, et si elle est juste", async ({ page }) => {
