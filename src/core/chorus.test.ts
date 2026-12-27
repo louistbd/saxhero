@@ -35,6 +35,19 @@ describe("les notes d'un accord", () => {
     expect(names("F7")).toBe("ré fa♯ la do");
     expect(names("Db7")).toBe("ré fa la♭ si♭");
     expect(names("Ebm7")).toBe("mi♭ sol si♭ do");
+    // La note qui mène à la tonique garde son dièse : si 7 en mi mineur a un ré♯, fa♯ 7 un la♯.
+    expect(names("D7")).toBe("ré♯ fa♯ la si");
+    expect(names("A7")).toBe("mi fa♯ la♯ do♯");
+  });
+
+  it("suivent l'armure du morceau : en fa, l'accord du sixième degré baissé est un ré♭, pas un do♯", () => {
+    // Maple Leaf Rag note cet accord « E » en la♭ : à l'alto, le morceau se lit en fa.
+    const [h] = harmonyOf(compileScore(grid("E", { fifths: -1 })), sax);
+    expect(h!.name).toBe("ré♭");
+    expect(h!.notes.map((n) => frenchName(n.pitch))).toEqual(["ré♭", "fa", "la♭"].sort((a, b) => ["fa", "la♭", "ré♭"].indexOf(a) - ["fa", "la♭", "ré♭"].indexOf(b)));
+    // Un accord diminué de passage garde son dièse : do, do♯ dim, ré m.
+    const names = harmonyOf(compileScore(grid("Eb Edim7 Fm7 Bb7", { fifths: 0 })), sax).map((c) => c.name);
+    expect(names).toEqual(["do", "do♯\u00a0dim7", "ré\u00a0m7", "sol\u00a07"]);
   });
 
   it("ne demandent jamais un mi♯, un si♯, un do♭ ou un fa♭ : ce serait compliqué pour rien", () => {

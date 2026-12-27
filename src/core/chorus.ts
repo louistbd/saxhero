@@ -27,16 +27,25 @@ export interface Harmony {
 const EASY: Readonly<Record<InstrumentId, number>> = { sax: 62, trompette: 60 };
 /** Où tombe chaque intervalle sur la ligne des quintes : c'est ce qui donne un fa♯, et non un sol♭, dans un ré 7. */
 const FIFTHS: Readonly<Record<number, number>> = { 0: 0, 3: -3, 4: 4, 6: -6, 7: 1, 8: 8, 9: 3, 10: -2, 11: 5, 14: 2, 21: 3 };
-/** Du sol♭ au sol♯ : ni mi♯, ni si♯, ni do♭, ni fa♭, qui seraient compliqués pour rien. */
-const nameAt = (place: number): string => spell(place, -6, 8);
+/** Du sol♭ au la♯ : ni mi♯, ni si♯, ni do♭, ni fa♭, qui seraient compliqués pour rien. */
+const nameAt = (place: number): string => spell(place, -6, 10);
 const NINTH = 14;
+/** Une fondamentale écrite comme dans le ton du morceau, du second degré baissé au quatrième haussé : en fa, ré♭ et non do♯. */
+function inKey(place: number, fifths: number): number {
+  let p = place;
+  while (p > Math.min(8, fifths + 6)) p -= 12;
+  while (p < fifths - 5) p += 12;
+  return p;
+}
 
 /** Cette note, écrite avec cette lettre : « Ab » et 68 donnent le la♭ du milieu. */
 const written = (letter: string, midi: number): Pitch => parsePitch(letter + Math.round((midi - pitchToMidi(parsePitch(`${letter}0`))) / 12));
 
-function readChord(symbol: string, { id, transposition }: Instrument): Omit<Harmony, "tick" | "ticks"> {
+function readChord(symbol: string, { id, transposition }: Instrument, fifths: number): Omit<Harmony, "tick" | "ticks"> {
   const [, step, sign, quality] = /^([A-G])([#b]?)([^/]*)/.exec(symbol)!;
-  const root = placeOf(step!, sign === "#" ? 1 : sign === "b" ? -1 : 0) + fifthsUp(0, -transposition);
+  const given = placeOf(step!, sign === "#" ? 1 : sign === "b" ? -1 : 0) + fifthsUp(0, -transposition);
+  // Un accord diminué de passage garde l'écriture de sa source : do, do♯ dim, ré.
+  const root = quality!.startsWith("dim") ? given : inKey(given, fifths);
   const { root: real, intervals } = parseChords(symbol);
   const pitchClass = (interval: number): number => (((real - transposition + interval) % 12) + 12) % 12;
   const tones = new Map(intervals.map((i) => [pitchClass(i), nameAt(root + FIFTHS[i]!)]));
@@ -53,10 +62,10 @@ function readChord(symbol: string, { id, transposition }: Instrument): Omit<Harm
 }
 
 /** Les accords du morceau, pour cet instrument. Celui qui dure, ou qui ne change que de basse, ne compte qu'une fois. */
-export function harmonyOf({ chords }: Pick<Score, "chords">, player: Instrument): readonly Harmony[] {
+export function harmonyOf({ chords, song: { fifths } }: Pick<Score, "chords" | "song">, player: Instrument): readonly Harmony[] {
   const out: Harmony[] = [];
   for (const { symbol, tick, ticks } of chords) {
-    const chord = readChord(symbol, player);
+    const chord = readChord(symbol, player, fifths);
     const last = out.at(-1);
     if (last?.name === chord.name) out[out.length - 1] = { ...last, ticks: last.ticks + ticks };
     else out.push({ ...chord, tick, ticks });
