@@ -4,6 +4,7 @@ import { plays } from "../core/judge";
 import type { SongSource } from "../core/notation";
 import { nearestTo } from "../core/trumpet";
 import { bellOf, drawBackdrop, drawConfetti, drawHero, drawHits, drawQuack, rightOf } from "../render/scene";
+import { actionLabel } from "../input/bindings";
 import { createStaffRenderer } from "../render/staff";
 import type { StaffView } from "../render/types";
 import type { App } from "./app";
@@ -26,6 +27,8 @@ export interface StageOptions {
   readonly hidden?: ReadonlySet<number> | undefined;
   /** C'est à l'orchestre de jouer. */
   readonly listening?: boolean;
+  /** « Improviser » : les accords, et leurs notes. */
+  readonly chords?: StaffView["chords"];
   /** Place de la barre, de 0 à 1. Le canard reste alors sous la page : à gauche de la barre, il cacherait des notes à relire. */
   readonly playAt?: number;
 }
@@ -101,7 +104,8 @@ export function createStage(app: App, song: SongSource): Stage {
         timeline, time, results, next: run.next,
         player: { midi: run.blowing ? sounding.pitch : ready, blowing: run.blowing, right: run.right },
         loop: run.passage, fingeringsHiddenFrom: options.fingeringsHiddenFrom,
-        fixed, playAt: options.playAt, writing: options.writing, hidden: options.hidden, listening: options.listening,
+        fixed, playAt: options.playAt, writing: options.writing, hidden: options.hidden, listening: options.listening, chords: options.chords,
+        breathKey: app.autoBreath ? actionLabel(app.settings.bindings, "souffle") : undefined,
         showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, instrument: app.player, labels: app.labels,
       });
 

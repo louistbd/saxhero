@@ -3,6 +3,7 @@
  * Les dessins reçoivent tout en paramètre : ils ne lisent ni l'horloge ni le clavier.
  * Le contexte est déjà à l'échelle de l'écran : toutes les tailles sont en pixels CSS.
  */
+import type { Harmony } from "../core/chorus";
 import type { Grade } from "../core/judge";
 import type { Instrument } from "../core/instruments";
 import type { Fingering, Key, SaxKey } from "../core/keys";
@@ -45,6 +46,13 @@ export interface StaffView {
   readonly hidden?: ReadonlySet<number> | undefined;
   /** C'est à quelqu'un d'autre de jouer : la ligne de jeu pâlit, et le repère du joueur s'efface tant qu'il se tait. */
   readonly listening?: boolean | undefined;
+  /**
+   * « Improviser » : le nom de chaque accord en haut de la page. Tant qu'elle s'écrit, on voit aussi les notes qui vont avec, en gris :
+   * celles de l'accord du moment restent sur la ligne de jeu. `up` : de combien les monter, pour qu'elles soient là où joue le joueur.
+   */
+  readonly chords?: { readonly list: readonly Harmony[]; readonly up: 0 | 12 } | undefined;
+  /** La touche qui fait sonner la note sans aucun doigt, au souffle automatique : à montrer sous le do♯. */
+  readonly breathKey?: string | undefined;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
   /** L'instrument, avec les doigtés à montrer. */

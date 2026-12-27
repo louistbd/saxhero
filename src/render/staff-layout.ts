@@ -6,7 +6,8 @@
  */
 import { instrumentOf, usualFingering, type Instrument, type InstrumentId } from "../core/instruments";
 import { VALVES, type Fingering, type Key } from "../core/keys";
-import type { Accidental, NoteValue, ScoreSymbol, Timeline } from "../core/notation";
+import type { ChordNote } from "../core/chorus";
+import { keyAlter, type Accidental, type NoteValue, type ScoreSymbol, type Timeline } from "../core/notation";
 import { parsePitch, staffDegree } from "../core/pitch";
 import type { Box } from "./types";
 
@@ -61,6 +62,42 @@ export function ledgerDegrees(degree: number): number[] {
   for (let d = BOTTOM_LINE - 2; d >= degree; d -= 2) lines.push(d);
   for (let d = BOTTOM_LINE + 10; d <= degree; d += 2) lines.push(d);
   return lines;
+}
+
+/** Largeur d'une altération, en interlignes. */
+export const SIGN_WIDTH: Readonly<Record<Accidental, number>> = { flat: 0.9, natural: 0.67, sharp: 1 };
+/** Hauteur d'une altération, en degrés, et place d'une colonne d'altérations. */
+const SIGN_TALL = 6;
+const SIGN_STEP = 1.1;
+/** De combien se décale la plus haute de deux notes voisines. */
+const ASIDE = 1.3;
+
+/** Une note d'accord posée sur la portée, sans hampe. Les décalages sont en interlignes depuis l'abscisse de l'accord. */
+export interface Stacked extends ChordNote {
+  readonly degree: number;
+  readonly dx: number;
+  readonly accidental: Accidental | undefined;
+  readonly accidentalDx: number;
+}
+/** Les notes d'un accord, de bas en haut, empilées comme sur une partition. `up` : à montrer une octave plus haut. */
+export function stackChord(notes: readonly ChordNote[], fifths: number, up: 0 | 12): readonly Stacked[] {
+  let last: { readonly degree: number; readonly dx: number } | undefined;
+  const heads = notes.map(({ midi, pitch: low }) => {
+    const pitch = up ? { ...low, octave: low.octave + 1 } : low;
+    const degree = staffDegree(pitch);
+    last = { degree, dx: last?.dx === 0 && degree - last.degree < 2 ? ASIDE : 0 };
+    const accidental: Accidental | undefined = pitch.alter === keyAlter(fifths, pitch.step) ? undefined : pitch.alter === 1 ? "sharp" : pitch.alter === -1 ? "flat" : "natural";
+    return { midi: midi + up, pitch, accidental, ...last };
+  });
+  /** Dans chaque colonne, l'altération la plus basse déjà posée. */
+  const columns: number[] = [];
+  const place = (degree: number): number => {
+    const free = columns.findIndex((lowest) => lowest - degree >= SIGN_TALL);
+    const column = free < 0 ? columns.length : free;
+    columns[column] = degree;
+    return column;
+  };
+  return heads.reverse().map((n) => ({ ...n, accidentalDx: n.accidental ? -(0.95 + SIGN_WIDTH[n.accidental] + SIGN_STEP * place(n.degree)) : 0 })).reverse();
 }
 
 /** Largeur libre autour de chaque abscisse : deux étiquettes centrées qui la respectent ne se touchent pas. */

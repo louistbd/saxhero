@@ -2,17 +2,18 @@
  * La partition : de l'encre noire sur une page blanche, qui avance vers la ligne de jeu, ou qui reste fixe
  * pendant que la ligne de jeu avance. Le vert et le rouge ne servent qu'à ce qui est joué.
  */
+import { harmonyAt, type Harmony } from "../core/chorus";
 import { usualFingering } from "../core/instruments";
 import { VALVES, type SaxKey } from "../core/keys";
 import { frenchName, midiToPitch, staffDegree, type Pitch } from "../core/pitch";
-import { keyAlter, type Accidental, type Timeline } from "../core/notation";
+import { keyAlter, TICKS, type Accidental, type Timeline } from "../core/notation";
 import { codeLabel } from "../input/bindings";
 import { layer } from "./layers";
 import { drawLettering, letteringWidth } from "./lettering";
 import { FONTS, mix, PALETTE, withAlpha } from "./palette";
 import {
-  degreeY, extraKey, layoutStaff, ledgerDegrees, staffMetrics, staffReach,
-  type BeamGroup, type Glyph, type StaffLayout, type StaffMetrics, type StaffReach, type Tie, type Triplet,
+  degreeY, extraKey, layoutStaff, ledgerDegrees, SIGN_WIDTH, stackChord, staffMetrics, staffReach,
+  type BeamGroup, type Glyph, type Stacked, type StaffLayout, type StaffMetrics, type StaffReach, type Tie, type Triplet,
 } from "./staff-layout";
 import { pageAt, pageFor, twoBars, type PageCell } from "./staff-page";
 import type { Box, StaffRenderer, StaffView } from "./types";
@@ -29,9 +30,7 @@ const G_CLEF = "\uE050";
 const RESTS: Record<number, string> = { 1: "\uE4E3", 2: "\uE4E4", 4: "\uE4E5", 8: "\uE4E6", 16: "\uE4E7", 32: "\uE4E8" };
 const FLAGS_UP = ["", "\uE240", "\uE242", "\uE244"];
 const FLAGS_DOWN = ["", "\uE241", "\uE243", "\uE245"];
-const ACCIDENTALS: Record<Accidental, readonly [glyph: string, width: number]> = {
-  flat: ["\uE260", 0.9], natural: ["\uE261", 0.67], sharp: ["\uE262", 1],
-};
+const ACCIDENTALS: Record<Accidental, string> = { flat: "\uE260", natural: "\uE261", sharp: "\uE262" };
 const THREE = "\uE883";
 const digit = (n: number): string => String.fromCharCode(0xe080 + n);
 
@@ -81,7 +80,7 @@ type Strip = (line: number) => Frame;
 
 export function createStaffRenderer(): StaffRenderer {
   let e: Engraved | undefined;
-  let markerY: number | undefined;
+  let marker: Marker | undefined;
 
   return {
     draw(ctx, box, view) {
@@ -90,7 +89,7 @@ export function createStaffRenderer(): StaffRenderer {
       const signature = 1.2 + 3.1 + Math.abs(song.fifths) + (song.fifths ? 0.6 : 0) + 2.4;
       // Partition fixe : l'étiquette des doigts est en haut de la barre, au-dessus de la note à jouer.
       const own = staffReach(timeline, view.instrument);
-      const reach = view.writing ? roomToWrite(own, view.instrument.id === "sax") : own;
+      const reach = view.chords ? roomForChords(own, view) : view.writing ? roomToWrite(own, view.instrument.id === "sax") : own;
       const room = view.fixed ? { ...reach, above: reach.aboveWithLabel } : reach;
       let m = staffMetrics(box, room, view.showNames, view.showFingerings);
       if (view.fixed) {
@@ -152,7 +151,7 @@ export function createStaffRenderer(): StaffRenderer {
         // Les noms passent en dernier : celui d'une fin de mesure déborde un peu sur la suivante, rien ne doit le couper.
         written.forEach((c, i) => c && drawLabels(part(c.line, i, i + 1), 1 - c.veil));
         drawSignature(f);
-        markerY = drawMarker(cursor, e.spelling, markerY);
+        marker = drawMarker(cursor, e.spelling, marker);
         ctx.restore();
         return { playX, pixelsPerSecond: pps, gap: m.gap, noteY, noteX: (index) => {
           const { start } = timeline.notes[index]!;
@@ -162,9 +161,12 @@ export function createStaffRenderer(): StaffRenderer {
       drawPlayLine(f, view.listening ? 0.35 : 1);
       drawStaffLines(f, box.x, right);
       drawMusic(f);
-      drawLabels(f);
+      /** Les notes à montrer sous la barre : elles prennent la place des noms et des doigts de ce qui est déjà joué. */
+      const guide = view.chords && view.writing ? guideAt(f, view.chords) : undefined;
+      if (!guide) drawLabels(f);
       if (view.loop) drawLoop(f, view.loop);
       if (view.writing) drawBlank(f);
+      if (view.chords) drawChords(f, view.chords, guide);
       // Ce qui est passé s'efface sous la clé et l'armure, qui ne bougent pas. Barre plus loin : on relit ce qu'on vient de jouer.
       const clear = view.playAt ? box.x + fixedWidth + m.gap * 3 : playX - m.gap * 1.2;
       const fade = ctx.createLinearGradient(box.x + fixedWidth, 0, clear, 0);
@@ -175,7 +177,8 @@ export function createStaffRenderer(): StaffRenderer {
       drawStaffLines(f, box.x, box.x + fixedWidth + m.gap);
       drawSignature(f);
       // Pendant qu'un autre joue, le repère d'un joueur qui se tait cacherait les notes à écouter.
-      markerY = view.listening && !view.player.blowing ? undefined : drawMarker(f, e.spelling, markerY);
+      marker = view.listening && !view.player.blowing ? undefined : drawMarker(f, e.spelling, marker, guide);
+      if (view.chords) drawChordName(f, view.chords.list);
       ctx.restore();
       return { playX, pixelsPerSecond: pps, gap: m.gap, noteY, noteX: () => playX };
     },
@@ -190,6 +193,11 @@ function scrollSpeed({ notes, speed }: Timeline): number {
 
 /** En écrivant : la place des notes ordinaires, avec l'octave du sax et une touche en plus, est gardée d'avance. */
 const roomToWrite = (reach: StaffReach, sax: boolean): StaffReach => ({ ...reach, above: Math.max(reach.above, 3), below: Math.max(reach.below, 1.6), octave: sax ? 1 : 0, extra: 1 });
+/** Avec les accords : leurs noms ont leur ligne en haut de la page. Tant qu'elle s'écrit, sa taille ne dépend pas de ce qu'on joue. */
+function roomForChords(reach: StaffReach, { writing, instrument }: StaffView): StaffReach {
+  const sax = instrument.id === "sax";
+  return writing ? { ...reach, above: 5.9, below: sax ? 1.9 : 2.6, octave: sax ? 1 : 0, extra: 1 } : { ...reach, above: Math.max(4.6, reach.above + 2) };
+}
 /** Des croches bien séparées, à toutes les vitesses. */
 const writingSpeed = (bpm: number): number => Math.min(FASTEST, Math.max(SLOWEST, (3.4 * bpm) / 30));
 
@@ -213,6 +221,117 @@ function drawBlank(f: Frame): void {
   drawStaffLines(f, from, right);
   drawBarlines(f);
   ctx.restore();
+}
+
+// ── Les accords ───────────────────────────────────────────────────────────────────────────────────────────────
+
+/** En interlignes : la taille d'un nom d'accord, et sa ligne de base sous le haut de la page. */
+const CHORD_SIZE = 1.4;
+const CHORD_LINE = 1.72;
+/** D'une colonne de doigts à la suivante, sous un accord. */
+const GUIDE_STEP = 2.05;
+/** Entre les notes d'un accord et celles du suivant, qui les recouvre en arrivant. */
+const GUIDE_AIR = 0.7;
+
+type Chords = NonNullable<StaffView["chords"]>;
+/** Les notes de l'accord du moment. Aucune tant que l'orchestre n'a pas commencé. */
+function guideAt({ view, e }: Frame, { list, up }: Chords): { readonly index: number; readonly notes: readonly Stacked[] } | undefined {
+  const { timeline, time } = view;
+  const index = time < -1e-6 ? -1 : list.indexOf(harmonyAt(list, timeline.beat(time) * TICKS));
+  return { index, notes: index < 0 ? [] : stackChord(list[index]!.notes, e.timeline.score.song.fifths, up) };
+}
+
+/** Le nom de chaque accord, au-dessus de l'endroit où il commence. Et ses notes, si la page s'écrit. */
+function drawChords(f: Frame, { list, up }: Chords, guide: ReturnType<typeof guideAt>): void {
+  const { ctx, box, m, e, playX, right, toX } = f;
+  const { gap } = m;
+  const at = (h: Harmony): number => toX(e.timeline.seconds(h.tick) * e.pps);
+  const { fifths } = e.timeline.score.song;
+  list.forEach((h, i) => {
+    const x = at(h);
+    if (x > right + gap * 5) return;
+    // Un nom qui sort de l'étiquette du moment attend d'en être dégagé.
+    const hidden = x < playX && e.timeline.seconds(h.tick) <= f.view.time && playX - x < gap * 1.2 + (tagWidth(f, list) + letteringWidth(ctx, h.name, gap * CHORD_SIZE)) / 2;
+    if (x > box.x - gap * 5 && !hidden) {
+      ctx.fillStyle = withAlpha(INK, x < playX ? 0.35 : 0.8);
+      drawLettering(ctx, h.name, x, box.y + gap * CHORD_LINE, gap * CHORD_SIZE);
+    }
+    if (!guide || i < guide.index) return;
+    const now = i === guide.index;
+    const next = list[i + 1];
+    const notes = now ? guide.notes : stackChord(h.notes, fifths, up);
+    // L'accord qui arrive recouvre celui d'avant.
+    const until = next ? at(next) : Infinity;
+    drawStack(f, notes, now ? playX : x, now, until - gap * (GUIDE_AIR + leftOf(next ? stackChord(next.notes, fifths, up) : [])));
+    drawColumns(f, notes, now ? playX : x, now, until - gap * GUIDE_AIR - (GUIDE_STEP * gap * (next?.notes.length ?? 0)) / 2);
+  });
+}
+/** Ce que des notes empilées prennent à gauche de leur abscisse, en interlignes. */
+const leftOf = (notes: readonly Stacked[]): number => -Math.min(-0.75, ...notes.map((n) => n.accidentalDx));
+
+/** Ne dessine que ce qui est à gauche de `until`. */
+function before({ ctx, box }: Frame, until: number, draw: () => void): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(box.x, box.y, Math.max(0, until - box.x), box.height);
+  ctx.clip();
+  draw();
+  ctx.restore();
+}
+
+/** Les notes d'un accord, en gris sur la portée. */
+function drawStack(f: Frame, notes: readonly Stacked[], x: number, now: boolean, until: number): void {
+  const { ctx, m } = f;
+  const { gap } = m;
+  const color = mix(PAPER, INK, now ? 0.4 : 0.24);
+  before(f, until, () => {
+    for (const n of notes) {
+      const y = m.bottom + degreeY(n.degree, gap);
+      ctx.fillStyle = color;
+      for (const d of ledgerDegrees(n.degree)) ctx.fillRect(x + (n.dx - 1.15) * gap, m.bottom + degreeY(d, gap) - gap * 0.08, gap * 2.3, gap * 0.16);
+      if (n.accidental) glyphAt(f, ACCIDENTALS[n.accidental], x + n.accidentalDx * gap, y, 1.1);
+      drawNoteHead(ctx, x + n.dx * gap, y, gap, color, 4);
+    }
+  });
+}
+
+/** Sous la portée : comment s'appellent ces notes, et où poser les doigts. Celle que font les doigts du joueur se voit d'abord. */
+function drawColumns(f: Frame, notes: readonly Stacked[], x: number, now: boolean, until: number): void {
+  const { ctx, m, view: { player } } = f;
+  if (!m.nameSize && !m.row) return;
+  const step = GUIDE_STEP * m.gap;
+  const width = m.row * 1.05;
+  // Tous de la même taille : celle du plus long.
+  const size = Math.min(m.nameSize, (step * 0.92) / Math.max(...notes.map((n) => letteringWidth(ctx, frenchName(n.pitch), 1))));
+  notes.forEach(({ midi, pitch }, i) => {
+    const middle = x + (i - (notes.length - 1) / 2) * step;
+    // Une colonne coupée ne se lit plus : elle laisse sa place.
+    if (middle + step / 2 > until) return;
+    const mine = now && player.midi === midi;
+    ctx.globalAlpha = mine ? 1 : now ? 0.62 : 0.34;
+    if (m.nameSize) {
+      ctx.fillStyle = mine && player.blowing ? GOOD : INK;
+      drawLettering(ctx, frenchName(pitch), middle, m.nameY, size);
+    }
+    if (m.row) ctx.drawImage(fingerColumn(f, midi, width), middle - width / 2 - 2, m.fingersY - 2, width + 4, m.row * m.rows + 4);
+  });
+  ctx.globalAlpha = 1;
+}
+
+/** Le nom de l'accord du moment. */
+const nameNow = ({ view: { timeline, time } }: Frame, list: readonly Harmony[]): string => harmonyAt(list, timeline.beat(time) * TICKS).name;
+const tagWidth = (f: Frame, list: readonly Harmony[]): number => letteringWidth(f.ctx, nameNow(f, list), f.m.gap * CHORD_SIZE) + f.m.gap * 1.1;
+/** L'accord du moment, dans une étiquette au-dessus de la ligne de jeu. */
+function drawChordName(f: Frame, list: readonly Harmony[]): void {
+  const { ctx, box, m: { gap }, view: { time }, playX } = f;
+  if (time < -1e-6) return;
+  const width = tagWidth(f, list);
+  ctx.beginPath();
+  ctx.roundRect(playX - width / 2, box.y + gap * 0.42, width, gap * 1.95, gap * 0.5);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  ctx.fillStyle = PALETTE.nacre;
+  drawLettering(ctx, nameNow(f, list), playX, box.y + gap * (CHORD_LINE + 0.16), gap * CHORD_SIZE);
 }
 
 function drawMusic(f: Frame): void {
@@ -291,7 +410,7 @@ function drawSignature(f: Frame): void {
   let x = box.x + m.gap * 1.2;
   glyphAt(f, G_CLEF, x, m.bottom - m.gap);
   x += m.gap * 3.1;
-  const [glyph] = ACCIDENTALS[fifths > 0 ? "sharp" : "flat"];
+  const glyph = ACCIDENTALS[fifths > 0 ? "sharp" : "flat"];
   const degrees = fifths > 0 ? SHARP_DEGREES : FLAT_DEGREES;
   for (let i = 0; i < Math.abs(fifths); i++) {
     glyphAt(f, glyph, x, m.bottom + degreeY(degrees[i]!, m.gap));
@@ -326,13 +445,14 @@ function drawTails({ ctx, box, view, m, e, playX, toX, right, span }: Frame): vo
     if (end < box.x || start > right || end - start < m.gap * 1.1) continue;
     if (span && (n.end * e.pps < span.from + 1 || n.start * e.pps > span.to - 1)) continue;
     const state = stateOf(view, n.index);
-    const from = state === "réussie" ? Math.max(start, playX) : start;
+    // Sur la page d'un solo, une note se lit comme elle a été jouée : rien ne se consume.
+    const from = state === "réussie" && !view.chords ? Math.max(start, playX) : start;
     if (end <= from) continue;
     const y = m.bottom + (view.hidden?.has(n.index) ? -2 * m.gap : degreeY(staffDegree(view.timeline.score.notes[n.index]!.pitch), m.gap));
     const playing = state === "réussie" && start < playX && view.player.blowing && view.player.right;
     ctx.beginPath();
     ctx.roundRect(from, y - height / 2, end - from, height, height / 2);
-    ctx.fillStyle = playing ? GOOD : mix(PAPER, INK, 0.2);
+    ctx.fillStyle = view.chords ? mix(PAPER, state === "réussie" ? GOOD : INK, state === "réussie" ? 0.36 : 0.2) : playing ? GOOD : mix(PAPER, INK, 0.2);
     ctx.fill();
   }
 }
@@ -349,7 +469,8 @@ function drawBarlines(f: Frame): void {
     ctx.fillStyle = INK;
     if (!first || !f.span!.opens) ctx.fillRect(x, top, Math.max(2, m.gap * (b.final ? 0.5 : 0.15)), 4 * m.gap);
     if (b.final) ctx.fillRect(x - m.gap * 0.45, top, m.gap * 0.15, 4 * m.gap);
-    if (b.final || (view.loop && view.timeline.seconds(view.timeline.score.measures[b.measure]!.tick) < view.loop.from - 0.01)) continue;
+    // Avec les accords, leurs noms ont pris la ligne des numéros de mesure.
+    if (b.final || view.chords || (view.loop && view.timeline.seconds(view.timeline.score.measures[b.measure]!.tick) < view.loop.from - 0.01)) continue;
     ctx.fillStyle = withAlpha(INK, 0.4);
     drawLettering(ctx, String(b.measure + 1), x + m.gap * (view.fixed ? 0.4 : 0.1), box.y + m.gap * 1.05, m.gap * 0.72, view.fixed ? "left" : "center");
   }
@@ -417,10 +538,7 @@ function drawHead(f: Frame, g: Glyph): void {
   if (view.hidden?.has(symbol.note)) drawSlash(ctx, x, y, m.gap, inkOf(view, symbol.note), symbol.value);
   else drawNoteHead(ctx, x, y, m.gap, inkOf(view, symbol.note), symbol.value);
   if (symbol.dotted) dot(ctx, x + m.gap * 1.15, g.degree % 2 === 0 ? y - m.gap / 2 : y, m.gap * 0.21);
-  if (g.accidental) {
-    const [glyph, width] = ACCIDENTALS[g.accidental];
-    glyphAt(f, glyph, x - (0.95 + width) * m.gap, y, 1.1);
-  }
+  if (g.accidental) glyphAt(f, ACCIDENTALS[g.accidental], x - (0.95 + SIGN_WIDTH[g.accidental]) * m.gap, y, 1.1);
 }
 
 /** Une tête de note. `value` : 1 ronde, 2 blanche, 4 et plus noire. */
@@ -521,7 +639,8 @@ function drawLabels(f: Frame, strength = 1): void {
     const x = toX(n.start * e.pps);
     if (x < box.x - 40 || x > right + 40 || !onLine(f, n.start * e.pps)) continue;
     const slot = e.layout.slots[n.index]!;
-    const state = stateOf(view, n.index);
+    // En réécoutant un solo, ce qui est passé pâlit, quelle que soit sa couleur.
+    const state = !view.chords ? stateOf(view, n.index) : n.start <= view.time ? "réussie" : "à venir";
     const next = n.index === view.next && state === "à venir";
     // La prochaine se lit d'abord ; les autres attendent en gris.
     ctx.globalAlpha = strength * (next ? 1 : state === "à venir" ? 0.55 : 0.2);
@@ -610,16 +729,18 @@ function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLC
     letter(view.labels.get(shown) ?? "", y, PALETTE.nacre);
   });
   const extra = extraKey(keys);
+  /** La lettre de la touche en plus, ou celle du souffle s'il n'y a rien d'autre à enfoncer. */
+  const more = extra ? view.labels.get(extra) ?? "" : keys.size === 0 ? view.breathKey : undefined;
   ctx.strokeStyle = INK;
-  if (extra && view.labels.get(extra) === codeLabel("Space")) spaceBar(top + row * e.rows.hands);
-  else if (extra) {
+  if (more === codeLabel("Space")) spaceBar(top + row * e.rows.hands);
+  else if (more !== undefined) {
     const y = top + row * (e.rows.hands + 0.5);
     ctx.beginPath();
     ctx.roundRect(mid - r, y - r, r * 2, r * 2, r * 0.45);
     ctx.fillStyle = PALETTE.or;
     ctx.fill();
     ctx.stroke();
-    letter(view.labels.get(extra) ?? "", y, INK);
+    letter(more, y, INK);
   }
   e.columns.set(id, canvas);
   return canvas;
@@ -646,20 +767,26 @@ function spell(midi: number, spelling: ReadonlyMap<number, Pitch>, fifths: numbe
   return usual;
 }
 
-/** Le repère du joueur : un anneau fin qui monte et descend avec ses doigts. Vert quand c'est juste, rouge sinon. */
-function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: number | undefined): number {
+/** Où est le repère du joueur, en pixels, depuis la ligne de jeu et la ligne du bas de la portée. */
+interface Marker { readonly dx: number; readonly dy: number }
+
+/** Le repère du joueur : un anneau fin qui monte et descend avec ses doigts. Vert quand c'est juste, rouge sinon ; en improvisant, rien n'est faux : noir. */
+function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: Marker | undefined, guide?: { readonly notes: readonly Stacked[] }): Marker {
   const { ctx, view, m, playX } = f;
   const { gap } = m;
   const { midi, blowing, right } = view.player;
-  const pitch = spell(midi, spelling, view.timeline.score.song.fifths);
-  const target = degreeY(staffDegree(pitch), gap);
+  // Sur une note de l'accord, il se pose exactement sur elle.
+  const shown = guide?.notes.find((n) => n.midi === midi);
+  const pitch = shown?.pitch ?? spell(midi, spelling, view.timeline.score.song.fifths);
   // La moitié du chemin à chaque image : arrivé en 4 images, sans lire d'horloge.
-  const rel = previous === undefined || Math.abs(target - previous) < 0.5 ? target : previous + (target - previous) * 0.55;
-  const y = m.bottom + rel;
-  const color = !blowing ? mix(PAPER, INK, 0.55) : right ? GOOD : BAD;
+  const toward = (from: number | undefined, to: number): number => (from === undefined || Math.abs(to - from) < 0.5 ? to : from + (to - from) * 0.55);
+  const at: Marker = { dx: toward(previous?.dx, (shown?.dx ?? 0) * gap), dy: toward(previous?.dy, degreeY(staffDegree(pitch), gap)) };
+  const x = playX + at.dx;
+  const y = m.bottom + at.dy;
+  const color = !blowing ? mix(PAPER, INK, 0.55) : right ? GOOD : view.chords ? INK : BAD;
   const r = gap * 1.05;
   ctx.beginPath();
-  ctx.arc(playX, y, r, 0, TAU);
+  ctx.arc(x, y, r, 0, TAU);
   ctx.strokeStyle = color;
   ctx.lineWidth = gap * 0.24;
   ctx.stroke();
@@ -670,7 +797,7 @@ function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: nu
   const width = letteringWidth(ctx, name, size) + size * 0.9;
   const height = size * 1.45;
   // Sur la partition fixe, l'étiquette monte en haut de la barre : à gauche, elle cacherait la note qu'on vient de jouer.
-  const left = view.fixed ? playX - width / 2 : playX - r - gap * 0.5 - width;
+  const left = view.fixed ? playX - width / 2 : x - r - gap * 0.5 - width;
   const middle = view.fixed ? f.box.y + gap * 0.17 + height / 2 : y;
   ctx.beginPath();
   ctx.roundRect(left, middle - height / 2, width, height, height * 0.3);
@@ -678,5 +805,5 @@ function drawMarker(f: Frame, spelling: ReadonlyMap<number, Pitch>, previous: nu
   ctx.fill();
   ctx.fillStyle = PALETTE.nacre;
   drawLettering(ctx, name, left + width / 2, middle + size * 0.36, size);
-  return rel;
+  return at;
 }

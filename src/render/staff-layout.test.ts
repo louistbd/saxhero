@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { staffDegree } from "../core/pitch";
+import { parsePitch, pitchToMidi, staffDegree } from "../core/pitch";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { INSTRUMENTS, VALVES_ONLY } from "../core/instruments";
 import { songFor } from "../core/transpose";
 import { SONGS } from "../songs";
-import { degreeY, labelSlots, layoutStaff, ledgerDegrees, staffMetrics, staffReach } from "./staff-layout";
+import { degreeY, labelSlots, layoutStaff, ledgerDegrees, stackChord, staffMetrics, staffReach } from "./staff-layout";
 
 const GAP = 14;
 const song = (melody: string, extra: Partial<SongSource> = {}): SongSource => ({
@@ -189,5 +189,39 @@ describe("notes à retrouver", () => {
   });
   it("ne bougent pas les barres de mesure quand elles se montrent", () => {
     expect(barlines).toEqual(layoutStaff(timeline, 200, GAP).barlines);
+  });
+});
+
+describe("les notes d'un accord, empilées", () => {
+  const stacked = (chord: string, fifths = 0, up: 0 | 12 = 0): ReturnType<typeof stackChord> =>
+    stackChord(chord.split(" ").map((text) => ({ midi: pitchToMidi(parsePitch(text)), pitch: parsePitch(text) })), fifths, up);
+
+  it("tiennent l'une sur l'autre quand elles sont à la tierce", () => {
+    expect(stacked("D4 F#4 A4 C5", 1).map((n) => [n.midi, n.dx, n.accidental])).toEqual([[62, 0, undefined], [66, 0, undefined], [69, 0, undefined], [72, 0, undefined]]);
+  });
+  it("deux voisines se décalent, sinon on n'en verrait qu'une", () => {
+    const [mi, sol, si, dod] = stacked("Eb4 G4 Bb4 C5", -2);
+    expect([mi!.dx, sol!.dx, si!.dx]).toEqual([0, 0, 0]);
+    expect(dod!.dx).toBeGreaterThan(1);
+    // Trois voisines de suite : une sur deux.
+    expect(stacked("G4 A4 B4").map((n) => n.dx > 0)).toEqual([false, true, false]);
+  });
+  it("ne portent que les altérations que l'armure ne donne pas", () => {
+    expect(stacked("D4 F#4 A4 C5", 0).map((n) => n.accidental)).toEqual([undefined, "sharp", undefined, undefined]);
+    expect(stacked("C4 E4 G4", 4).map((n) => n.accidental)).toEqual(["natural", undefined, "natural"]);
+  });
+  it("leurs altérations ne se touchent pas", () => {
+    const signs = stacked("C#4 E4 F#4 A#4").filter((n) => n.accidental);
+    expect(signs).toHaveLength(3);
+    for (const a of signs) for (const b of signs) {
+      if (a !== b && Math.abs(a.degree - b.degree) < 6) expect(Math.abs(a.accidentalDx - b.accidentalDx)).toBeGreaterThanOrEqual(1);
+      expect(a.accidentalDx).toBeLessThan(-1);
+    }
+  });
+  it("une octave plus haut, tout monte de sept degrés", () => {
+    const [low, high] = [stacked("D4 F#4 A4 C5"), stacked("D4 F#4 A4 C5", 0, 12)];
+    expect(high.map((n) => n.midi)).toEqual(low.map((n) => n.midi + 12));
+    expect(high.map((n) => n.degree)).toEqual(low.map((n) => n.degree + 7));
+    expect(high.map((n) => n.pitch.octave)).toEqual(low.map((n) => n.pitch.octave + 1));
   });
 });
