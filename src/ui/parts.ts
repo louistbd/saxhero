@@ -9,7 +9,7 @@ import type { Box } from "../render/types";
 import type { App } from "./app";
 import { download, h, type Surface } from "./dom";
 import { keysToTouch } from "./keyboard";
-import type { Mode } from "./run";
+import type { Activity } from "./launch";
 
 /** La place du sax dans son canevas, qui va jusqu'au bord de la fenêtre : le reste est pour son ombre. */
 export const saxBox = (view: Surface): Box => ({ x: 0, y: 0, width: view.width * 0.93, height: view.height * 0.95 });
@@ -19,11 +19,12 @@ export const RANKS = ["E", "D", "C", "B", "A", "S"] as const;
 export const medal = (count: number): HTMLElement =>
   h("span", { class: `medaille r${RANKS[count]}`, role: "img", aria: { label: `Rang ${RANKS[count]}` } }, RANKS[count]);
 
-/** Les trois façons de jouer un morceau. */
-export const MODES: readonly { readonly mode: Mode; readonly name: string; readonly what: string }[] = [
+/** Ce qu'on peut faire d'un morceau. */
+export const MODES: readonly { readonly mode: Activity; readonly name: string; readonly what: string }[] = [
   { mode: "jouer", name: "Jouer", what: "À la vraie vitesse, pour le score" },
   { mode: "apprendre", name: "Apprendre", what: "Note par note, le jeu t'attend" },
   { mode: "entrainer", name: "S'entraîner", what: "Au ralenti, en boucle" },
+  { mode: "improviser", name: "Improviser", what: "L'orchestre joue, tu inventes la mélodie" },
 ];
 export const modeButtons = (onPick: (index: number) => void): HTMLButtonElement[] =>
   MODES.map(({ mode, name, what }, i) => h("button", { type: "button", class: `mode ${mode}`, title: what, onclick: () => onPick(i) }, name));

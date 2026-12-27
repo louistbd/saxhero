@@ -46,7 +46,7 @@ for (const instrument of ["sax", "trompette"] as const)
       await page.getByRole("button", { name: "Retour" }).click();
       await expect(page.locator(".morceaux")).toBeVisible();
     }
-    for (const mode of ["Jouer", "Apprendre", "S'entraîner"]) {
+    for (const mode of ["Jouer", "Apprendre", "S'entraîner", "Improviser"]) {
       await page.getByRole("button", { name: mode, exact: true }).click();
       await expect(page.locator(".jeu, .apprendre").first()).toBeVisible();
       await expect.poll(() => coupes(page), mode).toEqual([]);

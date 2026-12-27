@@ -46,6 +46,8 @@ const FILTERS: readonly Filter[] = [
   { name: "Coltrane", what: "Ce que John Coltrane a enregistré", keep: (s) => s.playedBy?.includes("John Coltrane") ?? false, note: own("Giant Steps, Blue Train") },
   { name: "À moi", what: "Tes partitions", keep: isMine },
 ];
+/** Sur la musique du joueur, le jeu ne connaît pas les accords : on ne peut pas y improviser. */
+const offered = ({ recording }: SongSource): typeof MODES => (recording ? MODES.filter(({ mode }) => mode !== "improviser") : MODES);
 let filtered = FILTERS[0]!;
 /** Ce que le joueur a tapé dans « Chercher ». */
 let query = "";
@@ -183,6 +185,8 @@ export function homeScreen(app: App): Screen {
     cards.forEach((c, k) => { c.head.setAttribute("aria-pressed", String(k === chosen)); c.el.classList.toggle("choisi", k === chosen); });
     const card = cards[chosen]!;
     card.el.append(modes, what);
+    buttons.forEach((b, k) => { b.hidden = !offered(song).includes(MODES[k]!); });
+    if (buttons[mode]!.hidden) pick(0);
     center(!app.calm);
     wear(el, themeOf(song));
     void loadScene(app, song.id, app.hat.id);
@@ -195,7 +199,8 @@ export function homeScreen(app: App): Screen {
     list.scrollTo({ top: card.offsetTop + card.offsetHeight / 2 - list.clientHeight / 2, behavior: smooth ? "smooth" : "auto" });
   }
   function pick(i: number): void {
-    mode = (i + MODES.length) % MODES.length;
+    const { length } = offered(songs[chosen]!);
+    mode = (i + length) % length;
     buttons.forEach((b, k) => b.classList.toggle("choisi", k === mode));
     what.textContent = `${MODES[mode]!.what}.`;
   }
