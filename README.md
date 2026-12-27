@@ -54,6 +54,14 @@ Dans « Jeu libre », le bouton jaune. L'orchestre joue une phrase, tu la rejoue
 Si tu en rates une, elle revient avec ses notes écrites. Sept orchestres au choix, au clavier ou avec ton vrai instrument.
 Trop facile ? En pause ou au bilan, « à l'oreille » cache les notes : il ne reste qu'à écouter.
 
+Huit phrases sur douze te donnent un chapeau : le casque de studio.
+
+## Improviser
+
+Le quatrième bouton de chaque morceau. L'orchestre joue, la page est blanche, et c'est toi qui inventes la mélodie. En gris, les notes
+qui vont avec l'accord du moment, et comment les faire. Les autres sont permises : ici, rien n'est faux. Ce que tu joues s'écrit sur la page.
+À la fin, réécoute-toi, garde le son, ou garde ton solo dans « Mes partitions » pour le rejouer comme un vrai morceau.
+
 ## Jouer sur sa propre musique
 
 À l'accueil, « Ta musique » ouvre une chanson que tu as sur ton ordinateur, en `.mp3`, `.m4a`, `.ogg`, `.flac` ou `.wav`. Le jeu l'écoute

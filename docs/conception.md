@@ -16,7 +16,7 @@ apprendre les notes, s'entraîner, ou juste s'amuser.
 - Les doigts choisissent la note, la touche souffle la déclenche. En mode débutant, le souffle est automatique.
 - Un mauvais doigté produit la mauvaise note, comme sur un vrai sax.
 - Trois modes : **Apprendre** (note par note, le jeu attend), **S'entraîner** (ralenti, passage en boucle),
-  **Jouer** (score, série).
+  **Jouer** (score, série). Un quatrième bouton, **Improviser**, laisse inventer la mélodie : ni score, ni fausse note.
 - Le jeu note la justesse et le rythme.
 - Beaucoup de morceaux, et surtout beaucoup de **classiques de jazz** : c'est la demande la plus répétée de Louis.
 
@@ -167,6 +167,21 @@ aussitôt, de mémoire. Douze phrases, de deux à neuf notes. C'est ainsi que le
 - Les phrases s'inventent (`src/core/echo.ts`), sur les cinq notes qui sonnent bien avec la grille : des rythmes écrits à la main, une ligne
   qui avance par petits pas, un motif qui revient, une fin posée sur l'accord. Aucune n'est prise dans un morceau existant.
 - Au micro, on répond avec son vrai instrument. La partie se réécoute et se garde comme les autres.
+
+## Improviser
+
+Sur chaque morceau du jeu. Son orchestre joue le morceau entier, une fois, de l'introduction à la fin ; la page est blanche, et ce que joue
+le joueur s'y écrit.
+
+- En haut de la page, le nom de chaque accord, dans le ton du joueur et en do ré mi. Sur la portée, ses trois ou quatre notes, en gris, avec
+  leurs doigtés dessous : celles du moment attendent sur la ligne de jeu, les suivantes arrivent (`src/core/chorus.ts`).
+- Elles sont montrées dans l'octave la plus facile à faire. Si le joueur joue plus haut, elles y montent, mais seulement quand l'accord
+  change : rien ne saute sous ses yeux.
+- Rien n'est faux : une note de l'accord s'écrit en vert, une autre en noir, jamais en rouge. Ni score, ni rang, ni record.
+- Au bilan, le nombre de notes, combien vont avec leur accord, et un conseil. Le solo se réécoute avec l'orchestre et se garde en fichier son.
+- **Garder le solo** le range dans « Mes partitions », avec les accords et l'orchestre du morceau. On peut alors le jouer, l'apprendre ou le
+  travailler comme les autres, au saxophone ou à la trompette (`src/ui/soloRun.ts`).
+- Sur la musique du joueur, le bouton n'est pas là : le jeu n'en connaît pas les accords.
 
 ## Après la partie
 
