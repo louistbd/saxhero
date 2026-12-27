@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { arrange } from "../audio/band";
 import { SONGS } from "../songs";
-import { harmonyAt, harmonyOf, inChord, keptSolo, soloSong } from "./chorus";
+import { chordsOf, harmonyAt, harmonyOf, inChord, keptSolo, soloSong } from "./chorus";
 import { INSTRUMENTS } from "./instruments";
 import { compileScore, TICKS, type SongSource } from "./notation";
 import { frenchName, pitchToMidi } from "./pitch";
@@ -80,6 +80,14 @@ describe("la suite des accords", () => {
     }
   });
 
+  it("se lit sur le morceau, pour l'instrument à qui il est écrit", () => {
+    const source = grid("F7 | C");
+    expect(chordsOf(source)).toEqual(harmonyOf(compileScore(source), sax));
+    // À la trompette, on lit les mêmes accords : c'est l'orchestre qui change de ton.
+    expect(chordsOf(songFor(source, "trompette")).map((h) => h.name)).toEqual(["ré\u00a07", "la"]);
+    // Le ténor sonne plus bas que l'alto.
+    expect(chordsOf({ ...source, transposition: -14 })[0]!.name).toBe("sol\u00a07");
+  });
   it("on retrouve l'accord d'un instant, avant le début et après la fin aussi", () => {
     const chords = harmonyOf(compileScore(grid("C | F")), sax);
     expect(harmonyAt(chords, -10)).toBe(chords[0]);
@@ -131,9 +139,18 @@ describe("le solo prend la place de la mélodie", () => {
   it("une page encore vide est une vraie partition", () => {
     expect(compileScore(soloSong(song("saints"), [])).notes).toEqual([]);
   });
-  it("s'écrit avec l'armure du morceau", () => {
-    const flats = soloSong({ ...song("saints"), fifths: -4 }, [{ midi: 68, tick: 0, ticks: 48 }]);
-    expect(compileScore(flats).notes[0]!.pitch).toMatchObject({ step: "A", alter: -1 });
+  it("une note de l'accord s'écrit comme dans l'accord : la♭ sur si♭ 7, sol♯ sur mi 7", () => {
+    const at = (tick: number, ticks = TICKS): TuneNote => ({ midi: 68, tick, ticks });
+    const written = compileScore(soloSong(grid("Db7 | G7"), [at(0), at(4 * TICKS)])).notes;
+    expect(written.map((n) => frenchName(n.pitch))).toEqual(["la♭", "sol♯"]);
+    // Elle annonce mi 7, et dure jusqu'à lui.
+    expect(frenchName(compileScore(soloSong(grid("Db | G7"), [at(3.5 * TICKS)])).notes[0]!.pitch)).toBe("sol♯");
+  });
+  it("les autres s'écrivent avec l'armure du morceau", () => {
+    // Do♯ ou ré♭, sur un accord de do : c'est l'armure qui tranche.
+    const name = (fifths: number): string => frenchName(compileScore(soloSong(grid("Eb", { fifths }), [{ midi: 73, tick: 0, ticks: 48 }])).notes[0]!.pitch);
+    expect(name(-4)).toBe("ré♭");
+    expect(name(3)).toBe("do♯");
   });
 });
 
@@ -168,6 +185,14 @@ describe("un solo gardé", () => {
   it("se joue aussi à la trompette", () => {
     const there = songFor(keptSolo(song("georgia"), solo), "trompette");
     expect(compileScore(there).notes).toHaveLength(12);
+  });
+  it("le deuxième solo sur le même morceau porte un numéro", () => {
+    const [first, second] = ["Georgia on My Mind, mon solo", "Georgia on My Mind, mon solo 2"];
+    expect(keptSolo(song("georgia"), solo, ["Autre chose"]).title).toBe(first);
+    expect(keptSolo(song("georgia"), solo, [first]).title).toBe(second);
+    expect(keptSolo(song("georgia"), solo, [first, second]).title).toBe("Georgia on My Mind, mon solo 3");
+    // Improviser sur son propre solo ne donne pas « mon solo, mon solo ».
+    expect(keptSolo({ ...song("georgia"), title: second }, solo, [first, second]).title).toBe("Georgia on My Mind, mon solo 3");
   });
   it("un titre trop long est coupé", () => {
     expect(keptSolo({ ...song("georgia"), title: "x".repeat(90) }, solo).title.length).toBeLessThanOrEqual(60);

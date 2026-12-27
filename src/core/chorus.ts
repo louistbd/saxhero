@@ -1,6 +1,6 @@
 /** « Improviser » : ce que chaque accord propose au joueur, et son solo écrit à la place de la mélodie. */
 import { effortOf, levelFor } from "./effort";
-import type { Instrument, InstrumentId } from "./instruments";
+import { instrumentOf, type Instrument, type InstrumentId } from "./instruments";
 import { compileScore, parseChords, TICKS, type Score, type SongSource } from "./notation";
 import { frenchName, parsePitch, pitchText, pitchToMidi, type Pitch } from "./pitch";
 import { idOf, layNotes } from "./sheetSong";
@@ -19,8 +19,8 @@ export interface Harmony {
   readonly name: string;
   /** Trois ou quatre notes à montrer, de bas en haut, dans l'octave la plus facile. */
   readonly notes: readonly ChordNote[];
-  /** Tout ce qui va avec, de 0 (do) à 11 (si), neuvième et treizième comprises. */
-  readonly tones: ReadonlySet<number>;
+  /** Tout ce qui va avec, neuvième et treizième comprises : de 0 (do) à 11 (si), et comment ça s'écrit. */
+  readonly tones: ReadonlyMap<number, string>;
 }
 
 /** La plus grave des douze notes qu'on montre. Au saxophone, du ré au do♯ : jamais la clé d'octave, et l'octave du dessus a les mêmes doigts. */
@@ -31,21 +31,24 @@ const FIFTHS: Readonly<Record<number, number>> = { 0: 0, 3: -3, 4: 4, 6: -6, 7: 
 const nameAt = (place: number): string => spell(place, -6, 8);
 const NINTH = 14;
 
+/** Cette note, écrite avec cette lettre : « Ab » et 68 donnent le la♭ du milieu. */
+const written = (letter: string, midi: number): Pitch => parsePitch(letter + Math.round((midi - pitchToMidi(parsePitch(`${letter}0`))) / 12));
+
 function readChord(symbol: string, { id, transposition }: Instrument): Omit<Harmony, "tick" | "ticks"> {
   const [, step, sign, quality] = /^([A-G])([#b]?)([^/]*)/.exec(symbol)!;
   const root = placeOf(step!, sign === "#" ? 1 : sign === "b" ? -1 : 0) + fifthsUp(0, -transposition);
   const { root: real, intervals } = parseChords(symbol);
   const pitchClass = (interval: number): number => (((real - transposition + interval) % 12) + 12) % 12;
+  const tones = new Map(intervals.map((i) => [pitchClass(i), nameAt(root + FIFTHS[i]!)]));
   // Quatre notes suffisent : la neuvième sonne bien, mais elle se trouve toute seule.
   const shown = intervals.length > 4 ? intervals.filter((i) => i !== NINTH) : intervals;
   const notes = shown.map((interval): ChordNote => {
     const midi = EASY[id] + ((((pitchClass(interval) - EASY[id]) % 12) + 12) % 12);
-    const letter = nameAt(root + FIFTHS[interval]!);
-    return { midi, pitch: parsePitch(letter + Math.round((midi - pitchToMidi(parsePitch(`${letter}0`))) / 12)) };
+    return { midi, pitch: written(tones.get(midi % 12)!, midi) };
   });
   return {
     name: `${frenchName(parsePitch(`${nameAt(root)}4`))}\u00a0${quality!.replace("b5", "♭5")}`.trim(),
-    notes: notes.sort((a, b) => a.midi - b.midi), tones: new Set(intervals.map(pitchClass)),
+    notes: notes.sort((a, b) => a.midi - b.midi), tones,
   };
 }
 
@@ -61,30 +64,54 @@ export function harmonyOf({ chords }: Pick<Score, "chords">, player: Instrument)
   return out;
 }
 
+/** De combien monter les notes montrées pour les mettre à l'octave de celle-ci. */
+export const octaveOf = ({ id }: Instrument, midi: number): 0 | 12 => (midi >= EASY[id] + 12 ? 12 : 0);
+
+const known = new WeakMap<SongSource, readonly Harmony[]>();
+/** Les accords d'un morceau, tels que les lit l'instrument à qui il est écrit. Retenus : on les redemande à chaque note jouée. */
+export function chordsOf(song: SongSource): readonly Harmony[] {
+  let chords = known.get(song);
+  if (!chords) known.set(song, (chords = harmonyOf(compileScore(song), instrumentOf(song))));
+  return chords;
+}
+
 /** L'accord de cet instant ; avant le début, le premier. */
 export const harmonyAt = (chords: readonly Harmony[], tick: number): Harmony => chords.findLast((h) => h.tick <= tick + 1e-6) ?? chords[0]!;
 
-/** Cette note va-t-elle avec l'accord ? Celle qui annonce l'accord suivant, et dure jusqu'à lui, compte pour lui. */
-export const inChord = (chords: readonly Harmony[], { midi, tick, ticks }: TuneNote): boolean =>
-  [tick, tick + ticks - 1].some((at) => harmonyAt(chords, at).tones.has(midi % 12));
+/** L'accord avec lequel cette note va, s'il y en a un. Celle qui annonce l'accord suivant, et dure jusqu'à lui, va avec lui. */
+const chordOf = (chords: readonly Harmony[], { midi, tick, ticks }: TuneNote): Harmony | undefined =>
+  [tick, tick + ticks - 1].map((at) => harmonyAt(chords, at)).find((h) => h.tones.has(midi % 12));
+export const inChord = (chords: readonly Harmony[], note: TuneNote): boolean => chordOf(chords, note) !== undefined;
 
-/** Le même morceau, avec ces notes pour mélodie. Ce qui dépasse du début ou de la fin est coupé. */
+/** Le même morceau, avec ces notes pour mélodie. Une note de l'accord s'écrit comme dans l'accord. Ce qui dépasse du début ou de la fin est coupé. */
 export function soloSong(song: SongSource, notes: readonly TuneNote[]): SongSource {
   const bar = (song.beats * TICKS * 4) / song.beatUnit;
   const cells = song.chords.split("|");
   const minor = parseChords(cells.at(-1)!.trim().split(/\s+/).at(-1)!).intervals[1] === 3;
-  const line = notes.map(({ midi, tick, ticks }) => ({
-    from: Math.max(0, tick), to: Math.min(cells.length * bar, tick + ticks), name: pitchText(namePitch(midi, song.fifths, minor) as Pitch),
-  }));
+  const chords = chordsOf(song);
+  const line = notes.map((note) => {
+    const { midi, tick, ticks } = note;
+    const letter = chordOf(chords, note)?.tones.get(midi % 12);
+    return { from: Math.max(0, tick), to: Math.min(cells.length * bar, tick + ticks), name: pitchText(letter ? written(letter, midi) : (namePitch(midi, song.fifths, minor) as Pitch)) };
+  });
   return { ...song, melody: layNotes(line.filter((n) => n.to > n.from), cells.length, bar) };
+}
+
+/** « Georgia on My Mind, mon solo », puis « mon solo 2 »… `taken` : les titres déjà pris. */
+function soloTitle(title: string, taken: readonly string[]): string {
+  const first = `${title.replace(/, mon solo( \d+)?$/, "").slice(0, 48).trim()}, mon solo`;
+  for (let n = 2, next = first; ; n++) {
+    if (!taken.includes(next)) return next;
+    next = `${first} ${n}`;
+  }
 }
 
 /** Mesures d'extrait, à l'accueil. */
 const EXCERPT = 8;
 /** Le solo devient un morceau du joueur : il se rejoue, s'apprend et s'écoute comme les autres. Il lui faut au moins une note. */
-export function keptSolo(song: SongSource, notes: readonly TuneNote[]): SongSource {
+export function keptSolo(song: SongSource, notes: readonly TuneNote[], taken: readonly string[] = []): SongSource {
   const { tune: _, genre: __, playedBy: ___, ...rest } = soloSong(song, notes);
-  const title = `${song.title.replace(/, mon solo$/, "").slice(0, 50).trim()}, mon solo`;
+  const title = soloTitle(song.title, taken);
   const score = compileScore(rest);
   const from = score.notes[0]!.measure + 1;
   const mine: SongSource = {
