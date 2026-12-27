@@ -4,7 +4,7 @@
  */
 import type { AudioEngine, BandHandle } from "../audio/types";
 import { instrumentOf, usualFingering, type Instrument } from "../core/instruments";
-import { Judge, plays, WINDOWS, type JudgeEvent, type PlayerState } from "../core/judge";
+import { Judge, plays, WINDOWS, type JudgeEvent, type Limits, type PlayerState } from "../core/judge";
 import type { Fingering } from "../core/keys";
 import { makeTimeline, TICKS, type Score, type TimedNote, type Timeline } from "../core/notation";
 import { WaitingGuide } from "../core/practice";
@@ -39,6 +39,8 @@ export interface RunOptions {
   readonly instrument?: Instrument;
   /** Au micro. `lag` : les secondes que met le son à faire le tour, en plus de ce que l'horloge sait déjà. */
   readonly live?: { readonly lag: number } | undefined;
+  /** Des fenêtres plus larges que celles du jeu. On laisse alors aux doigts en retard le même temps, sans rien jouer de faux. */
+  readonly windows?: Limits;
 }
 
 export interface Hands {
@@ -132,7 +134,7 @@ export class Run {
     this.score = new ScoreKeeper(this.#notes.length);
     this.#judge = this.#newJudge();
     this.#guide = this.#newGuide();
-    this.#soloist = new Soloist(this.#notes);
+    this.#soloist = this.#newSoloist();
     this.time = options.mode === "apprendre" ? (this.#notes[0]?.start ?? 0) : this.#from - this.#countInSeconds(this.#fromTick);
   }
 
@@ -179,7 +181,8 @@ export class Run {
     if (this.options.mode === "apprendre") return this.#notes.slice(Math.max(0, this.#guide.index - 1), this.#guide.index + 1).map((n) => n.midi);
     if (this.phase !== "joue") return [];
     const t = this.#audio.heard() - this.#zero - (this.options.live?.lag ?? 0);
-    return this.#notes.filter((n) => t > n.start - WINDOWS.juste && t < n.end + EVENT_GRACE).map((n) => n.midi);
+    const { juste } = this.options.windows ?? WINDOWS;
+    return this.#notes.filter((n) => t > n.start - juste && t < n.end + EVENT_GRACE).map((n) => n.midi);
   }
 
   /** Temps restant du décompte, en temps entiers ; 0 = le morceau est parti. */
@@ -225,11 +228,15 @@ export class Run {
     return this.#expects(this.#heard.pitch);
   }
 
-  start(): void {
+  /** `zero` : un orchestre joue déjà, et son premier temps est tombé à cette heure du contexte audio. On le rejoint, sans en lancer un autre. */
+  start(zero?: number): void {
     if (this.phase !== "pret") return;
     this.phase = "joue";
     this.#lastFrame = Infinity;
-    if (this.options.mode !== "apprendre") this.#launch(this.#fromTick);
+    if (zero !== undefined) {
+      this.#zero = zero;
+      this.time = this.#audio.heard() - zero;
+    } else if (this.options.mode !== "apprendre") this.#launch(this.#fromTick);
   }
 
   pause(): void {
@@ -256,6 +263,11 @@ export class Run {
 
   stop(): void {
     this.#silence();
+    this.phase = "fini";
+  }
+
+  /** Une autre partie prend la suite, dans le même élan : la note qu'on tient n'est pas coupée. */
+  leave(): void {
     this.phase = "fini";
   }
 
@@ -350,7 +362,7 @@ export class Run {
     this.#launchedAt = begin;
     this.#zero = startAt - begin;
     this.time = this.#audio.heard() - this.#zero;
-    this.#soloist = new Soloist(this.#notes);
+    this.#soloist = this.#newSoloist();
     this.#band = this.#audio.startBand({
       timeline: this.timeline, fromTick: tick, toTick: this.#toTick, startAt,
       countInBeats: replay ? 0 : this.#countInBeats(), melody: this.options.demo, metronome: this.options.metronome,
@@ -368,7 +380,12 @@ export class Run {
   }
 
   #newJudge(): Judge {
-    return new Judge(this.#notes, { autoBreath: this.options.autoBreath });
+    const { autoBreath, windows } = this.options;
+    return new Judge(this.#notes, { autoBreath, ...(windows && { windows }) });
+  }
+
+  #newSoloist(): Soloist {
+    return new Soloist(this.#notes, this.options.windows?.juste);
   }
 
   #newGuide(): WaitingGuide {

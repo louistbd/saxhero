@@ -28,6 +28,7 @@ const WRONG = 100_000;
 
 export class Soloist {
   readonly #notes: readonly TimedNote[];
+  readonly #patience: number;
   #i = 0;
   /** Rang de la note qui sonne juste, ou -1. */
   #playing = -1;
@@ -37,8 +38,10 @@ export class Soloist {
   #wrongPitch: number | undefined;
   readonly #breaths: number[] = [];
 
-  constructor(notes: readonly TimedNote[]) {
+  /** `patience` : le temps laissé à des doigts encore sur la note d'avant, avant de la faire entendre comme une fausse note. */
+  constructor(notes: readonly TimedNote[], patience = WAIT) {
     this.#notes = notes;
+    this.#patience = patience;
     notes.forEach((n, i) => {
       const p = notes[i - 1];
       const slurred = p && p.midi !== n.midi && n.start - p.end < 0.01 && n.end - n.start < QUICK && p.end - p.start < QUICK;
@@ -60,7 +63,7 @@ export class Soloist {
     const moving = t - this.#movedAt < SETTLE;
     if (this.#playing === this.#i) {
       if (moving || note.end - t < PREPARE) return this.#right(this.#i);
-    } else if (t - note.start < WAIT || moving) {
+    } else if (t - note.start < (pitch === this.#notes[this.#i - 1]?.midi ? this.#patience : WAIT) || moving) {
       // La note d'avant se prolonge un peu, comme chez un musicien qui prend son temps.
       const before = this.#notes[this.#i - 1];
       const held = before && this.#playing === this.#i - 1 && before.midi !== note.midi && note.start - before.end < 0.01;

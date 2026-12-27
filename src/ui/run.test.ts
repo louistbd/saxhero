@@ -200,6 +200,61 @@ describe("une partie", () => {
   });
 });
 
+describe("une partie qui rejoint un orchestre déjà parti", () => {
+  /** Les mesures 5 et 6, sur un orchestre dont le premier temps est tombé il y a six secondes. */
+  function join(over: Partial<RunOptions> = {}) {
+    const audio = fakeAudio();
+    const zero = audio.now - 6;
+    const run = new Run(score, audio, options({ fromMeasure: 5, toMeasure: 6, ...over }));
+    run.start(zero);
+    /** Fait passer le temps jusqu'à cet instant du morceau, tel qu'on l'entend. */
+    const until = (t: number): void => { while (audio.heard() - zero < t - 1e-9) { audio.now += 0.005; run.frame(audio.now * 1000); } };
+    let breath = 0;
+    const blow = (midi: number): void => run.input(audio.now * 1000, { state: { breath: ++breath, pitch: midi }, keys: primaryFingering(midi) });
+    return { audio, run, until, blow, notes: run.timeline.notes.filter((n) => n.start >= run.passage!.from && n.start < run.passage!.to) };
+  }
+  it("prend son heure, sans en lancer un autre, et juge ses notes", () => {
+    const { audio, run, until, blow, notes } = join();
+    until(6.5);
+    expect(audio.bands).toEqual([]);
+    expect(run.time).toBeCloseTo(6.5, 2);
+    expect(run.countdown).toBe(0);
+    for (const n of notes) { until(n.start); blow(n.midi); until(n.start + 0.1); }
+    expect(notes.map((n) => run.results.get(n.index)?.outcome)).toEqual(notes.map(() => "parfait"));
+  });
+  it("attend une réponse hésitante, si ses fenêtres sont larges", () => {
+    const windows = { parfait: 0.09, bien: 0.18, juste: 0.35, share: 0.85 };
+    for (const [over, outcome] of [[{}, "raté"], [{ windows }, "juste"]] as const) {
+      const { run, until, blow, notes: [first] } = join(over);
+      until(first!.start + 0.3);
+      blow(first!.midi);
+      until(first!.start + 0.4);
+      expect(run.results.get(first!.index)?.outcome).toBe(outcome);
+    }
+    // Au souffle automatique, on n'entend pas de canard tant que les doigts sont en route.
+    const { audio, run, until, notes: [first, second] } = join({ windows, autoBreath: true });
+    const put = (midi: number): void => run.input(audio.now * 1000, { state: { breath: 0, pitch: midi }, keys: primaryFingering(midi) });
+    until(first!.start - 0.2);
+    put(first!.midi);
+    until(second!.start + 0.2);
+    expect(run.sounding).toMatchObject({ breath: 0 });
+    put(second!.midi);
+    until(second!.start + 0.25);
+    expect(run.sounding).toMatchObject({ pitch: second!.midi });
+    expect(run.blowing).toBe(true);
+  });
+  it("s'en va sans couper la note qu'on tient", () => {
+    const { audio, run, until, blow, notes: [first] } = join();
+    until(first!.start);
+    blow(first!.midi);
+    until(first!.start + 0.2);
+    const { length } = audio.played;
+    run.leave();
+    expect(run.phase).toBe("fini");
+    expect(audio.played).toHaveLength(length);
+  });
+});
+
 describe("Apprendre", () => {
   it("attend la bonne note, puis finit", () => {
     const audio = fakeAudio();

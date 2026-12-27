@@ -9,8 +9,8 @@ const SI = 71, LA = 69, SOL = 67, RIEN = 73;
 const note = (index: number, midi: number, start: number, end: number): TimedNote => ({ index, midi, start, end }) as TimedNote;
 
 /** Fait passer le temps et relève les changements. */
-function play(notes: readonly TimedNote[], hands: (t: number) => number, until: number): (Sounding & { at: number })[] {
-  const solo = new Soloist(notes);
+function play(notes: readonly TimedNote[], hands: (t: number) => number, until: number, patience?: number): (Sounding & { at: number })[] {
+  const solo = new Soloist(notes, patience);
   const heard: (Sounding & { at: number })[] = [];
   for (let i = 0; i <= until * 200; i++) {
     const t = i / 200;
@@ -35,6 +35,13 @@ describe("le soliste", () => {
   });
   it("joue la fausse note quand le mauvais doigté est vraiment posé", () => {
     expect(line(play([note(0, SI, 0.5, 1.5)], () => SOL, 2))).toBe("67!@0.62 -@1.50");
+  });
+  it("se tait plus longtemps, si on le lui demande, tant que les doigts sont encore sur la note d'avant", () => {
+    const late = (t: number): number => (t < 1.3 ? SI : LA);
+    expect(line(play(two, late, 2))).toBe("71@0.50 71!@1.12 69@1.30 -@1.50");
+    expect(line(play(two, late, 2, 0.35))).toBe("71@0.50 -@1.12 69@1.30 -@1.50");
+    // D'autres doigts ne sont pas en retard : ils se trompent, et ça s'entend aussi vite.
+    expect(line(play(two, (t) => (t < 0.9 ? SI : SOL), 2, 0.35))).toBe("71@0.50 67!@1.12 -@1.50");
   });
   it("se tait mains levées, sauf si le do♯ est attendu", () => {
     expect(line(play([note(0, SI, 0.5, 1)], () => RIEN, 2))).toBe("");
