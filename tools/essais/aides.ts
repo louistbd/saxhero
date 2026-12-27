@@ -2,12 +2,13 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import type { SongSource } from "../../src/core/notation";
 import type { App } from "../../src/ui/app";
+import type { EchoRun } from "../../src/ui/echoRun";
 import type { Run } from "../../src/ui/run";
 
 declare global {
   interface Window {
-    /** Posé par src/ui/game.ts et src/ui/micro.ts, en développement seulement. */
-    saxhero: { app: App; run: () => Run; clics?: { premier: number; ecart: number; ecoute: number; reponses: number } };
+    /** Posé par src/ui/game.ts, src/ui/echo.ts et src/ui/micro.ts, en développement seulement. */
+    saxhero: { app: App; run: () => Run; echo?: () => EchoRun; clics?: { premier: number; ecart: number; ecoute: number; reponses: number } };
     /** Tout ce que le jeu a annoncé au joueur : « Parfait », « Couac ! »… */
     verdicts: string[];
     /** Arrête le robot et lui fait lever les doigts. */

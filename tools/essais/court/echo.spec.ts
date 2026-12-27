@@ -64,6 +64,28 @@ test("juste, puis ratée, puis lue : la phrase ratée revient avec ses notes ; l
   await expect(page.getByRole("button", { name: "Manouche", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("à l'oreille : la portée ne donne que la première note, et le jeu s'en souvient d'une fois à l'autre", async ({ page }) => {
+  await entrer(page);
+  const titre = page.locator(".titre-jeu");
+  await expect(titre).toHaveText("L'échoManouche, phrase 1 sur 3");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Recommencer à l'oreille" }).click();
+  await expect(titre).toHaveText("L'échoManouche, à l'oreille, phrase 1 sur 3");
+  // Au signe, toute la phrase est passée : des deux notes de la trompette, une seule est écrite.
+  await expect(page.locator(".parole")).toContainText("À toi !", { timeout: 20_000 });
+  const secret = await page.evaluate(() => { const { timeline, hidden } = window.saxhero.echo!().shown; return timeline.notes.map((n) => hidden!.has(n.index)); });
+  expect(secret).toEqual([false, true, true, true]);
+  await page.keyboard.press("Escape");
+  await page.locator(".etiquette").getByRole("button", { name: "Quitter" }).click();
+  const echo = page.getByRole("button", { name: /^L'écho/ });
+  await expect(echo).toContainText("tu la rejoues à l'oreille");
+  await echo.click();
+  await expect(titre).toContainText("à l'oreille");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Recommencer avec les notes" }).click();
+  await expect(titre).not.toContainText("à l'oreille");
+});
+
 for (const [width, height] of [[1024, 640], [1160, 700], [1280, 640], [1920, 1080]] as const)
   test(`écran ${width} × ${height} : « L'écho » s'atteint, seul ou avec un orchestre`, async ({ page }) => {
     await page.setViewportSize({ width, height });

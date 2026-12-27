@@ -52,6 +52,7 @@ restent aussi à l'accueil, sans rien à débloquer.
 
 Dans « Jeu libre », le bouton jaune. L'orchestre joue une phrase, tu la rejoues de mémoire. Il y en a douze, de plus en plus longues.
 Si tu en rates une, elle revient avec ses notes écrites. Sept orchestres au choix, au clavier ou avec ton vrai instrument.
+Trop facile ? En pause ou au bilan, « à l'oreille » cache les notes : il ne reste qu'à écouter.
 
 ## Jouer sur sa propre musique
 

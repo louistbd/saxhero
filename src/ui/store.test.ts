@@ -24,6 +24,7 @@ describe("réglages", () => {
   });
   it("reste au sax, sauf si le joueur a pris la trompette", () => {
     expect(parseSettings({ autoBreath: false }).instrument).toBe("sax");
+    expect([parseSettings({ byEar: true }).byEar, parseSettings({ byEar: "oui" }).byEar]).toEqual([true, false]);
     expect(parseSettings({ instrument: "trompette" }).instrument).toBe("trompette");
     expect(parseSettings({ instrument: "tuba" }).instrument).toBe("sax");
   });

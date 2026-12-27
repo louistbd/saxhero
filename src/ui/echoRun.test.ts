@@ -294,6 +294,22 @@ describe("ce qu'on voit de l'écho", () => {
     expect(echo.shown.listening).toBe(false);
     expect(echo.shown.hidden!.has(echo.shown.target)).toBe(true);
   });
+  it("à l'oreille, l'orchestre ne donne que sa première note ; mais une phrase manquée revient tout écrite", () => {
+    const { audio, echo } = setup({ byEar: true });
+    echo.start();
+    const { answer, call } = echo.round;
+    const secret = "?".repeat(answer.length);
+    until(echo, audio, call[0]!.start + 0.02);
+    expect(page(echo)).toBe(`n${secret}`);
+    expect(echo.shown.hidden!.has(echo.shown.target)).toBe(false);
+    until(echo, audio, call.at(-1)!.start + 0.02);
+    expect(page(echo)).toBe(`n${"?".repeat(call.length - 1)}${secret}`);
+    // Les touches de cette note ne s'allument pas non plus.
+    expect(echo.shown.hidden!.has(echo.shown.target)).toBe(true);
+    until(echo, audio, bar(audio, 5) + 0.1);
+    expect(echo.round.exchange.written).toBe(true);
+    expect(page(echo)).toBe("x".repeat(answer.length) + "n".repeat(2 * answer.length));
+  });
   it("une note juste se montre en vert ; une note manquée, en rouge", () => {
     const { audio, echo } = setup();
     echo.start();

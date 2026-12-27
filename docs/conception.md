@@ -158,6 +158,8 @@ aussitôt, de mémoire. Douze phrases, de deux à neuf notes. C'est ainsi que le
   comme sur une grille de jazz ; chaque note trouvée s'écrit à sa place.
 - Réussie, la phrase suivante est plus longue. Ratée, la même revient, et cette fois ses notes sont écrites : on la lit, puis on repart
   de mémoire. Ratée même en la lisant, la suivante est plus simple. À partir de cinq notes, une erreur est pardonnée.
+- **À l'oreille** : l'orchestre n'écrit plus que la première note de sa phrase, il faut trouver les autres en écoutant. On le choisit en pause
+  ou au bilan, le jeu s'en souvient, et chaque façon a son record.
 - De mémoire, on n'est pas au centième : le jugement est plus large (parfait à 90 ms, bien à 180, juste à 350).
 - L'autre musicien ne joue jamais du même instrument que le joueur, pour ne pas confondre les deux : une trompette répond au sax, un sax à la
   trompette. Il joue à la même hauteur que lui.

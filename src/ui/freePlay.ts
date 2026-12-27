@@ -120,7 +120,7 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
     return true;
   });
 
-  const RULE = "L'orchestre joue une phrase, tu la rejoues.";
+  const RULE = `L'orchestre joue une phrase, tu la rejoues${app.settings.byEar ? " à l'oreille" : ""}.`;
   const rule = h("small", { aria: { live: "polite" } }, RULE);
   /** Avec l'orchestre choisi, ou le premier. */
   const echoButton = h("button", { type: "button", class: "mode vers-echo", onclick: () => { echoButton.blur(); void goToEcho(); } }, h("b", {}, "L'écho"), rule);

@@ -35,6 +35,8 @@ export interface Settings {
   /** Décor, canard et textes qui bougent avec la musique. Éteint d'origine : ça fatigue les yeux. */
   readonly motion: boolean;
   readonly showFingerings: boolean;
+  /** L'écho à l'oreille : l'orchestre n'écrit que la première note de sa phrase. */
+  readonly byEar: boolean;
   /** Les premiers pas ont été vus, au sax et à la trompette. */
   readonly welcomed: boolean;
   readonly trumpetWelcomed: boolean;
@@ -58,6 +60,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stillPage: false,
   motion: false,
   showFingerings: true,
+  byEar: false,
   welcomed: false,
   trumpetWelcomed: false,
 };
@@ -123,6 +126,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     stillPage: bool(raw["stillPage"], d.stillPage),
     showFingerings: bool(raw["showFingerings"], d.showFingerings),
     motion: bool(raw["motion"], d.motion),
+    byEar: bool(raw["byEar"], d.byEar),
     welcomed: bool(raw["welcomed"], d.welcomed),
     trumpetWelcomed: bool(raw["trumpetWelcomed"], d.trumpetWelcomed),
   };

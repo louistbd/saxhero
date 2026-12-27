@@ -66,7 +66,7 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
   function create(replay?: readonly Round[]): EchoRun {
     return new EchoRun(app.audio, {
       song, scale, voice: partner.voice, instrument: app.player, autoBreath: app.autoBreath, latency: app.latency, live: app.live, random: Math.random,
-      ...(replay && { replay }),
+      byEar: app.settings.byEar, ...(replay && { replay }),
     });
   }
   function begin(next: EchoRun, onEnd: () => void): void {
@@ -85,6 +85,11 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
     begin(create(), onFinish);
     run.input(performance.now(), app.hands);
   }
+  /** Montrer ou cacher les notes de l'autre musicien : on repart du début, et chaque façon a son record. */
+  const earButton = (verb: string): HTMLElement => h("button", { type: "button", class: "lien", onclick: () => {
+    app.update({ byEar: !app.settings.byEar });
+    restart();
+  } }, `${verb} ${app.settings.byEar ? "avec les notes" : "à l'oreille"}`);
   function hearAgain(): void {
     begin(create(finished!.run.rounds), backToResults);
   }
@@ -104,7 +109,8 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
     if (run.phase === "joue") {
       run.pause();
       panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true),
-        ...(run.options.replay ? [button("Revenir au bilan", backToResults)] : [button("Recommencer", restart), button("Quitter", leave)])));
+        ...(run.options.replay ? [button("Revenir au bilan", backToResults)] : [button("Recommencer", restart), button("Quitter", leave)])),
+        !run.options.replay && h("div", { class: "autres" }, earButton("Recommencer")));
     } else if (run.phase === "pause") {
       panel.close();
       run.resume();
@@ -117,18 +123,23 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
 
   function onFinish(): void {
     const { remembered, longest } = run.summary;
-    const { id } = jam.echo;
+    const { byEar } = app.settings;
+    const id = jam.echo.id + (byEar ? "-oreille" : "");
     const before = bestOf(id, app.way)?.points ?? 0;
     const record = saveBest(id, app.way, { points: remembered, pearls: 0 });
     app.audio.effect(remembered >= 10 ? "ovation" : remembered >= 5 ? "foule" : "politesse");
     if (record && before) app.audio.effect("record");
-    const news = [longest > 0 && `La plus longue : ${longest} notes.`, record && before ? `Record battu ! Avant : ${before}.` : before > 0 && `Ton record : ${before}.`].filter(Boolean).join(" ");
+    const news = [
+      longest > 0 && `La plus longue : ${longest} notes.`,
+      record && before ? `Record battu ! Avant : ${before}.` : before > 0 && `Ton record : ${before}.`,
+      !byEar && remembered >= (EXCHANGES * 2) / 3 && "Et à l'oreille, sans voir ses notes ?",
+    ].filter(Boolean).join(" ");
     finished = { run, show() {
       el.classList.add("bilan-ouvert");
       panel.open("L'écho",
         h("p", { class: "total" }, h("strong", {}, `${remembered} sur ${EXCHANGES}`), remembered > 1 ? "phrases rejouées de mémoire" : "phrase rejouée de mémoire"),
         row, !!news && h("p", { class: "conseil" }, news),
-        h("div", { class: "modes" }, button("Rejouer", restart, true), button("Réécouter", hearAgain), button("Changer d'orchestre", leave)), h("div", {}, keepButton));
+        h("div", { class: "modes" }, button("Rejouer", restart, true), button("Réécouter", hearAgain), button("Changer d'orchestre", leave)), h("div", { class: "autres" }, earButton("Rejouer"), keepButton));
     } };
     finished.show();
   }
@@ -159,7 +170,7 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
     const { round, rounds, countdown, shown } = run;
     count.textContent = countdown > 0 ? String(countdown) : "";
     const again = !!run.options.replay;
-    place.textContent = `${again ? "réécoute, " : ""}phrase ${round.index + 1} sur ${EXCHANGES}`;
+    place.textContent = `${run.options.byEar ? "à l'oreille, " : ""}${again ? "réécoute, " : ""}phrase ${round.index + 1} sur ${EXCHANGES}`;
     turn.textContent = round.outcome ? said.cheer : run.mine ? (again ? "Toi" : "À toi !") : again ? partner.name : "Écoute";
     word.textContent = !again && (round.outcome || !run.mine) ? said.then : "";
     pearls.forEach((pearl, i) => {

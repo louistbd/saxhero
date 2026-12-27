@@ -34,6 +34,8 @@ export interface EchoOptions extends Pick<RunOptions, "autoBreath" | "latency" |
   /** L'autre musicien : une voix déjà chargée. */
   readonly voice: string;
   readonly instrument: Instrument;
+  /** À l'oreille : de la phrase de l'orchestre, on ne voit que la première note. */
+  readonly byEar?: boolean;
   /** De 0 à 1, comme `Math.random`. */
   readonly random: () => number;
   /** Réécoute : les échanges d'une partie finie, qui se rejouent tels quels. */
@@ -178,7 +180,7 @@ export class EchoRun {
   }
 
   #open(exchange: Exchange, index: number): Round {
-    const { song, scale, voice: _, random: __, replay, ...own } = this.options;
+    const { song, scale, voice: _, random: __, byEar: ___, replay, ...own } = this.options;
     const kept = replay?.[index]?.run.take;
     const bar = index * TURN;
     const lay = (from: number): Parameters<typeof layNotes>[0] => exchange.phrase.map((n) => {
@@ -308,7 +310,8 @@ export class EchoRun {
     if (page.judged !== judged) {
       page.judged = judged;
       page.results = new Map(outcomes.flatMap((o, i) => (o ? [[i, o] as const] : [])));
-      page.hidden = new Set(written.flatMap((w, i) => (w.sung || w.round.exchange.written || outcomes[i] ? [] : [i])));
+      const known = ({ sung, note, round: { exchange, call } }: Written): boolean => exchange.written || (sung && (!this.options.byEar || note === call[0]));
+      page.hidden = new Set(written.flatMap((w, i) => (known(w) || outcomes[i] ? [] : [i])));
     }
     return page;
   }
