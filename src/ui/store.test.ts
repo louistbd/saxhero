@@ -23,7 +23,10 @@ describe("réglages", () => {
     expect(parseSettings({ layout: "dvorak" }).layout).toBe("auto");
   });
   it("se souvient d'un clavier qui s'arrête à six touches", () => {
-    expect([parseSettings({}).narrow, parseSettings({ narrow: true }).narrow, parseSettings({ narrow: "oui" }).narrow]).toEqual([false, true, false]);
+    expect([parseSettings({}).room, parseSettings({}).narrow]).toEqual([undefined, false]);
+    expect(parseSettings({ room: 6, narrow: true })).toMatchObject({ room: 6, narrow: true });
+    for (const broken of [0, 3, 7, 5.5, "6", null, [6]]) expect(parseSettings({ room: broken }).room, JSON.stringify(broken)).toBeUndefined();
+    expect(parseSettings({ narrow: "oui" }).narrow).toBe(false);
   });
   it("reste au sax, sauf si le joueur a pris la trompette", () => {
     expect(parseSettings({ autoBreath: false }).instrument).toBe("sax");

@@ -62,3 +62,25 @@ test("Tablature : le jeu dit ce qui manque, puis reconnaît la note", async ({ p
   await expect(jouee).toHaveText("ré : c'est la bonne note.");
   await expect(jouee).toHaveClass(/bonne/);
 });
+
+test("le test du clavier mesure la limite, rassure, et le jeu s'en souvient", async ({ page }) => {
+  await ouvrir(page);
+  await brancherEtroit(page);
+  await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Tester le clavier" }).click();
+  const essais = [[...DOIGTS, "KeyN"], [...DOIGTS, "Space", "KeyN"], ["Space", "KeyR", "KeyE", "KeyW", "KeyI", "KeyN"], [...DOIGTS, "Quote", "KeyN"]];
+  for (const codes of essais) {
+    await expect(page.locator(".consigne")).toContainText("garde-les");
+    await bouger(page, true, codes);
+    await expect(page.locator(".consigne")).not.toContainText("garde-les");
+    await bouger(page, false, codes);
+  }
+  await expect(page.getByRole("heading", { name: "Ton clavier fera l'affaire" })).toBeVisible();
+  await expect(page.locator(".consigne")).toContainText("s'arrête à six touches à la fois");
+  await page.getByRole("button", { name: /^Souffle automatique/ }).click();
+  await expect(page.locator(".accueil")).toBeVisible();
+  expect(await regle(page, "room")).toBe(6);
+  await page.reload();
+  await expect(page.locator(".ecran.titre")).toBeVisible();
+  expect(await page.evaluate(() => window.saxhero.app.fingers.narrow)).toBe(true);
+});

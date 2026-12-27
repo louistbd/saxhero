@@ -1,4 +1,4 @@
-import { advice, missingActions, TRIALS, type TrialOutcome } from "../input/keyboardTest";
+import { advice, missingActions, roomOf, TRIALS, type TrialOutcome } from "../input/keyboardTest";
 import { actionLabel } from "../input/bindings";
 import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
@@ -33,14 +33,19 @@ export function keyboardTestScreen(app: App): Screen {
   }
   function finish(): void {
     const blocked = outcomes.some((o) => o.missing.length > 0);
-    title.textContent = blocked ? "Ton clavier a une limite" : "Ton clavier est prêt";
+    const room = roomOf(outcomes);
+    if (app.instrument === "sax") {
+      app.update({ room });
+      if (!blocked) app.fingers.learn("large");
+    }
+    title.textContent = !blocked ? "Ton clavier est prêt" : room ? "Ton clavier fera l'affaire" : "Ton clavier a une limite";
     steps.textContent = "";
     caps.replaceChildren();
     message.textContent = advice(outcomes, app.settings.bindings);
     actions.replaceChildren(
       ...(app.instrument === "sax" ? [
         action("Souffle automatique", "Tu ne t'occupes que des doigts. Idéal pour débuter.", () => { app.update({ autoBreath: true }); done(); }, true),
-        action("Vrai souffle", `${actionLabel(app.settings.bindings, "souffle")} lance chaque note.`, () => { app.update({ autoBreath: false }); done(); }),
+        action("Vrai souffle", `${actionLabel(app.settings.bindings, "souffle")} lance chaque note.${room ? " Avec ce clavier, souffle avant de poser les doigts." : ""}`, () => { app.update({ autoBreath: false }); done(); }),
       ] : [
         action("Lèvres automatiques", "Tu souffles et tu poses les pistons. Idéal pour débuter.", () => { app.update({ autoLips: true }); done(); }, true),
         action("Vraies lèvres", "Ta main gauche choisit la hauteur de chaque note.", () => { app.update({ autoLips: false }); done(); }),

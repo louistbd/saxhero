@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIONS, chooseLayout, codeLabel, currentLayout, DEFAULT_BINDINGS, KEYBOARD_ROWS, originalKeys, readBindings, rebind, unboundActions } from "./bindings";
 import { Fingers } from "./fingers";
-import { advice, missingActions, TRIALS } from "./keyboardTest";
+import { advice, missingActions, roomOf, TRIALS, type TrialOutcome } from "./keyboardTest";
 import { primaryFingering } from "../core/fingerings";
 import { LOWEST_WRITTEN, HIGHEST_WRITTEN } from "../core/pitch";
 import { HIGHEST_TRUMPET, LOWEST_TRUMPET, trumpetFingerings } from "../core/trumpet";
@@ -224,6 +224,26 @@ describe("trompette au clavier", () => {
 });
 
 describe("test du clavier", () => {
+  /** Un essai où le clavier n'a dit que `seen` touches. */
+  const outcome = (i: number, seen: number): TrialOutcome => ({ trial: TRIALS.sax[i]!, missing: TRIALS.sax[i]!.actions.slice(seen) });
+  it("mesure un clavier qui s'arrête à six touches, et rassure", () => {
+    const six = [outcome(0, 6), outcome(1, 6), outcome(2, 6), outcome(3, 6)];
+    expect(roomOf(six)).toBe(6);
+    expect(advice(six, DEFAULT_BINDINGS)).toContain("s'arrête à six touches");
+    expect(advice(six, DEFAULT_BINDINGS)).toContain("le jeu complète");
+    expect(roomOf([outcome(0, 6), outcome(1, 5), outcome(2, 6), outcome(3, 6)])).toBe(5);
+    // Sept touches passent ailleurs : ce n'est pas leur nombre qui bloque, mais lesquelles.
+    const some = [outcome(0, 6), outcome(1, 7), outcome(2, 6), outcome(3, 9)];
+    expect(roomOf(some)).toBe(6);
+    expect(advice(some, DEFAULT_BINDINGS)).toContain("bloque une touche de certains grands doigtés");
+    expect(advice(some, DEFAULT_BINDINGS)).toContain("le jeu complète");
+  });
+  it("ne complète rien quand tout passe, ou quand presque rien ne passe", () => {
+    expect(roomOf([0, 1, 2, 3].map((i) => outcome(i, 9)))).toBeUndefined();
+    expect(roomOf([outcome(0, 3), outcome(1, 3), outcome(2, 3), outcome(3, 3)])).toBeUndefined();
+    // Une clé de paume bloquée : c'est cette touche-là, pas le nombre.
+    expect(roomOf([outcome(0, 9), outcome(1, 9), outcome(2, 5), outcome(3, 9)])).toBeUndefined();
+  });
   it("trouve la touche bloquée et donne un conseil", () => {
     const trial = TRIALS.sax[1]!;
     const held = new Set(trial.actions.map((a) => DEFAULT_BINDINGS[a][0]!));

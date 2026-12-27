@@ -5,6 +5,7 @@ import { INSTRUMENTS, isInstrument, type InstrumentId } from "../core/instrument
 import { readReal, type Real } from "../core/real";
 import { tourRank } from "../core/tour";
 import { DEFAULT_BINDINGS, readBindings, type Bindings, type LayoutChoice } from "../input/bindings";
+import { isRoom } from "../input/keyboardTest";
 
 export interface Settings {
   readonly instrument: InstrumentId;
@@ -37,6 +38,8 @@ export interface Settings {
   readonly showFingerings: boolean;
   /** L'écho à l'oreille : l'orchestre n'écrit que la première note de sa phrase. */
   readonly byEar: boolean;
+  /** Combien de touches à la fois dit le clavier, d'après son test. Rien : il les dit toutes, ou n'a pas été testé. */
+  readonly room: number | undefined;
   /** En jouant, le jeu a compris que ce clavier s'arrête à six touches. */
   readonly narrow: boolean;
   /** Les premiers pas ont été vus, au sax et à la trompette. */
@@ -63,6 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   motion: false,
   showFingerings: true,
   byEar: false,
+  room: undefined,
   narrow: false,
   welcomed: false,
   trumpetWelcomed: false,
@@ -130,6 +134,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     showFingerings: bool(raw["showFingerings"], d.showFingerings),
     motion: bool(raw["motion"], d.motion),
     byEar: bool(raw["byEar"], d.byEar),
+    room: isRoom(raw["room"]) ? raw["room"] : d.room,
     narrow: bool(raw["narrow"], d.narrow),
     welcomed: bool(raw["welcomed"], d.welcomed),
     trumpetWelcomed: bool(raw["trumpetWelcomed"], d.trumpetWelcomed),

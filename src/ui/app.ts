@@ -71,6 +71,7 @@ export class App {
     this.audio.setVolumes(this.settings.volumes);
     this.#setVoice();
     this.fingers = new Fingers(this.settings.bindings, this.settings);
+    this.fingers.room = this.settings.room;
     if (this.settings.narrow) this.fingers.learn("étroit");
     // Un clavier étroit le reste. Qu'il soit large ne se garde pas : la prochaine fois, ce sera peut-être un autre.
     this.fingers.onLearn = (kind) => this.update({ narrow: kind === "étroit" });
@@ -234,6 +235,7 @@ export class App {
     if (patch.hat !== undefined) this.hat = this.#wornHat();
     if (patch.volumes) this.audio.setVolumes(patch.volumes);
     if (patch.bindings) this.fingers.setBindings(patch.bindings);
+    if ("room" in patch) this.fingers.room = patch.room;
     if (patch.layout) chooseLayout(patch.layout);
     if (patch.bindings || patch.layout || patch.instrument) this.refreshLabels();
   }
