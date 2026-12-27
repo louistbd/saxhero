@@ -43,6 +43,10 @@ button { cursor: pointer; }
 :is(.mode, .gros-bouton, .rond, .lien, .note, .doigte-choix, .reglage-touche):active { transform: translateY(.28rem); box-shadow: 0 .08rem 0 var(--encre); }
 .mode { font: 400 1.2rem/1 var(--titre); padding: .8rem 1.15rem .75rem; }
 .mode b { font-weight: 400; }
+/* Un nom, et dessous ce qu'il fait. */
+.mode:has(small) { display: grid; align-content: start; gap: .4rem; text-align: left; }
+.mode small { font: 700 1rem/1.2 "Baloo 2", "Sax Hero Signes"; }
+.page .mode:has(small) { flex: 1 1 13rem; }
 .mode.choisi, .mode[aria-pressed="true"], .voile .mode.jouer, .page .mode.jouer, .premiers-pas .mode.jouer { background: var(--or); }
 .lien { font-weight: 700; font-size: 1rem; line-height: 1.2; padding: .45rem .9rem; border-radius: .8rem; box-shadow: 0 .25rem 0 var(--encre); }
 .modes { display: flex; flex-wrap: wrap; gap: .8rem; }
@@ -447,7 +451,7 @@ progress::-moz-progress-bar { background: var(--or); }
 .trompette-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Écran bas, comme un petit portable : la fiche du sax passe à droite du clavier, avec un seul schéma, ou se passe de schéma. */
 @media (max-height: 700px) and (min-width: 1200px) {
-  .tablature:not(.trompette) .fiche { position: absolute; left: 44rem; bottom: 5.6rem; }
+  .tablature:not(.trompette) .fiche { position: absolute; left: 44rem; bottom: 6.9rem; }
   .tablature:not(.trompette) .doigtes { display: grid; grid-template: repeat(3, 1fr) / auto; align-items: center; gap: .6rem; }
   .tablature:not(.trompette) .doigte-choix { grid-column: 2; max-width: 9.5rem; line-height: 1.15; }
   .tablature:not(.trompette) .doigte-choix[aria-pressed="true"] { grid-area: 1 / 1 / -1 / 2; max-width: 8rem; }
@@ -461,6 +465,8 @@ progress::-moz-progress-bar { background: var(--or); }
 }
 @media (max-height: 620px) { .tablature.trompette .fiche { padding-block: .5rem; } .tablature.trompette .fiche-note { gap: .35rem; } .tablature.trompette .fiche-note h2 strong { font-size: 3.4rem; } }
 .poste { padding: .8rem 1.8rem 1.4rem; display: flex; align-items: flex-end; gap: 1.4rem; flex-wrap: wrap; }
+/* Un long message passe à la ligne dans sa case : le clavier ne bouge pas. */
+@media (min-width: 1200px) { .tablature .poste { flex-wrap: nowrap; } .tablature .clavier { flex: none; } }
 .etui { position: relative; min-height: 0; }
 .tablature .etui { grid-area: 1 / 2 / 4 / 3; z-index: -1; }
 .sax-canvas { position: absolute; inset: 4.6rem 0 0; width: 100%; height: calc(100% - 4.6rem); }
@@ -476,8 +482,7 @@ progress::-moz-progress-bar { background: var(--or); }
 /* Au micro, le nom de la note est sur l'accordeur. */
 .libre.vrai .note-jouee { display: none; }
 .libre .poste { padding-right: 0; }
-.vers-echo { flex: 0 1 11.4rem; display: grid; gap: .4rem; text-align: left; background: var(--or); font-size: 1.7rem; }
-.vers-echo small { font: 700 1rem/1.2 "Baloo 2", "Sax Hero Signes"; }
+.vers-echo { flex: 0 1 11.4rem; background: var(--or); font-size: 1.7rem; }
 /* Petit écran : le bouton reste à droite des touches, quitte à dépasser un peu devant le canard. */
 @media (max-width: 1200px) { .libre .poste { margin-right: -4.5rem; } .vers-echo { flex: none; font-size: 1.3rem; } .vers-echo small { display: none; } }
 /* L'orchestre du jeu libre : une grille comme en ont les musiciens, noire sur blanc, et la mesure en cours en jaune. */

@@ -23,7 +23,7 @@ export function keyboardTestScreen(app: App): Screen {
   const actions = h("div", { class: "modes" });
   const done = (): void => { app.welcome(); app.show(homeScreen); };
   const action = (text: string, what: string, onclick: () => void, main = false): HTMLElement =>
-    h("button", { type: "button", class: main ? "mode jouer" : "mode", onclick }, h("b", {}, text), h("span", {}, what));
+    h("button", { type: "button", class: main ? "mode jouer" : "mode", onclick }, h("b", {}, text), h("small", {}, what));
 
   function record(missing: TrialOutcome["missing"]): void {
     outcomes.push({ trial: trials[index]!, missing });
