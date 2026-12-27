@@ -13,8 +13,8 @@ const coupes = (page: Page): Promise<string[]> => page.evaluate(() => {
     let [gauche, haut, droite, bas] = [0, 0, innerWidth, innerHeight];
     for (let p = e.parentElement; p; p = p.parentElement) {
       if (defile(p)) return [];
-      const { overflowX, overflowY } = getComputedStyle(p);
-      if (overflowX === "visible" && overflowY === "visible") continue;
+      const { display, overflowX, overflowY } = getComputedStyle(p);
+      if (display === "contents" || (overflowX === "visible" && overflowY === "visible")) continue;
       const c = p.getBoundingClientRect();
       [gauche, haut, droite, bas] = [Math.max(gauche, c.left), Math.max(haut, c.top), Math.min(droite, c.right), Math.min(bas, c.bottom)];
     }
@@ -23,6 +23,13 @@ const coupes = (page: Page): Promise<string[]> => page.evaluate(() => {
     const dessus = e.matches("button, select, input") ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : e;
     return !dessus || e.contains(dessus) || dessus.contains(e) ? [] : [`${nom(e)} caché par ${nom(dessus)}`];
   });
+});
+
+/** Ce qui est posé sur l'instrument de la Tablature, le long de son milieu. */
+const caches = (page: Page): Promise<string[]> => page.locator(".etui canvas").evaluate((c) => {
+  const { left, top, width, height } = c.getBoundingClientRect();
+  const dessus = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((v) => document.elementFromPoint(left + width * 0.45, top + height * v)?.closest(".fiche-note, .fiche, .clavier, .note-jouee, button"));
+  return [...new Set(dessus.flatMap((e) => (e ? [e.className] : [])))];
 });
 
 for (const instrument of ["sax", "trompette"] as const)
@@ -35,12 +42,14 @@ for (const instrument of ["sax", "trompette"] as const)
       await expect(page.getByRole("heading", { name: ecran, level: 1 })).toBeVisible();
       await expect.poll(() => coupes(page), ecran).toEqual([]);
       if (ecran === "Tablature") {
-        const fiche = page.locator(".tablature .fiche");
+        const fiche = page.locator(".tablature :is(.fiche, .fiche-note)");
         // Les notes qui ont le plus de doigtés : quatre au sax, trois à la trompette.
         for (const note of instrument === "sax" ? ["si♭ médium", "fa♯ aigu"] : ["do♯ médium", "mi médium"]) {
           await page.getByRole("button", { name: note, exact: true }).click();
-          expect(await fiche.evaluate((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]), `la fiche tient : ${note}`).toEqual([0, 0]);
+          // À un pixel près : la largeur d'un texte s'arrondit.
+          expect(await fiche.evaluateAll((l) => Math.max(...l.flatMap((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]))), `la fiche tient : ${note}`).toBeLessThanOrEqual(1);
           await expect.poll(() => coupes(page), note).toEqual([]);
+          expect(await caches(page), `rien n'est posé sur l'instrument : ${note}`).toEqual([]);
         }
       }
       await page.getByRole("button", { name: "Retour" }).click();

@@ -449,10 +449,12 @@ progress::-moz-progress-bar { background: var(--or); }
   & .pistons { gap: .2rem; } & .pistons i { width: 1.8rem; height: 1.8rem; font-size: 1rem; }
 }
 .trompette-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Écran bas, comme un petit portable : la fiche du sax passe à droite du clavier, avec un seul schéma, ou se passe de schéma. */
+/* Écran bas, comme un petit portable : la note au-dessus du clavier, et ses doigtés à droite, avec un seul schéma ou sans. Le sax se voit en entier. */
 @media (max-height: 700px) and (min-width: 1200px) {
-  .tablature:not(.trompette) .fiche { position: absolute; left: 44rem; bottom: 6.9rem; }
-  .tablature:not(.trompette) .doigtes { display: grid; grid-template: repeat(3, 1fr) / auto; align-items: center; gap: .6rem; }
+  .tablature:not(.trompette) .fiche { display: contents; }
+  .tablature:not(.trompette) .fiche-note { width: 40.8rem; grid-template-columns: auto 1fr; gap: .4rem 1.4rem; align-items: center; padding: .7rem 1.2rem; border-radius: 1.6rem; border: var(--trait) solid var(--encre); background: var(--papier); box-shadow: 0 .5rem 0 var(--encre); }
+  .tablature:not(.trompette) .fiche-note h2 { grid-row: span 2; display: grid; }
+  .tablature:not(.trompette) .doigtes { position: absolute; left: 44rem; bottom: 6.9rem; display: grid; grid-template: repeat(3, 1fr) / auto; align-items: center; gap: .6rem; }
   .tablature:not(.trompette) .doigte-choix { grid-column: 2; max-width: 9.5rem; line-height: 1.15; }
   .tablature:not(.trompette) .doigte-choix[aria-pressed="true"] { grid-area: 1 / 1 / -1 / 2; max-width: 8rem; }
   .tablature:not(.trompette) .doigte-choix[aria-pressed="false"] .schema { display: none; }
