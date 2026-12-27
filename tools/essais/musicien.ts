@@ -161,23 +161,35 @@ export async function jouerUnAir(page: Page, air: readonly (readonly [midi: numb
   }, { air, temps: 60 / bpm, reponse });
 }
 
-/** Joue le morceau en cours avec le vrai instrument, à l'heure qu'on entend. `fausses` : jouées un ton trop haut. */
+/** Combien de temps avant de la jouer le musicien décide de l'heure d'une note, en secondes. */
+const ELAN = 0.25;
+
+/**
+ * Joue le morceau en cours avec le vrai instrument, à l'heure qu'on entend. `fausses` : jouées un ton trop haut.
+ * Il suit la musique jusqu'à la dernière note : sur un ordinateur chargé, le retard des écouteurs peut changer juste après le départ.
+ */
 export async function jouerLeMorceau(page: Page, { retard = 0, reponse = REPONSE, fausses = [] }: { retard?: number; reponse?: number; fausses?: readonly number[] } = {}): Promise<void> {
   await expect(page.locator(".jeu.jouer")).toBeVisible();
-  await page.evaluate(async ({ retard, reponse, fausses }) => {
+  await page.evaluate(({ retard, reponse, fausses, elan }) => {
     const { app, run } = window.saxhero;
+    const partie = run();
+    const { notes } = partie.timeline;
+    const { transposition } = app.player;
+    const milieu = (l: readonly number[]): number => [...l].sort((a, b) => a - b)[l.length >> 1]!;
     // La médiane de quelques images : une lecture seule tremble.
     const [debuts, oreilles]: [number[], number[]] = [[], []];
-    for (let i = 0; i < 15; i++) {
-      await new Promise(requestAnimationFrame);
-      debuts.push(app.audio.heard() - run().time);
+    let suivante = 0;
+    (function suivre(): void {
+      if (run() !== partie || !document.querySelector(".jeu.jouer")) return;
+      debuts.push(app.audio.heard() - partie.time);
       oreilles.push(app.audio.clock() - app.audio.heard());
-    }
-    const milieu = (l: number[]): number => l.sort((a, b) => a - b)[l.length >> 1]!;
-    const zero = milieu(debuts) + milieu(oreilles) + reponse + retard / 1000;
-    const { transposition } = app.player;
-    window.musicien.jouer(run().timeline.notes.map((n) => ({ midi: n.midi + transposition + (fausses.includes(n.index) ? 2 : 0), de: zero + n.start, a: zero + n.end - 0.03 })));
-  }, { retard, reponse, fausses });
+      if (debuts.length > 15) { debuts.shift(); oreilles.shift(); }
+      const zero = milieu(debuts) + milieu(oreilles) + reponse + retard / 1000;
+      for (let n = notes[suivante]; n && zero + n.start < app.audio.clock() + elan; n = notes[++suivante])
+        window.musicien.jouer([{ midi: n.midi + transposition + (fausses.includes(n.index) ? 2 : 0), de: zero + n.start, a: zero + n.end - 0.03 }]);
+      if (suivante < notes.length) requestAnimationFrame(suivre);
+    })();
+  }, { retard, reponse, fausses, elan: ELAN });
 }
 
 /** Ce que le jeu a entendu de la partie finie : chaque note, celle qu'il attendait à ce moment, et l'écart ; et ce que le faux micro a ajouté. À lire quand un essai échoue. */
