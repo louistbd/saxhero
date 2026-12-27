@@ -36,10 +36,13 @@ const TAKES = [[0, 1, 0], [0.004, 0.93, 2], [0.001, 1.05, -2], [0.005, 0.97, -3]
 
 /** Repère d'attaque d'un son décodé, à comparer à `Sound.onset` pour trouver le décalage du décodeur. */
 export function findOnset(a: Float32Array, rate: number): number {
+  // Des boucles simples : il y a des millions de points à lire au démarrage, et elles vont huit fois plus vite.
   let peak = 0;
-  for (const v of a) peak = Math.max(peak, Math.abs(v));
-  const i = a.findIndex((v) => Math.abs(v) > peak * 0.1);
-  return Math.max(0, i) / rate;
+  for (let i = 0; i < a.length; i++) peak = Math.max(peak, Math.abs(a[i]!));
+  if (peak === 0) return 0;
+  let first = 0;
+  while (Math.abs(a[first]!) <= peak * 0.1) first++;
+  return first / rate;
 }
 
 export function nearestSound<T extends Sound>(sounds: readonly T[], midi: number): T {
@@ -271,11 +274,14 @@ export class Studio {
       jobs.push(Promise.all(onsets.map((onset, i) => this.#fetch({ midi: i + 1, onset }, `kit-${name}-${i + 1}.mp3`, read, takes)))
         .then(() => void this.#kit.set(name, onsets.map((_, i) => takes.get(i + 1)!))));
     }
+    // Effets et couacs se calculent ici : rien à calculer pendant le jeu. Un seul après chaque fichier reçu, pour que la page ne se fige pas.
+    const sums = [...EFFECTS.map((name) => () => this.#effect(name)), ...Array.from({ length: 12 }, (_, i) => () => this.#quack(56 + i))];
     let done = 0;
-    // Couacs et effets se calculent ici : rien à calculer pendant le jeu.
-    for (const name of EFFECTS) this.#effect(name);
-    for (let midi = 56; midi < 68; midi++) this.#quack(midi);
-    await Promise.all(jobs.map((job) => job.then(() => onProgress?.(++done / jobs.length))));
+    await Promise.all(jobs.map((job) => job.then(() => {
+      sums.shift()?.();
+      onProgress?.(++done / jobs.length);
+    })));
+    for (const sum of sums) sum();
   }
 
   get ready(): boolean {

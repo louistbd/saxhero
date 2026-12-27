@@ -53,6 +53,7 @@ function chime(rate: number, seconds: number, notes: readonly (readonly [number,
 /** Applaudissements : des mains, chacune à son rythme, qui montent puis s'éteignent. */
 function applause(rate: number, seconds: number, people: number, random: () => number): Float32Array<ArrayBuffer> {
   const a = new Float32Array(Math.round(rate * seconds));
+  const fade = Math.exp(-1 / rate / 0.006);
   for (let person = 0; person < people; person++) {
     const colour = 700 + 1100 * random(), beat = 0.16 + 0.1 * random(), force = 0.3 + 0.7 * random();
     for (let at = 0.25 * random(); at < seconds - 0.1; at += beat * (0.88 + 0.24 * random())) {
@@ -60,10 +61,12 @@ function applause(rate: number, seconds: number, people: number, random: () => n
       const start = Math.round(at * rate);
       let low = 0, band = 0;
       const g = (2 * Math.PI * colour) / rate;
+      let now = loud;
       for (let i = 0; i < rate * 0.025 && start + i < a.length; i++) {
         low += g * band;
         band += g * ((random() * 2 - 1) - low - 0.7 * band);
-        a[start + i]! += band * loud * Math.exp(-i / rate / 0.006);
+        a[start + i]! += band * now;
+        now *= fade;
       }
     }
   }
