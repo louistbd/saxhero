@@ -244,6 +244,14 @@ describe("une partie qui rejoint un orchestre déjà parti", () => {
     expect(run.sounding).toMatchObject({ pitch: second!.midi });
     expect(run.blowing).toBe(true);
   });
+  it("quand le temps presse, tient pour manquées les notes pas encore jugées", () => {
+    const { run, until, blow, notes } = join();
+    until(notes[0]!.start);
+    blow(notes[0]!.midi);
+    until(notes[1]!.start - 0.3);
+    run.settle();
+    expect(notes.map((n) => run.results.get(n.index)?.outcome)).toEqual(["parfait", ...notes.slice(1).map(() => "raté")]);
+  });
   it("s'en va sans couper la note qu'on tient", () => {
     const { audio, run, until, blow, notes: [first] } = join();
     until(first!.start);

@@ -5,6 +5,7 @@ import type { SongSource } from "../core/notation";
 import { nearestTo } from "../core/trumpet";
 import { bellOf, drawBackdrop, drawConfetti, drawHero, drawHits, drawQuack, rightOf } from "../render/scene";
 import { createStaffRenderer } from "../render/staff";
+import type { StaffView } from "../render/types";
 import type { App } from "./app";
 import { surface } from "./dom";
 import { createConsole } from "./keyboard";
@@ -19,8 +20,12 @@ export interface StageOptions {
   readonly multiplier?: number;
   /** Fin du morceau : le canard fête ça, ou pas. */
   readonly finale?: "fete" | "couac" | undefined;
-  /** Partition qu'on écrit en jouant. */
-  readonly writing?: boolean;
+  /** Partition qui s'écrit en jouant, et ce qui y est écrit d'avance. */
+  readonly writing?: StaffView["writing"];
+  /** Notes à retrouver : on n'en montre que le rythme. */
+  readonly hidden?: ReadonlySet<number> | undefined;
+  /** C'est à l'orchestre de jouer. */
+  readonly listening?: boolean;
   /** Place de la barre, de 0 à 1. Le canard reste alors sous la page : à gauche de la barre, il cacherait des notes à relire. */
   readonly playAt?: number;
 }
@@ -96,8 +101,8 @@ export function createStage(app: App, song: SongSource): Stage {
         timeline, time, results, next: run.next,
         player: { midi: run.blowing ? sounding.pitch : ready, blowing: run.blowing, right: run.right },
         loop: run.passage, fingeringsHiddenFrom: options.fingeringsHiddenFrom,
-        fixed, playAt: options.playAt, writing: options.writing, showNames: app.settings.showNames, showFingerings: app.settings.showFingerings,
-        instrument: app.player, labels: app.labels,
+        fixed, playAt: options.playAt, writing: options.writing, hidden: options.hidden, listening: options.listening,
+        showNames: app.settings.showNames, showFingerings: app.settings.showFingerings, instrument: app.player, labels: app.labels,
       });
 
       page = { top: l.top, bottom: l.top + l.band, at: (x) => time + (x - places.playX) / places.pixelsPerSecond };
@@ -116,8 +121,10 @@ export function createStage(app: App, song: SongSource): Stage {
         const root = view.canvas.parentElement!;
         for (const [name, value] of Object.entries({ haut: l.top, bande: l.band, jeu: places.playX, pavillon: rightOf(instrument, l.heroX, l.hero) })) root.style.setProperty(`--${name}`, `${Math.round(value)}px`);
       }
-      const expected = target && !options.hideExpected ? app.fingering(target.midi) : undefined;
-      keys.draw({ pressed: hands.keys, expected, blowing: hands.state.breath > 0, right });
+      // Une note à retrouver ne se trahit pas : ni touches à enfoncer, ni vert avant qu'elle sonne.
+      const secret = !!options.hidden?.has(run.target);
+      const expected = target && !options.hideExpected && !secret ? app.fingering(target.midi) : undefined;
+      keys.draw({ pressed: hands.keys, expected, blowing: hands.state.breath > 0, right: right && !secret, judged: !options.listening });
     },
     destroy: () => view.destroy(),
   };

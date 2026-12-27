@@ -25,6 +25,8 @@ export interface KeyboardState {
   readonly expected?: Fingering | undefined;
   /** Les doigts donnent la bonne note, même par un autre doigté. */
   readonly right?: boolean;
+  /** Faux : on montre les doigts d'un autre, une touche en trop n'est pas une faute. */
+  readonly judged?: boolean;
 }
 
 export interface KeyboardView {
@@ -106,17 +108,17 @@ export function createConsole(app: App): KeyboardView {
   let drawn = "";
   return {
     el,
-    draw({ pressed, expected, blowing, right = false }) {
+    draw({ pressed, expected, blowing, right = false, judged = true }) {
       const wanted = new Set<Key>(expected ? keysToTouch(expected) : []);
       const down = new Set<Key>(keysToTouch(pressed));
       const more = [...wanted].find((k) => !caps.has(k)) ?? [...down].find((k) => !caps.has(k));
       const silent = lips || app.autoBreath || !!app.real;
-      const state = [[...wanted], [...down], right, more, blowing, silent, [...app.labels.values()]].join("|");
+      const state = [[...wanted], [...down], right, judged, more, blowing, silent, [...app.labels.values()]].join("|");
       if (state === drawn) return;
       drawn = state;
       const paint = (button: HTMLElement, key: Key): void => {
         const isDown = down.has(key);
-        const fine = right || wanted.has(key) || !expected || (key === "g1" && wanted.has("bis"));
+        const fine = right || !judged || wanted.has(key) || !expected || (key === "g1" && wanted.has("bis"));
         button.classList.toggle("attendue", wanted.has(key) && !isDown && !right);
         button.classList.toggle("enfoncee", isDown);
         button.classList.toggle("trop", isDown && !fine);

@@ -267,6 +267,11 @@ export class Run {
     this.phase = "fini";
   }
 
+  /** On n'attend plus rien : les notes pas encore jugées sont manquées. */
+  settle(): void {
+    this.#report(this.#judge.advance(Infinity));
+  }
+
   /** Une autre partie prend la suite, dans le même élan : la note qu'on tient n'est pas coupée. */
   leave(): void {
     this.phase = "fini";
