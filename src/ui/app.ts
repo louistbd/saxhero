@@ -313,14 +313,16 @@ const LIFT = 0.045;
 export interface FreePlayOptions {
   /** Reçoit chaque geste à son heure exacte. `breath` : 0 pour le silence, un nouveau numéro à chaque souffle. */
   readonly gesture?: (performanceMs: number, breath: number, pitch: number) => void;
-  /** Reçoit ce qu'on entend, à chaque image et à chaque geste. */
-  readonly sound?: (heard: { readonly breath: number; readonly pitch: number }) => void;
+  /** Reçoit ce qu'on entend, à chaque image et à chaque geste, avec son heure exacte. */
+  readonly sound?: (performanceMs: number, heard: { readonly breath: number; readonly pitch: number }) => void;
   /** La note que visent les lèvres automatiques de la trompette. */
   readonly aim?: () => number;
+  /** Faux : l'instrument se tait, quoi que fassent les mains. */
+  readonly on?: () => boolean;
 }
 
 /** Jeu libre : on entend ce qu'on joue, sans morceau. À appeler à chaque image ; rend la note qui sonne, ou rien. */
-export function freePlay(app: App, { gesture, sound, aim = () => 67 }: FreePlayOptions = {}): () => number | undefined {
+export function freePlay(app: App, { gesture, sound, aim = () => 67, on = () => true }: FreePlayOptions = {}): () => number | undefined {
   const trumpet = app.instrument === "trompette";
   let last = app.hands;
   let breath = 0;
@@ -329,12 +331,15 @@ export function freePlay(app: App, { gesture, sound, aim = () => 67 }: FreePlayO
   let wanted = 0;
   let pitch = 0;
   let movedAt = -Infinity;
-  const update = (): number | undefined => {
+  /** Le dernier souffle annoncé à `gesture`. */
+  let told = 0;
+  const update = (at: number): number | undefined => {
     const { hands } = app;
     const { state, keys } = hands;
     const now = app.audio.clock();
     const blown = breath;
-    if (!app.autoBreath || state.breath) breath = state.breath;
+    if (!on()) breath = 0;
+    else if (!app.autoBreath || state.breath) breath = state.breath;
     else if (keys.size === 0) breath = 0;
     else if (breath === 0) breath = ++count;
     const same = breath !== 0 && breath === blown;
@@ -349,12 +354,19 @@ export function freePlay(app: App, { gesture, sound, aim = () => 67 }: FreePlayO
     if (breath && (app.real || now - movedAt >= LIFT)) pitch = wanted;
     const heard = { breath, pitch: breath ? pitch : wanted };
     app.audio.play(heard);
-    sound?.(heard);
+    sound?.(at, heard);
     return breath ? pitch : undefined;
   };
+  const tell = (at: number): void => { told = breath; gesture?.(at, breath, wanted); };
   app.onHands((at) => {
-    update();
-    gesture?.(at, breath, wanted);
+    update(at);
+    tell(at);
   });
-  return update;
+  return () => {
+    const now = performance.now();
+    const heard = update(now);
+    // L'instrument vient de se rallumer, et les doigts y étaient déjà.
+    if (breath !== told) tell(now);
+    return heard;
+  };
 }

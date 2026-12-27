@@ -54,10 +54,10 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
   const station = createStation(app);
   const backing = createBacking(app.audio);
   const impro = createImprovisation(app.audio);
-  /** L'instant où le joueur entend ce qu'il joue, depuis le premier temps de l'orchestre s'il est là. */
-  const since = (): number => { const t = app.audio.heard() - app.latency; return backing.turn ? backing.since(t) : t; };
-  const sounding = freePlay(app, { sound: (heard) => impro.sound(since(), heard) });
-  app.onHands((_, hands) => impro.hands(since(), hands));
+  /** L'instant où le joueur a joué ça, depuis le premier temps de l'orchestre s'il est là. */
+  const since = (at: number): number => { const t = app.audio.heardAt(at) - app.latency; return backing.turn ? backing.since(t) : t; };
+  const sounding = freePlay(app, { sound: (at, heard) => impro.sound(since(at), heard) });
+  app.onHands((at, hands) => impro.hands(since(at), hands));
   const name = h("strong", {});
   const register = h("span", {});
   const hint = h("p", { class: "indice" });

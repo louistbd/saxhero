@@ -43,7 +43,7 @@ export class SoloRun {
   notes: readonly TuneNote[] = [];
   /** Les notes de la page qui vont avec leur accord. */
   results = new Map<number, NoteResult>();
-  /** De combien monter les notes à montrer, en demi-tons, pour qu'elles soient là où joue le joueur. */
+  /** De combien monter les notes à montrer, en demi-tons, pour qu'elles soient là où joue le joueur. Ne change qu'avec l'accord : rien ne saute sous ses yeux. */
   up: 0 | 12 = 0;
   readonly chords: readonly Harmony[];
   onFinish: (() => void) | undefined;
@@ -69,6 +69,9 @@ export class SoloRun {
   #listenFrom = -Infinity;
   #stale = false;
   #frames = 0;
+  /** Depuis le début de l'accord, il a plutôt joué en haut (positif) ou en bas (négatif). */
+  #lean = 0;
+  #chord: Harmony | undefined;
   readonly #replayed = { hands: 0, sounds: 0 };
 
   constructor(audio: AudioEngine, options: SoloOptions) {
@@ -124,9 +127,11 @@ export class SoloRun {
   get shown(): Shown {
     const { page: timeline, time, sounding, results, right } = this;
     const none = timeline.notes.length;
+    /** À la réécoute, la note qui arrive se lit d'abord. */
+    const next = this.options.replay ? timeline.notes.find((n) => n.start > time)?.index ?? none : none;
     return {
       timeline, time, results, right, sounding, blowing: sounding.breath > 0, beat: this.#band.beat(time), hands: this.#held,
-      couacs: [], passage: undefined, next: none, target: none, options: { mode: "jouer" },
+      couacs: [], passage: undefined, next, target: none, options: { mode: "jouer" },
     };
   }
 
@@ -171,7 +176,7 @@ export class SoloRun {
   gesture(performanceMs: number, breath: number, pitch: number): void {
     this.#gesture = { breath, pitch };
     if (this.phase !== "joue" || this.options.replay) return;
-    const t = this.#audio.heardAt(performanceMs) - this.#zero - this.options.latency;
+    const t = this.#at(performanceMs);
     if (t < this.#listenFrom) return;
     this.#stale = false;
     this.#recorder.input(t, breath, pitch);
@@ -180,14 +185,13 @@ export class SoloRun {
   hands(performanceMs: number, hands: Hands): void {
     if (this.options.replay) return;
     this.#held = hands;
-    if (this.phase === "joue") this.#tape.hands(this.#audio.heardAt(performanceMs) - this.#zero - this.options.latency, hands);
+    if (this.phase === "joue") this.#tape.hands(this.#at(performanceMs), hands);
   }
   /** Ce qu'on entend de lui, à chaque image et à chaque geste. */
-  sound(heard: Sounding): void {
+  sound(performanceMs: number, heard: Sounding): void {
     if (this.options.replay) return;
     this.#heard = heard;
-    if (heard.breath) this.up = octaveOf(this.#instrument, heard.pitch);
-    if (this.phase === "joue") this.#tape.sound(this.#now, heard);
+    if (this.phase === "joue") this.#tape.sound(this.#at(performanceMs), heard);
   }
 
   /** À appeler à chaque image, avec son heure. */
@@ -196,11 +200,17 @@ export class SoloRun {
     this.time = this.#audio.shownAt(frameMs) - this.#zero;
     if (this.options.replay) this.#replay(this.#audio.heard() - this.#zero);
     else {
-      const now = this.#now;
+      const now = this.#audio.heard() - this.#zero - this.options.latency;
       // Une note tenue pendant qu'on reprenait commence à l'endroit de la pause.
       if (this.#stale && now >= this.#listenFrom) {
         this.#stale = false;
         this.#recorder.input(this.#listenFrom, this.#gesture.breath, this.#gesture.pitch);
+      }
+      if (this.#heard.breath) this.#lean += octaveOf(this.#instrument, this.#heard.pitch) ? 1 : -1;
+      if (this.harmony !== this.#chord) {
+        this.#chord = this.harmony;
+        if (this.#lean) this.up = this.#lean > 0 ? 12 : 0;
+        this.#lean = 0;
       }
       if (++this.#frames % REWRITE === 0) this.#write(this.#recorder.notes(now).slice(-SEEN));
     }
@@ -215,9 +225,9 @@ export class SoloRun {
     };
   }
 
-  /** L'instant du morceau que le joueur entend quand il joue. */
-  get #now(): number {
-    return this.#audio.heard() - this.#zero - this.options.latency;
+  /** L'instant du morceau où le joueur a voulu ce geste. */
+  #at(performanceMs: number): number {
+    return this.#audio.heardAt(performanceMs) - this.#zero - this.options.latency;
   }
   get #countInBeats(): number {
     const { beats } = this.options.song;

@@ -31,7 +31,7 @@ function until(solo: SoloRun, audio: FakeAudio, t: number, gestures: readonly Ge
       const pitch = midi;
       solo.hands(audio.now * 1000, { state: { breath, pitch }, keys: primaryFingering(midi) });
       solo.gesture(audio.now * 1000, breath, pitch);
-      solo.sound({ breath, pitch });
+      solo.sound(audio.now * 1000, { breath, pitch });
     }
     solo.frame(audio.now * 1000);
   }
@@ -99,16 +99,22 @@ describe("improviser", () => {
     expect(solo.right).toBe(false);
   });
 
-  it("montre les notes de l'accord à l'octave où joue le joueur", () => {
+  it("montre les notes de l'accord à l'octave où joue le joueur, sans jamais les déplacer pendant un accord", () => {
     const { audio, solo } = setup();
     solo.start();
     expect(solo.up).toBe(0);
-    until(solo, audio, 1, note(81, 0.5, 0.2));
+    // Une mesure par accord, de deux secondes : il monte pendant la première.
+    until(solo, audio, 1.9, note(81, 0.5, 0.9));
+    expect(solo.up).toBe(0);
+    until(solo, audio, 2.1);
     expect(solo.up).toBe(12);
-    // Il se tait : rien ne bouge. Il redescend : elles aussi.
-    until(solo, audio, 3);
+    // Il se tait : rien ne bouge.
+    until(solo, audio, 4.1);
     expect(solo.up).toBe(12);
-    until(solo, audio, 4, note(69, 3.5, 0.2));
+    // Une note en bas au milieu de beaucoup d'autres en haut ne change rien.
+    until(solo, audio, 6.1, [...note(81, 4.2, 1), ...note(69, 5.4, 0.2)]);
+    expect(solo.up).toBe(12);
+    until(solo, audio, 8.1, note(69, 6.5, 1));
     expect(solo.up).toBe(0);
   });
 
