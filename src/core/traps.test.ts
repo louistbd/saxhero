@@ -94,9 +94,13 @@ describe("partition piégée", () => {
   ] satisfies [string, Page, RegExp][])("%s : refusée", (_, p, said) => {
     expect(xml(p)).toMatch(said);
   });
-  it("trente mille notes dans une mesure, liées ou non ; au-delà, c'est trop", () => {
+  it("trente mille notes dans une mesure", () => {
     expect(xml({ bars: 1, divisions: 7500, body: note().repeat(30_000) })).toBe("ouvert");
+  });
+  it("trente mille notes liées dans une mesure", () => {
     expect(xml({ bars: 1, divisions: 7500, body: note({ extra: '<tie type="stop"/><tie type="start"/>' }).repeat(30_000) })).toBe("ouvert");
+  });
+  it("cent mille notes dans une mesure : c'est trop", () => {
     expect(xml({ bars: 1, divisions: 25_000, body: note().repeat(100_000) })).toMatch(/trop de notes/);
   });
   it("dix mille parties", () => {
