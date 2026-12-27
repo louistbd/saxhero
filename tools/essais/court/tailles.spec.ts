@@ -46,6 +46,11 @@ for (const instrument of ["sax", "trompette"] as const)
       await page.getByRole("button", { name: "Retour" }).click();
       await expect(page.locator(".morceaux")).toBeVisible();
     }
+    await page.getByRole("button", { name: "Imprimer la partition" }).click();
+    await expect(page.getByRole("heading", { name: "La partition", level: 1 })).toBeVisible();
+    await expect.poll(() => coupes(page), "La partition").toEqual([]);
+    await page.getByRole("button", { name: "Retour" }).click();
+    await expect(page.locator(".morceaux")).toBeVisible();
     for (const mode of ["Jouer", "Apprendre", "S'entraîner", "Improviser"]) {
       await page.getByRole("button", { name: mode, exact: true }).click();
       await expect(page.locator(".jeu, .apprendre").first()).toBeVisible();

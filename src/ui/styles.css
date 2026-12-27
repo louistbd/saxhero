@@ -90,7 +90,8 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .morceau .modes { padding: .8rem 1rem .5rem; gap: .65rem; }
 .morceau .mode { padding-inline: 1rem; }
 .morceau .mode.jouer { padding-inline: 1.7rem; }
-.quoi { padding: 0 1rem .7rem; }
+.quoi { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .2rem 1rem .8rem; }
+.quoi .lien { flex: none; font-size: .92rem; padding: .3rem .7rem; }
 .etoiles { display: flex; font-size: 1.15rem; }
 .etoiles i { font-style: normal; color: rgb(30 17 56 / .28); }
 .etoiles i.pleine { color: var(--encre); }
@@ -570,4 +571,25 @@ body.papier { background: #fff; overflow: auto; }
 .relecture-obtenu { border-bottom: 1px dotted #555; margin-top: 2mm; }
 .relecture-libre { min-height: 45mm; break-inside: avoid; }
 @page { size: A4; margin: 12mm 10mm; }
-@media print { .relecture-outils { display: none; } .relecture { padding: 0; max-width: none; } html, body, #app { height: auto; } }
+
+/* La partition à imprimer : une feuille A4 posée sur le décor du morceau */
+.imprimer .entete nav { flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.imprimer .bascule { border: var(--trait) solid var(--encre); border-radius: 1rem; background: var(--papier); padding: .4rem .9rem .4rem .5rem; gap: .55rem; }
+.table { flex: 1; min-height: 0; overflow: auto; padding-bottom: 2rem; }
+.feuille { --bord: calc(95mm * (1 - var(--taille, 1))); width: 210mm; margin: 0 auto; padding: 12mm calc(10mm + var(--bord)) 8mm; background: #fff; box-shadow: 0 0 0 var(--trait) var(--encre), 0 .6rem 0 var(--trait) var(--encre); }
+.feuille header { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; padding-bottom: 5mm; }
+.feuille header > :last-child { flex: none; text-align: right; }
+.feuille h2 { font-size: 26pt; margin-bottom: 1mm; }
+.feuille p { font-size: 11pt; font-weight: 600; line-height: 1.35; }
+.lignes canvas { display: block; width: 100%; margin-bottom: 3mm; break-inside: avoid; }
+.feuille footer { display: flex; justify-content: space-between; gap: 8mm; break-inside: avoid; }
+.feuille footer p { font-size: 8.5pt; }
+.feuille footer > :last-child { flex: none; margin-left: auto; }
+
+@media print {
+  html, body, #app { height: auto; overflow: visible; background: #fff; }
+  .relecture-outils, .imprimer > :not(.table) { display: none; }
+  .relecture { padding: 0; max-width: none; }
+  .imprimer, .imprimer .table { display: block; height: auto; overflow: visible; padding: 0; }
+  .feuille { width: auto; padding: 0 var(--bord); box-shadow: none; }
+}

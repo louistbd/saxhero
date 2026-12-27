@@ -18,6 +18,7 @@ import { musicScreen } from "./music";
 import { microScreen, realName, takeReal } from "./micro";
 import { handsPicker, hatIcon, instrumentPicker, medal, minutes, modeButtons, MODES, stars, voicePicker } from "./parts";
 import { createPreview } from "./preview";
+import { printScreen } from "./printSheet";
 import { write } from "./still";
 import { sheetsScreen } from "./sheets";
 import { settingsScreen } from "./settings";
@@ -85,7 +86,8 @@ export function homeScreen(app: App): Screen {
   const start = (): void => void launcher.start(songs[chosen]!, MODES[mode]!.mode);
   const buttons = modeButtons((i) => { mode = i; start(); });
   const modes = h("div", { class: "modes" }, ...buttons);
-  const what = h("p", { class: "quoi" });
+  const what = h("p", {});
+  const foot = h("div", { class: "quoi" }, what, h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("valider"); app.show(printScreen(songs[chosen]!)); } }, "Imprimer la partition"));
 
   const cards = songs.map((song, i) => {
     const best = bestOf(song.id, app.way);
@@ -184,7 +186,7 @@ export function homeScreen(app: App): Screen {
     const song = songs[chosen]!;
     cards.forEach((c, k) => { c.head.setAttribute("aria-pressed", String(k === chosen)); c.el.classList.toggle("choisi", k === chosen); });
     const card = cards[chosen]!;
-    card.el.append(modes, what);
+    card.el.append(modes, foot);
     buttons.forEach((b, k) => { b.hidden = !offered(song).includes(MODES[k]!); });
     if (buttons[mode]!.hidden) pick(0);
     center(!app.calm);

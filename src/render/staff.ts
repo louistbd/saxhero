@@ -32,7 +32,8 @@ const FLAGS_UP = ["", "\uE240", "\uE242", "\uE244"];
 const FLAGS_DOWN = ["", "\uE241", "\uE243", "\uE245"];
 const ACCIDENTALS: Record<Accidental, string> = { flat: "\uE260", natural: "\uE261", sharp: "\uE262" };
 const THREE = "\uE883";
-const digit = (n: number): string => String.fromCharCode(0xe080 + n);
+/** Un nombre en grands chiffres de musique. */
+export const bigNumber = (n: number): string => [...String(n)].map((d) => String.fromCharCode(0xe080 + Number(d))).join("");
 
 /** Degrés de l'armure en clé de sol. */
 const SHARP_DEGREES = [38, 35, 39, 36, 33, 37, 34];
@@ -60,7 +61,7 @@ interface Engraved {
   readonly rows: Pick<StaffReach, "octave" | "hands" | "extra">;
   readonly columns: Map<string, HTMLCanvasElement>;
 }
-interface Frame {
+export interface Frame {
   readonly ctx: Ctx;
   readonly box: Box;
   readonly view: StaffView;
@@ -72,6 +73,8 @@ interface Frame {
   readonly right: number;
   /** Partition fixe : les mesures montrées ici, en pixels depuis le début du morceau, et si elles ouvrent une ligne. */
   readonly span?: { readonly from: number; readonly to: number; readonly opens: boolean };
+  /** À imprimer : les silences aussi sont noirs. */
+  readonly printed?: boolean;
 }
 /** Partition fixe : une note d'une autre mesure, remplacée ou pas encore là, ne dépasse pas en marge de celles-ci. */
 const onLine = ({ span }: Frame, x: number): boolean => !span || (x > span.from - 1 && x < span.to - 1);
@@ -390,20 +393,21 @@ function drawPaper({ ctx, box, m }: Frame): void {
   ctx.fillRect(box.x, box.y + box.height - edge / 2, box.width, edge);
 }
 
-function glyphAt({ ctx, m }: Frame, glyph: string, x: number, y: number, scale = 1): void {
+export function glyphAt({ ctx, m }: Frame, glyph: string, x: number, y: number, scale = 1): void {
   ctx.font = `${m.gap * 4 * scale}px ${FONTS.musique}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.fillText(glyph, x, y);
 }
 
-function drawStaffLines({ ctx, m }: Frame, from: number, to: number): void {
+export function drawStaffLines({ ctx, m }: Frame, from: number, to: number): void {
   ctx.fillStyle = mix(PAPER, INK, 0.62);
   const thick = Math.max(1.5, m.gap * 0.1);
   for (let i = 0; i < 5; i++) ctx.fillRect(from, m.bottom - i * m.gap - thick / 2, to - from, thick);
 }
 
-function drawSignature(f: Frame): void {
+/** La clé, l'armure, puis le chiffrage de la mesure s'il est demandé. */
+export function drawSignature(f: Frame, meter = true): void {
   const { ctx, box, m, view } = f;
   const { fifths, beats, beatUnit } = view.timeline.score.song;
   ctx.fillStyle = INK;
@@ -417,9 +421,10 @@ function drawSignature(f: Frame): void {
     x += m.gap;
   }
   if (fifths) x += m.gap * 0.6;
+  if (!meter) return;
   for (const [n, line] of [[beats, 3], [beatUnit, 1]] as const) {
-    const digits = [...String(n)].map((d) => digit(Number(d)));
-    glyphAt(f, digits.join(""), x + (digits.length === 1 ? 0 : -m.gap * 0.6), m.bottom - line * m.gap);
+    const digits = bigNumber(n);
+    glyphAt(f, digits, x + (digits.length === 1 ? 0 : -m.gap * 0.6), m.bottom - line * m.gap);
   }
 }
 
@@ -487,7 +492,7 @@ function drawNotes(f: Frame): void {
   for (const t of layout.triplets) if (seen(t.x1, t.x2) && onLine(f, (t.x1 + t.x2) / 2)) drawTriplet(f, t);
 }
 
-function drawStem(f: Frame, g: Glyph): void {
+export function drawStem(f: Frame, g: Glyph): void {
   const { ctx, m, view } = f;
   const { gap } = m;
   const x = f.toX(g.x);
@@ -497,7 +502,7 @@ function drawStem(f: Frame, g: Glyph): void {
     const [from, to] = [f.e.timeline.seconds(symbol.tick), f.e.timeline.seconds(symbol.tick + symbol.ticks)];
     const written = writtenIn(view);
     if (view.writing && to > view.time && !(written && from > written.from - 1e-6 && to < written.to + 1e-6)) return;
-    ctx.fillStyle = withAlpha(INK, 0.55);
+    ctx.fillStyle = f.printed ? INK : withAlpha(INK, 0.55);
     const width = symbol.value <= 2 ? 1.13 : 1;
     const y = m.bottom + g.y;
     glyphAt(f, RESTS[symbol.value]!, x - (width * gap) / 2, symbol.value === 1 ? y - gap : y);
@@ -529,7 +534,7 @@ function dot(ctx: Ctx, x: number, y: number, r: number): void {
 }
 
 /** Tête de note gravée : noire tant qu'elle est à jouer. */
-function drawHead(f: Frame, g: Glyph): void {
+export function drawHead(f: Frame, g: Glyph): void {
   const { ctx, m, view } = f;
   const { symbol } = g;
   if (symbol.kind === "rest" || symbol.note === undefined) return;
@@ -572,7 +577,7 @@ function drawSlash(ctx: Ctx, x: number, y: number, gap: number, color: string, v
   ctx.fill("evenodd");
 }
 
-function drawBeams({ ctx, m, view, toX }: Frame, group: BeamGroup): void {
+export function drawBeams({ ctx, m, view, toX }: Frame, group: BeamGroup): void {
   const spent = group.glyphs.every((g) => stateOf(view, g.symbol.note) !== "à venir");
   ctx.fillStyle = spent ? mix(PAPER, INK, 0.45) : INK;
   const thick = m.gap * 0.56 * (group.up ? 1 : -1);
@@ -587,7 +592,7 @@ function drawBeams({ ctx, m, view, toX }: Frame, group: BeamGroup): void {
   }
 }
 
-function drawTie(f: Frame, { from, to, above }: Tie): void {
+export function drawTie(f: Frame, { from, to, above }: Pick<Tie, "above"> & { readonly from: Pick<Glyph, "x" | "y" | "symbol">; readonly to: Pick<Glyph, "x"> }): void {
   const { ctx, m, view } = f;
   const { gap } = m;
   const sign = above ? -1 : 1;
@@ -605,7 +610,7 @@ function drawTie(f: Frame, { from, to, above }: Tie): void {
   ctx.fill();
 }
 
-function drawTriplet(f: Frame, t: Triplet): void {
+export function drawTriplet(f: Frame, t: Triplet): void {
   const { ctx, m } = f;
   const { gap } = m;
   const x1 = f.toX(t.x1);

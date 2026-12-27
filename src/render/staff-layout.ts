@@ -149,10 +149,10 @@ export function layoutStaff(timeline: Timeline, pixelsPerSecond: number, gap: nu
   };
 }
 
-/** Une pause qui remplit la mesure se place au milieu. */
+/** Une pause qui remplit la mesure se place au milieu. Sur le papier, la mesure d'après peut être à la ligne : la sienne finit juste avant. */
 function restX(s: ScoreSymbol, timeline: Timeline, xOf: (tick: number) => number): number {
   const m = timeline.score.measures[s.measure];
-  if (s.kind === "rest" && m && s.ticks === m.ticks) return (xOf(m.tick) + xOf(m.tick + m.ticks)) / 2;
+  if (s.kind === "rest" && m && s.ticks === m.ticks) return (xOf(m.tick) + xOf(m.tick + m.ticks - 1e-6)) / 2;
   return xOf(s.tick);
 }
 
