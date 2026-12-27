@@ -1,6 +1,7 @@
 /** « Mes partitions » : ouvrir un fichier MusicXML, choisir le style et la vitesse, écouter, puis l'ajouter aux morceaux. */
+import { factsOf } from "../core/effort";
 import { readMusicXml, SheetError, type Sheet } from "../core/musicxml";
-import { compileScore, makeTimeline, type SongSource } from "../core/notation";
+import { compileScore, type SongSource } from "../core/notation";
 import { firstChoice, MOST_TIMES, onlyBand, saysNothing, songFromSheet, type SheetChoice, type Style, type Written } from "../core/sheetSong";
 import { openTuneFile, readTune, tuneFile, tuneFileName, type Tune } from "../core/tune";
 import type { App, Screen } from "./app";
@@ -25,7 +26,7 @@ const WRITTEN: readonly (readonly [Written, string])[] = [
 ];
 /** Un morceau créé dans le jeu ne pèse que quelques dizaines de kilo-octets. */
 const HEAVIEST = 2_000_000;
-export const about = (song: SongSource): string => `${song.level}. ${minutes(makeTimeline(compileScore(song), 1).duration)}.`;
+export const about = (song: SongSource): string => `${song.level}. ${minutes(factsOf(song).seconds)}.`;
 
 /** Un morceau du joueur, et ce qu'on peut en faire. */
 export function songLine(app: App, song: SongSource, say: (text: string) => void, onGone: () => void): HTMLElement {

@@ -1,6 +1,7 @@
 /** Le choix du morceau, comme dans un jeu de rythme : la liste à droite, le canard qui le joue à gauche. */
+import { factsOf } from "../core/effort";
 import { goalOf, ownsHat } from "../core/hats";
-import { compileScore, makeTimeline, type SongSource } from "../core/notation";
+import type { SongSource } from "../core/notation";
 import { isMine } from "../core/sheetSong";
 import { loadScene } from "../render/scene";
 import { FAMOUS } from "../songs/famous";
@@ -88,7 +89,7 @@ export function homeScreen(app: App): Screen {
     // La médaille est celle de l'instrument. Le chapeau, lui, se gagne avec n'importe lequel.
     const rank = rankOf(song.id, app.instrument);
     const goal = goalOf(song.id, rankOf(song.id));
-    const length = minutes(makeTimeline(compileScore(song), 1).duration);
+    const length = minutes(factsOf(song).seconds);
     const head = h("button", {
       class: "morceau-tete", type: "button", aria: { label: `${song.title}, ${song.level.toLocaleLowerCase("fr")}`, pressed: "false" },
       onclick: () => { if (i !== chosen) { select(i); app.audio.effect("choix"); } head.blur(); },

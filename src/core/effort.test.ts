@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { SONGS } from "../songs";
-import { effortOf, levelFor } from "./effort";
+import { effortOf, factsOf, levelFor } from "./effort";
+import { compileScore, makeTimeline } from "./notation";
 import { songFor } from "./transpose";
 
 const effort = (id: string): number => effortOf(SONGS.find((s) => s.id === id)!);
@@ -20,6 +21,12 @@ it("mesure la trompette à la même échelle : un air créé avec elle a les bon
   const mean = ratios.reduce((a, b) => a + b, 0) / ratios.length;
   expect(mean).toBeGreaterThan(0.9);
   expect(mean).toBeLessThan(1.1);
+});
+it("donne aussi la durée, et ne recommence pas le calcul pour le même morceau", () => {
+  const song = SONGS.find((s) => s.id === "saints")!;
+  expect(factsOf(song).seconds).toBe(makeTimeline(compileScore(song), 1).duration);
+  expect(factsOf(song).effort).toBe(effortOf(song));
+  expect(factsOf(song)).toBe(factsOf(song));
 });
 // « Boule à facettes » garde le niveau validé en jouant.
 it.each(SONGS.filter((s) => s.id !== "facettes").map((s) => [s.title, s] as const))("a des étoiles qui disent vrai : %s", (_, song) => {
