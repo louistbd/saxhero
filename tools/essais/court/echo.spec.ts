@@ -71,10 +71,13 @@ test("à l'oreille : la portée ne donne que la première note, et le jeu s'en s
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Recommencer à l'oreille" }).click();
   await expect(titre).toHaveText("L'échoManouche, à l'oreille, phrase 1 sur 3");
-  // Au signe, toute la phrase est passée : des deux notes de la trompette, une seule est écrite.
-  await expect(page.locator(".parole")).toContainText("À toi !", { timeout: 20_000 });
-  const secret = await page.evaluate(() => { const { timeline, hidden } = window.saxhero.echo!().shown; return timeline.notes.map((n) => hidden!.has(n.index)); });
-  expect(secret).toEqual([false, true, true, true]);
+  // Quand toute la phrase est passée, des deux notes de la trompette une seule est écrite. Un temps plus tard, il n'en reste rien.
+  const secret = await page.waitForFunction(() => {
+    const { timeline, hidden } = window.saxhero.echo!().shown;
+    return timeline.notes.length === 4 && timeline.notes.map((n) => hidden!.has(n.index));
+  }, undefined, { timeout: 20_000 });
+  expect(await secret.jsonValue()).toEqual([false, true, true, true]);
+  await expect(page.locator(".parole")).toContainText("À toi !");
   await page.keyboard.press("Escape");
   await page.locator(".etiquette").getByRole("button", { name: "Quitter" }).click();
   const echo = page.getByRole("button", { name: /^L'écho/ });

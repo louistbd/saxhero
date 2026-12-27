@@ -31,9 +31,13 @@ declare global {
 /** Le temps que met le musicien à répondre à ce qu'il entend, avec le trajet de son souffle jusqu'au micro. En secondes. */
 export const REPONSE = 0.09;
 
-/** À appeler avant d'ouvrir la page. */
+/**
+ * À appeler avant d'ouvrir la page. Le son du musicien passe par un vrai flux du navigateur, comme celui d'un micro. Sauf dans WebKit sous Linux :
+ * il y perd des paquets et change de retard en plein morceau (de 8 à 41 ms, mesurés). Là, un fil relie le musicien au jeu. Safari, sur Mac, garde le flux.
+ */
 export async function fauxMicro(page: Page, { refus, micros = ["Micro d'essai"] }: { refus?: string; micros?: readonly string[] } = {}): Promise<void> {
-  await page.addInitScript(({ refus, micros }) => {
+  const fil = process.platform === "linux" && page.context().browser()?.browserType().name() === "webkit";
+  await page.addInitScript(({ refus, micros, fil }) => {
     let jeu: AudioContext | undefined;
     /** Le même son avant et après le faux micro. */
     let avant: AnalyserNode | undefined, apres: AnalyserNode | undefined;
@@ -49,7 +53,8 @@ export async function fauxMicro(page: Page, { refus, micros = ["Micro d'essai"] 
         jeu ??= this;
       }
       override createMediaStreamSource(flux: MediaStream): MediaStreamAudioSourceNode {
-        const source = super.createMediaStreamSource(flux);
+        const source = fil ? new GainNode(this) as AudioNode as MediaStreamAudioSourceNode : super.createMediaStreamSource(flux);
+        if (fil) entree().connect(source);
         apres = temoin(source);
         return source;
       }
@@ -112,7 +117,7 @@ export async function fauxMicro(page: Page, { refus, micros = ["Micro d'essai"] 
       enumerateDevices: async () => micros.map((label, i) => ({ kind: "audioinput", deviceId: `micro-${i}`, label })),
     };
     Object.defineProperty(navigator, "mediaDevices", { configurable: true, get: () => appareils });
-  }, { refus, micros: [...micros] });
+  }, { refus, micros: [...micros], fil });
 }
 
 /** Tient un sol, jusqu'à ce que le jeu reconnaisse l'instrument. `transposition` : de la note écrite à la note réelle. */
