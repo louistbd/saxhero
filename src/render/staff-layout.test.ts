@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parsePitch, pitchToMidi, staffDegree } from "../core/pitch";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
-import { INSTRUMENTS, VALVES_ONLY } from "../core/instruments";
+import { soundingPitch } from "../core/fingerings";
+import { INSTRUMENTS, usualFingering, VALVES_ONLY } from "../core/instruments";
+import { fingering, type SaxKey } from "../core/keys";
 import { songFor } from "../core/transpose";
 import { SONGS } from "../songs";
-import { degreeY, labelSlots, layoutStaff, ledgerDegrees, stackChord, staffMetrics, staffReach } from "./staff-layout";
+import { degreeY, extraKeys, extraPlaces, labelSlots, layoutStaff, ledgerDegrees, stackChord, staffMetrics, staffReach } from "./staff-layout";
 
 const GAP = 14;
 const song = (melody: string, extra: Partial<SongSource> = {}): SongSource => ({
@@ -156,6 +158,35 @@ describe("noms et schémas", () => {
         }
       }
     }
+  });
+
+  it("montre de quoi jouer chaque note du sax : le do♯ grave demande deux petites clés, une seule donnerait un do", () => {
+    const { sax } = INSTRUMENTS;
+    const fingers: readonly SaxKey[] = ["octave", "g1", "bis", "g2", "g3", "d1", "d2", "d3"];
+    for (let midi = sax.lowest; midi <= sax.highest; midi++) {
+      const keys = usualFingering(sax, midi);
+      const shown = fingering(...fingers.filter((k) => keys.has(k)), ...(extraKeys(keys) as readonly SaxKey[]));
+      expect(soundingPitch(shown), `note ${midi}`).toBe(midi);
+    }
+  });
+
+  it("garde une rangée par petite clé, deux au plus, et une pour la touche du souffle quand rien n'est à enfoncer", () => {
+    const extra = (melody: string, breath = false): number =>
+      staffReach(makeTimeline(compileScore(song(melody)), 1), INSTRUMENTS.sax, breath).extra;
+    expect(extra("D4:1")).toBe(0);
+    expect(extra("D4:2 C4:2")).toBe(1);
+    expect(extra("C4:2 C#4:2")).toBe(2);
+    expect(extra("F6:1")).toBe(2);
+    expect([extra("C#5:1"), extra("C#5:1", true), extra("D4:1", true)]).toEqual([0, 1, 0]);
+  });
+
+  it("place les petites clés l'une sous l'autre, ou côte à côte s'il manque des rangées", () => {
+    expect(extraPlaces(1, 1)).toEqual([{ row: 0, from: 0, to: 1 }]);
+    expect(extraPlaces(1, 2)).toEqual([{ row: 0, from: 0, to: 1 }]);
+    expect(extraPlaces(2, 2).map((p) => p.row)).toEqual([0, 1]);
+    expect(extraPlaces(2, 1)).toEqual([{ row: 0, from: 0, to: 0.5 }, { row: 0, from: 0.5, to: 1 }]);
+    expect(extraPlaces(5, 2).map((p) => p.row)).toEqual([0, 0, 0, 1, 1]);
+    expect(extraPlaces(0, 0)).toEqual([]);
   });
 
   it("laisse la place d'une étiquette au-dessus de la note la plus aiguë, sans trop rapetisser", () => {

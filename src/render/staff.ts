@@ -12,7 +12,7 @@ import { layer } from "./layers";
 import { drawLettering, letteringWidth } from "./lettering";
 import { FONTS, mix, PALETTE, withAlpha } from "./palette";
 import {
-  degreeY, extraKey, layoutStaff, ledgerDegrees, SIGN_WIDTH, stackChord, staffMetrics, staffReach,
+  degreeY, extraKeys, extraPlaces, layoutStaff, ledgerDegrees, SIGN_WIDTH, stackChord, staffMetrics, staffReach,
   type BeamGroup, type Glyph, type Stacked, type StaffLayout, type StaffMetrics, type StaffReach, type Tie, type Triplet,
 } from "./staff-layout";
 import { pageAt, pageFor, twoBars, type PageCell } from "./staff-page";
@@ -57,7 +57,7 @@ interface Engraved {
   readonly layout: StaffLayout;
   readonly spelling: Map<number, Pitch>;
   /** Les rangées des colonnes de doigts : celle du pouce en haut, puis celles des doigts. */
-  readonly rows: Pick<StaffReach, "octave" | "hands">;
+  readonly rows: Pick<StaffReach, "octave" | "hands" | "extra">;
   readonly columns: Map<string, HTMLCanvasElement>;
 }
 interface Frame {
@@ -88,7 +88,7 @@ export function createStaffRenderer(): StaffRenderer {
       const { song } = timeline.score;
       const signature = 1.2 + 3.1 + Math.abs(song.fifths) + (song.fifths ? 0.6 : 0) + 2.4;
       // Partition fixe : l'étiquette des doigts est en haut de la barre, au-dessus de la note à jouer.
-      const own = staffReach(timeline, view.instrument);
+      const own = staffReach(timeline, view.instrument, !!view.breathKey);
       const reach = view.chords ? roomForChords(own, view) : view.writing ? roomToWrite(own, view.instrument.id === "sax") : own;
       const room = view.fixed ? { ...reach, above: reach.aboveWithLabel } : reach;
       let m = staffMetrics(box, room, view.showNames, view.showFingerings);
@@ -662,7 +662,7 @@ function drawLabels(f: Frame, strength = 1): void {
   ctx.globalAlpha = 1;
 }
 
-/** Colonne de doigts, gardée en image : barre d'octave, deux fois trois doigts, puis la clé en plus. À la trompette : trois pistons, puis les lèvres. */
+/** Colonne de doigts, gardée en image : barre d'octave, deux fois trois doigts, puis les petites clés. À la trompette : trois pistons, puis les lèvres. */
 function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLCanvasElement {
   const id = `${midi}:${Math.round(width)}`;
   const known = e.columns.get(id);
@@ -678,10 +678,10 @@ function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLC
   const mid = width / 2;
   ctx.lineWidth = line;
   ctx.strokeStyle = INK;
-  const letter = (text: string, y: number, fill: string, size = r * 1.35): void => {
+  const letter = (text: string, y: number, fill: string, size = r * 1.35, x = mid, room = width): void => {
     ctx.fillStyle = fill;
-    const fit = Math.min(size, (width * 0.86) / Math.max(0.01, letteringWidth(ctx, text, 1)));
-    drawLettering(ctx, text, mid, y + fit * 0.36, fit);
+    const fit = Math.min(size, (room * 0.86) / Math.max(0.01, letteringWidth(ctx, text, 1)));
+    drawLettering(ctx, text, x, y + fit * 0.36, fit);
   };
   const top = e.rows.octave * row;
   const trumpet = view.instrument.id === "trompette";
@@ -728,20 +728,21 @@ function fingerColumn({ e, m, view }: Frame, midi: number, width: number): HTMLC
     ctx.stroke();
     letter(view.labels.get(shown) ?? "", y, PALETTE.nacre);
   });
-  const extra = extraKey(keys);
-  /** La lettre de la touche en plus, ou celle du souffle s'il n'y a rien d'autre à enfoncer. */
-  const more = extra ? view.labels.get(extra) ?? "" : keys.size === 0 ? view.breathKey : undefined;
+  /** Les lettres des petites clés, ou celle du souffle s'il n'y a rien à enfoncer. */
+  const more = keys.size ? extraKeys(keys).map((k) => view.labels.get(k) ?? "") : view.breathKey ? [view.breathKey] : [];
   ctx.strokeStyle = INK;
-  if (more === codeLabel("Space")) spaceBar(top + row * e.rows.hands);
-  else if (more !== undefined) {
-    const y = top + row * (e.rows.hands + 0.5);
+  extraPlaces(more.length, e.rows.extra).forEach((place, i) => {
+    const start = top + row * (e.rows.hands + place.row);
+    const room = width * (place.to - place.from);
+    if (more[i] === codeLabel("Space") && room === width) return spaceBar(start);
+    const [x, y, half] = [width * (place.from + place.to) / 2, start + row / 2, Math.min(r, (room - line) / 2)];
     ctx.beginPath();
-    ctx.roundRect(mid - r, y - r, r * 2, r * 2, r * 0.45);
+    ctx.roundRect(x - half, y - half, half * 2, half * 2, half * 0.45);
     ctx.fillStyle = PALETTE.or;
     ctx.fill();
     ctx.stroke();
-    letter(more, y, INK);
-  }
+    letter(more[i]!, y, INK, half * 1.35, x, room);
+  });
   e.columns.set(id, canvas);
   return canvas;
 }

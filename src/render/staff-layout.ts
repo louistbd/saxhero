@@ -282,22 +282,45 @@ export interface StaffReach {
   /** Au-dessus, avec une étiquette en haut de la page qui ne couvre jamais la note la plus aiguë. */
   readonly aboveWithLabel: number;
   readonly below: number;
-  /** Rangée de l'octave, rangées des doigts, rangée des touches en plus : 1 si le morceau s'en sert. */
+  /** Rangée de l'octave, si le morceau s'en sert, puis rangées des doigts, puis des touches en plus. */
   readonly octave: 0 | 1;
   readonly hands: number;
-  readonly extra: 0 | 1;
+  readonly extra: number;
 }
 const ROWED: ReadonlySet<Key> = new Set<Key>(["g1", "g2", "g3", "d1", "d2", "d3", "bis", "octave", ...VALVES]);
-/** La touche sans rangée à elle : une clé de paume, ou les lèvres de la trompette. */
-export const extraKey = (keys: Fingering): Key | undefined => [...keys].find((k) => !ROWED.has(k));
+/** Les touches sans rangée à elles, et il les faut toutes : les petites clés du sax, ou les lèvres de la trompette. */
+export const extraKeys = (keys: Fingering): readonly Key[] => [...keys].filter((k) => !ROWED.has(k));
+/** Au-delà de deux rangées, elles se serrent côte à côte : la portée ne rapetisse pas davantage. */
+const MOST_EXTRA = 2;
+
+/** Où se met chacune : une par rangée, ou côte à côte s'il en manque. `from` et `to` : de 0 à 1 dans la largeur de la colonne. */
+export function extraPlaces(count: number, rows: number): { readonly row: number; readonly from: number; readonly to: number }[] {
+  const across = Math.ceil(count / Math.max(1, rows));
+  return Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / across);
+    const beside = Math.min(across, count - row * across);
+    const at = i - row * across;
+    return { row, from: at / beside, to: (at + 1) / beside };
+  });
+}
 
 type Room = Pick<StaffReach, "above" | "aboveWithLabel" | "below">;
 const rooms = new WeakMap<Timeline, Room>();
+/** Demandé à chaque image : on garde le dernier calcul de chaque morceau. */
+const reaches = new WeakMap<Timeline, { readonly fingerings: Instrument["fingerings"]; readonly breath: boolean; readonly reach: StaffReach }>();
 
-/** `instrument` : avec les doigtés à montrer. */
-export function staffReach(timeline: Timeline, instrument: Instrument = instrumentOf(timeline.score.song)): StaffReach {
-  const some = (test: (keys: Fingering) => boolean): 0 | 1 => (timeline.notes.some((n) => test(usualFingering(instrument, n.midi))) ? 1 : 0);
-  return { ...roomFor(timeline), hands: HANDS_ROWS[instrument.id], octave: some((keys) => keys.has("octave")), extra: some((keys) => !!extraKey(keys)) };
+/** `instrument` : avec les doigtés à montrer. `breath` : une note sans aucun doigt montre la touche du souffle. */
+export function staffReach(timeline: Timeline, instrument: Instrument = instrumentOf(timeline.score.song), breath = false): StaffReach {
+  const { fingerings } = instrument;
+  const known = reaches.get(timeline);
+  if (known?.fingerings === fingerings && known.breath === breath) return known.reach;
+  const columns = [...new Set(timeline.notes.map((n) => n.midi))].map((midi) => usualFingering(instrument, midi));
+  const reach: StaffReach = {
+    ...roomFor(timeline), hands: HANDS_ROWS[instrument.id], octave: columns.some((keys) => keys.has("octave")) ? 1 : 0,
+    extra: Math.min(MOST_EXTRA, Math.max(0, ...columns.map((keys) => (breath && keys.size === 0 ? 1 : extraKeys(keys).length)))),
+  };
+  reaches.set(timeline, { fingerings, breath, reach });
+  return reach;
 }
 /** Calculé une fois par morceau : la gravure entière est passée en revue. */
 function roomFor(timeline: Timeline): Room {
