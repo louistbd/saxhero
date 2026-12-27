@@ -22,8 +22,16 @@ describe("touches", () => {
     chooseLayout("auto");
   });
   it("n'utilise que des touches présentes sur tous les claviers", () => {
-    const drawn = new Set(KEYBOARD_ROWS.flat());
+    const drawn = new Set([...KEYBOARD_ROWS.flat(), "ShiftLeft"]);
     expect(Object.values(ACTIONS).flat().flatMap((a) => DEFAULT_BINDINGS[a]).filter((c) => !drawn.has(c))).toEqual([]);
+  });
+  it("Maj à gauche fait aussi l'octave, sans remplacer Espace ni les choix du joueur", () => {
+    expect(DEFAULT_BINDINGS.octave).toEqual(["Space", "ShiftLeft"]);
+    const saved = (octave: string[], souffle = ["KeyN", "KeyB"]): readonly string[] => readBindings({ ...DEFAULT_BINDINGS, octave, souffle }).octave;
+    // Des touches enregistrées avant qu'elle existe.
+    expect(saved(["Space"])).toEqual(["Space", "ShiftLeft"]);
+    expect(saved(["KeyV"])).toEqual(["KeyV"]);
+    expect(saved(["Space"], ["ShiftLeft"])).toEqual(["Space"]);
   });
   it("change une touche et libère celle qui l'avait", () => {
     const b = rebind(DEFAULT_BINDINGS, "souffle", "KeyS");
@@ -169,6 +177,12 @@ describe("un clavier qui s'arrête à six touches", () => {
     // Six touches qui font une vraie note restent cette note.
     free.releaseAll();
     expect(chord(free, ...RE).pitch).toBe(62);
+  });
+  it("sans note attendue, Maj toute seule ne joue rien : elle sert aussi à remonter d'un bouton à l'autre", () => {
+    const free = new Fingers(DEFAULT_BINDINGS, { instrument: "sax", autoLips: false, free: true });
+    expect(chord(free, "ShiftLeft").keys.size).toBe(0);
+    expect(chord(free, "KeyS").pitch).toBe(83);
+    expect(sax("ShiftLeft").pitch).toBe(85);
   });
   it("à la trompette, cinq touches suffisent toujours", () => {
     const f = new Fingers(DEFAULT_BINDINGS, { instrument: "trompette", autoLips: false });

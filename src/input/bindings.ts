@@ -12,10 +12,11 @@ export type Bindings = Readonly<Record<Action, readonly string[]>>;
 /**
  * Les touches suivent le tube, de gauche à droite : S D F puis J K L. Seul D : do. Seul S : si. S et D : la.
  * X fait le si♭ d'un seul doigt, le pouce gauche tient l'octave sur la barre d'espace, comme derrière un vrai sax.
+ * Maj à gauche la fait aussi : un clavier qui s'arrête à six touches ne la compte pas (core/fullKeyboard.ts).
  * Trompette : les pistons sous la main droite, le souffle sous la gauche, du plus grave au plus aigu.
  */
 export const DEFAULT_BINDINGS: Bindings = {
-  octave: ["Space"],
+  octave: ["Space", "ShiftLeft"],
   g1: ["KeyS"], bis: ["KeyX"], g2: ["KeyD"], g3: ["KeyF"],
   // Dans l'extrême grave, le pouce gauche est libre : il prend le si♭.
   solDiese: ["KeyA"], doDieseGrave: ["KeyQ"], siGrave: ["KeyZ"], siBemolGrave: ["KeyC"],
@@ -124,5 +125,9 @@ export function readBindings(value: unknown): Bindings {
   const saved = value as Record<string, unknown>;
   const fine = (a: Action): boolean => Array.isArray(saved[a]) && (saved[a] as unknown[]).every((c) => typeof c === "string");
   const kept = Object.values(ACTIONS).filter((list) => list.every(fine)).flat();
-  return kept.length > 0 ? { ...DEFAULT_BINDINGS, ...Object.fromEntries(kept.map((a) => [a, saved[a]])) } : DEFAULT_BINDINGS;
+  if (kept.length === 0) return DEFAULT_BINDINGS;
+  const read: Bindings = { ...DEFAULT_BINDINGS, ...Object.fromEntries(kept.map((a) => [a, saved[a]])) };
+  // Des touches gardées depuis avant que Maj fasse l'octave : elle s'ajoute, si elle est libre.
+  const before = read.octave.join() === "Space" && !ACTIONS.sax.some((a) => read[a].includes("ShiftLeft"));
+  return before ? { ...read, octave: DEFAULT_BINDINGS.octave } : read;
 }

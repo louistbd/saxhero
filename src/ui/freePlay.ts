@@ -2,7 +2,7 @@
 import { parseChords } from "../core/notation";
 import { frenchName, frenchNameOfMidi, parsePitch, pitchToMidi } from "../core/pitch";
 import { scaleFor } from "../core/transpose";
-import { actionLabel, currentLayout, type Action } from "../input/bindings";
+import { actionLabel, codeLabel, currentLayout, type Action } from "../input/bindings";
 import { JAMS, type Jam } from "../songs/jams";
 import { freePlay, type App, type Screen } from "./app";
 import { createBacking } from "./backing";
@@ -65,6 +65,7 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
   const key = (action: Action): string => actionLabel(app.settings.bindings, action);
   const explain = (): string => app.real ? "Joue ce que tu veux. L'aiguille dans le vert : ta note est juste." : (app.instrument === "trompette" ? `Ta main gauche souffle : ${key("levreSol")} fait un sol, ${key("levreDo")} un do, ${key("levreMi")} un mi, ${key("levreSolAigu")} un sol aigu. `
     + `Les pistons ${key("p1")}, ${key("p2")} et ${key("p3")} baissent la note. Change-les sans lâcher le souffle : les notes se lient.` : `Essaie : ${key("g1")} fait un si, ${key("g2")} un do, ${key("g1")} et ${key("g2")} un la. ${key("octave")}, au pouce, monte d'une octave. `
+    + (app.fingers.narrow && app.settings.bindings.octave.includes("ShiftLeft") ? `Ton clavier s'arrête à six touches : quand les six doigts sont posés, fais l'octave avec ${codeLabel("ShiftLeft")} ` : "")
     + (app.settings.autoBreath ? `Rien d'enfoncé, c'est do♯ : écoute-le avec ${key("souffle")}.` : `Souffle avec ${key("souffle")}.`));
 
   const sheet = createSheet(app);

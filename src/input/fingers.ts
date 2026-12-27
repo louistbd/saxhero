@@ -175,8 +175,11 @@ export class Fingers {
   }
 
   #update(): void {
-    const down = this.#down().filter((a): a is Key => a !== "souffle");
-    if (this.#playing.instrument === "sax") {
+    const { instrument, free } = this.#playing;
+    // Maj toute seule, quand rien n'est attendu : le joueur remonte d'un bouton à l'autre, il ne joue pas.
+    const idle = free && this.#held.size > 0 && this.#crowding === 0;
+    const down = idle ? [] : this.#down().filter((a): a is Key => a !== "souffle");
+    if (instrument === "sax") {
       // L'index gauche couvre les deux nacres.
       this.keys = new Set(down.flatMap((k) => (k === "bis" ? [k, "g1" as const] : [k])));
       this.pitch = soundingPitch(this.keys);

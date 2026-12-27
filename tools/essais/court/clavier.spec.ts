@@ -1,6 +1,6 @@
 /** Beaucoup de claviers, dont ceux des Mac, s'arrêtent à six touches à la fois. Or le ré médium en demande sept. */
 import type { Page } from "@playwright/test";
-import { bilan, brancherEtroit, expect, lancer, NOTES, ouvrir, REGLAGES, robot, test } from "../aides";
+import { bilan, brancherEtroit, expect, lancer, mains, NOTES, ouvrir, REGLAGES, robot, test } from "../aides";
 
 /** Les six doigts. */
 const DOIGTS = ["KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "KeyL"];
@@ -61,6 +61,22 @@ test("Tablature : le jeu dit ce qui manque, puis reconnaît la note", async ({ p
   await bouger(page, true, [...DOIGTS, "Space"]);
   await expect(jouee).toHaveText("ré : c'est la bonne note.");
   await expect(jouee).toHaveClass(/bonne/);
+});
+
+test("Jeu libre : l'octave se fait aussi avec Maj, que ces claviers ne comptent pas", async ({ page }) => {
+  await ouvrir(page, { reglages: { narrow: true } });
+  await brancherEtroit(page);
+  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await expect(page.locator(".indice")).toContainText("fais l'octave avec Maj g.");
+  for (const c of [...DOIGTS, "ShiftLeft"]) await page.keyboard.down(c);
+  expect(await mains(page)).toMatchObject({ note: 74 });
+  await expect(page.locator(".note-jouee")).toContainText("ré");
+  await expect(page.locator(".note-jouee")).toContainText("médium");
+  for (const c of [...DOIGTS, "ShiftLeft"]) await page.keyboard.up(c);
+  // Maj seule sert à revenir au bouton d'avant : elle ne joue rien.
+  await page.keyboard.down("ShiftLeft");
+  expect(await mains(page)).toMatchObject({ cles: [] });
+  await page.keyboard.up("ShiftLeft");
 });
 
 test("le test du clavier mesure la limite, rassure, et le jeu s'en souvient", async ({ page }) => {
