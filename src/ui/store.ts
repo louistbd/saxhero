@@ -3,7 +3,6 @@ import type { Volumes } from "../audio/types";
 import { FIRST_HAT, TOUR_HAT } from "../core/hats";
 import { INSTRUMENTS, isInstrument, type InstrumentId } from "../core/instruments";
 import { readReal, type Real } from "../core/real";
-import type { Summary } from "../core/score";
 import { tourRank } from "../core/tour";
 import { DEFAULT_BINDINGS, readBindings, type Bindings, type LayoutChoice } from "../input/bindings";
 
@@ -147,7 +146,7 @@ export function bestOf(songId: string, way: Way): Best | undefined {
 }
 
 /** Enregistre le score s'il bat le record. Renvoie vrai si c'est un record. */
-export function saveBest(songId: string, way: Way, s: Summary): boolean {
+export function saveBest(songId: string, way: Way, s: Best): boolean {
   const old = bestOf(songId, way);
   if (s.points === 0 || (old && old.points >= s.points)) return false;
   write(BEST_KEY, { ...read(BEST_KEY), [bestKey(songId, way)]: { points: s.points, pearls: s.pearls } });

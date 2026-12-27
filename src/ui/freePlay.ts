@@ -7,6 +7,7 @@ import { JAMS, type Jam } from "../songs/jams";
 import { freePlay, type App, type Screen } from "./app";
 import { createBacking } from "./backing";
 import { createStation } from "./dial";
+import { loadEcho } from "./echo";
 import { everyFrame, h } from "./dom";
 import { homeScreen } from "./home";
 import { createLobby } from "./lobby";
@@ -45,7 +46,8 @@ function createSheet(app: App): { readonly el: HTMLElement; show(jam: Jam | unde
   };
 }
 
-export function freePlayScreen(app: App): Screen {
+/** `first` : l'orchestre qui joue déjà en arrivant. */
+export function freePlayScreen(app: App, first?: Jam): Screen {
   app.freeLips();
   const lobby = createLobby(app);
   const station = createStation(app);
@@ -75,6 +77,8 @@ export function freePlayScreen(app: App): Screen {
   function choose(next: Jam | undefined): void {
     jam = next;
     halt();
+    wanted++;
+    rule.textContent = RULE;
     sheet.show(jam);
     orchestras.forEach((b, i) => b.setAttribute("aria-pressed", String(choices[i] === jam)));
     el.classList.toggle("accompagne", !!jam);
@@ -116,6 +120,23 @@ export function freePlayScreen(app: App): Screen {
     return true;
   });
 
+  const RULE = "L'orchestre joue une phrase, tu la rejoues.";
+  const rule = h("small", { aria: { live: "polite" } }, RULE);
+  /** Avec l'orchestre choisi, ou le premier. */
+  const echoButton = h("button", { type: "button", class: "mode vers-echo", onclick: () => { echoButton.blur(); void goToEcho(); } }, h("b", {}, "L'écho"), rule);
+  /** Le dernier clic. Un autre orchestre, ou un autre écran, et on n'attend plus. */
+  let wanted = 0;
+  async function goToEcho(): Promise<void> {
+    const mine = ++wanted;
+    app.audio.effect("valider");
+    halt();
+    rule.textContent = "Les sons arrivent…";
+    const screen = await loadEcho(app, jam);
+    if (mine !== wanted || !el.isConnected) return;
+    if (screen) app.show(screen);
+    else rule.textContent = "Les sons n'ont pas pu être chargés. Vérifie ta connexion.";
+  }
+
   const layoutName = h("span", {});
   const layoutButton = h("button", { type: "button", class: "lien", onclick: () => {
     app.update({ layout: currentLayout() === "qwerty" ? "azerty" : "qwerty" });
@@ -137,10 +158,10 @@ export function freePlayScreen(app: App): Screen {
     h("section", { class: "libre-note" },
       h("div", { class: "orchestres", role: "group", aria: { label: "Orchestre" } }, ...orchestras),
       sheet.el, h("p", { class: "note-jouee", aria: { live: "off" } }, name, register), hint),
-    h("section", { class: "poste" }, station.el,
+    h("section", { class: "poste" }, station.el, echoButton,
       !app.real && h("div", { class: "disposition" }, layoutName, layoutButton,
         app.instrument === "sax" && toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on })))));
-  wear(el, themeNamed("facettes"));
+  choose(first);
 
   const stop = everyFrame(() => {
     const live = sounding();
