@@ -54,6 +54,7 @@ interface Engraved {
   readonly timeline: Timeline;
   readonly gap: number;
   readonly pps: number;
+  readonly hidden: StaffView["hidden"];
   readonly layout: StaffLayout;
   readonly spelling: Map<number, Pitch>;
   /** Les rangées des colonnes de doigts : celle du pouce en haut, puis celles des doigts. */
@@ -103,9 +104,9 @@ export function createStaffRenderer(): StaffRenderer {
       const lineX = Math.round(box.x + fixedWidth + m.gap * LINE_MARGIN);
       const page = view.fixed ? pageFor(timeline, right - lineX - m.gap * PAGE_MARGIN, m.gap) : undefined;
       const pps = page?.pixelsPerSecond ?? (view.writing ? writingSpeed(song.bpm) : scrollSpeed(timeline)) * m.gap;
-      if (!e || e.timeline !== timeline || e.gap !== m.gap || e.pps !== pps) {
+      if (!e || e.timeline !== timeline || e.gap !== m.gap || e.pps !== pps || e.hidden !== view.hidden) {
         e = {
-          timeline, gap: m.gap, pps, layout: layoutStaff(timeline, pps, m.gap), rows: reach,
+          timeline, gap: m.gap, pps, hidden: view.hidden, layout: layoutStaff(timeline, pps, m.gap, view.hidden), rows: reach,
           spelling: new Map(timeline.score.notes.map((n) => [n.midi, n.pitch])),
           // En écrivant, le morceau change à chaque note : les colonnes déjà dessinées resservent.
           columns: view.writing && e?.gap === m.gap ? e.columns : new Map(),
@@ -158,7 +159,7 @@ export function createStaffRenderer(): StaffRenderer {
           return strip(Math.min(last, Math.max(0, Math.floor((start - origin) / page.line + 1e-6)))).toX(start * pps);
         } };
       }
-      drawPlayLine(f);
+      drawPlayLine(f, view.listening ? 0.35 : 1);
       drawStaffLines(f, box.x, right);
       drawMusic(f);
       drawLabels(f);
@@ -173,7 +174,8 @@ export function createStaffRenderer(): StaffRenderer {
       ctx.fillRect(box.x, box.y, clear - box.x, box.height);
       drawStaffLines(f, box.x, box.x + fixedWidth + m.gap);
       drawSignature(f);
-      markerY = drawMarker(f, e.spelling, markerY);
+      // Pendant qu'un autre joue, le repère d'un joueur qui se tait cacherait les notes à écouter.
+      markerY = view.listening && !view.player.blowing ? undefined : drawMarker(f, e.spelling, markerY);
       ctx.restore();
       return { playX, pixelsPerSecond: pps, gap: m.gap, noteY, noteX: () => playX };
     },
@@ -191,13 +193,20 @@ const roomToWrite = (reach: StaffReach, sax: boolean): StaffReach => ({ ...reach
 /** Des croches bien séparées, à toutes les vitesses. */
 const writingSpeed = (bpm: number): number => Math.min(FASTEST, Math.max(SLOWEST, (3.4 * bpm) / 30));
 
-/** À droite de la barre, rien n'est encore écrit : seules les barres de mesure arrivent. */
+/** Le passage écrit d'avance, quand la partition s'écrit en jouant. */
+const writtenIn = ({ writing }: StaffView): { readonly from: number; readonly to: number } | undefined => (typeof writing === "object" ? writing : undefined);
+
+/** À droite de la barre, rien n'est encore écrit : seules les barres de mesure arrivent, et le passage écrit d'avance. */
 function drawBlank(f: Frame): void {
-  const { ctx, box, m, playX, right } = f;
+  const { ctx, box, m, e, playX, right, toX, view } = f;
   const from = playX + m.gap * 0.9;
+  const written = writtenIn(view);
+  /** Ce passage, de sa barre de mesure à la suivante. */
+  const [start, stop] = written ? [toX(written.from * e.pps) - m.gap * 1.2, toX(written.to * e.pps) - m.gap * 1.2] : [right, right];
   ctx.save();
   ctx.beginPath();
-  ctx.rect(from, box.y + m.gap * 0.17, right - from, box.height - m.gap * 0.34);
+  for (const [x1, x2] of [[from, Math.min(start, right)], [Math.max(from, stop), right]] as const)
+    if (x2 > x1) ctx.rect(x1, box.y + m.gap * 0.17, x2 - x1, box.height - m.gap * 0.34);
   ctx.clip();
   ctx.fillStyle = PAPER;
   ctx.fill();
@@ -319,7 +328,7 @@ function drawTails({ ctx, box, view, m, e, playX, toX, right, span }: Frame): vo
     const state = stateOf(view, n.index);
     const from = state === "réussie" ? Math.max(start, playX) : start;
     if (end <= from) continue;
-    const y = m.bottom + degreeY(staffDegree(view.timeline.score.notes[n.index]!.pitch), m.gap);
+    const y = m.bottom + (view.hidden?.has(n.index) ? -2 * m.gap : degreeY(staffDegree(view.timeline.score.notes[n.index]!.pitch), m.gap));
     const playing = state === "réussie" && start < playX && view.player.blowing && view.player.right;
     ctx.beginPath();
     ctx.roundRect(from, y - height / 2, end - from, height, height / 2);
@@ -364,7 +373,9 @@ function drawStem(f: Frame, g: Glyph): void {
   const { symbol } = g;
   if (symbol.kind === "rest") {
     // En écrivant, un silence attend d'être fini : la note qui commence peut encore prendre sa place.
-    if (view.writing && f.e.timeline.seconds(symbol.tick + symbol.ticks) > view.time) return;
+    const [from, to] = [f.e.timeline.seconds(symbol.tick), f.e.timeline.seconds(symbol.tick + symbol.ticks)];
+    const written = writtenIn(view);
+    if (view.writing && to > view.time && !(written && from > written.from - 1e-6 && to < written.to + 1e-6)) return;
     ctx.fillStyle = withAlpha(INK, 0.55);
     const width = symbol.value <= 2 ? 1.13 : 1;
     const y = m.bottom + g.y;
@@ -403,7 +414,8 @@ function drawHead(f: Frame, g: Glyph): void {
   if (symbol.kind === "rest" || symbol.note === undefined) return;
   const x = f.toX(g.x);
   const y = m.bottom + g.y;
-  drawNoteHead(ctx, x, y, m.gap, inkOf(view, symbol.note), symbol.value);
+  if (view.hidden?.has(symbol.note)) drawSlash(ctx, x, y, m.gap, inkOf(view, symbol.note), symbol.value);
+  else drawNoteHead(ctx, x, y, m.gap, inkOf(view, symbol.note), symbol.value);
   if (symbol.dotted) dot(ctx, x + m.gap * 1.15, g.degree % 2 === 0 ? y - m.gap / 2 : y, m.gap * 0.21);
   if (g.accidental) {
     const [glyph, width] = ACCIDENTALS[g.accidental];
@@ -423,6 +435,23 @@ export function drawNoteHead(ctx: Ctx, x: number, y: number, gap: number, color:
   ctx.fillStyle = color;
   ctx.fill("evenodd");
   ctx.restore();
+}
+
+/** Une note dont on ne connaît que le rythme : une barre oblique, creuse pour une blanche ou une ronde. */
+function drawSlash(ctx: Ctx, x: number, y: number, gap: number, color: string, value: number): void {
+  const lean = gap * 0.55;
+  const bar = (half: number, tall: number): void => {
+    ctx.moveTo(x - lean * tall - half, y + gap * tall);
+    ctx.lineTo(x - lean * tall + half, y + gap * tall);
+    ctx.lineTo(x + lean * tall + half, y - gap * tall);
+    ctx.lineTo(x + lean * tall - half, y - gap * tall);
+    ctx.closePath();
+  };
+  ctx.beginPath();
+  bar(gap * (value <= 2 ? 0.62 : 0.36), 0.95);
+  if (value <= 2) bar(gap * 0.34, 0.72);
+  ctx.fillStyle = color;
+  ctx.fill("evenodd");
 }
 
 function drawBeams({ ctx, m, view, toX }: Frame, group: BeamGroup): void {
@@ -496,13 +525,14 @@ function drawLabels(f: Frame, strength = 1): void {
     const next = n.index === view.next && state === "à venir";
     // La prochaine se lit d'abord ; les autres attendent en gris.
     ctx.globalAlpha = strength * (next ? 1 : state === "à venir" ? 0.55 : 0.2);
+    const hidden = !!view.hidden?.has(n.index);
     if (m.nameSize) {
-      const name = frenchName(view.timeline.score.notes[n.index]!.pitch);
+      const name = hidden ? "?" : frenchName(view.timeline.score.notes[n.index]!.pitch);
       const size = Math.min(m.nameSize * (next ? 1.2 : 1), (slot - 4) / letteringWidth(ctx, name, 1));
       ctx.fillStyle = INK;
       if (size > 5) drawLettering(ctx, name, x, m.nameY, size, "center");
     }
-    if (m.row && n.index < (view.fingeringsHiddenFrom ?? Infinity)) {
+    if (m.row && !hidden && n.index < (view.fingeringsHiddenFrom ?? Infinity)) {
       const width = Math.min(m.row * 1.05, slot - 3);
       if (width > 5) {
         const column = fingerColumn(f, n.midi, width);

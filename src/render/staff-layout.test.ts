@@ -170,3 +170,24 @@ describe("noms et schémas", () => {
     }
   });
 });
+
+describe("notes à retrouver", () => {
+  const timeline = makeTimeline(compileScore(song("F#4:8 D5:8 Bb4:4 A4:2 | G4:4 C5:2.")), 1);
+  const { glyphs, groups, barlines } = layoutStaff(timeline, 200, GAP, new Set([0, 1, 2]));
+  it("gardent leur rythme, sans rien dire de leur hauteur", () => {
+    expect(glyphs.slice(0, 5).map((g) => g.degree)).toEqual([34, 34, 34, 33, 32]);
+    expect(glyphs.some((g) => g.accidental)).toBe(false);
+    expect(glyphs.map((g) => g.symbol.value)).toEqual([8, 8, 4, 2, 4, 2]);
+    // La ligature qui monte trahirait la phrase.
+    const [beam] = groups[0]!.beams;
+    expect(beam!.y1).toBeCloseTo(beam!.y2);
+  });
+  it("gardent leurs hampes en l'air quand une voisine plus grave se montre", () => {
+    const up = (hidden: number[]): boolean[] => layoutStaff(timeline, 200, GAP, new Set(hidden)).glyphs.slice(0, 3).map((g) => g.up);
+    expect(up([0, 1, 2])).toEqual([true, true, true]);
+    expect(up([1, 2])).toEqual([true, true, true]);
+  });
+  it("ne bougent pas les barres de mesure quand elles se montrent", () => {
+    expect(barlines).toEqual(layoutStaff(timeline, 200, GAP).barlines);
+  });
+});

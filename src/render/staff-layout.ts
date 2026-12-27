@@ -7,7 +7,7 @@
 import { instrumentOf, usualFingering, type Instrument, type InstrumentId } from "../core/instruments";
 import { VALVES, type Fingering, type Key } from "../core/keys";
 import type { Accidental, NoteValue, ScoreSymbol, Timeline } from "../core/notation";
-import { staffDegree } from "../core/pitch";
+import { parsePitch, staffDegree } from "../core/pitch";
 import type { Box } from "./types";
 
 /** Degré de la ligne du bas (mi4) et de la ligne du milieu (si4). */
@@ -15,6 +15,10 @@ const BOTTOM_LINE = 30;
 const MIDDLE_LINE = 34;
 /** Demi-largeur d'une tête, en interlignes. */
 export const HEAD = 0.59;
+/** De la tête à sa hampe : une barre oblique est plus haute qu'une tête ronde. */
+const stemFrom = (hidden: boolean): number => (hidden ? 0.9 : 0.17);
+/** Une note à retrouver se pose sur la ligne du milieu. */
+const UNKNOWN = parsePitch("B4");
 const BEAM_STEP = 0.75;
 
 export const degreeY = (degree: number, gap: number): number => ((BOTTOM_LINE - degree) * gap) / 2;
@@ -67,22 +71,25 @@ export function labelSlots(xs: readonly number[]): number[] {
   ));
 }
 
-export function layoutStaff(timeline: Timeline, pixelsPerSecond: number, gap: number): StaffLayout {
+/** `slashes` : les notes dont on ne montre que le rythme. */
+export function layoutStaff(timeline: Timeline, pixelsPerSecond: number, gap: number, slashes?: ReadonlySet<number>): StaffLayout {
   const { score } = timeline;
+  const hidden = (s: ScoreSymbol): boolean => s.note !== undefined && !!slashes?.has(s.note);
+  const symbols = score.symbols.map((s): ScoreSymbol => (hidden(s) ? { ...s, pitch: UNKNOWN, accidental: undefined } : s));
   const xOf = (tick: number): number => timeline.seconds(tick) * pixelsPerSecond;
   const glyphs: Glyph[] = [];
   const groups: BeamGroup[] = [];
 
-  for (let i = 0; i < score.symbols.length; ) {
-    const first = score.symbols[i]!;
+  for (let i = 0; i < symbols.length; ) {
+    const first = symbols[i]!;
     let end = i + 1;
-    if (first.beam !== undefined) while (score.symbols[end]?.beam === first.beam) end++;
-    const members = score.symbols.slice(i, end);
+    if (first.beam !== undefined) while (symbols[end]?.beam === first.beam) end++;
+    const members = symbols.slice(i, end);
     if (members.length > 1) {
-      const group = layoutBeam(members, members.map((s) => xOf(s.tick)), gap);
+      const group = layoutBeam(members, members.map((s) => xOf(s.tick)), gap, hidden);
       groups.push(group);
       glyphs.push(...group.glyphs);
-    } else glyphs.push(layoutSingle(first, restX(first, timeline, xOf), gap));
+    } else glyphs.push(layoutSingle(first, restX(first, timeline, xOf), gap, hidden(first)));
     i = end;
   }
 
@@ -114,12 +121,12 @@ function restX(s: ScoreSymbol, timeline: Timeline, xOf: (tick: number) => number
 
 const stemX = (x: number, up: boolean, gap: number): number => x + (up ? 1 : -1) * (HEAD - 0.06) * gap;
 
-function layoutSingle(symbol: ScoreSymbol, x: number, gap: number): Glyph {
+function layoutSingle(symbol: ScoreSymbol, x: number, gap: number, hidden: boolean): Glyph {
   if (!symbol.pitch)
     return { symbol, x, y: -2 * gap, degree: MIDDLE_LINE, up: true, stem: undefined, flags: 0, accidental: undefined };
   const degree = staffDegree(symbol.pitch);
   const y = degreeY(degree, gap);
-  const up = degree < MIDDLE_LINE;
+  const up = degree < MIDDLE_LINE || hidden;
   const sign = up ? -1 : 1;
   const sx = stemX(x, up, gap);
   // Hampe d'une octave, prolongée jusqu'à la ligne du milieu pour les notes très hautes ou basses.
@@ -127,15 +134,16 @@ function layoutSingle(symbol: ScoreSymbol, x: number, gap: number): Glyph {
   const tip = up ? Math.min(natural, -2 * gap) : Math.max(natural, -2 * gap);
   return {
     symbol, x, y, degree, up, flags: beamCount(symbol.value), accidental: symbol.accidental,
-    stem: symbol.value === 1 ? undefined : { x1: sx, y1: y + sign * 0.17 * gap, x2: sx, y2: tip },
+    stem: symbol.value === 1 ? undefined : { x1: sx, y1: y + sign * stemFrom(hidden) * gap, x2: sx, y2: tip },
   };
 }
 
-function layoutBeam(symbols: readonly ScoreSymbol[], xs: readonly number[], gap: number): BeamGroup {
+function layoutBeam(symbols: readonly ScoreSymbol[], xs: readonly number[], gap: number, hidden: (s: ScoreSymbol) => boolean): BeamGroup {
   const degrees = symbols.map((s) => staffDegree(s.pitch!));
   const low = Math.min(...degrees);
   const high = Math.max(...degrees);
-  const up = MIDDLE_LINE - low > high - MIDDLE_LINE;
+  // À égalité, les hampes descendent. Celles des notes à retrouver montent : elles ne se retournent pas quand une plus grave se montre.
+  const up = MIDDLE_LINE - low > high - MIDDLE_LINE - (symbols.some(hidden) ? 0.5 : 0);
   const sign = up ? -1 : 1;
   const ys = degrees.map((d) => degreeY(d, gap));
   const sx = xs.map((x) => stemX(x, up, gap));
@@ -162,7 +170,7 @@ function layoutBeam(symbols: readonly ScoreSymbol[], xs: readonly number[], gap:
 
   const glyphs = symbols.map((symbol, i): Glyph => ({
     symbol, x: xs[i]!, y: ys[i]!, degree: degrees[i]!, up, flags: 0, accidental: symbol.accidental,
-    stem: { x1: sx[i]!, y1: ys[i]! + sign * 0.17 * gap, x2: sx[i]!, y2: beamY(sx[i]!) },
+    stem: { x1: sx[i]!, y1: ys[i]! + sign * stemFrom(hidden(symbol)) * gap, x2: sx[i]!, y2: beamY(sx[i]!) },
   }));
 
   const beams: Line[] = [];

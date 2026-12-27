@@ -36,8 +36,15 @@ export interface StaffView {
   readonly fixed: boolean;
   /** Place de la barre quand les notes défilent, de 0 à 1 dans la largeur. Absent : près de l'armure. */
   readonly playAt?: number | undefined;
-  /** Partition qu'on écrit en jouant : rien à droite de la barre, et ni la taille ni la vitesse ne changent quand une note s'ajoute. */
-  readonly writing?: boolean | undefined;
+  /**
+   * Partition qui s'écrit en jouant : rien à droite de la barre, et ni la taille ni la vitesse ne changent quand une note s'ajoute.
+   * Un passage, en secondes, est écrit d'avance s'il est donné.
+   */
+  readonly writing?: boolean | { readonly from: number; readonly to: number } | undefined;
+  /** Notes à retrouver : on ne montre que leur rythme, en barres obliques, comme sur une grille de jazz. */
+  readonly hidden?: ReadonlySet<number> | undefined;
+  /** C'est à quelqu'un d'autre de jouer : la ligne de jeu pâlit, et le repère du joueur s'efface tant qu'il se tait. */
+  readonly listening?: boolean | undefined;
   readonly showNames: boolean;
   readonly showFingerings: boolean;
   /** L'instrument, avec les doigtés à montrer. */
