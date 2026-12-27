@@ -12,6 +12,7 @@ import { EchoRun, type Outcome, type Round } from "./echoRun";
 import { freePlayScreen } from "./freePlay";
 import { choice as button, gain, hatIcon, keepSoundButton, overlay } from "./parts";
 import { createStage } from "./stage";
+import { write } from "./still";
 import { bestOf, rankOf, saveBest, saveRank } from "./store";
 import { themeNamed, wear } from "./themes";
 
@@ -177,11 +178,11 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
   const stop = everyFrame((frameMs) => {
     run.frame(frameMs);
     const { round, rounds, countdown, shown } = run;
-    count.textContent = countdown > 0 ? String(countdown) : "";
+    write(count, countdown > 0 ? String(countdown) : "");
     const again = !!run.options.replay;
-    place.textContent = `${run.options.byEar ? "à l'oreille, " : ""}${again ? "réécoute, " : ""}phrase ${round.index + 1} sur ${EXCHANGES}`;
-    turn.textContent = round.outcome ? said.cheer : run.mine ? (again ? "Toi" : "À toi !") : again ? partner.name : "Écoute";
-    word.textContent = !again && (round.outcome || !run.mine) ? said.then : "";
+    write(place, `${run.options.byEar ? "à l'oreille, " : ""}${again ? "réécoute, " : ""}phrase ${round.index + 1} sur ${EXCHANGES}`);
+    write(turn, round.outcome ? said.cheer : run.mine ? (again ? "Toi" : "À toi !") : again ? partner.name : "Écoute");
+    write(word, !again && (round.outcome || !run.mine) ? said.then : "");
     pearls.forEach((pearl, i) => {
       const [state, label] = pearlOf(rounds[i], i === round.index);
       if (pearl.className !== state || !pearl.ariaLabel) { pearl.className = state; pearl.ariaLabel = label; }

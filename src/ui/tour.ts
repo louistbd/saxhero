@@ -11,6 +11,7 @@ import { createLauncher } from "./launch";
 import { createLobby } from "./lobby";
 import { medal, modeButtons, MODES, stars } from "./parts";
 import { createPreview } from "./preview";
+import { write } from "./still";
 import { rankOf } from "./store";
 import { themeNamed, wear } from "./themes";
 
@@ -150,7 +151,7 @@ export function tourScreen(app: App): Screen {
     if (!started) { started = true; if (from !== here) { void vehicle.offsetWidth; vehicle.classList.add("roule"); drive(here); } }
     const s = state[at]!;
     lobby.draw({ song: decor, bpm: song.bpm, at: app.instrument === "sax" ? 0.17 : 0.15, size: 0.6, floor: 0.862, mirror: decor === "memphis", act: !s.open ? "attente" : s.won ? "fete" : "joue" });
-    status.textContent = launcher.status();
+    write(status, launcher.status());
   });
   return { el, destroy: () => { launcher.cancel(); stop(); preview.stop(); lobby.destroy(); } };
 }

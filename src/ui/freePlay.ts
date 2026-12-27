@@ -13,6 +13,7 @@ import { homeScreen } from "./home";
 import { createLobby } from "./lobby";
 import { createImprovisation } from "./improvisation";
 import { handsOf, keepSoundButton, keycap, toggle, voicePicker } from "./parts";
+import { write } from "./still";
 import { themeNamed, wear } from "./themes";
 
 /** Un accord réel, nommé comme le lit l'instrument : « Cm7 » devient « la m7 » à l'alto, « ré m7 » à la trompette. */
@@ -168,17 +169,17 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
     const again = impro.shown();
     if (listening && !impro.playing) hear(); // finie toute seule : l'orchestre revient
     hearButton.hidden = keepButton.hidden = !impro.ready;
-    hearButton.textContent = impro.playing ? "Arrêter" : "Réécouter";
+    write(hearButton, impro.playing ? "Arrêter" : "Réécouter");
     // On peut jouer par-dessus sa réécoute : ses propres doigts passent alors devant.
     const mine = live !== undefined || !again;
     const { keys, state: { breath } } = app.hands;
     const pitch = mine ? app.hands.state.pitch : again.pitch;
     const blows = mine ? live !== undefined : again.blowing;
-    name.textContent = frenchNameOfMidi(pitch);
-    register.textContent = app.player.registerOf(pitch);
+    write(name, frenchNameOfMidi(pitch));
+    write(register, app.player.registerOf(pitch));
     el.classList.toggle("souffle", blows);
-    hint.textContent = app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis recharge la page."
-      : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : jam ? "" : explain();
+    write(hint, app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis recharge la page."
+      : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : jam ? "" : explain());
     station.draw({ pressed: mine ? keys : again.keys, blowing: mine ? breath > 0 : again.blowing }, mine ? undefined : pitch);
     sheet.draw(again?.measure ?? backing.measure(), blows ? pitch : undefined);
     lobby.draw({ song: jam?.decor ?? "facettes", bpm: jam?.song.bpm ?? 100, at: 0.8, size: app.instrument === "sax" ? 0.74 : 0.62, act: blows ? "joue" : "attente" });

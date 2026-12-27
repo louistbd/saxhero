@@ -18,6 +18,7 @@ import { musicScreen } from "./music";
 import { microScreen, realName, takeReal } from "./micro";
 import { handsPicker, hatIcon, instrumentPicker, medal, minutes, modeButtons, MODES, stars, voicePicker } from "./parts";
 import { createPreview } from "./preview";
+import { write } from "./still";
 import { sheetsScreen } from "./sheets";
 import { settingsScreen } from "./settings";
 import { bestOf, rankOf } from "./store";
@@ -233,7 +234,7 @@ export function homeScreen(app: App): Screen {
     if (!placed) { placed = true; center(false); }
     const song = songs[chosen]!;
     lobby.draw({ song: song.id, bpm: song.bpm, at: app.instrument === "sax" ? 0.21 : 0.185, size: 0.63 });
-    status.textContent = launcher.status();
+    write(status, launcher.status());
   });
   return { el, destroy: () => { launcher.cancel(); stop(); preview.stop(); lobby.destroy(); } };
 }

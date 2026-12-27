@@ -14,6 +14,7 @@ import { Run, type Mode } from "./run";
 import { HAT_LANDING } from "../render/scene";
 import { SONGS } from "../songs";
 import { createStage, HAT_DELAY } from "./stage";
+import { write } from "./still";
 import { latencyScreen } from "./latency";
 import { themeOf, wear } from "./themes";
 
@@ -298,8 +299,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
     if (count > 0) { verdict.getAnimations().forEach((a) => a.cancel()); verdict.className = "verdict decompte"; verdict.textContent = String(count); }
     else if (verdict.classList.contains("decompte")) verdict.textContent = "";
     const at = score.measures.findLastIndex((m) => run.timeline.seconds(m.tick) <= Math.max(0, run.time) + 1e-6) + 1;
-    measure.textContent = `mesure ${Math.max(1, at)} sur ${last}`;
-    points.textContent = run.score.points.toLocaleString("fr-FR");
+    write(measure, `mesure ${Math.max(1, at)} sur ${last}`);
+    write(points, run.score.points.toLocaleString("fr-FR"));
     // La salle s'enflamme avec la série. Une note ratée la refroidit.
     const level = mode === "jouer" && !demo ? run.score.multiplier : 1;
     if (level !== shownLevel) {

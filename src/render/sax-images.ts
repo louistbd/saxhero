@@ -1,5 +1,5 @@
 /** Les images du sax, fabriquées par tools/sax-3d.py : l'instrument au repos, chaque clé enfoncée, et l'ombre. */
-import { publicFile } from "../files";
+import { openPicture } from "./pictures";
 import { SAX_IMAGE } from "./sax-data";
 import { layer } from "./layers";
 
@@ -14,13 +14,6 @@ export interface SaxImages {
 let loaded: SaxImages[] | undefined;
 let loading: Promise<void> | undefined;
 
-async function image(path: string): Promise<HTMLImageElement> {
-  const img = new Image();
-  img.src = publicFile(path);
-  await img.decode();
-  return img;
-}
-
 /** Image réduite de moitié : chaque pixel est la moyenne de quatre. */
 function half(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
   const [canvas, ctx] = layer(width / 2, height / 2);
@@ -30,9 +23,9 @@ function half(source: CanvasImageSource, width: number, height: number): HTMLCan
 
 /** Charge les images une seule fois ; un échec permet de réessayer. */
 export function loadSax(): Promise<void> {
-  loading ??= Promise.all([image("sax/repos.webp"), image("sax/cles.webp"), image("sax/ombre.webp")]).then(([rest, keys, shadow]) => {
+  loading ??= Promise.all([openPicture("sax/repos.webp"), openPicture("sax/cles.webp"), openPicture("sax/ombre.webp")]).then(([rest, keys, shadow]) => {
     const { width, height } = SAX_IMAGE;
-    const [w, h] = [keys.naturalWidth, keys.naturalHeight];
+    const [w, h] = [keys.width, keys.height];
     const middle = { rest: half(rest, width, height), keys: half(keys, w, h), shadow, reduced: 2 };
     loaded = [
       { rest, keys, shadow, reduced: 1 },

@@ -5,6 +5,7 @@ import { frenchNameOfMidi } from "../core/pitch";
 import { SONGS } from "../songs";
 import { freePlay, type App, type Screen } from "./app";
 import { everyFrame, h } from "./dom";
+import { write } from "./still";
 import { gameScreen } from "./game";
 import { homeScreen } from "./home";
 import { createLobby, logo } from "./lobby";
@@ -89,7 +90,7 @@ export function firstStepsScreen(app: App): Screen {
     shown.forEach((k, i) => caps[i]!.classList.toggle("enfoncee", k === "levreDoGrave" ? state.breath > 0 : keys.has(k)));
     // Au sax, les doigts suffisent à nommer la note. À la trompette, il faut l'entendre.
     const played = trumpet ? heard : keys.size > 0 ? state.pitch : undefined;
-    name.textContent = played ? frenchNameOfMidi(played) : "";
+    write(name, played ? frenchNameOfMidi(played) : "");
     const lesson = lessons[index];
     const now = performance.now();
     if (!lesson || played !== lesson.midi) { since = now; return; }

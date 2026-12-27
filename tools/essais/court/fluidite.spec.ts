@@ -107,6 +107,18 @@ test("quand rien ne bouge, l'accueil ne se redessine pas ; dès qu'on choisit un
   })).toBeGreaterThan(50);
 });
 
+test("la tablature se repose, elle aussi, tant qu'on ne touche à rien", async ({ page }) => {
+  await ouvrir(page);
+  await page.getByRole("button", { name: "Tablature", exact: true }).click();
+  await page.waitForTimeout(1500);
+  // L'ombre et l'instrument, une fois par seconde. Il y en avait cent vingt.
+  expect(await dessins(page, 3000)).toBeLessThanOrEqual(8);
+  const change = dessins(page, 1000);
+  await page.keyboard.down("KeyD");
+  expect(await change).toBeGreaterThanOrEqual(3);
+  await page.keyboard.up("KeyD");
+});
+
 test("le décor animé, lui, vit à chaque image", async ({ page }) => {
   await ouvrir(page, { reglages: { motion: true } });
   await page.waitForTimeout(1500);

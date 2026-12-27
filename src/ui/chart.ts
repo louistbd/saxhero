@@ -10,6 +10,7 @@ import { createStation } from "./dial";
 import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
 import { fingeringText, pistons, saxBox } from "./parts";
+import { createStill, write } from "./still";
 import { backdrop, themeNamed, wear } from "./themes";
 import { reviewScreen } from "./review";
 
@@ -29,6 +30,7 @@ export function chartScreen(app: App): Screen {
   let midi = 67;
   let expected: Fingering = app.fingering(midi);
   const view = surface(trumpet ? "trompette-canvas" : "sax-canvas", `${trumpet ? "Trompette : les pistons" : "Saxophone : les clés"} de la note choisie ${trumpet ? "sont montrés" : "sont entourées"}`);
+  const changed = createStill();
   const picture = trumpet ? drawTrumpet() : drawSax();
   const station = createStation(app);
   const sounding = freePlay(app);
@@ -41,13 +43,21 @@ export function chartScreen(app: App): Screen {
     onclick: () => { midi = m; expected = app.fingering(m); buttons.get(m)!.blur(); show(); },
   }, frenchNameOfMidi(m))]));
 
+  /** Vrai s'il faut redessiner l'instrument. */
+  function moved(ready: boolean, pressed: Fingering, blowing: boolean): boolean {
+    return changed(ready, [...pressed], [...expected], blowing, [...app.labels.values()], view.width, view.height, devicePixelRatio);
+  }
   function drawSax(): (keys: Fingering, blowing: boolean) => void {
     const sax = createSaxRenderer();
-    return (pressed, blowing) => sax.draw(view.begin(), saxBox(view), { pressed, expected, labels: app.labels, blowing, clock: performance.now() / 1000, calm: app.calm });
+    return (pressed, blowing) => {
+      // Le souffle vacille dans le pavillon, sauf au calme.
+      if (moved(sax.ready, pressed, blowing) || (blowing && !app.calm)) sax.draw(view.begin(), saxBox(view), { pressed, expected, labels: app.labels, blowing, clock: performance.now() / 1000, calm: app.calm });
+    };
   }
   function drawTrumpet(): (keys: Fingering, blowing: boolean) => void {
     const instrument = createTrumpetRenderer();
     return (pressed, blowing) => {
+      if (!moved(instrument.ready, pressed, blowing)) return;
       const { width, height } = view;
       instrument.draw(view.begin(), { x: width * 0.03, y: height * 0.16, width: width * 0.88, height: height * 0.8 }, { pressed, expected, labels: app.labels, blowing, right: player.gives(pressed, midi) });
     };
@@ -91,7 +101,7 @@ export function chartScreen(app: App): Screen {
     const { keys, state } = app.hands;
     const blows = sounding() !== undefined;
     const right = player.gives(keys, midi);
-    heard.textContent = !blows ? (app.real ? "Joue cette note." : "Essaie ce doigté sur le clavier.") : right ? `${frenchNameOfMidi(state.pitch)} : c'est la bonne note.` : `Tu joues ${frenchNameOfMidi(state.pitch)} ${player.registerOf(state.pitch)}.`;
+    write(heard, !blows ? (app.real ? "Joue cette note." : "Essaie ce doigté sur le clavier.") : right ? `${frenchNameOfMidi(state.pitch)} : c'est la bonne note.` : `Tu joues ${frenchNameOfMidi(state.pitch)} ${player.registerOf(state.pitch)}.`);
     heard.classList.toggle("bonne", blows && right);
     station.draw({ pressed: keys, expected, blowing: state.breath > 0, right });
     picture(keys, blows);

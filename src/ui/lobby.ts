@@ -4,6 +4,7 @@ import { pictures } from "../render/pictures";
 import { decorReady, drawBackdrop, drawConfetti, drawHero, hatReady, rightOf, type HatView } from "../render/scene";
 import type { App } from "./app";
 import { surface } from "./dom";
+import { createStill } from "./still";
 
 export interface LobbyView {
   readonly song: string;
@@ -40,9 +41,6 @@ export function createDresser(app: App): (delay?: number) => HatView {
   };
 }
 
-/** Une image immobile est redessinée quand même de temps en temps, au cas où le navigateur l'aurait perdue. En millisecondes. */
-const REFRESH = 1000;
-
 export function createLobby(app: App): Lobby {
   const view = surface("decor", app.instrument === "sax" ? "Un canard joue du saxophone" : "Un canard joue de la trompette");
   const dress = createDresser(app);
@@ -50,9 +48,7 @@ export function createLobby(app: App): Lobby {
   let last = performance.now();
   /** Le dernier décor prêt : il reste jusqu'à ce que le suivant le soit. */
   let backdrop: { readonly song: string; readonly mirror: boolean } | undefined;
-  /** Ce qui est à l'écran, et depuis quand. */
-  let shown = "";
-  let drawnAt = -Infinity;
+  const changed = createStill();
   return {
     canvas: view.canvas,
     draw({ song, bpm, at, size, floor = 0.955, mirror = false, act = "joue", level = 1 }) {
@@ -65,10 +61,8 @@ export function createLobby(app: App): Lobby {
       if (!backdrop || decorReady(song)) backdrop = { song, mirror };
       const hat = dress();
       // Au calme, rien ne bouge tout seul : on ne redessine que ce qui a changé. Le ventilateur de l'ordinateur se tait.
-      const wanted = [backdrop.song, backdrop.mirror, instrument, act, level, at, size, floor, width, height, devicePixelRatio, hat.id, hat.shiny, pictures.arrivals].join("|");
-      if (calm && !hat.change && wanted === shown && now - drawnAt < REFRESH) return;
-      shown = wanted;
-      drawnAt = now;
+      const fresh = changed(backdrop.song, backdrop.mirror, instrument, act, level, at, size, floor, width, height, devicePixelRatio, hat.id, hat.shiny, pictures.arrivals);
+      if (calm && !hat.change && !fresh) return;
       const tall = Math.min(height * size, width * 0.5);
       // Le sax peut sortir un peu de l'image. La trompette s'y perdrait presque toute : le canard se décale.
       const x = instrument === "sax" ? width * at : Math.min(width * at, width * 0.985 - rightOf(instrument, 0, tall));

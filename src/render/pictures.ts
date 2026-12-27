@@ -69,13 +69,13 @@ export function createPictures(open: (path: string) => Promise<ImageBitmap>, roo
   };
 }
 
-/** Lit une image de `public` et la décompresse, sans arrêter le jeu. */
-async function open(path: string): Promise<ImageBitmap> {
+/** Lit une image de `public` et la décompresse, sans arrêter le jeu. À celui qui la demande de la garder. */
+export async function openPicture(path: string): Promise<ImageBitmap> {
   const response = await fetch(publicFile(path));
   if (!response.ok) throw new Error(`Image introuvable : ${path}`);
   return createImageBitmap(await response.blob());
 }
-export const pictures = createPictures(open);
+export const pictures = createPictures(openPicture);
 
 /** Le jeu calme ne montre que la première image de chaque geste : elles ont leur petite planche (tools/poses.py), six fois plus légère. */
 export const posesOf = (file: string): string => file.replace("heros/", "heros/poses/");

@@ -8,6 +8,7 @@ import { Ears } from "../input/ears";
 import type { App, Screen } from "./app";
 import { createDial } from "./dial";
 import { everyFrame, h } from "./dom";
+import { write } from "./still";
 import { homeScreen } from "./home";
 import { createLobby } from "./lobby";
 import { choice, picker } from "./parts";
@@ -235,7 +236,7 @@ export function microScreen(app: App, trouble?: Trouble): Screen {
   const stop = everyFrame(() => {
     const { breath, pitch } = app.hands.state;
     const sounds = step === "pret" ? breath > 0 : listen();
-    if (step === "pret") name.textContent = sounds ? frenchNameOfMidi(pitch) : "";
+    if (step === "pret") write(name, sounds ? frenchNameOfMidi(pitch) : "");
     lobby.draw({ song: "velours", bpm: 96, at: 0.21, size: 0.76, act: sounds ? "joue" : "attente" });
   });
   return {

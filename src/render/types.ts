@@ -87,6 +87,8 @@ export interface SaxView {
 
 export interface SaxRenderer {
   draw(ctx: CanvasRenderingContext2D, box: Box, view: SaxView): void;
+  /** Les images de l'instrument sont là. */
+  readonly ready: boolean;
   /** Clé sous le pointeur, pour l'infobulle. */
   keyAt(x: number, y: number, box: Box): SaxKey | undefined;
 }

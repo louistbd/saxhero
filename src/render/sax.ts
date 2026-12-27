@@ -39,6 +39,7 @@ export function createSaxRenderer(): SaxRenderer {
   }
 
   return {
+    get ready() { return saxImages(1) !== undefined; },
     draw(ctx, box, view) {
       const g = measure(box);
       const { place } = g;

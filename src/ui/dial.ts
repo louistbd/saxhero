@@ -4,6 +4,7 @@ import { drawMeter, REST } from "../render/meter";
 import type { App } from "./app";
 import { surface } from "./dom";
 import { createKeyboard, type KeyboardState, type KeyboardView } from "./keyboard";
+import { createStill } from "./still";
 
 export interface Dial {
   readonly el: HTMLCanvasElement;
@@ -18,6 +19,7 @@ export function createDial(): Dial {
   const view = surface("cadran", "Accordeur : la note entendue, trop basse ou trop haute");
   let needle = REST;
   let before = performance.now();
+  const changed = createStill();
   return {
     el: view.canvas,
     show(midi, name, right) {
@@ -25,8 +27,8 @@ export function createDial(): Dial {
       const target = midi === undefined ? REST : (midi - Math.round(midi)) * 2;
       needle += (target - needle) * (1 - Math.exp((-PACE * Math.min(100, now - before)) / 1000));
       before = now;
-      // Caché, ou pas encore mis en page.
-      if (view.width > 50) drawMeter(view.begin(), { x: 0, y: 0, width: view.width, height: view.height }, { needle, name: midi === undefined ? "" : name, right });
+      // Caché, ou pas encore mis en page ; ou l'aiguille est arrêtée.
+      if (view.width > 50 && changed(needle.toFixed(3), midi === undefined ? "" : name, right, view.width, view.height, devicePixelRatio)) drawMeter(view.begin(), { x: 0, y: 0, width: view.width, height: view.height }, { needle, name: midi === undefined ? "" : name, right });
     },
     destroy: view.destroy,
   };

@@ -1,9 +1,9 @@
 /** La grande trompette de la tablature : une image faite d'après un modèle 3D (tools/trompette-3d.py). Ses boutons descendent avec les doigts. */
 import { isLip, VALVES, type Fingering, type Key } from "../core/keys";
-import { publicFile } from "../files";
 import { layer } from "./layers";
 import { drawLettering, letteringWidth } from "./lettering";
 import { PALETTE, withAlpha } from "./palette";
+import { openPicture } from "./pictures";
 import { TRUMPET } from "./trompette-data";
 import type { Box } from "./types";
 
@@ -18,22 +18,29 @@ export interface TrumpetView {
   readonly labels: ReadonlyMap<Key, string>;
 }
 
-export function createTrumpetRenderer(): { draw(ctx: Ctx, box: Box, view: TrumpetView): void } {
-  const image = new Image();
-  image.src = publicFile(TRUMPET.file);
+export interface TrumpetRenderer {
+  draw(ctx: Ctx, box: Box, view: TrumpetView): void;
+  /** L'image de l'instrument est là. */
+  readonly ready: boolean;
+}
+
+export function createTrumpetRenderer(): TrumpetRenderer {
+  let image: ImageBitmap | undefined;
+  openPicture(TRUMPET.file).then((it) => { image = it; }, (e: unknown) => console.warn("Image de la trompette non chargée", e));
   // Deux calques réutilisés : l'instrument avec ses boutons, puis le même avec son ombre, à la taille de l'écran.
   const [work, workCtx] = layer(TRUMPET.width, TRUMPET.height);
   const [shown, shownCtx] = layer(1, 1);
   let drawn = "";
 
   return {
+    get ready() { return image !== undefined; },
     draw(ctx, box, view) {
       const k = Math.min(box.width / TRUMPET.width, box.height / TRUMPET.height);
       const [x, y] = [box.x + (box.width - TRUMPET.width * k) / 2, box.y];
       const at = (p: { readonly x: number; readonly y: number }): readonly [number, number] => [x + p.x * k, y + p.y * k];
       const ratio = ctx.getTransform().a;
       const [w, h] = [Math.round(TRUMPET.width * k * ratio), Math.round(TRUMPET.height * k * ratio)];
-      if (image.complete && image.naturalWidth > 0 && w > 0 && h > 0) {
+      if (image && w > 0 && h > 0) {
         const margin = Math.round(h * 0.12);
         const id = `${w}|${VALVES.map((v) => view.pressed.has(v)).join()}`;
         if (id !== drawn) {
@@ -66,7 +73,7 @@ export function createTrumpetRenderer(): { draw(ctx: Ctx, box: Box, view: Trumpe
 }
 
 /** L'instrument, ses boutons baissés pris dans la bande du dessous. */
-function assemble(ctx: Ctx, image: HTMLImageElement, pressed: Fingering): void {
+function assemble(ctx: Ctx, image: ImageBitmap, pressed: Fingering): void {
   const { width, height, top, low, left, right } = TRUMPET;
   const each = (right - left) / VALVES.length;
   ctx.clearRect(0, 0, width, height);
