@@ -36,8 +36,7 @@ test("juste, puis ratée, puis lue : la phrase ratée revient avec ses notes ; l
   const bilan = page.locator(".etiquette");
   await expect(bilan).toContainText("1 sur 3", { timeout: 20_000 });
   await expect(bilan).toContainText("La plus longue : 2 notes.");
-  const etats = (): Promise<string[]> => reponses.evaluateAll((l) => l.map((e) => e.className));
-  expect(await etats()).toEqual(["sue", "ratee", "lue"]);
+  await expect(reponses).toHaveClass(["sue", "ratee", "lue"]);
   const records = await page.evaluate((cle) => localStorage.getItem(cle), RECORDS);
   expect(records).toContain("echo-yeuxnoirs");
 
@@ -53,7 +52,7 @@ test("juste, puis ratée, puis lue : la phrase ratée revient avec ses notes ; l
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Revenir au bilan" }).click();
   await expect(bilan).toContainText("1 sur 3");
-  expect(await etats()).toEqual(["sue", "ratee", "lue"]);
+  await expect(reponses).toHaveClass(["sue", "ratee", "lue"]);
   expect(await page.evaluate((cle) => localStorage.getItem(cle), RECORDS)).toBe(records);
 
   const fichier = page.waitForEvent("download", { timeout: 60_000 });
