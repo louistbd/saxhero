@@ -1,5 +1,5 @@
 /** Le clavier dessiné : où poser les doigts, et ce que fait chaque touche. */
-import { LIPS, VALVES, type Fingering, type Key, type SaxKey } from "../core/keys";
+import { LIPS, SAX_KEYS, VALVES, type Fingering, type Key, type SaxKey } from "../core/keys";
 import { ACTIONS, codeLabel, currentLayout, KEYBOARD_ROWS, type Action } from "../input/bindings";
 import type { App } from "./app";
 import { h } from "./dom";
@@ -85,6 +85,10 @@ export function createKeyboard(app: App): KeyboardView {
 }
 
 const HANDS: readonly (readonly SaxKey[])[] = [["g1", "g2", "g3"], ["d1", "d2", "d3"]];
+const EVERYDAY: ReadonlySet<Key> = new Set<Key>(["octave", "bis", ...HANDS.flat()]);
+const RARE = SAX_KEYS.filter((k) => !EVERYDAY.has(k));
+/** Les petites clés à montrer, de gauche à droite : celles qu'on attend, et celles qu'on tient. */
+export const extraKeysToShow = (wanted: ReadonlySet<Key>, down: ReadonlySet<Key>): Key[] => RARE.filter((k) => wanted.has(k) || down.has(k));
 
 /** Le pupitre : les touches de tous les jours, en gros boutons, et celles en plus quand il en faut. */
 export function createConsole(app: App): KeyboardView {
@@ -92,28 +96,28 @@ export function createConsole(app: App): KeyboardView {
   /** Trompette avec les vraies lèvres : chaque touche de la main gauche souffle sa note. */
   const lips = trumpet && !app.real && !app.fingers.playing.autoLips;
   const caps = new Map<Key, HTMLElement>();
-  const cap = (key: Key, className = "bouton"): HTMLElement => {
-    const el = h("span", { class: className }, h("b", {}, ""));
+  const cap = (key: Key, className = "bouton", ...more: Node[]): HTMLElement => {
+    const el = h("span", { class: className }, h("b", {}, ""), ...more);
     caps.set(key, el);
     return el;
   };
-  const extra = h("span", { class: "bouton en-plus" }, h("b", {}, ""), h("small", {}, ""));
+  // Sur un vrai instrument, la clé porte déjà son nom.
+  const extras = trumpet ? [] : RARE.map((k) => cap(k, "bouton en-plus", ...(app.real ? [] : [h("small", {}, ROLE[k])])));
   const breath = h("span", { class: "bouton souffle" }, h("b", {}, ""), h("small", {}, "souffle"));
   const row = (keys: readonly Key[], className: string): HTMLElement => h("div", { class: "main-boutons" }, ...keys.map((k) => cap(k, className)));
   const hands = trumpet ? [lips && row(LIPS.filter((l) => l !== "levreDoGrave"), "bouton petit"), row(VALVES, "bouton piston")]
     : HANDS.map((hand, i) => h("div", { class: "main-boutons" }, ...hand.map((k) => cap(k)), i === 0 && cap("bis", "bouton petit")));
   const el = h("div", { class: ["pupitre", trumpet && "trompette", app.real && "vrai"].filter(Boolean).join(" "), role: "img", aria: { label: "Les touches à enfoncer" } },
     h("div", { class: "mains" }, ...hands),
-    h("div", { class: "pouces" }, lips ? cap("levreDoGrave", "bouton barre") : !trumpet && cap("octave", "bouton barre"), extra, breath));
+    h("div", { class: "pouces" }, lips ? cap("levreDoGrave", "bouton barre") : !trumpet && cap("octave", "bouton barre"), ...extras, breath));
   let drawn = "";
   return {
     el,
     draw({ pressed, expected, blowing, right = false, judged = true }) {
       const wanted = new Set<Key>(expected ? keysToTouch(expected) : []);
       const down = new Set<Key>(keysToTouch(pressed));
-      const more = [...wanted].find((k) => !caps.has(k)) ?? [...down].find((k) => !caps.has(k));
       const silent = lips || app.autoBreath || !!app.real;
-      const state = [[...wanted], [...down], right, judged, more, blowing, silent, [...app.labels.values()]].join("|");
+      const state = [[...wanted], [...down], right, judged, blowing, silent, [...app.labels.values()]].join("|");
       if (state === drawn) return;
       drawn = state;
       const paint = (button: HTMLElement, key: Key): void => {
@@ -125,12 +129,8 @@ export function createConsole(app: App): KeyboardView {
         button.firstElementChild!.textContent = app.labels.get(key) ?? "";
       };
       for (const [key, button] of caps) paint(button, key);
-      extra.hidden = !more;
-      if (more) {
-        paint(extra, more);
-        // Sur un vrai instrument, la clé porte déjà son nom.
-        extra.lastElementChild!.textContent = app.real ? "" : ROLE[more];
-      }
+      const shown = extraKeysToShow(wanted, down);
+      extras.forEach((button, i) => { button.hidden = !shown.includes(RARE[i]!); });
       breath.hidden = silent;
       breath.classList.toggle("enfoncee", blowing);
       breath.firstElementChild!.textContent = codeLabel(app.settings.bindings[app.breathFor(67)][0] ?? "");
