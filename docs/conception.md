@@ -183,6 +183,17 @@ le joueur s'y écrit.
   travailler comme les autres, au saxophone ou à la trompette (`src/ui/soloRun.ts`).
 - Sur la musique du joueur, le bouton n'est pas là : le jeu n'en connaît pas les accords.
 
+## Imprimer la partition
+
+Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. Un petit bouton sur la carte du morceau choisi.
+
+- Une page A4 comme chez un éditeur : quatre mesures par ligne, une nouvelle ligne à chaque partie du morceau, les mesures vides réunies en un
+  seul silence. Les notes sont espacées d'après leur durée, sans suivre le swing : il s'entend, il ne s'écrit pas (`src/render/paper-layout.ts`).
+- Mêmes notes gravées que dans le jeu, tout en noir (`src/render/paper.ts`). Dessous, les vrais doigtés : un rond par doigt, une barre pour la
+  clé d'octave, un point pour le bis, et le nom des petites clés. À la trompette, trois pistons numérotés.
+- Doigtés, noms des notes et accords se retirent d'un clic. Les lignes rapetissent un peu si cela évite une page presque vide.
+- C'est le navigateur qui imprime ou qui fait le PDF : rien n'est envoyé.
+
 ## Après la partie
 
 - Le bilan montre le morceau mesure par mesure : une colonne pleine et verte, tout y est juste ; plus elle est rouge, plus

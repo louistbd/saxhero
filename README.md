@@ -62,6 +62,12 @@ Le quatrième bouton de chaque morceau. L'orchestre joue, la page est blanche, e
 qui vont avec l'accord du moment, et comment les faire. Les autres sont permises : ici, rien n'est faux. Ce que tu joues s'écrit sur la page.
 À la fin, réécoute-toi, garde le son, ou garde ton solo dans « Mes partitions » pour le rejouer comme un vrai morceau.
 
+## Imprimer la partition
+
+Sur la carte de chaque morceau, « Imprimer la partition » met le morceau sur de vraies pages, pour le jouer sur ton saxophone ou ta trompette :
+les notes, leurs noms, les accords et les doigtés. Coche ce que tu veux garder, puis imprime, ou choisis « Enregistrer au format PDF »
+dans la fenêtre de ton navigateur. Ça marche aussi avec tes propres partitions et avec les solos que tu as gardés.
+
 ## Jouer sur sa propre musique
 
 À l'accueil, « Ta musique » ouvre une chanson que tu as sur ton ordinateur, en `.mp3`, `.m4a`, `.ogg`, `.flac` ou `.wav`. Le jeu l'écoute
