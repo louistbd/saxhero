@@ -112,6 +112,9 @@ téléchargements. En jeu libre, les mêmes boutons gardent ce que tu viens d'im
 Les autres clés sont écrites sur le clavier dessiné du jeu libre. Les lettres suivent un clavier QWERTY ou AZERTY,
 au choix dans les réglages. Sans le souffle automatique, chaque note se lance avec N.
 
+Beaucoup de claviers, dont ceux des Mac, ne transmettent que six touches à la fois, alors que le ré médium en demande sept.
+Le jeu le remarque et complète : tous les morceaux se jouent. En jeu libre, quand les six doigts sont posés, fais l'octave avec Maj à gauche.
+
 ### Trompette
 
 À l'accueil, clique sur « Trompette », ou appuie sur V. La main droite tient les pistons, la main gauche souffle.

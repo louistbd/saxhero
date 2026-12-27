@@ -32,7 +32,7 @@ Disposition choisie après le premier essai du jeu : S D F puis J K L suivent le
 | G1 + bis (si♭) | X | X | KeyX |
 | G2 (do) | D | D | KeyD |
 | G3 | F | F | KeyF |
-| octave, au pouce | Espace | Espace | Space |
+| octave, au pouce | Espace, ou Maj à gauche | Espace, ou Maj à gauche | Space, ShiftLeft |
 | D1, D2, D3 | J, K, L | J, K, L | KeyJ, KeyK, KeyL |
 | sol♯ | A | Q | KeyA |
 | do♯ grave | Q | A | KeyQ |
@@ -50,8 +50,23 @@ Disposition choisie après le premier essai du jeu : S D F puis J K L suivent le
 Seul D : do. Rien : do♯. Seul S : si. X : si♭. S et D : la. S, D et F : sol.
 Sur un vrai sax, l'index couvre G1 et bis ensemble : la touche X appuie donc sur les deux.
 Le souffle automatique est réglé d'origine : la touche de souffle ne sert qu'à ceux qui le coupent.
-Toutes les touches sont modifiables. Un test du clavier au démarrage vérifie que l'ordinateur accepte
-assez de touches à la fois (jusqu'à 9) et propose une solution sinon.
+Toutes les touches sont modifiables. Dans les réglages, un test du clavier compte combien de touches passent à la fois.
+
+### Les claviers qui s'arrêtent à six touches
+
+Le ré médium demande sept clés : six doigts et l'octave. Or beaucoup de claviers, dont ceux des Mac, ne transmettent que six touches
+à la fois ; la septième n'est jamais vue. Sans aide, 147 des 153 morceaux auraient des notes impossibles.
+
+- Six touches vues, et la note attendue en demande plus : si les touches vues lui ressemblent, le jeu complète, la note sonne et compte.
+  Deux d'entre elles peuvent ne pas être les siennes, parce qu'un clavier plein ne dit pas non plus qu'on vient d'en lâcher une.
+- Dans Apprendre, le jeu ne devine pas en silence. Il dit d'abord ce qu'il ne voit pas : « Il manque Espace. Tu la tiens déjà ? »
+  Relever les doigts et les reposer suffit. Il le dit une fois, retient que ce clavier s'arrête à six, et n'en parle plus.
+- En jeu libre et dans l'improvisation, aucune note n'est attendue : Maj à gauche fait aussi l'octave, parce que ces claviers la
+  comptent à part. Avec six doigts posés, c'est elle qu'il faut prendre.
+- Un clavier qui laisse passer sept touches est jugé à la lettre. Cela se voit en jouant, et n'est jamais enregistré : on peut
+  changer de clavier.
+
+Contrôlé sur des claviers simulés, avec les 153 morceaux. Reste à essayer sur de vrais claviers.
 
 ## Les doigtés
 
