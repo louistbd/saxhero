@@ -22,6 +22,9 @@ describe("réglages", () => {
     expect(parseSettings({ layout: "azerty" }).layout).toBe("azerty");
     expect(parseSettings({ layout: "dvorak" }).layout).toBe("auto");
   });
+  it("se souvient d'un clavier qui s'arrête à six touches", () => {
+    expect([parseSettings({}).narrow, parseSettings({ narrow: true }).narrow, parseSettings({ narrow: "oui" }).narrow]).toEqual([false, true, false]);
+  });
   it("reste au sax, sauf si le joueur a pris la trompette", () => {
     expect(parseSettings({ autoBreath: false }).instrument).toBe("sax");
     expect([parseSettings({ byEar: true }).byEar, parseSettings({ byEar: "oui" }).byEar]).toEqual([true, false]);

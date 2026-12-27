@@ -1,0 +1,64 @@
+/** Beaucoup de claviers, dont ceux des Mac, s'arrêtent à six touches à la fois. Or le ré médium en demande sept. */
+import type { Page } from "@playwright/test";
+import { bilan, brancherEtroit, expect, lancer, NOTES, ouvrir, REGLAGES, robot, test } from "../aides";
+
+/** Les six doigts. */
+const DOIGTS = ["KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "KeyL"];
+/** Les doigts se posent ou se lèvent l'un après l'autre, à quelques millisecondes d'écart. */
+const bouger = (page: Page, down: boolean, codes: readonly string[]): Promise<void> => page.evaluate(async ({ down, codes }) => {
+  for (const code of codes) {
+    window.clavier.move(code, down, performance.now());
+    await new Promise((fin) => setTimeout(fin, 12));
+  }
+}, { down, codes });
+const regle = (page: Page, nom: string): Promise<unknown> => page.evaluate(([cle, nom]) => JSON.parse(localStorage.getItem(cle!) ?? "{}")[nom!], [REGLAGES, nom]);
+
+test("un morceau entier se joue sans faute sur un clavier qui s'arrête à six touches", async ({ page }) => {
+  await ouvrir(page);
+  await lancer(page, "jouer");
+  await robot(page, { etroit: true });
+  // Le ré médium du morceau d'essai demande les six doigts et l'octave.
+  expect(await bilan(page)).toMatchObject({ justesse: 100, ratees: 0, couacs: 0, parfaites: NOTES });
+});
+
+test("Apprendre ne reste pas bloqué au ré médium, et le jeu dit ce qu'il a compris du clavier", async ({ page }) => {
+  await ouvrir(page);
+  await brancherEtroit(page);
+  await lancer(page, "apprendre");
+  await page.getByRole("button", { name: "Notes nouvelles : do, do♯, ré" }).click();
+  // L'élève joue ce qu'on lui demande, jusqu'au premier ré médium.
+  await page.evaluate(async () => {
+    const { app, run } = window.saxhero;
+    for (let note = run().timeline.notes[run().next]!; note.midi !== 74; note = run().timeline.notes[run().next]!) {
+      const codes = [...app.fingering(note.midi)].map((cle) => app.settings.bindings[cle][0]!);
+      for (const c of codes) window.clavier.move(c, true, performance.now());
+      while (run().next === note.index) await new Promise(requestAnimationFrame);
+      for (const c of codes) window.clavier.move(c, false, performance.now());
+    }
+  });
+  const suivante = (): Promise<number> => page.evaluate(() => window.saxhero.run().next);
+  const avant = await suivante();
+  const conseil = page.locator(".conseil");
+  await bouger(page, true, [...DOIGTS, "Space"]);
+  await expect(conseil).toHaveText("Il manque Espace (octave). Tu la tiens déjà ? Relève tes doigts, puis repose-les.");
+  expect(await suivante()).toBe(avant);
+  await bouger(page, false, [...DOIGTS, "Space"]);
+  await expect(conseil).toHaveText("Ton clavier s'arrête à six touches à la fois : le jeu complète celles qui manquent.");
+  await bouger(page, true, [...DOIGTS, "Space"]);
+  await expect.poll(suivante).toBe(avant + 1);
+  expect(await regle(page, "narrow")).toBe(true);
+});
+
+test("Tablature : le jeu dit ce qui manque, puis reconnaît la note", async ({ page }) => {
+  await ouvrir(page);
+  await brancherEtroit(page);
+  await page.getByRole("button", { name: "Tablature" }).click();
+  await page.getByRole("button", { name: "ré médium" }).click();
+  const jouee = page.locator(".note-jouee");
+  await bouger(page, true, [...DOIGTS, "Space"]);
+  await expect(jouee).toHaveText("Il manque Espace. Si tu la tiens déjà, c'est ton clavier qui s'arrête à six touches.");
+  await bouger(page, false, [...DOIGTS, "Space"]);
+  await bouger(page, true, [...DOIGTS, "Space"]);
+  await expect(jouee).toHaveText("ré : c'est la bonne note.");
+  await expect(jouee).toHaveClass(/bonne/);
+});

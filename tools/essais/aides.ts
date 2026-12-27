@@ -1,6 +1,7 @@
 /** Outils communs aux essais : ouvrir le jeu, jouer à sa place, lire le bilan. */
 import { expect, test as base, type Page } from "@playwright/test";
 import type { SongSource } from "../../src/core/notation";
+import type { NarrowKeyboard } from "../../src/input/narrow.fixture";
 import type { App } from "../../src/ui/app";
 import type { EchoRun } from "../../src/ui/echoRun";
 import type { Run } from "../../src/ui/run";
@@ -13,6 +14,8 @@ declare global {
     verdicts: string[];
     /** Arrête le robot et lui fait lever les doigts. */
     arreterRobot: () => void;
+    /** Posé par `brancherEtroit`. */
+    clavier: NarrowKeyboard;
   }
 }
 
@@ -116,20 +119,35 @@ export interface Jeu {
   readonly retard?: number;
   /** Notes (indices dans le morceau) jouées un ton trop haut. */
   readonly fausses?: readonly number[];
+  /** Le clavier du robot s'arrête à six touches à la fois, comme celui d'un Mac. */
+  readonly etroit?: boolean;
 }
+
+/** Branche dans la page un clavier qui se tait au-delà de six touches : `window.clavier.move(touche, enfoncée, heure)`. */
+export const brancherEtroit = (page: Page): Promise<void> => page.evaluate(async () => {
+  const chemin = "/src/input/narrow.fixture.ts";
+  const { NarrowKeyboard: Clavier } = await import(chemin) as typeof import("../../src/input/narrow.fixture");
+  window.clavier = new Clavier("muet", (code, down, at) => {
+    const e = new KeyboardEvent(down ? "keydown" : "keyup", { code, bubbles: true, cancelable: true });
+    Object.defineProperty(e, "timeStamp", { value: at });
+    dispatchEvent(e);
+  });
+});
 
 /**
  * Un robot joue avec des événements clavier, à l'heure qu'on entend (l'horloge audio du jeu).
  * Il suit les pauses et les tours de boucle, et ne rejoue pas une note déjà jugée.
  */
 export async function robot(page: Page, jeu: Jeu = {}): Promise<void> {
-  await page.evaluate(({ retard = 0, fausses = [] }) => {
+  if (jeu.etroit) await brancherEtroit(page);
+  await page.evaluate(({ retard = 0, fausses = [], etroit = false }) => {
     const { app, run } = window.saxhero;
     const touches = app.settings.bindings;
     // Un vrai clavier date la touche au moment où elle s'enfonce, même si la page est en train de dessiner.
     // Le robot, lui, attend son tour : il redonne à chaque touche l'heure où il aurait dû la presser.
     let attente = 0;
     const envoyer = (type: string, code: string): void => {
+      if (etroit) return window.clavier.move(code, type === "keydown", performance.now() - attente);
       const e = new KeyboardEvent(type, { code, bubbles: true, cancelable: true });
       Object.defineProperty(e, "timeStamp", { value: performance.now() - attente });
       dispatchEvent(e);

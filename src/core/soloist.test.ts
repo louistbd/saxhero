@@ -14,7 +14,7 @@ function play(notes: readonly TimedNote[], hands: (t: number) => number, until: 
   const heard: (Sounding & { at: number })[] = [];
   for (let i = 0; i <= until * 200; i++) {
     const t = i / 200;
-    const s = solo.at(t, hands(t), hands(t) === RIEN);
+    const s = solo.at(t, { breath: 0, pitch: hands(t) }, hands(t) === RIEN);
     const last = heard.at(-1);
     if (s.breath !== (last?.breath ?? 0) || (s.breath && s.pitch !== last?.pitch)) heard.push({ ...s, at: t });
   }
@@ -49,6 +49,14 @@ describe("le soliste", () => {
   });
   it("sépare deux notes pareilles", () => {
     expect(line(play([note(0, SI, 0.5, 1), note(1, SI, 1, 1.5)], () => SI, 2))).toBe("71@0.50 -@0.95 71@1.00 -@1.50");
+  });
+  it("joue la note attendue quand un clavier plein ne peut pas dire toutes les touches", () => {
+    const solo = new Soloist([note(0, 62, 0.5, 1), note(1, 74, 1, 1.5), note(2, SOL, 1.5, 2)]);
+    const full = { breath: 0, pitch: 62, beyond: [60, 74] };
+    expect([0.6, 1.1].map((t) => solo.at(t, full, false).pitch)).toEqual([62, 74]);
+    // Un sol n'a que trois touches : là, on voit bien que c'est faux.
+    expect(solo.at(1.55, full, false)).toMatchObject({ pitch: 74 });
+    expect(solo.at(1.7, full, false)).toMatchObject({ pitch: 62, wrong: true });
   });
   // Un test par morceau : tous ensemble, ils finissaient par dépasser le délai d'un test.
   it.each(SONGS.map((song) => [song.title, song] as const))("ne laisse aucun bruit parasite avec des doigts humains : %s", (_, song) => {

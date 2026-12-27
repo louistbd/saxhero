@@ -45,9 +45,18 @@ export interface PlayerState {
   readonly pitch: number;
   /** Trompette, lèvres automatiques : toutes les notes de ces pistons. Le jeu choisit parmi elles, et `pitch` ne dit rien. */
   readonly pitches?: readonly number[];
+  /** Sax, clavier plein : les notes que font peut-être les doigts, avec les touches qu'il ne peut plus dire (core/fullKeyboard.ts). */
+  readonly beyond?: readonly number[];
+  /** On le sait déjà : ce clavier s'arrête là. */
+  readonly narrow?: boolean;
 }
+/** Ce que font les doigts, une fois les lèvres placées : un clavier plein laisse le bénéfice du doute. */
+const gives = ({ pitch, beyond }: PlayerState, midi: number): boolean => pitch === midi || !!beyond?.includes(midi);
 /** Ces doigts peuvent-ils donner cette note ? */
-export const plays = (state: PlayerState, midi: number): boolean => state.pitches?.includes(midi) ?? state.pitch === midi;
+export const plays = (state: PlayerState, midi: number): boolean => state.pitches?.includes(midi) ?? gives(state, midi);
+
+/** Et la font-ils sans aucun doute ? Un clavier plein en laisse un, tant qu'on ne sait pas s'il s'arrête là. */
+export const surely = (state: PlayerState, midi: number): boolean => plays(state, midi) && (state.pitch === midi || !state.beyond || !!state.narrow);
 
 /** fausse : mauvais doigté. liée : note répétée sans nouveau souffle. silence : rien joué. */
 export type MissReason = "fausse" | "liée" | "silence";
@@ -118,7 +127,7 @@ export class Judge {
       else if (at === settleAt) this.#settle(out);
       else if (at === autoAt) {
         this.#autoTried = this.#next;
-        if (this.#state.pitch === note!.midi) this.#reach(out, this.#next, at);
+        if (gives(this.#state, note!.midi)) this.#reach(out, this.#next, at);
       } else {
         this.#listen();
         this.#miss(out, at);
@@ -133,7 +142,9 @@ export class Judge {
     const out = this.advance(t);
     const now = Math.max(t, this.#time);
     const before = this.#state;
-    const moved = state.pitches !== before.pitches || (!state.pitches && state.pitch !== before.pitch);
+    // Un clavier plein se remplit aussi avec le souffle : là, aucun doigt n'a bougé.
+    const filled = state.beyond !== before.beyond && state.breath === before.breath;
+    const moved = state.pitches !== before.pitches || (!state.pitches && (state.pitch !== before.pitch || filled));
     // Couper le souffle garde la note, même très courte ; bouger les doigts l'annule.
     if (!moved) this.#settle(out);
     else {
@@ -151,7 +162,7 @@ export class Judge {
     const { pitch } = this.#state;
     if (target !== undefined) {
       this.#reach(out, target, now);
-    } else if (attack && !this.#excused(now, pitch)) {
+    } else if (attack && !this.#excused(now)) {
       out.push({ type: "couac", time: now, pitch });
     }
     return out;
@@ -185,12 +196,12 @@ export class Judge {
   }
 
   /** Une attaque sans note réussie n'est pas toujours un couac. */
-  #excused(t: number, pitch: number): boolean {
+  #excused(t: number): boolean {
     // Souffle prêt pour une note attendue, doigts pas encore là : ce sera jugé comme une fausse note.
     const next = this.#notes[this.#next];
     if (next && t >= next.start - this.#windows[this.#next]!.juste) return true;
     // Reprise de souffle, ou entrée en retard, sur la note du moment.
-    return this.#notes.slice(Math.max(0, this.#next - 2), this.#next).some((n) => n.midi === pitch && t <= n.end);
+    return this.#notes.slice(Math.max(0, this.#next - 2), this.#next).some((n) => gives(this.#state, n.midi) && t <= n.end);
   }
 
   #sounding(): boolean {
@@ -206,7 +217,7 @@ export class Judge {
 
   #hold(t: number): void {
     const a = this.#active;
-    if (a && this.#sounding() && this.#state.pitch === a.note.midi) {
+    if (a && this.#sounding() && gives(this.#state, a.note.midi)) {
       const from = Math.max(this.#time, a.from);
       a.held += Math.max(0, Math.min(t, a.note.end) - from);
     }

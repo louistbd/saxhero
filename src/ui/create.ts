@@ -110,7 +110,7 @@ const origin = ({ recording }: Tune) => (app: App): Screen => (recording ? music
 
 /** On joue, le jeu écrit. `from` : la mesure à partir de laquelle on rejoue ; ce qui la précède reste. */
 export function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = {}): Screen {
-  app.freeLips();
+  app.playFreely();
   const { beats, bpm, style } = tune;
   const recorded = isRecorded(tune);
   const swing = tune.swing ?? swingOf(style, bpm);
@@ -228,7 +228,7 @@ export function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = 
 
 /** On relit : une note choisie sous la barre, de quoi la corriger, écouter, puis garder. */
 export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen {
-  app.freeLips();
+  app.playFreely();
   let tune = tuneFor(first, app.instrument);
   let at = Math.min(editing.at ?? 0, tune.notes.length - 1);
   const past = [...editing.past ?? []];

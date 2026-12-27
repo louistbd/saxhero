@@ -37,6 +37,8 @@ export interface Settings {
   readonly showFingerings: boolean;
   /** L'écho à l'oreille : l'orchestre n'écrit que la première note de sa phrase. */
   readonly byEar: boolean;
+  /** En jouant, le jeu a compris que ce clavier s'arrête à six touches. */
+  readonly narrow: boolean;
   /** Les premiers pas ont été vus, au sax et à la trompette. */
   readonly welcomed: boolean;
   readonly trumpetWelcomed: boolean;
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   motion: false,
   showFingerings: true,
   byEar: false,
+  narrow: false,
   welcomed: false,
   trumpetWelcomed: false,
 };
@@ -127,6 +130,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     showFingerings: bool(raw["showFingerings"], d.showFingerings),
     motion: bool(raw["motion"], d.motion),
     byEar: bool(raw["byEar"], d.byEar),
+    narrow: bool(raw["narrow"], d.narrow),
     welcomed: bool(raw["welcomed"], d.welcomed),
     trumpetWelcomed: bool(raw["trumpetWelcomed"], d.trumpetWelcomed),
   };

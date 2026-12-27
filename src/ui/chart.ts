@@ -1,4 +1,6 @@
+import { around } from "../core/fullKeyboard";
 import { INSTRUMENTS, type InstrumentId } from "../core/instruments";
+import { surely } from "../core/judge";
 import type { Fingering } from "../core/keys";
 import { frenchNameOfMidi } from "../core/pitch";
 import { drawFingering } from "../render/diagram";
@@ -9,6 +11,7 @@ import { freePlay, type App, type Screen } from "./app";
 import { createStation } from "./dial";
 import { everyFrame, h, surface } from "./dom";
 import { homeScreen } from "./home";
+import { keysToTouch } from "./keyboard";
 import { fingeringText, pistons, saxBox } from "./parts";
 import { createStill, write } from "./still";
 import { backdrop, themeNamed, wear } from "./themes";
@@ -24,7 +27,7 @@ const ROWS: Readonly<Record<InstrumentId, readonly { readonly to: number; readon
 
 /** Tablature : toutes les notes de l'instrument, leurs doigtés, et l'instrument pour essayer. */
 export function chartScreen(app: App): Screen {
-  app.freeLips();
+  app.playFreely();
   const player = INSTRUMENTS[app.instrument];
   const trumpet = player.id === "trompette";
   let midi = 67;
@@ -33,7 +36,7 @@ export function chartScreen(app: App): Screen {
   const changed = createStill();
   const picture = trumpet ? drawTrumpet() : drawSax();
   const station = createStation(app);
-  const sounding = freePlay(app);
+  const sounding = freePlay(app, { aim: () => midi });
   const sheet = h("div", { class: "fiche" });
   const heard = h("p", { class: "note-jouee", aria: { live: "off" } });
   const all = Array.from({ length: player.highest - player.lowest + 1 }, (_, i) => player.lowest + i);
@@ -97,14 +100,23 @@ export function chartScreen(app: App): Screen {
     h("section", { class: "poste" }, station.el, heard),
     h("aside", { class: "etui" }, view.canvas));
 
+  /** Le clavier est plein : ce qui manque pour faire la note choisie, si on ne sait pas encore qu'il s'arrête là. */
+  function doubt(keys: Fingering): string {
+    const hidden = keysToTouch(around(keys, midi)).filter((k) => !keys.has(k)).map((k) => app.labels.get(k) ?? "?");
+    return `Il manque ${hidden.join(" et ")}. Si tu ${hidden.length > 1 ? "les" : "la"} tiens déjà, c'est ton clavier qui s'arrête à six touches.`;
+  }
   const stop = everyFrame(() => {
     const { keys, state } = app.hands;
     const blows = sounding() !== undefined;
-    const right = player.gives(keys, midi);
-    write(heard, !blows ? (app.real ? "Joue cette note." : "Essaie ce doigté sur le clavier.") : right ? `${frenchNameOfMidi(state.pitch)} : c'est la bonne note.` : `Tu joues ${frenchNameOfMidi(state.pitch)} ${player.registerOf(state.pitch)}.`);
+    const seen = player.gives(keys, midi);
+    const right = seen || surely(state, midi);
+    // Le clavier ne dit pas tout : on montre aussi les touches qu'il cache.
+    const pressed = right && !seen ? around(keys, midi) : keys;
+    write(heard, !blows ? (app.real ? "Joue cette note." : "Essaie ce doigté sur le clavier.") : right ? `${frenchNameOfMidi(midi)} : c'est la bonne note.`
+      : state.beyond?.includes(midi) ? doubt(keys) : `Tu joues ${frenchNameOfMidi(state.pitch)} ${player.registerOf(state.pitch)}.`);
     heard.classList.toggle("bonne", blows && right);
-    station.draw({ pressed: keys, expected, blowing: state.breath > 0, right });
-    picture(keys, blows);
+    station.draw({ pressed, expected, blowing: state.breath > 0, right });
+    picture(pressed, blows);
   });
   wear(el, themeNamed("saints"));
   return { el, destroy: () => { stop(); view.destroy(); station.destroy(); } };

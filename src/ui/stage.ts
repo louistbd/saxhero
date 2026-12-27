@@ -1,6 +1,6 @@
 /** La scène d'une partie : décor, canard et partition, dessinés d'après la partie en cours. */
 import type { InstrumentId } from "../core/instruments";
-import { plays } from "../core/judge";
+import { surely } from "../core/judge";
 import type { SongSource } from "../core/notation";
 import { nearestTo } from "../core/trumpet";
 import { bellOf, drawBackdrop, drawConfetti, drawHero, drawHits, drawQuack, rightOf } from "../render/scene";
@@ -91,7 +91,7 @@ export function createStage(app: App, song: SongSource): Stage {
       const { instrument } = app;
       const l = stageLayout(width, height, fixed || free, instrument);
       const beat = run.beat;
-      const right = !!target && plays(hands.state, target.midi);
+      const right = !!target && surely(hands.state, target.midi);
       // Avant de souffler, les pistons donnent plusieurs notes : le repère se pose sur la plus proche de celle qu'on attend.
       const { pitch, pitches } = hands.state;
       const ready = pitches ? nearestTo(pitches, target?.midi ?? pitch) : pitch;

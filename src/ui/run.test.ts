@@ -5,6 +5,9 @@ import { fingering, type Key } from "../core/keys";
 import { compileScore, type SongSource } from "../core/notation";
 import { songFor } from "../core/transpose";
 import { trumpetNotes } from "../core/trumpet";
+import { DEFAULT_BINDINGS } from "../input/bindings";
+import { Fingers } from "../input/fingers";
+import { NarrowKeyboard } from "../input/narrow.fixture";
 import { saints } from "../songs/saints";
 import { fakeAudio } from "./audio.fixture";
 import { Run, type RunOptions } from "./run";
@@ -295,6 +298,97 @@ describe("Apprendre", () => {
     }
     expect(run.phase).toBe("fini");
     expect([...run.results.keys()]).toEqual([4, 5, 6]);
+  });
+});
+
+describe("une partie sur un clavier qui s'arrête à six touches", () => {
+  /** De grands doigtés qui se suivent, et d'autres notes au milieu. */
+  const big = compileScore({ ...couplet, sections: [{ name: "Couplet", from: 1, to: 4 }], melody: "D5:2 D4:2 | C4:2 E5:2 | D5:2 G4:2 | Eb5:2 B4:2", chords: "Ab | Ab | Ab | Ab" });
+  const codes = (midi: number): string[] => [...primaryFingering(midi)].map((k) => DEFAULT_BINDINGS[k][0]!);
+  /** Un joueur sans défaut. `apart` : le temps, en millisecondes, entre deux nouvelles que le clavier annonce ensemble. */
+  function begin(over: Partial<RunOptions> = {}, apart = 0) {
+    const audio = fakeAudio();
+    const fingers = new Fingers(DEFAULT_BINDINGS);
+    const run = new Run(big, audio, options({ autoBreath: true, toMeasure: big.measures.length, ...over }));
+    let last = -Infinity;
+    const tell = (): void => run.input(last, { state: fingers.state, keys: fingers.keys });
+    const keyboard = new NarrowKeyboard("muet", (code, down, at) => {
+      last = Math.max(at, last + apart);
+      if (down ? fingers.press(code, last) : fingers.release(code, last)) tell();
+    });
+    let held: string[] = [];
+    const put = (...want: string[]): void => {
+      const at = audio.now * 1000;
+      for (const c of held) if (!want.includes(c)) keyboard.move(c, false, at);
+      for (const c of want) if (!held.includes(c)) keyboard.move(c, true, at);
+      held = want;
+    };
+    const wait = (seconds: number): void => { for (const end = audio.now + seconds; audio.now < end;) { audio.now += 0.01; run.frame(audio.now * 1000); } };
+    run.start();
+    return { audio, fingers, run, wait, put, until: (t: number): void => { while (run.time < t) wait(0.01); } };
+  }
+
+  it("un joueur parfait a tout juste, on entend la mélodie, et l'écran montre les doigtés entiers", () => {
+    const { audio, run, put, until } = begin();
+    for (const n of run.timeline.notes) {
+      until(n.start);
+      put(...codes(n.midi));
+      until(n.start + 0.1);
+      expect([run.right, run.hands.keys], `note ${n.index}`).toEqual([true, primaryFingering(n.midi)]);
+    }
+    until(run.timeline.duration + 1);
+    expect(run.score.summary().counts).toEqual({ parfait: big.notes.length, bien: 0, juste: 0, raté: 0, couac: 0 });
+    expect(audio.played.filter((p) => p.breath > 0).map((p) => p.pitch)).toEqual(run.timeline.notes.map((n) => n.midi));
+  });
+  it("avec le vrai souffle aussi, tant que lui se voit", () => {
+    const { audio, run, put, until } = begin({ autoBreath: false });
+    const heard: number[] = [];
+    for (const n of run.timeline.notes) {
+      until(n.start - 0.05);
+      put();
+      until(n.start);
+      put("KeyN", ...codes(n.midi));
+      until(n.start + 0.1);
+      heard.push(audio.played.at(-1)!.pitch);
+    }
+    until(run.timeline.duration + 1);
+    expect(run.score.summary().counts).toMatchObject({ raté: 0, couac: 0 });
+    expect(heard).toEqual(run.timeline.notes.map((n) => n.midi));
+  });
+  it("Apprendre ne reste pas bloqué : relever les doigts une fois, et tout le reste passe", () => {
+    const { audio, run, put, wait, fingers } = begin({ mode: "apprendre" });
+    put(...codes(74));
+    wait(3);
+    // Il manque peut-être vraiment une touche : l'écran la demande encore.
+    expect([run.next, run.right]).toEqual([0, false]);
+    put();
+    expect(fingers.narrow).toBe(true);
+    for (const n of run.timeline.notes) {
+      put(...codes(n.midi));
+      // Au plus un demi-temps : le geste qu'on ne voit pas se fait attendre un peu.
+      for (let i = 0; i < 45 && run.next === n.index; i++) wait(0.01);
+      expect(run.next, `note ${n.index}`).toBe(n.index + 1);
+      expect(run.sounding.pitch).toBe(n.midi);
+      wait(0.7);
+      expect(run.next, `après la note ${n.index}`).toBe(n.index + 1);
+      expect(run.sounding.pitch, `encore la note ${n.index}`).toBe(n.midi);
+    }
+    wait(1);
+    expect(run.phase).toBe("fini");
+    expect(audio.bands).toEqual([]);
+  });
+  it("Apprendre croit aussi le joueur quand rien d'autre ne trahit le clavier", () => {
+    const { run, put, wait, fingers } = begin({ mode: "apprendre" }, 5);
+    let trusted = 0;
+    run.onTrust = () => { trusted++; fingers.learn("étroit"); };
+    put(...codes(74));
+    wait(1);
+    put();
+    wait(0.2);
+    expect([run.next, fingers.narrow]).toEqual([0, false]);
+    put(...codes(74));
+    wait(0.3);
+    expect([run.next, trusted, fingers.narrow]).toEqual([1, 1, true]);
   });
 });
 

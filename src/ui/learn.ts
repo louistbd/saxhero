@@ -23,6 +23,10 @@ import { themeOf, wear } from "./themes";
 const SETTLED = 0.6;
 /** De mémoire, sans rien faire pendant ce temps : on montre les doigts. */
 const STUCK = 4;
+/** Tout semble en place, et rien ne se passe : on dit ce qu'il reste à faire. */
+const READY = 1.5;
+/** Le temps de lire ce que le jeu a compris du clavier. */
+const NEWS = 7;
 /** Vitesse de l'enchaînement. */
 const SLOW = 0.6;
 /** Justesse à atteindre à l'enchaînement. */
@@ -84,12 +88,16 @@ export function learnScreen(app: App, song: SongSource): Screen {
   let tried = false;
   let helped = false;
   let struggles = new Set<number>();
+  /** Le jeu savait déjà que ce clavier s'arrête à six touches ; et jusqu'à quand le dire, s'il vient de le comprendre. */
+  let known = app.fingers.narrow;
+  let newsUntil = -Infinity;
 
   function restart(listen = false): void {
     run?.stop();
     demo = listen;
     run = create();
     run.onEvent = onEvent;
+    run.onTrust = () => app.fingers.learn("étroit");
     run.onFinish = onFinish;
     stage.reset();
     shown = -1;
@@ -232,23 +240,34 @@ export function learnScreen(app: App, song: SongSource): Screen {
     const { keys, state } = run.hands;
     // Au micro, on reprend son souffle quand on veut : le silence n'est pas une hésitation.
     const settled = tried && now - movedAt > SETTLED && !(app.real && state.breath === 0);
+    const waiting = settled || now - shownSince > READY;
     const diff = fingeringAdvice(keys, note.midi, app.player);
-    if (diff && (settled || (fromMemory(note.index) && now - shownSince > STUCK)) && !helped) {
+    // Le clavier est plein : le joueur a peut-être tout posé. Ce n'est donc pas une hésitation.
+    const full = !!state.beyond?.includes(note.midi);
+    if (diff && !full && (settled || (fromMemory(note.index) && now - shownSince > STUCK)) && !helped) {
       helped = true;
       struggles.add(note.index);
       showLesson(note);
     }
     // Un conseil reste affiché pendant qu'on corrige, et suit les doigts.
     const content: (string | Node)[] = [];
+    const list = (ks: readonly Key[]): (string | Node)[] => ks.flatMap((k, i) => [...(i ? [i === ks.length - 1 ? " et " : ", "] : []), keycap(app.labels.get(k) ?? "?"), keyName(k) && ` (${keyName(k)})`]);
+    if (!known && app.fingers.narrow) {
+      known = true;
+      newsUntil = now + NEWS;
+    }
     if (app.real) {
       if (settled) content.push(state.pitch === note.midi ? "Même note : détache-la avec la langue." : heardInstead(state.pitch, note));
-    } else if (!diff) {
-      if (!app.autoBreath && (settled || now - shownSince > 1.5)) {
+    } else if (!app.autoBreath && (!diff || (full && state.narrow))) {
+      if (waiting) {
         const key = keycap(actionLabel(app.settings.bindings, app.breathFor(note.midi)));
-        content.push(...(state.breath === 0 ? ["Bons doigts. Souffle avec ", key, "."] : ["Même note : relâche ", key, " et souffle à nouveau."]));
+        // Six doigts posés sur un clavier qui s'arrête là : le souffle n'y entre plus.
+        content.push(...(state.breath > 0 ? ["Même note : relâche ", key, " et souffle à nouveau."] : state.narrow ? ["Souffle d'abord avec ", key, ", puis pose les doigts."] : ["Bons doigts. Souffle avec ", key, "."]));
       }
-    } else if (helped && tried) {
-      const list = (ks: readonly Key[]): (string | Node)[] => ks.flatMap((k, i) => [...(i ? [i === ks.length - 1 ? " et " : ", "] : []), keycap(app.labels.get(k) ?? "?"), keyName(k) && ` (${keyName(k)})`]);
+    } else if (diff && full) {
+      if (waiting && !state.narrow) content.push(...(diff.extra.length > 0 ? ["Lève tous les doigts, puis pose ceux qui sont montrés."]
+        : ["Il manque ", ...list(diff.missing), `. Tu ${diff.missing.length > 1 ? "les" : "la"} tiens déjà ? Relève tes doigts, puis repose-les.`]));
+    } else if (diff && helped && tried) {
       // Du bis à la première clé, on change de touche : lâcher l'une ne suffit pas.
       const swap = diff.extra.includes("bis") && diff.target.keys.has("g1") && !app.fingers.holds("g1");
       const missing: Key[] = swap ? ["g1", ...diff.missing] : diff.missing.filter((k) => !(k === "g1" && diff.missing.includes("bis")));
@@ -258,6 +277,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
         if (diff.extra.length > 0) content.push("En trop : ", ...list(diff.extra), ".");
       }
     }
+    if (content.length === 0 && now < newsUntil) content.push("Ton clavier s'arrête à six touches à la fois : le jeu complète celles qui manquent.");
     const text = content.map((c) => (typeof c === "string" ? c : c.textContent)).join("");
     if (text !== advice.textContent) advice.replaceChildren(...content);
   }

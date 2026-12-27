@@ -4,7 +4,8 @@
  */
 import type { AudioEngine, BandHandle } from "../audio/types";
 import { instrumentOf, usualFingering, type Instrument } from "../core/instruments";
-import { Judge, plays, WINDOWS, type JudgeEvent, type Limits, type PlayerState } from "../core/judge";
+import { around } from "../core/fullKeyboard";
+import { Judge, plays, surely, WINDOWS, type JudgeEvent, type Limits, type PlayerState } from "../core/judge";
 import type { Fingering } from "../core/keys";
 import { makeTimeline, TICKS, type Score, type TimedNote, type Timeline } from "../core/notation";
 import { WaitingGuide } from "../core/practice";
@@ -78,6 +79,8 @@ export class Run {
   onFinish: (() => void) | undefined;
   /** Fin d'un tour de boucle, avant le suivant. `stop` empêche de repartir. */
   onLap: ((lap: Summary) => void) | undefined;
+  /** Apprendre : le clavier plein ne disait pas si la note était juste, et on a cru le joueur. */
+  onTrust: (() => void) | undefined;
 
   readonly #audio: AudioEngine;
   readonly #instrument: Instrument;
@@ -199,11 +202,18 @@ export class Run {
 
   /** Doigts à dessiner : ceux du joueur, ou ceux du modèle en écoute. */
   get hands(): Hands {
-    if (!this.options.demo) return this.#hands;
+    if (!this.options.demo) return this.#whole;
     const note = this.#notes.find((n) => this.time < n.end);
     if (!note) return this.#hands;
     const keys = usualFingering(this.#instrument, note.midi);
     return { keys, state: { breath: this.time >= note.start ? note.index + 1 : 0, pitch: note.midi } };
+  }
+
+  /** Les doigts du joueur. Quand le clavier est plein, avec les touches qu'il ne dit pas, si elles font la note qu'on montre. */
+  get #whole(): Hands {
+    const { state, keys } = this.#hands;
+    const note = state.beyond && this.options.mode !== "apprendre" ? this.timeline.notes[this.target] : undefined;
+    return note && state.beyond!.includes(note.midi) ? { keys: around(keys, note.midi), state: { ...state, pitch: note.midi } } : this.#hands;
   }
 
   /** Souffle qu'on entend vraiment, automatique ou non. */
@@ -225,7 +235,7 @@ export class Run {
     const target = this.timeline.notes[this.target];
     // Au micro, il n'y a pas de doigts à voir sans le son.
     if (this.options.live && !this.#hands.state.breath) return false;
-    if (!this.blowing || mode === "apprendre") return !!target && plays(this.#hands.state, target.midi);
+    if (!this.blowing || mode === "apprendre") return !!target && surely(this.hands.state, target.midi);
     return this.#expects(this.#heard.pitch);
   }
 
@@ -402,14 +412,22 @@ export class Run {
     const note = this.#notes[this.#guide.index];
     if (!note) return;
     const result = this.#guide.input(this.#audio.clock(), this.#hands.state);
-    if (result !== "juste") return;
+    if (result === "attend" || result === "fausse") return;
+    if (result === "admise") this.onTrust?.();
     this.results.set(note.index, { outcome: "parfait", at: note.start });
     this.onEvent?.({ type: "hit", note: note.index, grade: "parfait", delta: 0, time: note.start });
   }
 
   /** Note que donnent les mains, une fois les lèvres placées. */
   #pitchOf(state: PlayerState): number {
-    return state.pitches ? this.#lips.pitch : state.pitch;
+    if (state.pitches) return this.#lips.pitch;
+    if (!state.beyond) return state.pitch;
+    // Clavier plein : la note qu'on tient, ou celle qui vient, si ces doigts peuvent la faire.
+    const learning = this.options.mode === "apprendre";
+    const { target } = this;
+    const meant = [target - 1, target].map((i) => this.timeline.notes[i])
+      .find((n, i) => n && plays(state, n.midi) && (learning ? i === 0 || state.narrow : this.time < n.end));
+    return meant?.midi ?? state.pitch;
   }
 
   /** Cette note est-elle celle qu'on tient, ou celle qui vient ? */
@@ -438,14 +456,14 @@ export class Run {
   #voice(): Sounding {
     const { state, keys } = this.#hands;
     if (this.options.live) return state;
-    if (!this.#soloing) return this.#instrument.id === "trompette" ? this.#blown() : state;
-    if (this.options.mode !== "apprendre") return this.#soloist.at(this.#audio.clock() - this.#zero, state.pitch, keys.size === 0);
+    if (!this.#soloing) return this.#instrument.id === "trompette" ? this.#blown() : { breath: state.breath, pitch: this.#pitchOf(state) };
+    if (this.options.mode !== "apprendre") return this.#soloist.at(this.#audio.clock() - this.#zero, state, keys.size === 0);
     // Apprendre : on entend ce que font les doigts une fois posés, et le do♯ (aucune clé) quand c'est lui qu'on attend.
     const now = this.#audio.clock();
     if (state.pitch !== this.#moved.pitch) this.#moved = { pitch: state.pitch, at: now };
     const index = this.#guide.index;
     const last = this.#notes[index - 1];
-    if (last && state.pitch === last.midi) return { breath: index, pitch: state.pitch };
+    if (last && plays(state, last.midi)) return { breath: index, pitch: last.midi };
     if (keys.size === 0) return { breath: 0, pitch: state.pitch };
     // Pas de canard ici : on apprend, et on veut entendre quelle note font les doigts.
     return now - this.#moved.at < SETTLE ? this.#heard : { breath: index + 1, pitch: state.pitch };

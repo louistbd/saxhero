@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Judge, windowsFor, type JudgeEvent } from "./judge";
+import { Judge, windowsFor, type JudgeEvent, type PlayerState } from "./judge";
 import { fingering, type Valve } from "./keys";
 import type { TimedNote } from "./notation";
 import { trumpetNotes } from "./trumpet";
@@ -41,6 +41,38 @@ describe("début de note", () => {
   });
   it("compte ratée une note oubliée", () => {
     expect(kinds(play(one, []))).toEqual(["raté:silence"]);
+  });
+});
+
+describe("un clavier plein, qui ne dit pas toutes les touches", () => {
+  const RE = 62, RE2 = 74, SOL = 67;
+  const beyond = [60, RE2];
+  /** Rejoue des gestes [instant, ce que dit le clavier]. */
+  function hear(notes: TimedNote[], gestures: [number, PlayerState][], autoBreath = true): JudgeEvent[] {
+    const j = new Judge(notes, { autoBreath });
+    return [...gestures.flatMap(([t, state]) => j.input(t, state)), ...j.advance(100)];
+  }
+  it("un grand doigté compte juste, et sa tenue aussi", () => {
+    const e = hear(N([RE2, 1, 2]), [[0.9, { breath: 0, pitch: RE, beyond }]]);
+    expect(kinds(e)).toEqual(["parfait", "held"]);
+    expect(e[1]).toMatchObject({ ratio: 1 });
+    expect(kinds(hear(N([RE2, 1, 2]), [[1, { breath: 1, pitch: RE, beyond }], [2, { breath: 0, pitch: RE }]], false))).toEqual(["parfait", "held"]);
+  });
+  it("du ré grave au ré médium, rien ne bouge : les deux comptent", () => {
+    expect(kinds(hear(N([RE, 1, 2], [RE2, 2, 3], [RE, 3, 4]), [[0.9, { breath: 0, pitch: RE, beyond }]]))).toEqual(["parfait", "held", "parfait", "held", "parfait", "held"]);
+  });
+  it("la note part quand le clavier se remplit, même si la hauteur qu'on voit ne change pas", () => {
+    const e = hear(N([RE2, 1, 2]), [[0.9, { breath: 0, pitch: 64 }], [1.08, { breath: 0, pitch: 64, beyond }]]);
+    expect(e[0]).toMatchObject({ type: "hit", grade: "bien" });
+    expect((e[0] as { delta: number }).delta).toBeCloseTo(0.08);
+  });
+  it("une note que ces doigts ne peuvent pas faire reste fausse", () => {
+    expect(kinds(hear(N([SOL, 1, 2]), [[0.9, { breath: 0, pitch: RE, beyond }]]))).toEqual(["raté:fausse"]);
+    expect(kinds(hear(N([RE2, 1, 2]), [[0.9, { breath: 0, pitch: RE }]]))).toEqual(["raté:fausse"]);
+  });
+  it("reprendre son souffle sur un grand doigté n'est pas un couac", () => {
+    const e = hear(N([RE2, 1, 3]), [[1, { breath: 1, pitch: RE, beyond }], [2, { breath: 0, pitch: RE }], [2.1, { breath: 2, pitch: RE, beyond }], [3, { breath: 0, pitch: RE }]], false);
+    expect(kinds(e)).toEqual(["parfait", "held"]);
   });
 });
 

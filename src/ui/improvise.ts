@@ -29,7 +29,7 @@ function advice(notes: number, inside: number): string {
 }
 
 export function improviseScreen(app: App, song: SongSource): Screen {
-  app.freeLips();
+  app.playFreely();
   const stage = createStage(app, song);
   const launcher = createLauncher(app);
   let run = create();

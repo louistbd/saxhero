@@ -7,6 +7,7 @@ import { FIRST_HAT, ownsHat, shines } from "../core/hats";
 import { INSTRUMENTS, usualFingering, VALVES_ONLY, type Instrument, type InstrumentId } from "../core/instruments";
 import { isLip, type Fingering, type Key } from "../core/keys";
 import type { SongSource } from "../core/notation";
+import { surely } from "../core/judge";
 import { delayed, REALS, type Real } from "../core/real";
 import { songFor } from "../core/transpose";
 import { nearestTo } from "../core/trumpet";
@@ -70,6 +71,9 @@ export class App {
     this.audio.setVolumes(this.settings.volumes);
     this.#setVoice();
     this.fingers = new Fingers(this.settings.bindings, this.settings);
+    if (this.settings.narrow) this.fingers.learn("étroit");
+    // Un clavier étroit le reste. Qu'il soit large ne se garde pas : la prochaine fois, ce sera peut-être un autre.
+    this.fingers.onLearn = (kind) => this.update({ narrow: kind === "étroit" });
     this.labels = keyLabels(this.settings.bindings, this.settings.instrument);
     addEventListener("keydown", (e) => this.#onKey(e, true));
     addEventListener("keyup", (e) => this.#onKey(e, false));
@@ -201,9 +205,9 @@ export class App {
   breathFor(midi: number): Action {
     return this.instrument === "sax" ? "souffle" : [...this.fingering(midi)].find(isLip) ?? "levreDoGrave";
   }
-  /** Jusqu'au prochain écran, le joueur choisit lui-même ses lèvres : sans note à viser, le jeu ne peut pas les deviner. */
-  freeLips(): void {
-    this.fingers.play({ instrument: this.instrument, autoLips: false });
+  /** Jusqu'au prochain écran, aucune note n'est attendue : le joueur choisit lui-même ses lèvres, et les doigts disent tout. */
+  playFreely(): void {
+    this.fingers.play({ instrument: this.instrument, autoLips: false, free: true });
   }
 
   show(screen: (app: App) => Screen): void {
@@ -293,7 +297,7 @@ export class App {
     // Les doigts sont revenus sur l'instrument. Au clavier, une liste s'ouvre avec Alt + flèche.
     if (down && e.target instanceof HTMLSelectElement) e.target.blur();
     e.preventDefault();
-    if (down ? this.fingers.press(e.code) : this.fingers.release(e.code)) this.#emit(e.timeStamp);
+    if (down ? this.fingers.press(e.code, e.timeStamp) : this.fingers.release(e.code, e.timeStamp)) this.#emit(e.timeStamp);
   }
 
   #releaseAll(): void {
@@ -315,7 +319,7 @@ export interface FreePlayOptions {
   readonly gesture?: (performanceMs: number, breath: number, pitch: number) => void;
   /** Reçoit ce qu'on entend, à chaque image et à chaque geste, avec son heure exacte. */
   readonly sound?: (performanceMs: number, heard: { readonly breath: number; readonly pitch: number }) => void;
-  /** La note que visent les lèvres automatiques de la trompette. */
+  /** La note demandée : les lèvres automatiques de la trompette la visent, et un clavier de sax plein peut la faire. */
   readonly aim?: () => number;
   /** Faux : l'instrument se tait, quoi que fassent les mains. */
   readonly on?: () => boolean;
@@ -344,7 +348,7 @@ export function freePlay(app: App, { gesture, sound, aim = () => 67, on = () => 
     else if (breath === 0) breath = ++count;
     const same = breath !== 0 && breath === blown;
     // Les lèvres automatiques ne bougent qu'avec un geste : une note tenue ne change pas toute seule.
-    const next = !state.pitches ? state.pitch : same && state.pitches === last.state.pitches ? wanted : nearestTo(state.pitches, aim());
+    const next = !state.pitches ? (surely(state, aim()) ? aim() : state.pitch) : same && state.pitches === last.state.pitches ? wanted : nearestTo(state.pitches, aim());
     // Les doigts se lèvent l'un après l'autre : on ne fait pas entendre les notes de passage. Une clé de sax qui se pose
     // s'entend tout de suite ; les pistons, eux, bougent ensemble dans un même souffle.
     if (trumpet ? same && next !== wanted : breath && keys.size < last.keys.size) movedAt = now;

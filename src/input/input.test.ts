@@ -86,6 +86,96 @@ describe("doigts", () => {
   });
 });
 
+describe("un clavier qui s'arrête à six touches", () => {
+  const RE = ["KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "KeyL"];
+  const BIG = [58, 59, 60, 61, 63, 74, 75];
+  const sax = (...codes: string[]): Fingers => chord(new Fingers(DEFAULT_BINDINGS), ...codes);
+  it("à six touches, d'autres sont peut-être tenues ; à cinq ou à sept, on voit tout", () => {
+    expect(sax(...RE).state).toEqual({ breath: 0, pitch: 62, beyond: BIG });
+    expect(sax(...RE.slice(1)).state.beyond).toBeUndefined();
+    expect(sax("Space", ...RE).state).toEqual({ breath: 0, pitch: 74 });
+  });
+  it("le souffle prend une place, mais pas Maj", () => {
+    expect(sax("KeyN", ...RE.slice(0, 5)).state.beyond).toContain(62);
+    const shift = chord(new Fingers(rebind(DEFAULT_BINDINGS, "octave", "ShiftLeft")), "ShiftLeft", ...RE);
+    // Avec Maj pour l'octave, le ré médium se voit en entier : il ne peut plus manquer qu'une petite clé.
+    expect(shift.state).toEqual({ breath: 0, pitch: 74, beyond: [58, 59, 61, 75] });
+  });
+  it("sept touches tenues ensemble : ce clavier laisse tout passer, et on ne doute plus", () => {
+    const f = new Fingers(DEFAULT_BINDINGS);
+    ["Space", ...RE].forEach((c, i) => f.press(c, 1000 + i));
+    f.release("Space", 1200);
+    expect(f.state).toEqual({ breath: 0, pitch: 62 });
+    f.releaseAll();
+    expect(chord(f, ...RE).state).toEqual({ breath: 0, pitch: 62 });
+  });
+  it("sept touches d'un seul coup ne prouvent rien : la nouvelle est arrivée avant le départ de l'autre", () => {
+    const f = new Fingers(DEFAULT_BINDINGS);
+    RE.forEach((c) => f.press(c, 1000));
+    f.press("Space", 2000);
+    f.release("KeyL", 2000.4);
+    expect(f.state).toMatchObject({ pitch: 76, beyond: BIG, narrow: true });
+  });
+  it("une touche cachée qui paraît quand une autre s'en va trahit un clavier plein", () => {
+    const f = new Fingers(DEFAULT_BINDINGS);
+    RE.forEach((c) => f.press(c, 1000));
+    expect(f.state.narrow).toBeUndefined();
+    f.release("KeyS", 2000);
+    f.press("Space", 2000);
+    expect(f.state.narrow).toBe(true);
+    // Un doigt qui en remplace un autre met plus de temps.
+    const slow = new Fingers(DEFAULT_BINDINGS);
+    RE.forEach((c) => slow.press(c, 1000));
+    slow.release("KeyL", 2000);
+    slow.press("Space", 2012);
+    expect(slow.state.narrow).toBeUndefined();
+  });
+  it("après le test du clavier, on sait où il s'arrête", () => {
+    const f = new Fingers(DEFAULT_BINDINGS);
+    f.room = 5;
+    chord(f, ...RE.slice(0, 5));
+    expect(f.state).toMatchObject({ pitch: 64, narrow: true });
+    expect(f.state.beyond).toEqual(expect.arrayContaining([62, 74, 76]));
+    // Sept touches vues une fois n'effacent pas ce que le test a mesuré : tout dépend des touches.
+    f.press("KeyL", 3000);
+    f.press("Space", 3010);
+    f.releaseAll();
+    expect(chord(f, ...RE).state).toMatchObject({ narrow: true, beyond: BIG });
+  });
+  it("dit ce qu'il apprend du clavier, une seule fois, et change d'avis s'il voit sept touches", () => {
+    const learnt: string[] = [];
+    const f = new Fingers(DEFAULT_BINDINGS);
+    f.onLearn = (what) => learnt.push(what);
+    for (const at of [1000, 2000]) {
+      RE.forEach((c) => f.press(c, at));
+      f.release("KeyS", at + 500);
+      f.press("Space", at + 500);
+      f.releaseAll();
+    }
+    expect(learnt).toEqual(["étroit"]);
+    ["Space", ...RE].forEach((c, i) => f.press(c, 3000 + i));
+    f.release("Space", 3200);
+    expect(learnt).toEqual(["étroit", "large"]);
+    expect(f.narrow).toBe(false);
+  });
+  it("sans note attendue, la touche qui manque est devinée", () => {
+    const codes = ["Quote", "KeyS", "KeyD", "KeyF", "KeyJ", "KeyK"];
+    expect(sax(...codes).pitch).toBe(64);
+    const free = new Fingers(DEFAULT_BINDINGS);
+    free.play({ instrument: "sax", autoLips: false, free: true });
+    chord(free, ...codes);
+    expect(free.pitch).toBe(60);
+    expect(free.keys).toEqual(primaryFingering(60));
+    // Six touches qui font une vraie note restent cette note.
+    free.releaseAll();
+    expect(chord(free, ...RE).pitch).toBe(62);
+  });
+  it("à la trompette, cinq touches suffisent toujours", () => {
+    const f = new Fingers(DEFAULT_BINDINGS, { instrument: "trompette", autoLips: false });
+    expect(chord(f, "KeyJ", "KeyK", "KeyL", "KeyA", "KeyS", "KeyD").state.beyond).toBeUndefined();
+  });
+});
+
 describe("trompette au clavier", () => {
   const trumpet = (autoLips: boolean, ...codes: string[]): Fingers => chord(new Fingers(DEFAULT_BINDINGS, { instrument: "trompette", autoLips }), ...codes);
   it("joue toutes les notes avec les vraies lèvres", () => {

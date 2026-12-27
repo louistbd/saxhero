@@ -2,6 +2,7 @@
  * Le soliste du souffle automatique. Les doigts choisissent la note ; lui la joue comme un musicien :
  * une attaque par note, sur le temps, sans les hauteurs de passage que font des doigts qui bougent.
  */
+import { plays, type PlayerState } from "./judge";
 import type { TimedNote } from "./notation";
 
 /** Ce que le sax doit jouer. `breath` 0 = silence ; un nouveau numéro = nouvelle attaque. */
@@ -32,7 +33,7 @@ export class Soloist {
   #i = 0;
   /** Rang de la note qui sonne juste, ou -1. */
   #playing = -1;
-  #pitch = -1;
+  #hands: PlayerState = { breath: 0, pitch: -1 };
   #movedAt = -Infinity;
   #wrongs = 0;
   #wrongPitch: number | undefined;
@@ -50,22 +51,21 @@ export class Soloist {
   }
 
   /** À appeler à chaque image et à chaque geste, dans l'ordre du temps. `open` : aucun doigt posé. */
-  at(t: number, pitch: number, open: boolean): Sounding {
-    if (pitch !== this.#pitch) {
-      this.#pitch = pitch;
-      this.#movedAt = t;
-    }
+  at(t: number, hands: PlayerState, open: boolean): Sounding {
+    const { pitch, beyond } = hands;
+    if (pitch !== this.#hands.pitch || beyond !== this.#hands.beyond) this.#movedAt = t;
+    this.#hands = hands;
     while (this.#i + 1 < this.#notes.length && this.#notes[this.#i + 1]!.start <= t) this.#i++;
     const note = this.#notes[this.#i];
     if (!note || t < note.start || t >= this.#endOf(this.#i)) return this.#silent(pitch);
 
-    if (pitch === note.midi) return this.#right(this.#i);
+    if (plays(hands, note.midi)) return this.#right(this.#i);
+    const before = this.#notes[this.#i - 1];
     const moving = t - this.#movedAt < SETTLE;
     if (this.#playing === this.#i) {
       if (moving || note.end - t < PREPARE) return this.#right(this.#i);
-    } else if (t - note.start < (pitch === this.#notes[this.#i - 1]?.midi ? this.#patience : WAIT) || moving) {
+    } else if (t - note.start < (before && plays(hands, before.midi) ? this.#patience : WAIT) || moving) {
       // La note d'avant se prolonge un peu, comme chez un musicien qui prend son temps.
-      const before = this.#notes[this.#i - 1];
       const held = before && this.#playing === this.#i - 1 && before.midi !== note.midi && note.start - before.end < 0.01;
       return held && t - note.start < WAIT ? this.#right(this.#i - 1) : { breath: 0, pitch };
     }

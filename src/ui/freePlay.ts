@@ -49,7 +49,7 @@ function createSheet(app: App): { readonly el: HTMLElement; show(jam: Jam | unde
 
 /** `first` : l'orchestre qui joue déjà en arrivant. */
 export function freePlayScreen(app: App, first?: Jam): Screen {
-  app.freeLips();
+  app.playFreely();
   const lobby = createLobby(app);
   const station = createStation(app);
   const backing = createBacking(app.audio);
