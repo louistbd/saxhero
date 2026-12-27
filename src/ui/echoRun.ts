@@ -2,11 +2,12 @@
  * « L'écho », sans l'écran : l'orchestre joue une phrase de deux mesures, le joueur la rejoue, et la suivante dépend de sa réponse.
  * Chaque réponse est une partie ordinaire, sur l'orchestre qui joue déjà : mêmes doigts, même souffle et même micro que dans un morceau.
  */
-import type { AudioEngine, BandHandle } from "../audio/types";
+import type { AudioEngine, BandHandle, BandRequest, TakeRequest } from "../audio/types";
 import { CALL_BARS, ECHO_WINDOWS, EXCHANGES, first, forgiven, invent, next, singing, type EchoScale, type Exchange } from "../core/echo";
 import type { Instrument } from "../core/instruments";
 import { compileScore, makeTimeline, TICKS, type SongSource, type TimedNote, type Timeline } from "../core/notation";
 import { layNotes } from "../core/sheetSong";
+import { joinSounds, soundsBetween } from "../core/take";
 import type { NoteResult } from "../render/types";
 import { Run, type Hands, type Phase, type RunOptions } from "./run";
 import type { Shown, StageOptions } from "./stage";
@@ -35,6 +36,8 @@ export interface EchoOptions extends Pick<RunOptions, "autoBreath" | "latency" |
   readonly instrument: Instrument;
   /** De 0 à 1, comme `Math.random`. */
   readonly random: () => number;
+  /** Réécoute : les échanges d'une partie finie, qui se rejouent tels quels. */
+  readonly replay?: readonly Round[];
 }
 
 const BAR = TICKS * 4;
@@ -45,8 +48,9 @@ const COUNT_IN = 4;
 const LEAD = 0.15;
 /** La phrase suivante se décide au plus tard cette avance avant son premier temps : passé ce moment, une note pas encore jugée est manquée. */
 const AHEAD = 0.2;
-/** Après la dernière mesure, le temps que l'accord s'éteigne. */
+/** Après la dernière mesure, le temps que l'accord s'éteigne : à l'écran, puis dans un fichier. */
 const TAIL = 0.6;
+const FADE = 2.5;
 
 /** Une note de la page. `sung` : celle de l'orchestre. */
 interface Written { readonly round: Round; readonly note: TimedNote; readonly sung: boolean }
@@ -69,8 +73,8 @@ export class EchoRun {
   onOutcome: ((round: Round) => void) | undefined;
   onFinish: (() => void) | undefined;
 
+  readonly options: EchoOptions;
   readonly #audio: AudioEngine;
-  readonly #options: EchoOptions;
   readonly #band: Timeline;
   readonly #beat: number;
   /** L'échange en cours. */
@@ -86,11 +90,11 @@ export class EchoRun {
 
   constructor(audio: AudioEngine, options: EchoOptions) {
     this.#audio = audio;
-    this.#options = options;
+    this.options = options;
     this.#band = makeTimeline(compileScore(options.song), 1);
     this.#beat = this.#band.seconds(TICKS);
     this.#hands = { state: { breath: 0, pitch: options.instrument.lowest }, keys: new Set() };
-    this.rounds.push(this.#open(first((level) => invent(level, options.scale, options.random)), 0));
+    this.rounds.push(this.#open(options.replay ? options.replay[0]!.exchange : first((level) => invent(level, options.scale, options.random)), 0));
   }
 
   get round(): Round {
@@ -108,7 +112,7 @@ export class EchoRun {
   }
   /** C'est au joueur. On le sait un temps d'avance, comme quand un musicien fait signe. */
   get mine(): boolean {
-    return this.time >= this.#start(this.#at, CALL_BARS) - this.#beat;
+    return this.phase !== "fini" && this.time >= this.#start(this.#at, CALL_BARS) - this.#beat;
   }
   /** Les phrases rejouées de mémoire, et la longueur de la plus longue. */
   get summary(): { readonly remembered: number; readonly longest: number } {
@@ -147,6 +151,11 @@ export class EchoRun {
     this.round.run.input(performanceMs, hands);
   }
 
+  /** Toute la partie, pour en faire un fichier : l'orchestre, l'autre musicien et le joueur. `startAt` : l'heure du premier temps dans ce fichier. */
+  recording(startAt: number): { readonly bands: readonly BandRequest[]; readonly takes: readonly TakeRequest[]; readonly seconds: number } {
+    return { bands: [this.#music(0, startAt, 0)], takes: this.#takes(this.rounds, startAt), seconds: startAt + this.duration + FADE };
+  }
+
   /** À appeler à chaque image, avec son heure. */
   frame(frameMs: number): void {
     if (this.phase !== "joue") return;
@@ -169,15 +178,18 @@ export class EchoRun {
   }
 
   #open(exchange: Exchange, index: number): Round {
-    const { song, scale: _, voice: __, random: ___, ...own } = this.#options;
+    const { song, scale, voice: _, random: __, replay, ...own } = this.options;
+    const kept = replay?.[index]?.run.take;
     const bar = index * TURN;
     const lay = (from: number): Parameters<typeof layNotes>[0] => exchange.phrase.map((n) => {
       const at = from * BAR + n.tick;
-      return { from: at, to: at + n.ticks, name: this.#options.scale.names[n.degree]! };
+      return { from: at, to: at + n.ticks, name: scale.names[n.degree]! };
     });
     const melody = layNotes([...lay(bar), ...lay(bar + CALL_BARS)], this.#band.score.measures.length, BAR);
     const run = new Run(compileScore({ ...song, melody }), this.#audio, {
       ...own, mode: "jouer", speed: 1, windows: ECHO_WINDOWS, fromMeasure: bar + CALL_BARS + 1, toMeasure: bar + TURN, loop: false, metronome: false, demo: false,
+      // Une prise est déjà à l'heure du morceau.
+      ...(kept && { replay: kept, latency: 0, live: undefined }),
     });
     const { notes } = run.timeline;
     const { length } = exchange.phrase;
@@ -192,18 +204,30 @@ export class EchoRun {
     this.#from = this.#start(this.#at);
     this.#zero = startAt - this.#from;
     this.time = this.#audio.heard() - this.#zero;
-    this.#handles = [this.#audio.startBand({
-      timeline: this.#band, fromTick, toTick: this.#band.score.ticks, startAt, countInBeats: COUNT_IN, melody: false, metronome: false,
-    })];
-    this.#sing(this.round);
+    this.#handles = [this.#audio.startBand(this.#music(fromTick, startAt, COUNT_IN))];
+    const { replay } = this.options;
+    if (!replay) this.#sing(this.round);
+    else for (const take of this.#takes(replay.slice(this.#at), this.#zero)) this.#handles.push(this.#audio.startTake(take));
     this.#enter();
+  }
+  #music(fromTick: number, startAt: number, countInBeats: number): BandRequest {
+    return { timeline: this.#band, fromTick, toTick: this.#band.score.ticks, startAt, countInBeats, melody: false, metronome: false };
   }
   #enter(): void {
     this.round.run.start(this.#zero);
     this.#fresh = true;
   }
-  #sing({ call }: Round): void {
-    this.#handles.push(this.#audio.startTake({ sounds: singing(call, this.#beat), zero: this.#zero, voice: this.#options.voice }));
+  /** L'autre musicien joue sa phrase. */
+  #sing(round: Round): void {
+    this.#handles.push(this.#audio.startTake(this.#called([round], this.#zero)));
+  }
+  #called(rounds: readonly Round[], zero: number): TakeRequest {
+    return { sounds: rounds.flatMap(({ call }) => singing(call, this.#beat)), zero, voice: this.options.voice };
+  }
+  /** Ce qu'a joué le joueur, puis l'autre musicien, dans ces échanges. */
+  #takes(rounds: readonly Round[], zero: number): TakeRequest[] {
+    const sounds = joinSounds(rounds.map(({ index, run }) => soundsBetween(run.take.sounds, this.#start(index), this.#start(index + 1))));
+    return [{ sounds, zero }, this.#called(rounds, zero)];
   }
   #silence(): void {
     for (const handle of this.#handles) handle.stop();
@@ -214,12 +238,14 @@ export class EchoRun {
   #decide(round: Round): void {
     const { run, answer, exchange, index } = round;
     if (!answer.every((n) => run.results.has(n.index)) && this.#audio.clock() < this.#zero + this.#start(index + 1) - AHEAD) return;
-    run.settle();
+    const { scale, random, replay } = this.options;
+    if (!replay) run.settle();
     const ok = answer.filter((n) => run.results.get(n.index)?.outcome === "raté").length <= forgiven(answer.length);
-    const done: Round = { ...round, outcome: !ok ? "ratée" : exchange.written ? "lue" : "mémoire" };
+    const done: Round = { ...round, outcome: replay ? replay[index]!.outcome! : !ok ? "ratée" : exchange.written ? "lue" : "mémoire" };
     this.rounds[index] = done;
-    if (index + 1 < EXCHANGES) {
-      const { scale, random } = this.#options;
+    const known = replay?.[index + 1];
+    if (known) this.rounds.push(this.#open(known.exchange, index + 1));
+    else if (!replay && index + 1 < EXCHANGES) {
       const after = this.#open(next(exchange, ok, (level) => invent(level, scale, random, exchange.phrase)), index + 1);
       this.rounds.push(after);
       this.#sing(after);
@@ -269,7 +295,7 @@ export class EchoRun {
   #engrave(written: readonly Written[]): Page {
     const notes = written.map((w) => `${w.round.index}.${w.note.index}`).join();
     if (this.#page?.notes !== notes) {
-      const { song, scale } = this.#options;
+      const { song, scale } = this.options;
       const melody = layNotes(written.map(({ round, note }) => {
         const { tick, ticks } = round.run.timeline.score.notes[note.index]!;
         return { from: tick, to: tick + ticks, name: scale.names[scale.midis.indexOf(note.midi)]! };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fingering } from "./keys";
-import { recentPart, soundsBetween, Tape, type TakeSound } from "./take";
+import { joinSounds, recentPart, soundsBetween, Tape, type TakeSound } from "./take";
 
 const hands = (breath: number, pitch: number): { state: { breath: number; pitch: number }; keys: ReturnType<typeof fingering> } => ({ state: { breath, pitch }, keys: fingering("g1") });
 
@@ -67,5 +67,22 @@ describe("ce qu'on réécoute d'une improvisation", () => {
   });
   it("n'a rien à dire si rien n'a sonné", () => {
     expect(recentPart([], 60, 20)).toBeUndefined();
+  });
+});
+
+describe("des morceaux de prise qui se suivent", () => {
+  const s = (at: number, breath: number, pitch: number, wrong?: boolean) => ({ at, breath, pitch, ...(wrong && { wrong }) });
+  it("se mettent bout à bout", () => {
+    expect(joinSounds([[s(0, 1, 60), s(1, 0, 60)], [], [s(3, 2, 62), s(4, 0, 62)]])).toEqual([s(0, 1, 60), s(1, 0, 60), s(3, 2, 62), s(4, 0, 62)]);
+  });
+  it("ne reprennent pas une note tenue de l'un à l'autre", () => {
+    // Le deuxième morceau la voit une image plus tard.
+    expect(joinSounds([[s(0, 1, 60), s(2, 0, 60)], [s(2.016, 1, 60), s(3, 0, 60)]])).toEqual([s(0, 1, 60), s(3, 0, 60)]);
+    expect(joinSounds([[s(0, 1, 60), s(2, 0, 60)], [s(2, 1, 60), s(2.5, 1, 64), s(3, 0, 64)]])).toEqual([s(0, 1, 60), s(2.5, 1, 64), s(3, 0, 64)]);
+  });
+  it("gardent une nouvelle attaque, un autre son et une fausse note", () => {
+    for (const next of [s(2.2, 2, 60), s(2, 1, 62), s(2, 1, 60, true)]) {
+      expect(joinSounds([[s(0, 1, 60), s(2, 0, 60)], [next, s(3, 0, 60)]])).toEqual([s(0, 1, 60), ...(next.at > 2 ? [s(2, 0, 60)] : []), next, s(3, 0, 60)]);
+    }
   });
 });

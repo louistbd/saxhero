@@ -119,6 +119,8 @@ describe("l'écho", () => {
     expect(echo.phase).toBe("joue");
     until(echo, audio, 1000);
     expect([echo.phase, finished]).toEqual(["fini", 1]);
+    // Plus personne ne joue : la portée ne montre plus la note que tiennent les doigts.
+    expect([echo.mine, echo.shown.listening]).toEqual([false, true]);
     expect(said).toEqual(echo.rounds.map((r) => r.outcome));
     expect(said).toEqual(["mémoire", "mémoire", "mémoire", "ratée", "lue", ...Array.from({ length: 7 }, () => "mémoire")]);
     const longest = echo.rounds.at(-1)!.answer.length;
@@ -185,6 +187,78 @@ describe("l'écho", () => {
     expect(audio.takes.at(-1)).toMatchObject({ voice: "trompette", zero: zeroOf(audio) });
     until(echo, audio, bar(audio, 9) + 0.1, player(echo, audio));
     expect(echo.rounds.map((r) => r.outcome)).toEqual(["mémoire", "mémoire", undefined]);
+  });
+});
+
+describe("réécouter l'écho", () => {
+  /** Une partie finie : juste, sauf la deuxième phrase. */
+  const played = (): { audio: FakeAudio; echo: EchoRun; until: (t: number) => void } => {
+    const { audio, echo } = setup();
+    echo.start();
+    until(echo, audio, 1000, player(echo, audio, (k) => k === 1));
+    const again = fakeAudio();
+    const replay = new EchoRun(again, {
+      song: jam.echo, scale: stepsOf(jam.notes, jam.rests), voice: "trompette", instrument: INSTRUMENTS.sax, autoBreath: false, latency: 0, random: () => { throw new Error("rien à inventer"); }, replay: echo.rounds,
+    });
+    return { audio: again, echo: replay, until: (t) => until(replay, again, t) };
+  };
+  const breaths = (sounds: readonly { breath: number }[]): number => sounds.filter((s) => s.breath).length;
+
+  it("rejoue l'orchestre, l'autre musicien et le joueur, du même premier temps", () => {
+    const { audio, echo } = played();
+    echo.start();
+    expect(audio.bands).toHaveLength(1);
+    expect(audio.takes.map((t) => [t.voice, t.zero])).toEqual([[undefined, zeroOf(audio)], ["trompette", zeroOf(audio)]]);
+    const [mine, theirs] = audio.takes;
+    const notes = echo.options.replay!.reduce((n, r) => n + r.answer.length, 0);
+    expect(breaths(mine!.sounds)).toBe(notes);
+    expect(breaths(theirs!.sounds)).toBe(notes);
+    // Chacun son tour, et dans l'ordre.
+    expect(mine!.sounds.every((s, i, all) => !i || all[i - 1]!.at < s.at)).toBe(true);
+    expect(mine!.sounds.find((s) => s.breath)!.at).toBeGreaterThanOrEqual(bar(audio, 3) - 0.02);
+  });
+  it("montre les mêmes réponses, au même moment, sans écouter les mains", () => {
+    const { audio, echo, until } = played();
+    const { replay } = echo.options;
+    let finished = 0;
+    echo.onFinish = () => { finished++; };
+    echo.start();
+    until(bar(audio, 3) - 0.1);
+    echo.input(audio.now * 1000, { state: { breath: 77, pitch: 61 }, keys: primaryFingering(61) });
+    until(echo.round.answer[0]!.start + 0.1);
+    expect(echo.shown.sounding.pitch).toBe(echo.round.answer[0]!.midi);
+    expect(echo.shown.blowing).toBe(true);
+    expect(echo.rounds.map((r) => r.outcome)).toEqual([undefined]);
+    until(bar(audio, 5) + 0.1);
+    expect(echo.rounds.map((r) => r.outcome)).toEqual(["mémoire", undefined]);
+    until(1000);
+    expect(echo.rounds.map((r) => [r.outcome, r.exchange])).toEqual(replay!.map((r) => [r.outcome, r.exchange]));
+    expect(echo.rounds.map((r) => r.outcome).slice(0, 3)).toEqual(["mémoire", "ratée", "lue"]);
+    expect(finished).toBe(1);
+    expect(audio.played.filter((s) => s.breath)).toEqual([]);
+  });
+  it("après une pause, repart de la phrase en cours", () => {
+    const { audio, echo, until } = played();
+    echo.start();
+    until(bar(audio, 11));
+    echo.pause();
+    expect(audio.stopped).toBeGreaterThanOrEqual(3);
+    echo.resume();
+    expect(audio.bands).toHaveLength(2);
+    for (const take of audio.takes.slice(2)) expect(take.sounds[0]!.at).toBeGreaterThanOrEqual(bar(audio, 9) - 1e-6);
+    until(1000);
+    expect(echo.rounds.map((r) => r.outcome)).toEqual(echo.options.replay!.map((r) => r.outcome));
+  });
+  it("se garde en fichier : tout le monde y est, sans décompte", () => {
+    const { audio, echo, until } = played();
+    echo.start();
+    until(1000);
+    const { bands, takes, seconds } = echo.recording(0.3);
+    expect(bands).toHaveLength(1);
+    expect(bands[0]).toMatchObject({ startAt: 0.3, fromTick: 0, toTick: 49 * 192, countInBeats: 0 });
+    expect(takes.map((t) => [t.voice, t.zero])).toEqual([[undefined, 0.3], ["trompette", 0.3]]);
+    expect(takes[0]!.sounds).toEqual(audio.takes[0]!.sounds);
+    expect(seconds).toBeGreaterThan(0.3 + echo.duration + 1);
   });
 });
 

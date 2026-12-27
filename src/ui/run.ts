@@ -138,9 +138,9 @@ export class Run {
     this.time = options.mode === "apprendre" ? (this.#notes[0]?.start ?? 0) : this.#from - this.#countInSeconds(this.#fromTick);
   }
 
-  /** Tout ce que le joueur a fait depuis le début, ou depuis le début du tour. */
+  /** Tout ce que le joueur a fait depuis le début, ou depuis le début du tour. À la réécoute, c'est ce qu'on réécoute. */
   get take(): Take {
-    return this.#tape.take;
+    return this.options.replay ?? this.#tape.take;
   }
 
   get noteCount(): number {

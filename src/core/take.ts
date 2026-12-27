@@ -65,6 +65,23 @@ export function soundsBetween(sounds: readonly TakeSound[], from: number, to: nu
   return part;
 }
 
+/** Deux images d'écran, largement : une nouvelle partie voit avec ce retard la note qui sonnait déjà. */
+const SEAM = 0.05;
+/** Des morceaux de prise qui se suivent, mis bout à bout. Une note tenue de l'un à l'autre n'est pas reprise. */
+export function joinSounds(parts: readonly (readonly TakeSound[])[]): TakeSound[] {
+  const out: TakeSound[] = [];
+  for (const [first, ...rest] of parts) {
+    if (!first) continue;
+    const cut = out.at(-1);
+    const held = out.at(-2);
+    const follows = cut?.breath === 0 && first.at - cut.at < SEAM;
+    const same = follows && !!held && unchanged(held, first);
+    if (same || (follows && first.at === cut.at)) out.pop();
+    out.push(...(same ? [] : [first]), ...rest);
+  }
+  return out;
+}
+
 /**
  * Ce qu'il faut réécouter d'une improvisation : tout, ou la fin si elle dépasse `most` secondes.
  * `turn` : durée d'un tour de l'orchestre. On part alors du début d'un tour, pour que la grille s'entende.
