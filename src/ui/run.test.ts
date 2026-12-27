@@ -46,7 +46,8 @@ describe("une partie", () => {
     const run = new Run(score, audio, options());
     run.start();
     expect(audio.bands[0]).toMatchObject({ fromTick: 0, countInBeats: 4 });
-    expect(run.countdown).toBeGreaterThanOrEqual(4);
+    // Le temps de programmer les sons ne se compte pas : jamais « 5 » avant « 4 ».
+    expect(run.countdown).toBe(4);
     expect(run.time).toBeLessThan(-1.8);
   });
   it("un joueur parfait a tout juste et 5 perles", () => {
@@ -629,7 +630,7 @@ describe("une partie sur la musique du joueur", () => {
     const [band] = audio.bands;
     // Quatre temps à 0,8 s, et non à la vitesse du début.
     expect(band!.startAt - audio.now).toBeCloseTo(4 * 0.8 + 0.15);
-    expect(run.countdown).toBe(5);
+    expect(run.countdown).toBe(4);
     audio.now += 0.15 + 0.04 + 0.02;
     run.frame(audio.now * 1000);
     expect(run.countdown).toBe(4);

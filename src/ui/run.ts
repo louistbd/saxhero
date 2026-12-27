@@ -188,7 +188,8 @@ export class Run {
   /** Temps restant du décompte, en temps entiers ; 0 = le morceau est parti. */
   get countdown(): number {
     if (this.phase !== "joue" || this.options.mode === "apprendre" || this.options.replay || this.time >= this.#listenStart()) return 0;
-    return Math.ceil(this.timeline.beat(this.#listenStart()) - this.timeline.beat(this.time) - 1e-3);
+    // Avant le premier clic, le temps de programmer les sons ne se compte pas.
+    return Math.min(this.#countInBeats(), Math.ceil(this.timeline.beat(this.#listenStart()) - this.timeline.beat(this.time) - 1e-3));
   }
 
   /** Temps musical, pour tout ce qui bouge avec le morceau. Le morceau qui attend bat quand même la mesure. */
