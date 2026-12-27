@@ -1,6 +1,7 @@
 /** « L'écho » : l'orchestre joue une phrase, on la rejoue. Douze phrases, de plus en plus longues. */
 import { loadScene } from "../render/scene";
-import { EXCHANGES, stepsOf } from "../core/echo";
+import { echoRank, EXCHANGES, FINE, stepsOf } from "../core/echo";
+import { ECHO_HAT, HATS, rewardFor } from "../core/hats";
 import type { InstrumentId } from "../core/instruments";
 import { scaleFor } from "../core/transpose";
 import { plainName } from "../core/tune";
@@ -9,9 +10,9 @@ import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
 import { EchoRun, type Outcome, type Round } from "./echoRun";
 import { freePlayScreen } from "./freePlay";
-import { choice as button, keepSoundButton, overlay } from "./parts";
+import { choice as button, gain, hatIcon, keepSoundButton, overlay } from "./parts";
 import { createStage } from "./stage";
-import { bestOf, saveBest } from "./store";
+import { bestOf, rankOf, saveBest, saveRank } from "./store";
 import { themeNamed, wear } from "./themes";
 
 /** L'autre musicien ne joue pas du même instrument : on ne confond pas sa phrase et la sienne. */
@@ -39,6 +40,7 @@ const pearlOf = (round: Round | undefined, now: boolean): readonly [string, stri
 
 /** Silence avant le premier temps, dans un fichier. */
 const BEFORE = 0.3;
+const HAT = HATS.find((hat) => hat.id === ECHO_HAT)!.name;
 
 /** `from` : l'orchestre du jeu libre, à retrouver en partant. */
 function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
@@ -60,7 +62,7 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
   /** Ce qu'on a dit de la dernière réponse, et de la phrase qui suit. */
   let said = { cheer: "", then: "" };
   /** La dernière partie finie, à réécouter ou à garder, et son bilan. */
-  let finished: { readonly run: EchoRun; show(): void } | undefined;
+  let finished: { readonly run: EchoRun; show(fresh: boolean): void } | undefined;
   let run = create();
 
   function create(replay?: readonly Round[]): EchoRun {
@@ -97,7 +99,7 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
     run.stop();
     ({ run } = finished!);
     stage.reset();
-    finished!.show();
+    finished!.show(false);
   }
 
   function onOutcome({ outcome, index }: Round): void {
@@ -126,22 +128,29 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
     const { byEar } = app.settings;
     const id = jam.echo.id + (byEar ? "-oreille" : "");
     const before = bestOf(id, app.way)?.points ?? 0;
-    const record = saveBest(id, app.way, { points: remembered, pearls: 0 });
+    const rank = echoRank(remembered);
+    const record = saveBest(id, app.way, { points: remembered, pearls: rank });
+    const reward = rewardFor(ECHO_HAT, rankOf(ECHO_HAT), rank);
+    saveRank(ECHO_HAT, app.instrument, rank);
+    // Gagné : le canard le met aussitôt, sous les yeux du joueur.
+    if (reward) app.update({ hat: ECHO_HAT });
     app.audio.effect(remembered >= 10 ? "ovation" : remembered >= 5 ? "foule" : "politesse");
     if (record && before) app.audio.effect("record");
     const news = [
       longest > 0 && `La plus longue : ${longest} notes.`,
       record && before ? `Record battu ! Avant : ${before}.` : before > 0 && `Ton record : ${before}.`,
-      !byEar && remembered >= (EXCHANGES * 2) / 3 && "Et à l'oreille, sans voir ses notes ?",
+      !byEar && remembered >= FINE && "Et à l'oreille, sans voir ses notes ?",
     ].filter(Boolean).join(" ");
-    finished = { run, show() {
+    finished = { run, show(fresh) {
       el.classList.add("bilan-ouvert");
       panel.open("L'écho",
         h("p", { class: "total" }, h("strong", {}, `${remembered} sur ${EXCHANGES}`), remembered > 1 ? "phrases rejouées de mémoire" : "phrase rejouée de mémoire"),
-        row, !!news && h("p", { class: "conseil" }, news),
+        row, reward === "chapeau" && gain([hatIcon(ECHO_HAT, true)], "Nouveau chapeau !", `Tu gagnes ${HAT}. À retrouver au vestiaire.`, fresh),
+        reward === "éclat" && gain([hatIcon(ECHO_HAT, true)], "Ça brille !", `${EXCHANGES} phrases sur ${EXCHANGES} : ${HAT} scintille.`, fresh),
+        !!news && h("p", { class: "conseil" }, news),
         h("div", { class: "modes" }, button("Rejouer", restart, true), button("Réécouter", hearAgain), button("Changer d'orchestre", leave)), h("div", { class: "autres" }, earButton("Rejouer"), keepButton));
     } };
-    finished.show();
+    finished.show(true);
   }
 
   const bar = h("section", { class: "bord" }, pauseButton, h("div", { class: "titre-jeu" }, h("h1", {}, "L'écho"), h("p", {}, `${jam.name}, `, place)), row);

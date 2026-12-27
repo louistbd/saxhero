@@ -1,9 +1,11 @@
 /** Le vestiaire : tous les chapeaux du canard, gagnés ou à gagner. Celui qu'on choisit va droit sur sa tête. */
-import { goalOf, HATS, ownsHat, TOUR_HAT } from "../core/hats";
+import { EXCHANGES, FINE } from "../core/echo";
+import { ECHO_HAT, goalOf, HATS, ownsHat, TOUR_HAT } from "../core/hats";
 import { hatReady, loadScene } from "../render/scene";
 import { SONGS } from "../songs";
 import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
+import { freePlayScreen } from "./freePlay";
 import { chooseSong, homeScreen } from "./home";
 import { createLobby } from "./lobby";
 import { choice, hatIcon, medal } from "./parts";
@@ -11,7 +13,27 @@ import { hatRank } from "./store";
 import { themeNamed, themeOf, wear } from "./themes";
 import { tourScreen } from "./tour";
 
-const COLUMNS = 6;
+const COLUMNS = 7;
+
+/** Les chapeaux qui ne viennent pas d'un morceau : leur décor, où aller les gagner, et ce qu'il faut y faire. */
+interface Elsewhere {
+  readonly decor: string;
+  readonly go: string;
+  readonly screen: (app: App) => Screen;
+  readonly toWin: string;
+  readonly toShine: string;
+  readonly done: string;
+}
+const ELSEWHERE: Readonly<Record<string, Elsewhere>> = {
+  [TOUR_HAT]: {
+    decor: "paris", go: "Aller à la tournée", screen: (app) => tourScreen(app), toWin: "Gagne les huit villes de la tournée pour la recevoir.",
+    toShine: "Affiche complet dans les huit villes pour la faire briller.", done: "Complet partout : elle brille de mille feux.",
+  },
+  [ECHO_HAT]: {
+    decor: "velours", go: "Aller au jeu libre", screen: (app) => freePlayScreen(app), toWin: `À « L'écho », rejoue de mémoire ${FINE} phrases sur ${EXCHANGES} pour le gagner.`,
+    toShine: `À « L'écho », rejoue les ${EXCHANGES} phrases de mémoire pour le faire briller.`, done: `${EXCHANGES} phrases sur ${EXCHANGES} : il brille de mille feux.`,
+  },
+};
 const capital = (text: string): string => text[0]!.toLocaleUpperCase("fr") + text.slice(1);
 
 export function wardrobeScreen(app: App): Screen {
@@ -19,7 +41,7 @@ export function wardrobeScreen(app: App): Screen {
   const hats = HATS.map((hat) => {
     const rank = hatRank(hat.id);
     // Sans l'article : « Bonnet de Noël ».
-    return { ...hat, title: capital(hat.name.replace(/^(le|la) /, "")), rank, owned: ownsHat(hat.id, rank), song: SONGS.find((s) => s.id === hat.id) };
+    return { ...hat, title: capital(hat.name.replace(/^(le|la) /, "")), rank, owned: ownsHat(hat.id, rank), song: SONGS.find((s) => s.id === hat.id), elsewhere: ELSEWHERE[hat.id] };
   });
   const won = hats.filter((hat) => hat.owned).length;
   let at = Math.max(0, hats.findIndex((hat) => hat.id === app.hat.id));
@@ -30,17 +52,17 @@ export function wardrobeScreen(app: App): Screen {
       aria: { label: `${hat.title}, ${hat.owned ? "gagné" : "à gagner"}`, pressed: "false" },
       onclick: () => { el.blur(); select(i); app.audio.effect("choix"); },
     }, hatIcon(hat.id, hat.owned), hat.rank !== undefined && hat.song && medal(hat.rank));
-    wear(el, hat.song ? themeOf(hat.song) : themeNamed(hat.id === TOUR_HAT ? "paris" : "trottoir"));
+    wear(el, hat.song ? themeOf(hat.song) : themeNamed(hat.elsewhere?.decor ?? "trottoir"));
     return el;
   });
 
   const title = h("h2", {});
   const text = h("p", {});
   const go = choice("", () => {
-    const { song } = hats[at]!;
+    const { song, elsewhere } = hats[at]!;
     app.audio.effect("valider");
     if (song) chooseSong(song.id);
-    app.show(song ? homeScreen : tourScreen);
+    app.show(elsewhere?.screen ?? homeScreen);
   }, true);
   const back = (): void => { app.audio.effect("retour"); app.show(homeScreen); };
 
@@ -58,15 +80,15 @@ export function wardrobeScreen(app: App): Screen {
     const goal = goalOf(hat.id, hat.rank);
     title.textContent = hat.title;
     const it = hat.name.startsWith("la ") ? "la" : "le";
-    const tour = hat.id === TOUR_HAT;
-    text.textContent = tour ? (goal?.rank === "B" ? "Gagne les huit villes de la tournée pour la recevoir." : goal ? "Affiche complet dans les huit villes pour la faire briller." : "Complet partout : elle brille de mille feux.")
+    const { elsewhere } = hat;
+    text.textContent = elsewhere ? (goal?.rank === "B" ? elsewhere.toWin : goal ? elsewhere.toShine : elsewhere.done)
       : !hat.song ? `Celui des débuts. Tu as ${won} chapeau${won > 1 ? "x" : ""} sur ${hats.length}.`
       : goal ? `Rang ${goal.rank} sur ${hat.song.title} pour ${it} ${goal.rank === "S" ? "faire briller" : "gagner"}.` : "Rang S : il brille de mille feux.".replace("il", it === "la" ? "elle" : "il");
-    go.textContent = tour ? "Aller à la tournée" : "Aller au morceau";
-    go.hidden = !goal || (!hat.song && !tour);
+    go.textContent = elsewhere?.go ?? "Aller au morceau";
+    go.hidden = !goal || (!hat.song && !elsewhere);
     void loadScene(app.instrument, place(), hat.id);
   }
-  const place = (): string => hats[at]!.song?.id ?? (hats[at]!.id === TOUR_HAT ? "paris" : SONGS[0]!.id);
+  const place = (): string => hats[at]!.song?.id ?? hats[at]!.elsewhere?.decor ?? SONGS[0]!.id;
 
   app.onKey((e, down) => {
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: COLUMNS, ArrowUp: -COLUMNS }[e.code];

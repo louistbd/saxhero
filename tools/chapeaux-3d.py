@@ -16,7 +16,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
@@ -394,9 +394,28 @@ class Hats(decors3d.Set):
         for o in set(bpy.data.objects) - before:
             self.bend(o, lambda p: AXIS + (p - AXIS) * V(1.6, 1.6, 1))
 
+    def echo(self):
+        """Casque de studio : un arceau crème et deux gros coussins. Il se règle sur la tête, pas sur la place des chapeaux."""
+        to_hat = (Matrix.Translation((2.5, -2.5, 78.6)) @ heros3d.turned(9, -8, 0)).inverted()
+        at = lambda x, y, z: V(*(to_hat @ Vector((x, y, z))))
+        way = lambda d: unit(V(*(to_hat.to_3x3() @ Vector(d))))
+        cream, gold, pink = "#FFF3DC|0.25", OR, "#E8308C|0.7"
+        arc = lambda r, h, reach: [at(4.5, r * math.sin(a), 66.5 + h * math.cos(a)) for a in np.linspace(-reach, reach, 56)]
+        self.sweep(arc(21.6, 21.4, rad(92)), 2.5, cream, 24, flat=0.5, flat_dir=way((0, 0, 1)))
+        self.sweep(arc(19.4, 19.2, rad(48)), np.interp(np.linspace(0, 1, 56), [0, 0.12, 0.88, 1], [1.2, 2.9, 2.9, 1.2]), pink, 24, flat=0.6, flat_dir=way((0, 0, 1)))
+        for s in (-1, 1):
+            out, c = way((0, s, -0.06)), at(4.5, s * 20.0, 63.5)
+            # Le coussin contre l'oreille, la coque, puis son bouton doré.
+            self.lathe([(0.001, -3.4), (6.4, -3.4), (8.6, -2.6), (9.4, -0.9), (9.2, 0.6), (8.0, 1.2), (0.001, 1.2)], c, out, pink, 56)
+            self.lathe([(8.6, 0.8), (9.0, 1.4), (8.8, 3.4), (7.4, 5.0), (0.001, 5.6)], c, out, cream, 56)
+            self.lathe([(5.6, 4.9), (5.6, 6.3), (4.9, 6.8), (4.3, 6.3), (4.3, 5.2)], c, out, gold, 56)
+            self.star(tuple(c + out * 5.9), 3.3, gold, 0.8, tuple(out))
+            # Le coulisseau qui tient la coque à l'arceau.
+            self.sweep([at(4.5, s * 21.4, 74.5), at(4.5, s * 22.6, 70.0), at(4.5, s * 23.4, 66.0)], 1.7, gold, 18, flat=0.55, flat_dir=out)
+
 
 NAMES = ("rose", "jingle", "lumiere", "trottoir", "facettes", "saints", "velours", "lac", "carmen", "montagne", "entertainer", "cancan",
-         "joie", "aurevoir", "grace", "glory", "hongroise", "tournee")
+         "joie", "aurevoir", "grace", "glory", "hongroise", "tournee", "echo")
 FRAMES = [(name, k) for name, (_, count, _) in heros3d.LOOPS.items() for k in range(count)]
 FOLDER = heros3d.HEROS / "chapeaux"
 HEAVY = {"joie": 200_000, "tournee": 170_000}  # la perruque et la tour, pleines de détails, s'abîment si on les serre trop

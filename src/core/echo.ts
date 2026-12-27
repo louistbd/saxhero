@@ -40,6 +40,10 @@ export function stepsOf(notes: readonly string[], rests: readonly string[]): Ech
 export const CALL_BARS = 2;
 /** Un morceau entier : quarante-huit mesures, quelle que soit la grille. */
 export const EXCHANGES = 12;
+/** Deux phrases sur trois rejouées de mémoire : une belle partie. */
+export const FINE = Math.ceil((EXCHANGES * 2) / 3);
+/** Ce que vaut une partie, de 0 (E) à 5 (S) : une belle partie fait gagner le casque de studio, une partie parfaite le fait briller. */
+export const echoRank = (remembered: number): number => (remembered >= EXCHANGES ? 5 : remembered >= FINE ? 3 : 0);
 /** De mémoire, on n'est pas au centième : presque jusqu'à la note d'à côté, tant que l'ordre est bon. */
 export const ECHO_WINDOWS: Limits = { parfait: 0.09, bien: 0.18, juste: 0.35, share: 0.85 };
 

@@ -6,7 +6,7 @@ import { publicFile } from "../files";
 import { SONGS } from "../songs";
 import type { App } from "./app";
 import { h } from "./dom";
-import { choice as button, hatIcon, medal, relief, type Overlay } from "./parts";
+import { choice as button, gain, hatIcon, medal, relief, type Overlay } from "./parts";
 import type { Run } from "./run";
 import { rankOf, saveBest, saveRank } from "./store";
 
@@ -83,9 +83,6 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
     return line;
   }
 
-  /** Un gain, avec ses images. */
-  const gain = (pictures: readonly Node[], title: string, text: string, fresh: boolean): HTMLElement =>
-    h("p", { class: fresh ? "gain" : "gain deja-vu" }, ...pictures, h("span", {}, h("b", {}, title), text));
   function gains(fresh: boolean): HTMLElement[] {
     const lines: HTMLElement[] = [];
     const of = (wanted: Reward): readonly string[] => rewards.filter(([, r]) => r === wanted).map(([id]) => id);

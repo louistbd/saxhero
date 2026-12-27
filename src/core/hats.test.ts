@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { SONGS } from "../songs";
-import { FIRST_HAT, goalOf, HATS, ownsHat, rewardFor, shines, TOUR_HAT } from "./hats";
+import { echoRank } from "./echo";
+import { ECHO_HAT, FIRST_HAT, goalOf, HATS, ownsHat, rewardFor, shines, TOUR_HAT } from "./hats";
 
 describe("chapeaux", () => {
-  it("celui de départ, un par morceau au plus, dans le même ordre, puis celui de la tournée", () => {
+  it("celui de départ, un par morceau au plus, dans le même ordre, puis celui de la tournée et celui de L'écho", () => {
     const known = new Set(HATS.map((h) => h.id));
-    expect(HATS.map((h) => h.id)).toEqual([FIRST_HAT, ...SONGS.map((s) => s.id).filter((id) => known.has(id)), TOUR_HAT]);
+    expect(HATS.map((h) => h.id)).toEqual([FIRST_HAT, ...SONGS.map((s) => s.id).filter((id) => known.has(id)), TOUR_HAT, ECHO_HAT]);
+  });
+  it("celui de L'écho se gagne avec huit phrases de mémoire sur douze, et brille avec les douze", () => {
+    const after = (remembered: number, before?: number): unknown => rewardFor(ECHO_HAT, before === undefined ? undefined : echoRank(before), echoRank(remembered));
+    expect([0, 7, 8, 11, 12].map((n) => after(n))).toEqual([undefined, undefined, "chapeau", "chapeau", "chapeau"]);
+    expect([7, 8, 11, 12].map((n) => after(n, 8))).toEqual([undefined, undefined, undefined, "éclat"]);
+    expect([goalOf(ECHO_HAT, echoRank(7))?.text, goalOf(ECHO_HAT, echoRank(8))?.text, goalOf(ECHO_HAT, echoRank(12))]).toEqual(["gagner le casque de studio", "faire briller le casque de studio", undefined]);
   });
   it("celui de la tournée se gagne et brille comme les autres, avec le rang de la tournée entière", () => {
     expect(ownsHat(TOUR_HAT, undefined)).toBe(false);

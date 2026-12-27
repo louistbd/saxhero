@@ -40,6 +40,10 @@ export function hatIcon(id: string, owned: boolean): HTMLCanvasElement {
   return canvas;
 }
 
+/** Ce qu'une partie vient de faire gagner, avec ses images. `fresh` : à l'instant, et non en rouvrant le bilan. */
+export const gain = (pictures: readonly Node[], title: string, text: string, fresh: boolean): HTMLElement =>
+  h("p", { class: fresh ? "gain" : "gain deja-vu" }, ...pictures, h("span", {}, h("b", {}, title), text));
+
 /** Garde un son en fichier. Le bouton dit où en est le calcul, puis où est le fichier. */
 export function keepSoundButton(make: (onProgress: (ratio: number) => void) => Promise<Blob>, name: () => string): HTMLButtonElement {
   const button = h("button", { type: "button", class: "lien", onclick: () => void (async () => {

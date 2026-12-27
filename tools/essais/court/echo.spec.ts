@@ -2,11 +2,11 @@
 import type { Page } from "@playwright/test";
 import { expect, ouvrir, RECORDS, robot, test } from "../aides";
 
-/** Du jeu libre à « L'écho », avec l'orchestre le plus rapide. Une partie dure une minute et demie : ici, elle s'arrête après trois phrases. */
-async function entrer(page: Page): Promise<void> {
+/** Du jeu libre à « L'écho », avec l'orchestre le plus rapide. Une partie de douze phrases dure une minute et demie : ici, il y en a moins. */
+async function entrer(page: Page, phrases = 3): Promise<void> {
   await page.route(/\/src\/core\/echo\.ts/, async (route) => {
     const reponse = await route.fetch();
-    await route.fulfill({ response: reponse, body: (await reponse.text()).replace("EXCHANGES = 12", "EXCHANGES = 3") });
+    await route.fulfill({ response: reponse, body: (await reponse.text()).replace("EXCHANGES = 12", `EXCHANGES = ${phrases}`) });
   });
   await ouvrir(page);
   await page.getByRole("button", { name: "Jeu libre" }).click();
@@ -87,6 +87,18 @@ test("à l'oreille : la portée ne donne que la première note, et le jeu s'en s
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Recommencer avec les notes" }).click();
   await expect(titre).not.toContainText("à l'oreille");
+});
+
+test("toutes les phrases de mémoire : le canard met son casque de studio, et le garde", async ({ page }) => {
+  await entrer(page, 1);
+  await robot(page);
+  const gain = page.locator(".gain");
+  await expect(gain).toContainText("Tu gagnes le casque de studio.", { timeout: 30_000 });
+  await page.evaluate(() => window.arreterRobot());
+  await page.getByRole("button", { name: "Changer d'orchestre" }).click();
+  await page.getByRole("button", { name: "Retour" }).click();
+  await page.getByRole("button", { name: "Vestiaire" }).click();
+  await expect(page.getByRole("button", { name: "Casque de studio, gagné" })).toHaveAttribute("aria-pressed", "true");
 });
 
 for (const [width, height] of [[1024, 640], [1160, 700], [1280, 640], [1920, 1080]] as const)
