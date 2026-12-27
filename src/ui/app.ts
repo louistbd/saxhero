@@ -44,8 +44,8 @@ export class App {
   labels: ReadonlyMap<Key, string>;
   /** Avancement du chargement des sons, de 0 à 1. */
   loaded = 0;
-  /** Vrai quand tous les sons sont prêts, faux si le chargement a échoué. */
-  loading: Promise<boolean>;
+  /** Vrai quand tous les sons sont prêts, faux si le chargement a échoué. Rien n'est demandé avant le premier `loadSounds`. */
+  loading = Promise.resolve(false);
   soundFailed = false;
   readonly held = new Set<string>();
   /** L'accueil ou la tournée, selon le dernier ouvert. */
@@ -71,7 +71,6 @@ export class App {
     this.#setVoice();
     this.fingers = new Fingers(this.settings.bindings, this.settings);
     this.labels = keyLabels(this.settings.bindings, this.settings.instrument);
-    this.loading = this.loadSounds();
     addEventListener("keydown", (e) => this.#onKey(e, true));
     addEventListener("keyup", (e) => this.#onKey(e, false));
     addEventListener("blur", () => this.#releaseAll());
@@ -79,11 +78,11 @@ export class App {
     document.addEventListener("visibilitychange", () => { if (document.hidden) this.#releaseAll(); });
   }
 
-  /** Charge les sons ; à rappeler pour réessayer après un échec. */
-  loadSounds(): Promise<boolean> {
+  /** Charge les sons, une fois `first` fini ; à rappeler pour réessayer après un échec. */
+  loadSounds(first: Promise<unknown> = Promise.resolve()): Promise<boolean> {
     this.soundFailed = false;
     document.documentElement.dataset["sons"] = "arrivent";
-    this.loading = this.audio.load((r) => { this.loaded = r; }).then(
+    this.loading = first.then(() => this.audio.load((r) => { this.loaded = r; })).then(
       () => { this.loaded = 1; document.documentElement.dataset["sons"] = "prets"; return true; },
       (error: unknown) => { console.error(error); this.soundFailed = true; document.documentElement.dataset["sons"] = "absents"; return false; });
     return this.loading;

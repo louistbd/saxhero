@@ -189,6 +189,7 @@ aussitôt, de mémoire. Douze phrases, de deux à neuf notes. C'est ainsi que le
   Le jeu calme ne montre qu'une image de chaque geste. Elles ont leurs petites planches, à refaire avec `tools/poses.py` quand on change un
   personnage ou un chapeau.
 - Quand rien ne bouge, rien ne se redessine : un menu immobile ne fait pas travailler l'ordinateur.
+- Au démarrage passent d'abord les lettres, puis l'écran titre et ses images, puis les sons, vingt fois plus lourds.
 
 ## Sécurité
 
