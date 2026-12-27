@@ -106,12 +106,19 @@ test("le joueur enregistre son propre air sur sa musique, et un fichier illisibl
 
   await page.getByRole("button", { name: "Le jouer moi-même" }).click();
   // Un chiffre du décompte ne dure qu'une demi-seconde : on regarde à chaque image.
-  for (const chiffre of ["1", ""]) await page.waitForFunction((c) => document.querySelector(".decompte")?.textContent === c, chiffre);
+  const chiffre = (c: string): Promise<unknown> => page.waitForFunction((c) => document.querySelector(".decompte")?.textContent === c, c);
+  await chiffre("1");
+  // Une levée : la première note vient avant la musique.
+  await page.keyboard.press("KeyX", { delay: 250 });
+  await chiffre("");
   for (const touche of ["KeyS", "KeyD"]) await page.keyboard.press(touche, { delay: 450 });
   await page.getByRole("button", { name: "J'ai fini" }).click();
   await expect(page.getByLabel("Titre")).toHaveValue("Rue du port");
+  await expect(page.locator(".titre-jeu")).toContainText("Mesure 1 sur");
   await page.getByRole("button", { name: "Garder" }).click();
   await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port");
-  const { tune, credit } = await garde(page);
-  expect([credit, tune!.recording!.file, tune!.notes.map((n) => n.midi)]).toEqual(["Sur ta musique", FICHIER.name, [71, 72]]);
+  const { tune, credit, recording } = await garde(page);
+  expect([credit, tune!.recording!.file, tune!.notes.map((n) => n.midi)]).toEqual(["Sur ta musique", FICHIER.name, [70, 71, 72]]);
+  expect(tune!.notes[0]!.tick).toBeLessThan(0);
+  expect(recording!.beats[4]! - tune!.recording!.beats[0]!, "une mesure de plus, devant").toBeCloseTo(0, 3);
 });

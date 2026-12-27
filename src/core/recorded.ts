@@ -157,13 +157,18 @@ export function recordedSong(tune: RecordedTune): SongSource {
   const { beats, recording } = tune;
   const bar = beats * TICKS;
   const [head, tail] = [tune.notes[0]!, tune.notes.at(-1)!];
-  const from = Math.max(0, Math.floor(head.tick / bar) - BEFORE);
+  // Une levée jouée avant le premier temps de la musique demande une mesure de plus, devant.
+  const first = Math.floor(head.tick / bar);
+  const from = first < 0 ? first : Math.max(0, first - BEFORE);
   const done = Math.ceil((tail.tick + tail.ticks) / bar);
   const count = Math.max(done, Math.min(barsOf(tune), done + AFTER)) - from;
   const notes = tune.notes.map((n) => ({ ...n, tick: n.tick - from * bar }));
   const { fifths, minor } = keyFor(notes);
   const melody = layNotes(notes.map((n) => ({ from: n.tick, to: n.tick + n.ticks, name: pitchText(namePitch(n.midi, fifths, minor) as Pitch) })), count, bar);
-  const song = songOf(tune, melody, { ...recording, beats: recording.beats.slice(from * beats, (from + count) * beats + 1) }, count, fifths);
+  // Au-delà des temps qu'on connaît, on compte à la même vitesse.
+  const { at } = rulerOf(recording.beats);
+  const pulse = Array.from({ length: count * beats + 1 }, (_, i) => recording.beats[from * beats + i] ?? fine(at(from * beats + i)));
+  const song = songOf(tune, melody, { ...recording, beats: pulse }, count, fifths);
   // À l'accueil, on fait entendre les huit mesures les plus vivantes.
   const busy = Array.from({ length: Math.max(1, count - 7) }, (_, i) => notes.filter((n) => n.tick >= i * bar && n.tick < (i + 8) * bar).length);
   const best = busy.indexOf(Math.max(...busy)) + 1;

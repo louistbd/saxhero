@@ -7,7 +7,7 @@ import { frenchName } from "../core/pitch";
 import { isRecorded, wholeSong } from "../core/recorded";
 import { firstChoice, swingOf } from "../core/sheetSong";
 import { liveSong, Recorder, tuneSheet, writeDown } from "../core/transcribe";
-import { erase, lengthName, nudge, punchIn, repitch, resize, translator, tuneFor, tuneSong, type Tune } from "../core/tune";
+import { earliest, erase, lengthName, nudge, punchIn, repitch, resize, translator, tuneFor, tuneSong, type Tune } from "../core/tune";
 import { actionLabel, type Action } from "../input/bindings";
 import { freePlay, type App, type Screen } from "./app";
 import { createBacking, createTrack } from "./backing";
@@ -25,6 +25,8 @@ const METERS = [[4, "4 temps"], [3, "3 temps, comme une valse"], [5, "5 temps"]]
 const LOOP = 8;
 /** Au-delà, on s'arrête : c'est déjà dix fois un standard. */
 const MOST_BARS = 300;
+/** Un morceau a 500 mesures au plus, introduction et fin comprises. */
+const LONGEST = 490;
 /** Notes relues à chaque instant : bien plus que ce que la page en montre. */
 const SEEN = 48;
 /** Une note tenue depuis tant de secondes : c'est bien celle que le joueur veut. Le micro entend aussi la pièce : il lui faut plus de temps. */
@@ -120,7 +122,7 @@ export function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = 
   const how = { beats, bpm, swing, style };
   /** Ce qu'on entend en jouant : la batterie qui tourne, ou la musique du joueur. */
   const under: SongSource = recorded ? wholeSong(tune) : { ...liveSong([], how, LOOP - 1), arrangement: Array.from({ length: LOOP }, () => "groove").join(" | ") };
-  const longest = recorded ? compileScore(under).measures.length - from : MOST_BARS;
+  const longest = recorded ? compileScore(under).measures.length - from : Math.max(1, Math.min(MOST_BARS, LONGEST - from));
   const { keep, read } = translator(tune, app.player);
   /** Les notes d'avant, telles que le joueur les lit. */
   const before = tune.notes.filter((n) => n.tick < start).map((n) => ({ ...n, midi: read(n.midi), tick: n.tick - start }));
@@ -168,7 +170,7 @@ export function recordScreen(app: App, tune: Tune, from = 0, editing: Editing = 
   const again = tune.notes.length > 0;
   const leave = (): void => { app.audio.effect("retour"); app.show((a) => (again ? editScreen(a, tune, editing) : origin(tune)(a))); };
   function finish(): void {
-    const fresh = writeDown(recorder.notes(since(app.audio.heard())), how).map((n) => ({ ...n, midi: keep(n.midi), tick: n.tick + start }));
+    const fresh = writeDown(recorder.notes(since(app.audio.heard())), how).map((n) => ({ ...n, midi: keep(n.midi), tick: n.tick + start })).filter((n) => n.tick >= earliest(tune));
     const last = fresh.at(-1);
     if (!last) { warned = true; return; }
     const notes = punchIn(tune.notes, fresh, start, Math.ceil((last.tick + last.ticks) / bar) * bar);
@@ -273,7 +275,7 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
   }
   /** Retouche la note choisie. Une retouche impossible ne change rien, et le dit. */
   function edit(notes: Tune["notes"], select = at, sound = true): void {
-    if (notes === tune.notes) return say("Il n'y a pas la place. Raccourcis ou efface d'abord une note voisine.", true);
+    if (notes === tune.notes) return say(tune.notes[at]!.tick <= earliest(tune) ? "Elle ne peut pas commencer plus tôt." : "Il n'y a pas la place. Raccourcis ou efface d'abord une note voisine.", true);
     change({ ...tune, notes }, select);
     if (sound) sing();
   }
@@ -402,7 +404,7 @@ export function editScreen(app: App, first: Tune, editing: Editing = {}): Screen
         h("div", { class: "gestes" },
           steps("Hauteur", act("−", "Plus grave (↓)", () => pitchBy(-1)), act("+", "Plus aigu (↑)", () => pitchBy(1))),
           steps("Durée", act("−", "Plus courte d'une croche", () => edit(resize(notes(), at, -1))), act("+", "Plus longue d'une croche", () => edit(resize(notes(), at, 1)))),
-          steps("Place", act("«", "Plus tôt d'une croche", () => edit(nudge(notes(), at, -1))), act("»", "Plus tard d'une croche", () => edit(nudge(notes(), at, 1))))),
+          steps("Place", act("«", "Plus tôt d'une croche", () => edit(nudge(notes(), at, -1, earliest(tune)))), act("»", "Plus tard d'une croche", () => edit(nudge(notes(), at, 1))))),
         h("div", { class: "gestes" }, act("Effacer la note", "Effacer (Suppr)", remove, false), act("Rejouer à partir d'ici", "Enregistre de nouveau à partir de cette mesure", again, false), undoButton),
         message),
       h("section", { aria: { label: "Le morceau" } },

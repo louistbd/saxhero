@@ -75,6 +75,17 @@ function readRecording(value: unknown): Recording | undefined {
   return { id, file: plainText(file).slice(0, 200), seconds, beats: beats as number[], gain, cents };
 }
 
+/** Le plus tôt qu'une note commence, en tics : une mesure de levée avant la première. */
+export const earliest = ({ beats }: Pick<Tune, "beats">): number => -beats * TICKS;
+/** Toutes ses notes s'écrivent. Dans un fichier bricolé, certaines tombent là où aucune figure ne tombe. */
+function writes(tune: Tune): boolean {
+  try {
+    return compileScore(tuneSong({ ...tune, times: 1 })).notes.length === tune.notes.length;
+  } catch {
+    return false;
+  }
+}
+
 /** Relit un air venu d'un fichier ou du navigateur. On ne garde que ce qu'on connaît ; au moindre doute, rien. */
 export function readTune(value: unknown): Tune | undefined {
   if (typeof value !== "object" || value === null) return undefined;
@@ -86,7 +97,7 @@ export function readTune(value: unknown): Tune | undefined {
   const { lowest, highest } = INSTRUMENTS[instrument];
   const last = MOST_BARS * beats * TICKS;
   const read: TuneNote[] = [];
-  let free = -beats * TICKS;
+  let free = earliest({ beats });
   for (const n of notes as unknown[]) {
     if (typeof n !== "object" || n === null) return undefined;
     const { midi, tick, ticks } = n as Record<string, unknown>;
@@ -94,11 +105,12 @@ export function readTune(value: unknown): Tune | undefined {
     read.push({ midi, tick, ticks });
     free = tick + ticks;
   }
-  return {
+  const tune: Tune = {
     title: plainText(title).slice(0, 60).trim(), beats, bpm, style, times, notes: read,
     ...(instrument !== "sax" && { instrument }),
     ...(music && { recording: music, swing: swing as number }),
   };
+  return writes(tune) ? tune : undefined;
 }
 
 /** Version du format : un vieux jeu refuse un fichier qu'il ne comprendrait qu'à moitié. */
@@ -163,10 +175,11 @@ export function resize(notes: Notes, i: number, by: 1 | -1): Notes {
   ]));
 }
 
-/** Plus tôt ou plus tard d'une croche. Les voisines qui la touchent s'allongent ou se raccourcissent. */
-export function nudge(notes: Notes, i: number, by: 1 | -1): Notes {
+/** Plus tôt ou plus tard d'une croche, mais pas avant `least`. Les voisines qui la touchent s'allongent ou se raccourcissent. */
+export function nudge(notes: Notes, i: number, by: 1 | -1, least = -Infinity): Notes {
   const [note, before, next] = [notes[i]!, notes[i - 1], notes[i + 1]];
   const tick = step(note.tick, by);
+  if (tick < least) return notes;
   // Collée à la suivante, elle le reste. Sinon elle garde sa durée, sans dépasser.
   const stop = next && end(note) === next.tick ? next.tick : Math.min(tick + note.ticks, next?.tick ?? Infinity);
   const follows = before && (end(before) === note.tick || end(before) > tick);
