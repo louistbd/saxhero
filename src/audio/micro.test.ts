@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { dice, MICRO_RATE as RATE } from "../core/sound.fixture";
 import { HELD, MicroReader, troubleOf } from "./micro";
 
-/** Un faux micro : du bruit, dont le navigateur ne garde que la fin. L'horloge peut avoir quelques paquets d'avance ou de retard sur lui. */
-function fake({ seconds = 4, silent = false, start = 5 } = {}) {
+/** Un faux micro : du bruit, dont le navigateur ne garde que la fin. L'horloge peut avoir quelques paquets d'avance ou de retard sur lui. `silent` : secondes de silence avant le bruit. */
+function fake({ seconds = 4, silent = 0, start = 5 } = {}) {
   const random = dice();
-  const sound = Float32Array.from({ length: seconds * RATE }, () => (silent ? 0 : random() * 2 - 1));
+  const sound = Float32Array.from({ length: seconds * RATE }, (_, i) => (i < silent * RATE ? 0 : random() * 2 - 1));
   const at = { frames: 0, late: 0 };
   const reader = new MicroReader(RATE,
     (into) => { for (let i = 0; i < HELD; i++) into[i] = sound[at.frames - HELD + i] ?? 0; },
@@ -54,10 +54,35 @@ describe("lire le micro au fil des images", () => {
   });
 
   it("dans le silence, se fie à l'horloge", () => {
-    const { at, reader } = fake({ silent: true });
+    const { at, reader } = fake({ silent: 4 });
     reader.next();
     at.frames += 800;
     expect(reader.next()!.samples.length).toBe(768);
+    // Un écran rapide redemande parfois avant que rien ne soit arrivé : rien ne se perd pour autant.
+    expect(reader.next()).toBeUndefined();
+    at.frames += 768;
+    expect(reader.next()!.samples.length).toBe(768);
+  });
+
+  it("après un silence, une note qui commence au mauvais moment est datée juste dès l'image suivante", () => {
+    // Un silence parfait ne dit pas où l'on en est : la note se cale sur l'horloge, qui a ici treize paquets de retard, à cette lecture seulement.
+    // L'ordinateur est lent : 25 images par seconde. La note commence juste avant la fin de la dernière image.
+    const image = RATE / 25;
+    const { at, reader, start } = fake({ silent: 1 - 96 / RATE });
+    const gap = (late = 0): number => {
+      at.frames += image;
+      at.late = late;
+      const heard = reader.next()!;
+      expect(heard.cut).toBe(false);
+      return heard.at + heard.samples.length / RATE - (start + at.frames / RATE);
+    };
+    reader.next();
+    for (let i = 1; i < 25; i++) gap();
+    expect(gap(-13)).toBeCloseTo(-13 * 128 / RATE, 6);
+    expect(gap()).toBeCloseTo(0, 6);
+    // Une seule lecture en retard ne redérange rien.
+    gap();
+    expect(gap(-13)).toBeCloseTo(0, 6);
   });
 
   it("dit quand du son s'est perdu, et repart proprement", () => {

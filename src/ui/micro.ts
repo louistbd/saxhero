@@ -2,7 +2,7 @@
 import { MicroError, type Microphone, type MicroTrouble } from "../audio/micro";
 import { LiveEar, type Range } from "../core/live";
 import { frenchNameOfMidi } from "../core/pitch";
-import { REALS, realsOf, roundTrip, TUNING_NOTE, type Real, type RealId } from "../core/real";
+import { median, REALS, realsOf, roundTrip, TUNING_NOTE, type Real, type RealId } from "../core/real";
 import { Tuner } from "../core/tuner";
 import { Ears } from "../input/ears";
 import type { App, Screen } from "./app";
@@ -154,8 +154,8 @@ export function microScreen(app: App, trouble?: Trouble): Screen {
   let clicks = 0;
   let starts: number[] = [];
   let lastBreath = 0;
-  /** Ce que le navigateur sait déjà du retard des écouteurs, en moyenne. */
-  let known = { sum: 0, count: 0 };
+  /** Ce que le navigateur sait déjà du retard des écouteurs, à chaque image. */
+  let known: number[] = [];
   async function beginClicks(): Promise<void> {
     await app.audio.unlock();
     if (!(await app.loading) || !microphone || step !== "clics") return;
@@ -164,14 +164,14 @@ export function microScreen(app: App, trouble?: Trouble): Screen {
     first = app.audio.clock() + 0.4;
     clicks = lastBreath = 0;
     starts = [];
-    known = { sum: 0, count: 0 };
+    known = [];
     show("joue", "Écoute…", "");
     if (import.meta.env.DEV) Object.assign(window, { saxhero: { app, clics: { premier: first, ecart: BEAT, ecoute: LISTEN, reponses: ANSWERS } } });
   }
   function followClicks(): void {
     const now = app.audio.clock();
     for (; clicks < LISTEN + ANSWERS && first + clicks * BEAT < now + AHEAD; clicks++) app.audio.click(first + clicks * BEAT, clicks % 4 === 0);
-    known = { sum: known.sum + now - app.audio.heard(), count: known.count + 1 };
+    known.push(now - app.audio.heard());
     if (now > first + (LISTEN - 0.6) * BEAT) say("Joue avec chaque clic !");
     const answers = starts.filter((s) => s > first + (LISTEN - 0.5) * BEAT).length;
     [...lamps.children].forEach((l, i) => l.classList.toggle("pleine", i < answers));
@@ -184,7 +184,7 @@ export function microScreen(app: App, trouble?: Trouble): Screen {
       listenAgain();
       return askForClicks(starts.length < ANSWERS / 2 ? "Je n'ai pas entendu assez de notes. Rejoue un sol court, bien détaché, avec chaque clic." : "Tes notes n'étaient pas toutes avec les clics. On recommence ?");
     }
-    ready({ ...found!, lag: trip.delay - known.sum / known.count });
+    ready({ ...found!, lag: trip.delay - median(known) });
   }
   function ready(real: Real): void {
     app.audio.effect("serie");

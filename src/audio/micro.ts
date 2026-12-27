@@ -8,7 +8,7 @@ const PACKET = 128;
 const SEAM = 256;
 /** L'horloge et le son se lisent l'un après l'autre : de l'un à l'autre, quelques paquets ont pu passer. Certaines cartes son en calculent des dizaines d'un coup. */
 const DRIFT = 64;
-/** L'heure du premier échantillon est une moyenne sur tant de lectures. */
+/** L'heure du premier échantillon se juge sur tant de lectures. */
 const STEADY = 100;
 
 export interface MicroSound {
@@ -29,7 +29,8 @@ export class MicroReader {
   /** Échantillons lus depuis le début, et l'heure de ce début. */
   #count = 0;
   #start = 0;
-  #reads = 0;
+  /** L'heure de ce début, telle que l'a donnée chaque lecture depuis qu'on sait où l'on en est. */
+  #starts: number[] = [];
 
   /** `read` : remplit le tableau avec les derniers échantillons, le plus récent à la fin. */
   constructor(rate: number, read: (into: Float32Array<ArrayBuffer>) => void, clock: () => number) {
@@ -43,7 +44,7 @@ export class MicroReader {
     const time = this.#clock();
     [this.#before, this.#now] = [this.#now, this.#before];
     this.#read(this.#now);
-    if (this.#reads === 0) {
+    if (!this.#starts.length) {
       this.#begin(time);
       return undefined;
     }
@@ -53,17 +54,21 @@ export class MicroReader {
       return { samples: new Float32Array(0), at: time, cut: true };
     }
     if (count === 0) return undefined;
+    // Un silence parfait se ressemble partout : seule l'horloge vient de dire où l'on en est. Les lectures d'avant ne prouvent plus rien.
+    if (this.#blank()) this.#starts = [];
     const from = this.#count;
     this.#count += count;
-    // Chaque lecture redonne l'heure du début, à quelques paquets près : la moyenne la connaît mieux qu'une seule.
-    this.#start += (time - this.#count / this.#rate - this.#start) / Math.min(++this.#reads, STEADY);
+    // Chaque lecture redonne l'heure du début. Certaines tombent mal : on garde celle du milieu. L'horloge n'est jamais qu'en retard : de deux, la plus grande.
+    this.#starts.push(time - this.#count / this.#rate);
+    if (this.#starts.length > STEADY) this.#starts.shift();
+    this.#start = [...this.#starts].sort((a, b) => a - b)[this.#starts.length >> 1]!;
     return { samples: this.#now.slice(HELD - count), at: this.#start + from / this.#rate, cut: false };
   }
 
   #begin(time: number): void {
     this.#start = time;
     this.#count = 0;
-    this.#reads = 1;
+    this.#starts = [time];
   }
 
   /** Nombre d'échantillons nouveaux : le décalage qui fait retomber la fin d'avant sur elle-même, au plus près de ce que dit l'horloge. */
@@ -73,6 +78,11 @@ export class MicroReader {
       if (count >= 0 && count <= HELD - SEAM && this.#follows(count)) return count;
     }
     return undefined;
+  }
+  /** Rien que du silence, ou presque : la fin de la lecture d'avant ne reconnaît pas sa place. */
+  #blank(): boolean {
+    for (let i = HELD - SEAM; i < HELD; i++) if (this.#before[i] !== this.#before[HELD - 1]) return false;
+    return true;
   }
   #follows(count: number): boolean {
     for (let i = HELD - SEAM; i < HELD; i++) if (this.#now[i - count] !== this.#before[i]) return false;

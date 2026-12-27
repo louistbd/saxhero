@@ -28,9 +28,11 @@ function microphone(audio: FakeAudio, sound: () => Float32Array, start: number):
   };
 }
 
-/** Un musicien joue le morceau avec son instrument. `loop` : le tour complet du son, du haut-parleur jusqu'au jeu. */
-function play(id: RealId, { loop, lag, cents = 0 }: { loop: number; lag: number; cents?: number }): Run {
+/** Un musicien joue le morceau avec son instrument. `loop` : le tour complet du son, du haut-parleur jusqu'au jeu. `lost` : images où le navigateur date le son n'importe comment. */
+function play(id: RealId, { loop, lag, cents = 0, lost = () => 0 }: { loop: number; lag: number; cents?: number; lost?: (image: number) => number }): Run {
   const audio = fakeAudio();
+  let image = 0;
+  audio.heardAt = (ms) => ms / 1000 - 0.04 - lost(image);
   const { player } = REALS[id];
   const score = compileScore(songFor(song, player.id, player.transposition));
   const run = new Run(score, audio, {
@@ -45,12 +47,16 @@ function play(id: RealId, { loop, lag, cents = 0 }: { loop: number; lag: number;
   const blows: Blow[] = run.timeline.notes.map((n) => ({ midi: n.midi + player.transposition, from: zero + n.start + loop - start, to: zero + n.end + loop - start - 0.03 }));
   sound = reed(blows, { seconds: blows.at(-1)!.to + 3, cents });
   while (run.phase === "joue") {
+    image++;
     audio.now += 1 / 60;
     hands.listen(audio.now * 1000);
     run.frame(audio.now * 1000);
   }
   return run;
 }
+
+/** L'écart de chaque note jouée avec sa place, en millisecondes. */
+const gaps = (run: Run): number[] => run.take.sounds.filter((s) => s.breath).map((s) => Math.min(...run.timeline.notes.map((n) => Math.abs(s.at - n.start)))).map((gap) => Math.round(gap * 1000));
 
 describe("jouer avec son vrai instrument", () => {
   it.each(["alto", "tenor", "baryton", "soprano", "trompette"] as const)("au %s, un musicien à l'heure a tout parfait", (id) => {
@@ -62,6 +68,17 @@ describe("jouer avec son vrai instrument", () => {
   it("même avec un casque sans fil, et un instrument un peu bas", () => {
     const run = play("alto", { loop: 0.34, lag: 0.3, cents: -30 });
     expect(run.score.summary().counts.parfait).toBe(run.noteCount);
+  });
+  it("quand le navigateur se trompe d'heure en ouvrant le micro, les notes qui suivent restent à l'heure", () => {
+    // Les premières images après l'ouverture : le son annoncé a 400 ms de retard, puis tout rentre dans l'ordre.
+    const run = play("alto", { loop: 0.12, lag: 0.08, lost: (image) => (image <= 15 ? 0.4 : 0) });
+    expect(gaps(run)).toHaveLength(run.noteCount);
+    expect(Math.max(...gaps(run))).toBeLessThan(12);
+  });
+  it("une image sur dix mal datée ne décale rien non plus", () => {
+    const run = play("alto", { loop: 0.12, lag: 0.08, lost: (image) => (image % 10 ? 0 : 0.3) });
+    expect(gaps(run)).toHaveLength(run.noteCount);
+    expect(Math.max(...gaps(run))).toBeLessThan(12);
   });
   it("mal réglé, il serait en retard", () => {
     const run = play("alto", { loop: 0.2, lag: 0.08 });

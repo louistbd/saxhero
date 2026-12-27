@@ -1,11 +1,11 @@
 /** Le vrai instrument du joueur, branché au jeu : à chaque image, on lit le micro, et chaque note entendue devient un geste daté. */
 import type { Microphone } from "../audio/micro";
 import type { AudioEngine } from "../audio/types";
-import { REALS, type Real } from "../core/real";
+import { median, REALS, type Real } from "../core/real";
 import { Ears } from "../input/ears";
 import type { Hands } from "./run";
 
-/** La latence de sortie est une moyenne sur tant d'images : une lecture seule tremble de quelques millisecondes. */
+/** Le retard des écouteurs se juge sur tant d'images : une lecture seule tremble de quelques millisecondes, et celles du démarrage sont parfois absurdes. */
 const STEADY = 200;
 
 export class RealHands {
@@ -18,9 +18,8 @@ export class RealHands {
   readonly #onGesture: (performanceMs: number) => void;
   readonly #onLost: () => void;
   #lost = false;
-  /** Retard de ce qu'on entend sur l'horloge audio, tel que le navigateur le connaît. */
-  #delay = 0;
-  #looks = 0;
+  /** Retard de ce qu'on entend sur l'horloge audio, tel que le navigateur l'a donné aux dernières images. */
+  readonly #delays: number[] = [];
 
   constructor(audio: AudioEngine, microphone: Microphone, real: Real, onGesture: (performanceMs: number) => void, onLost: () => void) {
     this.#audio = audio;
@@ -50,12 +49,13 @@ export class RealHands {
       return;
     }
     const heard = this.#audio.heardAt(now);
-    this.#delay += (this.#audio.clock() - heard - this.#delay) / Math.min(++this.#looks, STEADY);
+    this.#delays.push(this.#audio.clock() - heard);
+    if (this.#delays.length > STEADY) this.#delays.shift();
     const sound = this.#microphone.next();
     if (!sound) return;
     this.#ears.await(this.awaits());
     // Ce que le micro entend maintenant, le joueur l'a joué un tour plus tôt.
-    const loop = this.real.lag + this.#delay;
+    const loop = this.real.lag + median(this.#delays);
     for (const { at } of this.#ears.hear(sound)) this.#onGesture(now + (at - loop - heard) * 1000);
   }
 
