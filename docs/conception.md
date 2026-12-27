@@ -148,6 +148,23 @@ Chicago, Harlem, Broadway et Paris. Une affiche de concert par ville, et la rout
 - Les huit villes gagnées donnent un chapeau, la tour Eiffel de poche. Complet partout, elle brille.
 - Une phrase par ville dit ce qu'elle a donné au jazz ; chaque fait a sa source ([sources.md](sources.md)).
 
+## L'écho
+
+Dans le jeu libre, le bouton jaune. L'orchestre tourne ; un autre musicien joue une phrase de deux mesures, et le joueur la rejoue
+aussitôt, de mémoire. Douze phrases, de deux à neuf notes. C'est ainsi que les musiciens de jazz apprennent, en répétant ce qu'ils entendent.
+
+- Ce n'est pas un duel : personne ne gagne contre personne. L'autre musicien joue, puis écoute.
+- Pendant sa phrase, ses notes et ses doigtés s'affichent. Pendant la réponse, la portée ne garde que le rythme, en barres obliques
+  comme sur une grille de jazz ; chaque note trouvée s'écrit à sa place.
+- Réussie, la phrase suivante est plus longue. Ratée, la même revient, et cette fois ses notes sont écrites : on la lit, puis on repart
+  de mémoire. Ratée même en la lisant, la suivante est plus simple. À partir de cinq notes, une erreur est pardonnée.
+- De mémoire, on n'est pas au centième : le jugement est plus large (parfait à 90 ms, bien à 180, juste à 350).
+- L'autre musicien ne joue jamais du même instrument que le joueur, pour ne pas confondre les deux : une trompette répond au sax, un sax à la
+  trompette. Il joue à la même hauteur que lui.
+- Les phrases s'inventent (`src/core/echo.ts`), sur les cinq notes qui sonnent bien avec la grille : des rythmes écrits à la main, une ligne
+  qui avance par petits pas, un motif qui revient, une fin posée sur l'accord. Aucune n'est prise dans un morceau existant.
+- Au micro, on répond avec son vrai instrument. La partie se réécoute et se garde comme les autres.
+
 ## Après la partie
 
 - Le bilan montre le morceau mesure par mesure : une colonne pleine et verte, tout y est juste ; plus elle est rouge, plus

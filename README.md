@@ -48,6 +48,11 @@ Le bouton doré de l'accueil. Huit villes à gagner, de La Nouvelle-Orléans à 
 (rang C ou mieux), et le public demande un rappel. Réussis le rappel : la ville est à toi, et la suivante s'ouvre. Tous les morceaux
 restent aussi à l'accueil, sans rien à débloquer.
 
+## L'écho
+
+Dans « Jeu libre », le bouton jaune. L'orchestre joue une phrase, tu la rejoues de mémoire. Il y en a douze, de plus en plus longues.
+Si tu en rates une, elle revient avec ses notes écrites. Sept orchestres au choix, au clavier ou avec ton vrai instrument.
+
 ## Jouer sur sa propre musique
 
 À l'accueil, « Ta musique » ouvre une chanson que tu as sur ton ordinateur, en `.mp3`, `.m4a`, `.ogg`, `.flac` ou `.wav`. Le jeu l'écoute
