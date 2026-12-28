@@ -1,6 +1,6 @@
 /** Le son du jeu dans le navigateur. Tout est daté par l'horloge du contexte audio. */
 import { publicFile } from "../files";
-import { TICKS } from "../core/notation";
+import { compileScore, makeTimeline, TICKS } from "../core/notation";
 import { arrange } from "./band";
 import { heardTime, SteadyClock } from "./clock";
 import { listMicrophones, openMicrophone } from "./micro";
@@ -92,13 +92,32 @@ export function planBand(studio: Studio, r: BandRequest, out: ReturnType<Studio[
     const seconds = e.part === "drums" ? 0 : Math.max(0.05, Math.min(until, when(e.tick + e.ticks)) - start);
     plan.push({ at: start, play: (at) => studio.playBand(e, at, seconds, out.band) });
   }
-  if (r.melody)
-    for (const n of modelNotes(timeline)) {
+  const play = (notes: ReturnType<typeof modelNotes>, to: AudioNode, partner?: SaxVoice): void => {
+    for (const n of notes) {
       if (!inside(n.tick)) continue;
       const seconds = Math.min(until, zero + n.end) - (zero + n.start);
-      plan.push({ at: zero + n.start, play: (at) => studio.playModel(n.midi, at, seconds, n.attack, out.model) });
+      plan.push({ at: zero + n.start, play: (at) => studio.playModel(n.midi, at, seconds, n.attack, to, partner) });
     }
+  };
+  if (r.melody) play(modelNotes(timeline), out.wind());
+  // En duo, l'air est toujours là : c'est l'autre musicien qui le joue.
+  const { lead } = score.song;
+  const partner = voiceOf(lead?.voice);
+  if (lead && partner && !r.part) play(withinReach(modelNotes(makeTimeline(compileScore({ ...score.song, melody: lead.melody }), timeline.speed)), partner), out.wind(partner, PARTNER_PAN), partner);
   return plan.sort((a, b) => a.at - b.at);
+}
+
+/** En duo, l'autre musicien se tient à droite du joueur. */
+const PARTNER_PAN = 0.35;
+/** Un son enregistré se joue bien jusqu'à trois demi-tons plus bas ou plus haut. */
+const STRETCH = 3;
+/** Le même air, à l'octave où l'instrument a le moins de notes hors de sa portée. */
+function withinReach<T extends { readonly midi: number }>(notes: readonly T[], { sounds }: SaxVoice): T[] {
+  const midis = sounds.map((s) => s.midi);
+  const [low, high] = [Math.min(...midis) - STRETCH, Math.max(...midis) + STRETCH];
+  const lost = (by: number): number => notes.filter(({ midi }) => midi + by < low || midi + by > high).length;
+  const up = [0, 12, -12].reduce((best, by) => (lost(by) < lost(best) ? by : best));
+  return notes.map((n) => ({ ...n, midi: n.midi + up }));
 }
 
 const voiceOf = (id: string | undefined): SaxVoice | undefined => Object.values(VOICES).flat().find((v) => v.id === id);
@@ -139,8 +158,8 @@ export function createAudioEngine(): AudioEngine {
   };
 
   /** Joue un plan au fil du temps, par sa propre sortie : l'arrêter n'arrête que lui. */
-  function start(planned: (out: ReturnType<Studio["openBand"]>) => Planned[], voice?: SaxVoice): BandHandle {
-    const out = studio.openBand(voice);
+  function start(planned: (out: ReturnType<Studio["openBand"]>) => Planned[]): BandHandle {
+    const out = studio.openBand();
     const plan = planned(out);
     const live = new Set<AudioBufferSourceNode>();
     let next = 0;
@@ -207,7 +226,7 @@ export function createAudioEngine(): AudioEngine {
     },
     effect: (name) => studio.effect(name),
     startBand: (request) => start((out) => planBand(studio, request, out)),
-    startTake: (take) => start((out) => planTake(studio, take, out.model), voiceOf(take.voice)),
+    startTake: (take) => start((out) => planTake(studio, take, out.wind(voiceOf(take.voice)))),
     async recordTake({ bands, takes, seconds }, onProgress) {
       const offline = new OfflineAudioContext(2, Math.ceil(seconds * ctx.sampleRate), ctx.sampleRate);
       const fade = offline.createGain();
@@ -215,7 +234,7 @@ export function createAudioEngine(): AudioEngine {
       fade.gain.linearRampToValueAtTime(0, seconds);
       fade.connect(offline.destination);
       const twin = studio.twin(offline, fade);
-      const plan = [...bands.flatMap((r) => planBand(twin, r, twin.openBand())), ...takes.flatMap((t) => planTake(twin, t, twin.openBand(voiceOf(t.voice)).model))]
+      const plan = [...bands.flatMap((r) => planBand(twin, r, twin.openBand())), ...takes.flatMap((t) => planTake(twin, t, twin.openBand().wind(voiceOf(t.voice))))]
         .filter((p) => p.at < seconds).sort((a, b) => a.at - b.at);
       let next = 0;
       const feed = (until: number): void => { while (next < plan.length && plan[next]!.at < until) { const p = plan[next++]!; p.play(Math.max(0, p.at)); } };

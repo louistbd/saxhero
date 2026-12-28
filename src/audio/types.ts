@@ -90,7 +90,10 @@ export interface AudioEngine {
   loadVoice(id: string): Promise<void>;
   /** Joue tout de suite un petit son de l'interface. Rien à charger. */
   effect(name: EffectName): void;
-  /** Joue l'orchestre du morceau ou, si le morceau est posé sur la musique du joueur, cette musique. Pas encore ouverte, elle se tait. */
+  /**
+   * Joue l'orchestre du morceau ou, si le morceau est posé sur la musique du joueur, cette musique. Pas encore ouverte, elle se tait.
+   * En duo (`song.lead`), l'autre musicien joue l'air avec l'orchestre ; sa voix doit être chargée (`loadVoice`).
+   */
   startBand(request: BandRequest): BandHandle;
   /** L'empreinte de la musique du joueur qui est ouverte. */
   readonly music: string | undefined;

@@ -12,8 +12,8 @@ import { brightness, drawing, nuance, VOICES, type SaxVoice } from "./timbre";
 import { duckPitch, effect, quack } from "./effects";
 import { EFFECTS, type EffectName, type SaxGesture, type Volumes } from "./types";
 
-/** Niveaux de mixage, réglés sur des mesures : le sax passe devant l'orchestre. */
-const MIX = { sax: 1.25, model: 1.05, horn: 0.75, click: 0.3, quack: 0.55 } as const;
+/** Niveaux de mixage, réglés sur des mesures : le sax passe devant l'orchestre. En duo, l'autre musicien reste un peu derrière lui. */
+const MIX = { sax: 1.25, model: 1.05, partner: 0.85, horn: 0.75, click: 0.3, quack: 0.55 } as const;
 /** Chaque instrument : niveau, place de gauche (−1) à droite (1), montée et chute en secondes. */
 const PLAYERS = {
   bass: { level: 0.72, pan: 0, rise: 0, fall: 0.05 },
@@ -434,19 +434,20 @@ export class Studio {
   }
 
   /** Sortie d'une reprise d'orchestre : la couper n'arrête qu'elle. `voice` : qui joue la mélodie, le joueur sinon. */
-  openBand(voice = this.#timbre): { readonly band: GainNode; readonly music: GainNode; readonly clicks: GainNode; readonly model: GainNode; close(): void } {
-    const band = this.ctx.createGain();
-    const music = this.ctx.createGain();
-    const clicks = this.ctx.createGain();
-    const model = this.ctx.createGain();
-    band.connect(this.#band);
-    music.connect(this.#music);
-    clicks.connect(this.#clicks);
-    model.connect(this.#player(voice).input);
+  openBand(): { readonly band: GainNode; readonly music: GainNode; readonly clicks: GainNode; wind(voice?: SaxVoice, pan?: number): GainNode; close(): void } {
+    const open: GainNode[] = [];
+    const to = (place: AudioNode): GainNode => {
+      const gain = this.ctx.createGain();
+      gain.connect(place);
+      open.push(gain);
+      return gain;
+    };
     return {
-      band, music, clicks, model,
+      band: to(this.#band), music: to(this.#music), clicks: to(this.#clicks),
+      // Un instrument à vent : celui du joueur, ou celui d'un autre musicien.
+      wind: (voice = this.#timbre, pan = 0) => to(this.#place(this.#player(voice).input, pan)),
       close: () => {
-        for (const g of [band, music, clicks, model]) {
+        for (const g of open) {
           g.gain.setValueAtTime(1, this.ctx.currentTime);
           g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.012);
         }
@@ -472,7 +473,7 @@ export class Studio {
       const { buffer, shift } = sounds!.get(found.midi)!;
       return this.#shot(buffer, at, e.gain * level, place, { seconds, rise, release: fall, rate: 2 ** ((e.midi - found.midi) / 12), offset: Math.max(0, LEAD + shift) });
     }
-    return this.#wind(e.midi, at, seconds, true, e.gain * MIX.horn, place, 1500);
+    return this.#wind(this.#timbre, e.midi, at, seconds, true, e.gain * MIX.horn, place, 1500);
   }
 
   /** Joue un son tel quel, de l'instant `from` jusqu'à l'heure `end`. */
@@ -505,11 +506,13 @@ export class Studio {
   }
 
   /** Mélodie modèle : une note programmée, jouée par la voix du joueur. */
-  playModel(concert: number, at: number, seconds: number, attack: boolean, out: AudioNode): AudioBufferSourceNode | undefined {
-    return this.#wind(concert, at, seconds, attack, MIX.model * this.#timbre.level * nuance(concert, 1), out);
+  /** `partner` : un autre musicien, avec sa voix. Sans lui, celle du joueur. */
+  playModel(concert: number, at: number, seconds: number, attack: boolean, out: AudioNode, partner?: SaxVoice): AudioBufferSourceNode | undefined {
+    const timbre = partner ?? this.#timbre;
+    return this.#wind(timbre, concert, at, seconds, attack, (partner ? MIX.partner : MIX.model) * timbre.level * nuance(concert, 1), out);
   }
 
-  #wind(concert: number, at: number, seconds: number, attack: boolean, level: number, out: AudioNode, dark?: number): AudioBufferSourceNode | undefined {
+  #wind(timbre: SaxVoice, concert: number, at: number, seconds: number, attack: boolean, level: number, out: AudioNode, dark?: number): AudioBufferSourceNode | undefined {
     let into = out;
     if (dark !== undefined) {
       const f = this.ctx.createBiquadFilter();
@@ -519,7 +522,7 @@ export class Studio {
       f.connect(out);
       into = f;
     }
-    const voice = this.#saxVoice(this.#timbre, concert, at, attack, into, { seconds });
+    const voice = this.#saxVoice(timbre, concert, at, attack, into, { seconds });
     if (!voice) return undefined;
     this.#open(voice, at, level);
     this.#close(voice, at + Math.max(0.02, seconds), attack ? 0.012 : 0.008);

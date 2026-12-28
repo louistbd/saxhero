@@ -3,7 +3,7 @@
  *
  *   node tools/mesurer-son.mjs [dossier où écrire des mp3 d'écoute]
  *
- * VOIX=alto mesure ce sax-là (l'alto sinon) ; VOIX=trompette, la trompette, avec les morceaux dans son ton. NOTES=80,83 ne tient que ces notes. MORCEAUX=lumiere,saints ne mesure que ceux-là. COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DETAIL=1 donne chaque note.
+ * VOIX=alto mesure ce sax-là (l'alto sinon) ; VOIX=trompette, la trompette, avec les morceaux dans son ton. NOTES=80,83 ne tient que ces notes. MORCEAUX=lumiere,saints ne mesure que ceux-là. COURT=1 s'arrête après les notes et les gestes, sans les morceaux. DUO=1 fait jouer l'air par l'autre instrument. DETAIL=1 donne chaque note.
  * Il faut Playwright (installé globalement ou non) et ffmpeg pour les mp3.
  */
 import { execFileSync } from "node:child_process";
@@ -23,14 +23,17 @@ page.on("pageerror", (e) => console.log("erreur de page :", e.message));
 await page.route("**/mesure", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
 await page.goto(`http://localhost:${server.config.server.port}/mesure`);
 await page.evaluate(async () => {
-  const [studio, engine, notation, songs, timbre, instruments, transpose] = await Promise.all(
-    ["studio.ts", "engine.ts", "../core/notation.ts", "../songs/index.ts", "timbre.ts", "../core/instruments.ts", "../core/transpose.ts"].map((f) => import(new URL(f, `${location.origin}/src/audio/`).href)));
+  const [studio, engine, notation, songs, timbre, instruments, transpose, duo] = await Promise.all(
+    ["studio.ts", "engine.ts", "../core/notation.ts", "../songs/index.ts", "timbre.ts", "../core/instruments.ts", "../core/transpose.ts", "../core/duo.ts"].map((f) => import(new URL(f, `${location.origin}/src/audio/`).href)));
   // Un seul décodage par fichier : les sons décodés se partagent entre les rendus.
   const decoded = new Map();
   const read = async (f) => f;
-  window.choose = (id) => {
+  window.choose = (id, two) => {
     window.voice = Object.values(timbre.VOICES).flat().find((v) => v.id === id) ?? timbre.VOICES.sax[0];
-    window.api = { ...engine, ...notation, SONGS: songs.SONGS.map((s) => transpose.songFor(s, window.voice.instrument)) };
+    // En duo, l'autre musicien joue de l'autre instrument, avec sa première voix.
+    window.partner = two ? timbre.VOICES[window.voice.instrument === "sax" ? "trompette" : "sax"][0] : undefined;
+    const written = (s) => transpose.songFor(s, window.voice.instrument);
+    window.api = { ...engine, ...notation, SONGS: songs.SONGS.map((s) => (two ? duo.secondVoice(written(s), window.partner.id) : written(s))) };
     const { transposition, lowest, highest } = instruments.INSTRUMENTS[window.voice.instrument];
     return { transposition, lowest, highest };
   };
@@ -50,13 +53,14 @@ await page.evaluate(async () => {
     const s = new studio.Studio(ctx);
     s.useVoice(window.voice);
     await s.load(read);
+    if (window.partner) await s.loadVoice(window.partner, read);
     await setup(s, ctx);
     const out = await ctx.startRendering();
     return [pack(out.getChannelData(0)), pack(out.getChannelData(1))];
   };
 });
 /** L'instrument mesuré : son étendue écrite, et de la note écrite à la note entendue. */
-const { transposition, lowest, highest } = await page.evaluate((v) => window.choose(v), process.env.VOIX);
+const { transposition, lowest, highest } = await page.evaluate(([v, two]) => window.choose(v, two), [process.env.VOIX, !!process.env.DUO]);
 const unpack = (s) => { const b = Buffer.from(s, "base64"); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 
 const failures = [];
@@ -146,16 +150,18 @@ await Promise.all(songs.map(async (id) => {
     });
   }, [id, volumes, melody, part])).map(unpack);
   // Deux pistes aux volumes par défaut du jeu ; le mélange est leur somme (le mixage est linéaire sous 0,8).
-  const [band, sax] = await Promise.all([stem({ sax: 0, band: 0.7, clicks: 0 }, false), stem({ sax: 0.9, band: 0, clicks: 0 }, true)]);
+  // En duo, la piste du sax contient les deux voix : on en retire l'autre musicien pour les comparer.
+  const [band, sax, other] = await Promise.all([stem({ sax: 0, band: 0.7, clicks: 0 }, false), stem({ sax: 0.9, band: 0, clicks: 0 }, true), process.env.DUO && stem({ sax: 0.9, band: 0, clicks: 0 }, false)]);
   const mix = (s, b) => sax.map((c, k) => c.map((v, i) => v * s + band[k][i] * b));
   const both = mix(1, 1), max = mix(1 / 0.9, 1 / 0.7);
   const active = (a) => { // niveau des moments où ça joue
     const s = []; for (let t = 0; t < a.length / SR - 0.4; t += 0.4) s.push(rms(a, t, 0.4));
     const loud = s.filter((x) => x > Math.max(...s) * 0.1); return db(Math.sqrt(loud.reduce((p, x) => p + x * x, 0) / loud.length));
   };
-  const p = Math.max(peak(max[0]), peak(max[1])), gap = active(sax[0]) - active(band[0]);
+  const p = Math.max(peak(max[0]), peak(max[1])), player = other ? sax[0].map((v, i) => v - other[0][i]) : sax[0], gap = active(player) - active(band[0]);
+  if (other) console.log(`${id} : le joueur dépasse l'autre musicien de ${(active(player) - Math.max(active(other[0]), active(other[1]))).toFixed(1)} dB (${active(other[0]).toFixed(1)} à gauche, ${active(other[1]).toFixed(1)} à droite)`);
   const over = max[0].reduce((n, v) => n + (Math.abs(v) > 0.8 ? 1 : 0), 0);
-  console.log(`${id} : ${(both[0].length / SR - 1.5).toFixed(1)} s, crête à fond ${p.toFixed(2)}, orchestre ${active(band[0]).toFixed(1)} dB (crête ${peak(band[0]).toFixed(2)}), sax ${active(sax[0]).toFixed(1)} dB, écart ${gap.toFixed(1)} dB, ${over} échantillons arrondis`);
+  console.log(`${id} : ${(both[0].length / SR - 1.5).toFixed(1)} s, crête à fond ${p.toFixed(2)}, orchestre ${active(band[0]).toFixed(1)} dB (crête ${peak(band[0]).toFixed(2)}), sax ${active(player).toFixed(1)} dB, écart ${gap.toFixed(1)} dB, ${over} échantillons arrondis`);
   check(over < 50, `${id} : sature`);
   check(gap > 2.5 && gap < 7.5, `${id} : équilibre sax/orchestre de ${gap.toFixed(1)} dB`);
   if (process.env.DETAIL) {

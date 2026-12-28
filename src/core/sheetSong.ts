@@ -136,7 +136,7 @@ const FIGURES: readonly (readonly [ticks: number, text: string])[] = [
   [192, "1"], [144, "2."], [96, "2"], [72, "4."], [48, "4"], [36, "8."], [32, "4t"], [24, "8"], [18, "16."], [16, "8t"], [12, "16"], [8, "16t"], [6, "32"],
 ];
 /** Découpe une durée en figures lisibles, à l'intérieur d'une mesure : on voit chaque temps, sauf dans les syncopes courantes. */
-function figures(from: number, to: number, bar: number, silence: boolean): string[] {
+export function figures(from: number, to: number, bar: number, silence: boolean): string[] {
   const out: string[] = [];
   /** Cinq temps se lisent trois plus deux : rien ne passe par-dessus le quatrième. */
   const fourth = bar === 5 * TICKS ? 3 * TICKS : 0;

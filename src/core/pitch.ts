@@ -20,7 +20,7 @@ export interface Pitch {
   readonly octave: number;
 }
 
-const STEPS: readonly Step[] = ["C", "D", "E", "F", "G", "A", "B"];
+export const STEPS: readonly Step[] = ["C", "D", "E", "F", "G", "A", "B"];
 const SEMITONES: Record<Step, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const FRENCH: Record<Step, string> = { C: "do", D: "ré", E: "mi", F: "fa", G: "sol", A: "la", B: "si" };
 const ALTER_SIGN: Record<Alter, string> = { [-1]: "♭", 0: "", 1: "♯" };

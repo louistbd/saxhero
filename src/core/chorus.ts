@@ -93,18 +93,23 @@ const chordOf = (chords: readonly Harmony[], { midi, tick, ticks }: TuneNote): H
   [tick, tick + ticks - 1].map((at) => harmonyAt(chords, at)).find((h) => h.tones.has(midi % 12));
 export const inChord = (chords: readonly Harmony[], note: TuneNote): boolean => chordOf(chords, note) !== undefined;
 
-/** Le même morceau, avec ces notes pour mélodie. Une note de l'accord s'écrit comme dans l'accord. Ce qui dépasse du début ou de la fin est coupé. */
+/** Comment écrire une note de plus dans ce morceau : comme dans l'accord si elle en fait partie, sinon comme le veut l'armure. */
+export function speller(song: SongSource): (note: TuneNote) => string {
+  const minor = parseChords(song.chords.split("|").at(-1)!.trim().split(/\s+/).at(-1)!).intervals[1] === 3;
+  const chords = chordsOf(song);
+  return (note) => {
+    const letter = chordOf(chords, note)?.tones.get(note.midi % 12);
+    return pitchText(letter ? written(letter, note.midi) : (namePitch(note.midi, song.fifths, minor) as Pitch));
+  };
+}
+
+/** Le même morceau, avec ces notes pour mélodie. Ce qui dépasse du début ou de la fin est coupé. */
 export function soloSong(song: SongSource, notes: readonly TuneNote[]): SongSource {
   const bar = (song.beats * TICKS * 4) / song.beatUnit;
-  const cells = song.chords.split("|");
-  const minor = parseChords(cells.at(-1)!.trim().split(/\s+/).at(-1)!).intervals[1] === 3;
-  const chords = chordsOf(song);
-  const line = notes.map((note) => {
-    const { midi, tick, ticks } = note;
-    const letter = chordOf(chords, note)?.tones.get(midi % 12);
-    return { from: Math.max(0, tick), to: Math.min(cells.length * bar, tick + ticks), name: pitchText(letter ? written(letter, midi) : (namePitch(midi, song.fifths, minor) as Pitch)) };
-  });
-  return { ...song, melody: layNotes(line.filter((n) => n.to > n.from), cells.length, bar) };
+  const count = song.chords.split("|").length;
+  const nameOf = speller(song);
+  const line = notes.map((note) => ({ from: Math.max(0, note.tick), to: Math.min(count * bar, note.tick + note.ticks), name: nameOf(note) }));
+  return { ...song, melody: layNotes(line.filter((n) => n.to > n.from), count, bar) };
 }
 
 /** « Georgia on My Mind, mon solo », puis « mon solo 2 »… `taken` : les titres déjà pris. */
