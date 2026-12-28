@@ -46,7 +46,6 @@ test("une chanson déposée s'écoute, s'écrit, se joue, et reste là après re
   await expect(page.getByRole("button", { name: "Arrêter" })).toBeVisible();
   await page.getByRole("button", { name: "Ajouter au jeu" }).click();
   await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port");
-  // Pas d'accords connus, donc pas de deuxième voix.
   await expect(page.getByLabel("En duo")).toBeHidden();
 
   // Le morceau n'emporte que les temps et les notes ; le son est rangé à part, entier.
@@ -54,6 +53,8 @@ test("une chanson déposée s'écoute, s'écrit, se joue, et reste là après re
   expect(tune!.notes.map((n) => n.midi - 9)).toEqual(AIR.map((n) => n.midi));
   expect(recording!.beats.slice(1).every((b, i) => Math.abs(b - recording!.beats[i]! - 0.5) < 0.03)).toBe(true);
   expect(await rangees(page)).toEqual([FICHIER.buffer.length]);
+  // Do, fa, sol, do, do, fa : ce que joue le petit orchestre, puis une mesure de silence.
+  expect((await garde(page)).chords.replaceAll("7", "")).toBe("C | F | G | C | C | F | F");
 
   // Une autre visite : le robot joue à l'heure de la musique, et tout tombe juste.
   await retour(page);

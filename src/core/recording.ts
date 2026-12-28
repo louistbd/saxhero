@@ -12,6 +12,8 @@ export interface Recording {
   readonly gain: number;
   /** Écart d'accord avec le la 440, en centièmes de demi-ton. */
   readonly cents: number;
+  /** L'accord de chaque temps, en sons réels, tel que l'oreille du jeu l'a trouvé. Absent : on ne les connaît pas. */
+  readonly chords?: readonly string[];
 }
 
 /** Un disque trop haut se joue un rien moins vite : il sonne alors juste avec l'instrument du joueur. */

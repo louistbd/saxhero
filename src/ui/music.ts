@@ -1,5 +1,6 @@
 /** « Ta musique » : on dépose une chanson, le jeu l'écoute et en écrit l'air ; on joue par-dessus. */
 import { hear } from "../audio/music";
+import { knowsChords } from "../core/chorus";
 import { listen, NoMusic } from "../core/listen";
 import { compileScore, type SongSource } from "../core/notation";
 import { firstWish, recordedTune, type Amount, type Listening, type RecordedTune, type Wish } from "../core/recorded";
@@ -104,7 +105,7 @@ export function musicScreen(app: App, { file: first, lost, again }: Asked = {}):
       if (!wanted()) return;
       const bar = h("progress", { max: 1, value: 0, aria: { label: "J'écoute ta musique" } });
       const percent = h("b", {}, "0 %");
-      work.replaceChildren(h("h2", {}, "J'écoute ta musique"), h("p", {}, "Je cherche les temps, puis l'air. ", percent), bar);
+      work.replaceChildren(h("h2", {}, "J'écoute ta musique"), h("p", {}, "Je cherche les temps, l'air et les accords. ", percent), bar);
       const heard = await slowly(listen(left, right), (ratio) => { bar.value = ratio; percent.textContent = `${Math.floor(ratio * 100)} %`; }, wanted);
       if (!heard) return;
       if (heard.seconds > LONGEST_MUSIC) { showList(); return long(heard.seconds); }
@@ -139,7 +140,7 @@ export function musicScreen(app: App, { file: first, lost, again }: Asked = {}):
       tune = recordedTune(heard, now, file, app.instrument) as RecordedTune;
       song = tuneSong(tune);
       const { measures, notes } = compileScore(song);
-      summary.textContent = `${about(song)} ${measures.length} mesures, ${notes.length} notes.`;
+      summary.textContent = `${about(song)} ${measures.length} mesures, ${notes.length} notes${knowsChords(song) ? ", et les accords" : ""}.`;
       if (playing) play();
     }
     /** Le fichier se garde seulement quand le morceau sert à quelque chose. */
@@ -200,7 +201,7 @@ export function musicScreen(app: App, { file: first, lost, again }: Asked = {}):
       h("h2", {}, "Ce qui marche le mieux"),
       h("p", {}, h("b", {}, "Un air bien devant."), " Un chanteur, un sax ou un violon qu'on entend mieux que le reste."),
       h("p", {}, h("b", {}, "Un rythme net."), " Une batterie ou une basse aide le jeu à trouver les temps."),
-      h("p", {}, h("b", {}, "Le jeu se trompe ?"), " Corrige les notes, ou joue l'air toi-même sur ta musique : il écrit ce que tu joues."),
+      h("p", {}, h("b", {}, "Le jeu se trompe ?"), " Corrige les notes, ou joue l'air toi-même sur ta musique : il écrit ce que tu joues. Il trouve aussi les accords à l'oreille, avec quelques erreurs."),
       h("p", {}, h("b", {}, "Tu n'as pas la chanson ?"), " Joue l'air sans elle : ", h("button", { type: "button", class: "lien", onclick: () => app.show(createScreen) }, "Créer")),
       h("p", { class: "credit" }, "Ta musique reste dans ce navigateur : rien n'est envoyé sur internet.")),
     work));

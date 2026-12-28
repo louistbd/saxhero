@@ -45,5 +45,5 @@ export function* listen(left: Float32Array, right: Float32Array): Work<Listening
   const pitches = yield* within(pitchesOf(left, right, cents), 0.4, 1);
   const heard = leadOf(pitches, attacks);
   if (heard.length === 0) throw new NoMusic("Je n'entends pas d'air dans ce fichier.");
-  return { seconds, beats, meter: findBars(beats, attacks, pitches), cents, gain, heard, attacks: attacks.all };
+  return { seconds, beats, meter: findBars(beats, attacks, pitches), cents, gain, heard, attacks: attacks.all, tones: pitches.tones };
 }

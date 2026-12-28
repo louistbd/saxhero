@@ -3,7 +3,7 @@
  * Les doigts tremblent, arrivent un peu tôt ou un peu tard : la partition, elle, doit rester lisible.
  */
 import type { Sheet } from "./musicxml";
-import { swingTick, TICKS, type SongSource } from "./notation";
+import { swingTick, TICKS, type Chord, type SongSource } from "./notation";
 import { INSTRUMENTS, type InstrumentId } from "./instruments";
 import { midiToPitch, pitchText } from "./pitch";
 import { layNotes } from "./sheetSong";
@@ -176,17 +176,39 @@ export function writeDown(played: readonly Played[], { bpm, swing }: Tempo, huma
 const scaleOf = (fifths: number): number[] => [0, 2, 4, 5, 7, 9, 11].map((i) => (((fifths * 7 + i) % 12) + 12) % 12);
 const tonicOf = (fifths: number): number => (((fifths * 7) % 12) + 12) % 12;
 
+/** Les armures, de la plus simple à la plus chargée. */
+const KEYS = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6];
 /** L'armure qui demande le moins d'altérations. Un air finit souvent chez lui : la dernière note départage. */
 export function keyFor(notes: readonly TuneNote[]): { fifths: number; minor: boolean } {
   const last = notes.at(-1)!.midi % 12;
-  const total = notes.reduce((s, n) => s + n.ticks, 0);
+  const score = (f: number): number => inScale(notes, f) + (isHome(last, f) ? 0.08 : 0) - Math.abs(f) * 0.01;
+  const fifths = KEYS.reduce((best, f) => (score(f) > score(best) ? f : best));
+  return { fifths, minor: last === (tonicOf(fifths) + 9) % 12 };
+}
+/** Part du temps que l'air passe sur les notes de cette armure. */
+function inScale(notes: readonly TuneNote[], fifths: number): number {
+  const scale = scaleOf(fifths);
+  return notes.reduce((s, n) => s + (scale.includes(n.midi % 12) ? n.ticks : 0), 0) / notes.reduce((s, n) => s + n.ticks, 0);
+}
+/** Cette note est la tonique de l'armure, en majeur ou en mineur. */
+const isHome = (pc: number, fifths: number): boolean => pc === tonicOf(fifths) || pc === (tonicOf(fifths) + 9) % 12;
+
+/**
+ * L'armure d'un air dont on connaît les accords, un par temps, écrits comme lui : ils la disent mieux que l'air seul. On revient sans cesse
+ * à l'accord de la maison, et le morceau finit dessus.
+ */
+export function keyWith(notes: readonly TuneNote[], chords: readonly Pick<Chord, "root" | "intervals">[]): { fifths: number; minor: boolean } {
+  const [last, end] = [notes.at(-1)!.midi % 12, chords.at(-1)!.root];
+  const share = (of: (c: Pick<Chord, "root" | "intervals">) => number): number => chords.reduce((s, c) => s + of(c), 0) / chords.length;
+  const major = (f: number): number => share(({ root, intervals }) => (root === tonicOf(f) && intervals.includes(4) ? 1 : 0));
+  const minor = (f: number): number => share(({ root, intervals }) => (root === (tonicOf(f) + 9) % 12 && intervals.includes(3) && intervals.includes(7) ? 1 : 0));
   const score = (f: number): number => {
     const scale = scaleOf(f);
-    const inside = notes.reduce((s, n) => s + (scale.includes(n.midi % 12) ? n.ticks : 0), 0) / total;
-    return inside + (last === tonicOf(f) || last === (tonicOf(f) + 9) % 12 ? 0.08 : 0) - Math.abs(f) * 0.01;
+    const inside = share(({ root, intervals }) => intervals.filter((i) => scale.includes((root + i) % 12)).length / intervals.length);
+    return inScale(notes, f) + inside + 0.5 * (major(f) + minor(f)) + (isHome(end, f) ? 0.05 : 0) + (isHome(last, f) ? 0.03 : 0) - Math.abs(f) * 0.001;
   };
-  const fifths = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6].reduce((best, f) => (score(f) > score(best) ? f : best));
-  return { fifths, minor: last === (tonicOf(fifths) + 9) % 12 };
+  const fifths = KEYS.reduce((best, f) => (score(f) > score(best) ? f : best));
+  return { fifths, minor: minor(fifths) > major(fifths) };
 }
 
 /**

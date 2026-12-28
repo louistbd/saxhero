@@ -299,6 +299,11 @@ Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. 
   Contrôle : sur 17 morceaux du jeu transformés en fichiers son, plus de neuf notes sur dix sont justes et à leur place. Sur une vraie chanson
   chantée, les temps et la mesure sont bons, et l'air suit la voix sept fois sur dix ; un peu moins de six quand l'orchestre joue aussi fort
   qu'elle. C'est pour cela qu'il se corrige.
+- **Les accords d'une chanson à soi** (`src/core/chordEar.ts`) : à chaque temps, le jeu mesure la force de chaque note dans quatre registres,
+  de la basse à l'aigu, puis cherche la suite d'accords qui l'explique le mieux. Il l'a appris sur des sons dont on connaît chaque accord :
+  les morceaux du jeu et d'autres versions, tous joués par l'ordinateur, jamais un disque. Contrôle sur des morceaux qu'il n'avait jamais
+  entendus : la fondamentale est juste huit temps sur dix en jazz, neuf sur dix sur des suites simples. Sur de vrais disques, ce n'est pas
+  mesuré. Les accords s'impriment avec la partition, et ils aident à choisir l'armure : juste 95 fois sur 100, au lieu de 90 avec l'air seul.
 - **Accords trouvés seuls** (`src/core/harmony.ts`) : pour un air sans grille (MIDI, morceau créé, partition sans accords), le jeu
   cherche la suite d'accords la plus probable, d'après les habitudes des grilles du jeu (`tools/apprendre-accords.mjs`). Avec un
   accompagnement à écouter, neuf temps sur dix retrouvent le bon accord ; avec le sax seul, un peu moins d'un sur deux : une autre grille, qui sonne avec l'air.

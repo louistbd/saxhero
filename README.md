@@ -84,13 +84,14 @@ dans la fenêtre de ton navigateur. Ça marche aussi avec tes propres partitions
 ## Jouer sur sa propre musique
 
 À l'accueil, « Ta musique » ouvre une chanson que tu as sur ton ordinateur, en `.mp3`, `.m4a`, `.ogg`, `.flac` ou `.wav`. Le jeu l'écoute
-quelques secondes, trouve les temps et l'air, et écrit la partition. Tu choisis peu, moyen ou toutes les notes, tu écoutes, puis tu joues.
+quelques secondes, trouve les temps, l'air et les accords, et écrit la partition. Tu choisis peu, moyen ou toutes les notes, tu écoutes, puis tu joues.
 
 - Le rythme va deux fois trop vite ou trop lentement : change « Vitesse ».
 - Le clic le plus fort ne tombe pas sur le premier temps : décale « Premier temps ».
 - L'air n'est pas le bon : corrige les notes, ou joue-le toi-même sur la chanson, le jeu écrit ce que tu joues.
 
-Ça marche mieux quand la voix ou l'instrument est bien devant, avec un rythme net. La chanson reste dans ton navigateur : rien n'est envoyé.
+Ça marche mieux quand la voix ou l'instrument est bien devant, avec un rythme net. Les accords sont trouvés à l'oreille : il y a des
+erreurs, surtout en jazz. Une chanson ajoutée avant n'en a pas : dépose-la à nouveau. La chanson reste dans ton navigateur : rien n'est envoyé.
 
 ## Jouer ses propres partitions
 

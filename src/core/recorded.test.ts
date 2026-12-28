@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { Heard } from "./ear";
 import { INSTRUMENTS, instrumentOf } from "./instruments";
+import { knowsChords } from "./chorus";
 import { compileScore, makeTimeline, TICKS } from "./notation";
 import { firstWish, recordedTune, titleOf, wholeSong, type Listening, type RecordedTune, type Wish } from "./recorded";
 import { fileTime } from "./recording";
 import { realsOf } from "./real";
+import { tonesOf } from "./tones.fixture";
 import { songFor } from "./transpose";
 import { openTuneFile, readTune, tuneFile, tuneFor, tuneSong } from "./tune";
 
 /** Une musique au métronome : ♩ = 120, le premier temps d'une mesure à 1,2 s. */
 const BEAT = 0.5, ZERO = 1.2;
 const music = (over: Partial<Listening> = {}): Listening => ({
-  seconds: 60, cents: 0, gain: 0.8, attacks: new Float64Array(6000),
+  seconds: 60, cents: 0, gain: 0.8, attacks: new Float64Array(6000), tones: new Float32Array(0),
   // Le fichier commence deux temps plus tôt : la mesure commence au troisième temps trouvé.
   beats: Array.from({ length: 118 }, (_, i) => ZERO - 2 * BEAT + i * BEAT), meter: { beats: 4, first: 2 }, heard: [], ...over,
 });
@@ -148,6 +150,62 @@ describe("garder et partager", () => {
     ["des temps à l'envers", { beats: [1, 0.5, 2] }], ["des temps absents", { beats: [] }], ["un volume absurde", { gain: 400 }],
     ["un nom qui n'en est pas un", { file: 12 }], ["une durée infinie", { seconds: Infinity }],
   ])("refuse %s", (_, over) => expect(readTune({ ...tune, recording: { ...tune.recording!, ...over } })).toBeUndefined());
+});
+
+describe("ses accords, trouvés à l'oreille", () => {
+  /** Un accord par mesure, puis deux ; l'air commence à la cinquième mesure. */
+  const GRID = ["C", "Am", "F", "G7", "C", "C7", "F", "Fm", "C G7", "C"];
+  const tones = tonesOf(GRID.flatMap((cell, bar) => cell.split(" ").map((symbol, i) => ({ at: ZERO + (bar * 4 + i * 2) * BEAT, symbol }))), 60);
+  const heard = music({ heard: AIR, tones });
+  const tune = recordedTune(heard, wish(), FILE, "sax");
+  const song = tuneSong(tune);
+  const cells = (chords: string): string[] => chords.split(" | ");
+
+  it("remplissent la grille, mesure par mesure, en sons réels", () => {
+    expect(cells(song.chords).slice(0, GRID.length)).toEqual(GRID);
+    expect(knowsChords(song)).toBe(true);
+    expect(song.recording!.chords).toHaveLength(song.recording!.beats.length - 1);
+    expect(tune.recording!.chords).toHaveLength(tune.recording!.beats.length - 1);
+  });
+  it("suivent la mesure que choisit le joueur", () => {
+    // Deux temps plus loin : chaque accord commence au milieu d'une mesure.
+    const later = tuneSong(recordedTune(heard, wish({ shift: 4 }), FILE, "sax"));
+    expect(cells(later.chords).slice(0, 5)).toEqual(["C", "C Am", "Am F", "F G7", "G7 C"]);
+    // À trois temps, une case tient un accord, ou un par temps.
+    const waltz = tuneSong(recordedTune(heard, wish({ beats: 3 }), FILE, "sax"));
+    expect(cells(waltz.chords).every((cell) => [1, 3].includes(cell.split(" ").length))).toBe(true);
+  });
+  it("ne changent ni à la trompette, ni sur un ténor : le disque reste dans son ton", () => {
+    expect(songFor(song, "trompette").chords).toBe(song.chords);
+    for (const { player } of realsOf("sax")) expect(songFor(song, "sax", player.transposition).chords).toBe(song.chords);
+  });
+  it("choisissent l'armure avec l'air : sol mi do seuls disent do, avec ces accords c'est du fa", () => {
+    const few = [note(67, 16, 4), note(64, 20, 4), note(60, 24, 4), note(64, 28, 4), note(60, 32, 8)];
+    const inF = tonesOf(["F", "Dm", "Bb", "C7", "F", "Dm", "Bb", "C7", "F", "F"].map((symbol, bar) => ({ at: ZERO + bar * 4 * BEAT, symbol })), 60);
+    const concert = (tones: Float32Array): number => tuneSong(recordedTune(music({ heard: few, tones }), wish(), FILE, "sax")).fifths - 3;
+    expect(concert(new Float32Array(0))).toBe(0);
+    expect(concert(inF)).toBe(-1);
+  });
+  it("durent jusque dans la mesure ajoutée devant une levée, et sur toute la musique", () => {
+    const early = tuneSong({ ...tune, notes: [{ midi: 69, tick: -48, ticks: 48 }, ...tune.notes] });
+    expect(cells(early.chords).slice(0, 4)).toEqual(["C", "C", "Am", "F"]);
+    const all = wholeSong(tune as RecordedTune);
+    expect(cells(all.chords).slice(0, GRID.length)).toEqual(GRID);
+    expect(compileScore(all).measures).toHaveLength(cells(all.chords).length);
+  });
+  it("se gardent avec l'air ; un accord inconnu, ou qui manque, est refusé", () => {
+    expect(readTune(JSON.parse(JSON.stringify(tune)))).toEqual(tune);
+    const { chords, ...rest } = tune.recording!;
+    const read = (over: unknown) => readTune({ ...tune, recording: { ...rest, chords: over } });
+    expect(read(chords)).toEqual(tune);
+    for (const bad of [chords!.slice(1), chords!.map(() => "H7"), chords!.map(() => "<b>"), chords!.map(() => 7), "C", {}, null]) expect(read(bad)).toBeUndefined();
+  });
+  it("restent inconnus si le relevé est muet, ou si le morceau date d'avant", () => {
+    const mute = tuneSong(recordedTune(music({ heard: AIR }), wish(), FILE, "sax"));
+    expect(mute.recording!.chords).toBeUndefined();
+    expect(knowsChords(mute)).toBe(false);
+    expect(new Set(cells(mute.chords))).toEqual(new Set(["C"]));
+  });
 });
 
 describe("le titre", () => {

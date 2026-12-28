@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findBars, leadOf, pitchesOf, tuningOf, type Heard } from "./ear";
+import { findBars, leadOf, pitchesOf, TONES, tuningOf, type Heard } from "./ear";
 import { TICKS } from "./notation";
 import { attacksOf, findBeats, RATE } from "./pulse";
 import { band, type Piece, type Rendered } from "./sound.fixture";
@@ -51,6 +51,17 @@ describe("la hauteur d'une note", () => {
     const { frames, strength } = finish(pitchesOf(sound, sound, 0));
     const notes = strength.length / frames, middle = Math.floor(frames / 2) * notes;
     expect(strength.subarray(middle, middle + notes).indexOf(Math.max(...strength.subarray(middle, middle + notes))) + 40).toBe(midi);
+  });
+});
+
+describe("ce qui sonne dans chaque registre", () => {
+  it("la basse en bas, l'accord au milieu, l'air en haut : note par note de la gamme", () => {
+    const sound = new Float32Array(RATE);
+    for (const [midi, level] of [[36, 0.3], [52, 0.2], [55, 0.1], [64, 0.1], [81, 0.1]] as const) add([sound], midi, 0, 1, level, [1]);
+    const { tones } = finish(pitchesOf(sound, sound, 0));
+    const middle = tones.subarray(10 * TONES, 11 * TONES);
+    const loud = [0, 1, 2, 3].map((r) => [...middle.subarray(r * 12, r * 12 + 12)].flatMap((v, pc) => (v > 0.05 ? [pc] : [])));
+    expect(loud).toEqual([[0], [4, 7], [4], [9]]);
   });
 });
 

@@ -1,15 +1,16 @@
 /** Fait d'un enregistrement un morceau du jeu : une partition posée sur les vrais temps de la musique. L'orchestre, c'est elle. */
+import { chordsHeard } from "./chordEar";
 import type { Heard } from "./ear";
 import { effortOf, levelFor } from "./effort";
 import { INSTRUMENTS, type Instrument, type InstrumentId } from "./instruments";
-import { TICKS, type Section, type SongSource } from "./notation";
+import { parseChords, TICKS, type Section, type SongSource } from "./notation";
 import { pitchText, type Pitch } from "./pitch";
 import { offBeat } from "./pulse";
 import { rateOf, rulerOf, type Recording } from "./recording";
 import { idOf, layNotes, octavesFor, type Style } from "./sheetSong";
 import { namePitch } from "./spelling";
 import { shortTitle } from "./text";
-import { keyFor, writeDown, type TuneNote } from "./transcribe";
+import { keyFor, keyWith, writeDown, type TuneNote } from "./transcribe";
 import type { Tune } from "./tune";
 
 /** Ce que l'oreille du jeu a trouvé dans un enregistrement. Rien n'y est encore écrit en notes. */
@@ -25,6 +26,8 @@ export interface Listening {
   readonly heard: readonly Heard[];
   /** Force des attaques, image par image : de quoi retrouver le balancement si le joueur change la vitesse. */
   readonly attacks: Float64Array;
+  /** Ce qui sonne dans chaque registre : de quoi trouver les accords, une fois les mesures choisies. */
+  readonly tones: Float32Array;
 }
 
 export type Amount = "peu" | "moyen" | "toutes";
@@ -118,12 +121,14 @@ export function recordedTune(heard: Listening, wish: Wish, file: Pick<Recording,
   const from = Math.min(Math.floor(notes[0]!.tick / bar), Math.ceil(place(0) / beats - 0.02));
   const to = Math.ceil(place(seconds) / beats);
   const midis = written(heard.heard.length === 0 ? [] : notes.map((n) => n.midi), INSTRUMENTS[instrument]);
+  const times = Array.from({ length: (to - from) * beats + 1 }, (_, i) => fine(at(from * beats + i)));
+  const chords = chordsHeard(heard.tones, times, beats);
   return {
     title: wish.title, beats, bpm, style, times: 1,
     notes: notes.map((n, i) => ({ midi: midis[i]!, tick: n.tick - from * bar, ticks: n.ticks })),
     ...(instrument !== "sax" && { instrument }),
     swing,
-    recording: { ...file, seconds: fine(seconds), gain: fine(gain), cents: Math.round(cents), beats: Array.from({ length: (to - from) * beats + 1 }, (_, i) => fine(at(from * beats + i))) },
+    recording: { ...file, seconds: fine(seconds), gain: fine(gain), cents: Math.round(cents), beats: times, ...(chords && { chords }) },
   };
 }
 
@@ -154,7 +159,8 @@ const barsOf = ({ beats, recording }: RecordedTune): number => Math.ceil((record
 /** Toute la musique, sans une note écrite : pour jouer son air dessus. */
 export const wholeSong = (tune: RecordedTune): SongSource => songOf(tune, layNotes([], barsOf(tune), tune.beats * TICKS), tune.recording, barsOf(tune), 0);
 
-export function recordedSong(tune: RecordedTune): SongSource {
+/** `transposition` : celle de l'instrument à qui sont écrites les notes, un vrai ténor par exemple. */
+export function recordedSong(tune: RecordedTune, { transposition } = INSTRUMENTS[tune.instrument ?? "sax"]): SongSource {
   const { beats, recording } = tune;
   const bar = beats * TICKS;
   const [head, tail] = [tune.notes[0]!, tune.notes.at(-1)!];
@@ -164,12 +170,15 @@ export function recordedSong(tune: RecordedTune): SongSource {
   const done = Math.ceil((tail.tick + tail.ticks) / bar);
   const count = Math.max(done, Math.min(barsOf(tune), done + AFTER)) - from;
   const notes = tune.notes.map((n) => ({ ...n, tick: n.tick - from * bar }));
-  const { fifths, minor } = keyFor(notes);
+  const chords = recording.chords && Array.from({ length: count * beats }, (_, i) => recording.chords![Math.max(0, Math.min(recording.chords!.length - 1, from * beats + i))]!);
+  const { fifths, minor } = chords
+    ? keyWith(notes, chords.map((c) => { const { root, intervals } = parseChords(c); return { root: (((root - transposition) % 12) + 12) % 12, intervals }; }))
+    : keyFor(notes);
   const melody = layNotes(notes.map((n) => ({ from: n.tick, to: n.tick + n.ticks, name: pitchText(namePitch(n.midi, fifths, minor) as Pitch) })), count, bar);
   // Au-delà des temps qu'on connaît, on compte à la même vitesse.
   const { at } = rulerOf(recording.beats);
   const pulse = Array.from({ length: count * beats + 1 }, (_, i) => recording.beats[from * beats + i] ?? fine(at(from * beats + i)));
-  const song = songOf(tune, melody, { ...recording, beats: pulse }, count, fifths);
+  const song = songOf(tune, melody, { ...recording, beats: pulse, ...(chords && { chords }) }, count, fifths);
   // À l'accueil, on fait entendre les huit mesures les plus vivantes.
   const busy = Array.from({ length: Math.max(1, count - 7) }, (_, i) => notes.filter((n) => n.tick >= i * bar && n.tick < (i + 8) * bar).length);
   const best = busy.indexOf(Math.max(...busy)) + 1;
@@ -177,12 +186,19 @@ export function recordedSong(tune: RecordedTune): SongSource {
   return { ...song, preview: { from: best, to: Math.min(count, best + 7) }, level, reed: { Facile: "2", Moyen: "2½", Difficile: "3" }[level] as SongSource["reed"], tune };
 }
 
+/** Une case de la grille : un accord, deux, ou un par temps. */
+function cellOf(names: readonly string[]): string {
+  const [first, second, third, fourth] = names;
+  if (names.every((n) => n === first)) return first!;
+  return names.length === 4 && first === second && third === fourth ? `${first} ${third}` : names.join(" ");
+}
+
 function songOf({ title, beats, bpm, style, swing = 0.5, instrument }: RecordedTune, melody: string, recording: Recording, count: number, fifths: number): SongSource {
   return {
     id: idOf(style, title + recording.id + melody), title: shortTitle(title) || "Ma musique", credit: "Sur ta musique", level: "Moyen", mood: "Ta musique",
     preview: { from: 1, to: 1 }, reed: "2½", bpm, beats, beatUnit: 4, swing, fifths, melody,
-    // La musique joue ses propres accords : ceux-ci ne servent qu'à remplir la grille.
-    chords: Array.from({ length: count }, () => "C").join(" | "), sections: sectionsOf(count, beats, recording), style, recording,
+    // Sans accords connus, il faut tout de même remplir la grille.
+    chords: Array.from({ length: count }, (_, i) => (recording.chords ? cellOf(recording.chords.slice(i * beats, (i + 1) * beats)) : "C")).join(" | "), sections: sectionsOf(count, beats, recording), style, recording,
     ...(instrument !== undefined && instrument !== "sax" && { instrument }),
   };
 }

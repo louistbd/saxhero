@@ -1,5 +1,5 @@
 /** « La partition » : un morceau sur une vraie page, à imprimer ou à garder en PDF, pour le jouer sur son instrument. */
-import { chordsOf } from "../core/chorus";
+import { chordsOf, knowsChords } from "../core/chorus";
 import { VALVES_ONLY } from "../core/instruments";
 import { compileScore, type SongSource } from "../core/notation";
 import { realLabels } from "../input/bindings";
@@ -22,8 +22,7 @@ export const printScreen = (source: SongSource, duo = false) => (app: App): Scre
   const song = duo ? app.duet(source) : app.fit(source);
   const score = compileScore(song);
   const trumpet = app.instrument === "trompette";
-  /** Sur la musique du joueur, le jeu ne connaît pas les accords. */
-  const chords = song.recording ? undefined : chordsOf(song);
+  const chords = knowsChords(song) ? chordsOf(song) : undefined;
   const shown = { showFingerings: true, showNames: true, chords: !!chords };
 
   const player = (app.real ? realName(app.real.id) : trumpet ? "Trompette en si♭" : "Saxophone alto") + (song.lead ? ", 2e voix" : "");

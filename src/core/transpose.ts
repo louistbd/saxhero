@@ -40,7 +40,7 @@ export function songFor(song: SongSource, to: InstrumentId, sounds = INSTRUMENTS
   if (from.id === to && from.transposition === sounds) return song;
   const own = { ...(to !== "sax" && { instrument: to }), ...(sounds !== INSTRUMENTS[to].transposition && { transposition: sounds }) };
   // Un enregistrement ne change pas de ton : c'est la partition qui change. Le morceau reste le même, avec ses records.
-  if (song.tune && isRecorded(song.tune)) return { ...recordedSong(recordedFor(song.tune, to, sounds)), ...own, id: song.id, tune: song.tune };
+  if (song.tune && isRecorded(song.tune)) return { ...recordedSong(recordedFor(song.tune, to, sounds), target), ...own, id: song.id, tune: song.tune };
   const midis = [...song.melody.matchAll(NOTE)].map(([name]) => pitchToMidi(parsePitch(name)));
   const shift = shiftFor(midis, song.fifths, target);
   const up = fifthsUp(song.fifths, shift);

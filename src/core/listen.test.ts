@@ -31,6 +31,18 @@ describe("le jeu écoute un enregistrement", () => {
     expect(notes.every((n) => n.tick % (TICKS / 4) === 0 || n.tick % 16 === 0)).toBe(true);
   });
 
+  it("et les accords du petit orchestre, temps par temps", () => {
+    const heard = finish(listen(played.left, played.right));
+    const { beats, chords } = recordedTune(heard, { ...firstWish(heard, "essai.mp3"), amount: "toutes" }, { id: "a", file: "essai.mp3" }, "sax").recording!;
+    // Une mesure par accord : do, fa, sol, do. Avant et après la musique, rien à trouver.
+    const right = beats.slice(0, -1).flatMap((at, i) => {
+      const bar = Math.floor((at + 0.05 - 0.7) / (240 / 116));
+      return bar < 0 || bar >= 12 ? [] : [chords![i]!.replace("7", "") === "CFGC"[bar % 4]];
+    });
+    expect(right.length).toBeGreaterThanOrEqual(46);
+    expect(right.filter(Boolean).length / right.length).toBeGreaterThan(0.93);
+  });
+
   it("dit où il en est, sans jamais reculer", () => {
     const steps = [...listen(played.left.subarray(0, 22050 * 8), played.right.subarray(0, 22050 * 8))];
     expect(steps.length).toBeGreaterThan(10);

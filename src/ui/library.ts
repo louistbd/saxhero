@@ -1,5 +1,6 @@
 /** Les morceaux du jeu, puis les partitions ajoutées par le joueur. Elles restent dans ce navigateur. */
 import { arrange } from "../audio/band";
+import { chordsOf } from "../core/chorus";
 import { effortOf } from "../core/effort";
 import { compileScore, type Level, type SongSource } from "../core/notation";
 import { isMine, isStyle } from "../core/sheetSong";
@@ -21,8 +22,8 @@ function playable(song: unknown): song is SongSource {
   try {
     if (!whole(song as SongSource) || !isMine(song as SongSource)) return false;
     const score = compileScore(song as SongSource);
-    // Sur la musique du joueur, il n'y a pas d'orchestre à écrire.
-    return score.notes.length > 0 && ((song as SongSource).recording !== undefined || arrange(score).length > 0);
+    // Sur la musique du joueur, il n'y a pas d'orchestre à écrire : ses accords, s'il y en a, doivent se lire.
+    return score.notes.length > 0 && ((song as SongSource).recording !== undefined ? chordsOf(song as SongSource) : arrange(score)).length > 0;
   } catch {
     return false;
   }

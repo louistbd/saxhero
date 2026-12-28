@@ -17,8 +17,14 @@ const FRAMES = RATE / HOP;
 /** Du mi grave d'une guitare au do suraigu d'un soprano. */
 const [LOW, HIGH] = [40, 96];
 const COUNT = HIGH - LOW + 1;
-/** Les accords se suivent sur deux images à la fois. */
+/** Les accords se suivent sur deux images à la fois : vingt et une par seconde. */
 const CHORD_HOP = 1024;
+export const SLOW = RATE / CHORD_HOP;
+/** La note la plus haute de chaque registre : la basse, le grave, le milieu, l'aigu. */
+const REGISTERS = [45, 57, 69, 100];
+const [LOWEST, HIGHEST] = [28, 100];
+/** Quatre registres de douze notes. */
+export const TONES = REGISTERS.length * 12;
 
 export interface Pitches {
   readonly frames: number;
@@ -28,6 +34,8 @@ export interface Pitches {
   readonly chords: Float32Array;
   /** La même chose, dans le grave seulement. */
   readonly bass: Float32Array;
+  /** Ce qui sonne dans chacun des quatre registres, `TONES` cases par image lente : c'est là que se lisent les accords. */
+  readonly tones: Float32Array;
 }
 
 /** Les sommets d'un spectre : les fréquences qui sonnent, au plus juste, et leur force. */
@@ -119,6 +127,7 @@ const HARMONICS = Array.from({ length: 16 }, (_, i) => i + 1)
 export function* pitchesOf(left: Float32Array, right: Float32Array, cents: number): Work<Pitches> {
   const frames = Math.floor(left.length / HOP), slow = Math.floor(left.length / CHORD_HOP);
   const strength = new Float32Array(frames * COUNT), chords = new Float32Array(slow * 12), bass = new Float32Array(slow * 12);
+  const tones = new Float32Array(slow * TONES), keys = new Float64Array(HIGHEST + 1);
   const midi = (hz: number): number => 69 + 12 * Math.log2(hz / 440) - cents / 100;
   /** Les sommets de `from` à `to` hertz plaident pour leurs notes ; `each` reçoit la case et le poids. */
   const plead = ({ count, hz, force }: Peaks, from: number, to: number, each: (note: number, weight: number) => void): void => {
@@ -152,11 +161,17 @@ export function* pitchesOf(left: Float32Array, right: Float32Array, cents: numbe
       const name = ((near % 12) + 12) % 12;
       if (hz[i]! > 150) chords[t * 12 + name]! += weight;
       if (hz[i]! < 260) bass[t * 12 + name]! += weight;
+      if (near >= LOWEST && near <= HIGHEST) keys[near]! += force[i]! * Math.max(0, 1 - 2 * Math.abs(pitch - near));
     }
+    for (let key = LOWEST, register = 0; key <= HIGHEST; key++) {
+      if (key > REGISTERS[register]!) register++;
+      tones[t * TONES + register * 12 + (key % 12)]! += Math.sqrt(keys[key]!);
+    }
+    keys.fill(0);
   }), 0, 0.6);
   yield* within(scan(left, right, 2048, HOP, (t, centre) => plead(centre, 700, 6000, (note, weight) => { strength[t * COUNT + note]! += weight; })), 0.6, 1);
   for (let i = 0; i < strength.length; i++) if (strength[i]! < 0) strength[i] = 0;
-  return { frames, strength, chords, bass };
+  return { frames, strength, chords, bass, tones };
 }
 
 /** L'air ne descend pas sous le do dièse grave d'un ténor, ni au-dessus du do aigu d'un soprano. */

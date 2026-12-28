@@ -77,6 +77,9 @@ export function harmonyOf({ chords, song: { fifths } }: Pick<Score, "chords" | "
 /** De combien monter les notes montrées pour les mettre à l'octave de celle-ci. */
 export const octaveOf = ({ id }: Instrument, midi: number): 0 | 12 => (midi >= EASY[id] + 12 ? 12 : 0);
 
+/** Les accords de ce morceau sont-ils connus ? Sur la musique du joueur, seulement si l'oreille du jeu les a trouvés. */
+export const knowsChords = ({ recording }: Pick<SongSource, "recording">): boolean => !recording || recording.chords !== undefined;
+
 const known = new WeakMap<SongSource, readonly Harmony[]>();
 /** Les accords d'un morceau, tels que les lit l'instrument à qui il est écrit. Retenus : on les redemande à chaque note jouée. */
 export function chordsOf(song: SongSource): readonly Harmony[] {

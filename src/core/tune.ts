@@ -1,6 +1,6 @@
 /** Un air créé dans le jeu : ce qu'on en garde, ce qu'il devient avec l'orchestre, et les retouches de ses notes. */
 import { INSTRUMENTS, isInstrument, type Instrument, type InstrumentId } from "./instruments";
-import { compileScore, TICKS, type SongSource } from "./notation";
+import { compileScore, parseChords, TICKS, type SongSource } from "./notation";
 import { isRecorded, recordedFor, recordedSong } from "./recorded";
 import type { Recording } from "./recording";
 import { isStyle, MOST_TIMES, songFromSheet, type Style } from "./sheetSong";
@@ -65,14 +65,23 @@ const whole = (v: unknown, low: number, high: number): v is number => Number.isI
 const real = (v: unknown, low: number, high: number): v is number => Number.isFinite(v) && (v as number) >= low && (v as number) <= high;
 /** La plus longue musique qu'on ouvre, en secondes. */
 export const LONGEST_MUSIC = 720;
+/** Un accord que le jeu sait lire. */
+function isChord(value: unknown): value is string {
+  try {
+    return typeof value === "string" && parseChords(value) !== undefined;
+  } catch {
+    return false;
+  }
+}
 function readRecording(value: unknown): Recording | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { id, file, seconds, beats, gain, cents } = value as Record<string, unknown>;
+  const { id, file, seconds, beats, gain, cents, chords } = value as Record<string, unknown>;
   if (typeof id !== "string" || !/^[a-z0-9]{1,40}$/.test(id) || typeof file !== "string") return undefined;
   if (!real(seconds, 1, LONGEST_MUSIC) || !real(gain, 0, 20) || !real(cents, -100, 100) || !Array.isArray(beats) || beats.length < 2 || beats.length > MOST_BARS * 5) return undefined;
   // Les temps avancent toujours, et restent près du fichier.
   if (!beats.every((b: unknown, i) => real(b, -60, LONGEST_MUSIC + 60) && (i === 0 || b > beats[i - 1]))) return undefined;
-  return { id, file: plainText(file).slice(0, 200), seconds, beats: beats as number[], gain, cents };
+  if (chords !== undefined && (!Array.isArray(chords) || chords.length !== beats.length - 1 || !chords.every(isChord))) return undefined;
+  return { id, file: plainText(file).slice(0, 200), seconds, beats: beats as number[], gain, cents, ...(chords !== undefined && { chords: chords as string[] }) };
 }
 
 /** Le plus tôt qu'une note commence, en tics : une mesure de levée avant la première. */

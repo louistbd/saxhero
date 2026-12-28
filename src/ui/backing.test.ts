@@ -65,7 +65,7 @@ describe("orchestre du jeu libre", () => {
 describe("la musique du joueur, sous l'air qu'il enregistre", () => {
   // Une musique qui ralentit : des temps de 0,5 s, puis de 0,6 s à partir du seizième.
   const beats = Array.from({ length: 80 }, (_, i) => 1 + (i < 16 ? i * 0.5 : 8 + (i - 16) * 0.6));
-  const heard = { seconds: 48, cents: 0, gain: 1, attacks: new Float64Array(5000), beats, meter: { beats: 4 as const, first: 0 }, heard: [{ midi: 60, start: 9, end: 9.5, legato: false }] };
+  const heard = { seconds: 48, cents: 0, gain: 1, attacks: new Float64Array(5000), tones: new Float32Array(0), beats, meter: { beats: 4 as const, first: 0 }, heard: [{ midi: 60, start: 9, end: 9.5, legato: false }] };
   const tune = recordedTune(heard, firstWish(heard, "a.mp3"), { id: "a", file: "a.mp3" }, "sax") as RecordedTune;
   const song = wholeSong(tune);
   const beat = 60 / tune.bpm;
