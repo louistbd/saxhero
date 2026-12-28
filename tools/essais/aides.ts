@@ -43,8 +43,11 @@ export interface Ouverture {
   readonly identifiants?: readonly string[];
 }
 
-/** Firefox signale ainsi le son et les polices (2152398850 : annulé) d'une page qu'on quitte : rien à corriger dans le jeu. */
-const DEPART = /InvalidStateError: Navigated away from page|downloadable font: download failed.*status=2152398850/;
+/**
+ * Une page qu'on quitte se plaint de ce qu'elle n'a pas fini : rien à corriger dans le jeu. Firefox nomme le son et les polices (2152398850 :
+ * annulé), Safari une adresse fabriquée par le serveur de travail de Vite, qui cherche à se rebrancher.
+ */
+const DEPART = /InvalidStateError: Navigated away from page|downloadable font: download failed.*status=2152398850|localhost:5199\/[\da-f-]{36} due to access control checks/;
 
 /** Une mesure à garder : affichée ici, et en tête du résultat sur GitHub. */
 export function noter(texte: string): void {
@@ -56,8 +59,9 @@ export function noter(texte: string): void {
 export const test = base.extend<{ erreurs: string[] }>({
   erreurs: [async ({ page }, use) => {
     const erreurs: string[] = [];
-    page.on("pageerror", (e) => erreurs.push(`page : ${e.message}`));
-    page.on("console", (m) => { if (m.type() === "error" && !DEPART.test(m.text())) erreurs.push(`console : ${m.text()}`); });
+    const garder = (ou: string, texte: string): void => { if (!DEPART.test(texte)) erreurs.push(`${ou} : ${texte}`); };
+    page.on("pageerror", (e) => garder("page", e.message));
+    page.on("console", (m) => { if (m.type() === "error") garder("console", m.text()); });
     await use(erreurs);
     expect(erreurs, "erreurs du navigateur").toEqual([]);
   }, { auto: true }],

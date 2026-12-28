@@ -5,6 +5,10 @@ on:
   schedule:
     - cron: "23 3 * * *"
   workflow_dispatch:
+    inputs:
+      essais:
+        description: "Seulement ceux-ci, par exemple : court/micro court/jazz"
+        default: court
 
 permissions:
   contents: read
@@ -25,7 +29,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install webkit
-      - run: npm run essais
+      - run: npx tsc -p tools/essais && npx playwright test -c tools/essais ${ESSAIS:-court}
+        env:
+          ESSAIS: ${{ inputs.essais }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: failure()
         with:

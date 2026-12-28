@@ -195,6 +195,10 @@ export async function jouerLeMorceau(page: Page, { retard = 0, reponse = REPONSE
   }, { retard, reponse, fausses, air, elan: ELAN });
 }
 
+/** Tout ce que le jeu a entendu, dans l'ordre, quand rien n'était attendu : l'heure, la note écrite et le numéro du souffle. À lire quand un essai échoue. */
+export const gestes = (page: Page): Promise<string> => page.evaluate(() =>
+  `trajet du faux micro ${window.musicien.trajets.splice(0).join(" ")} ms ; entendu ` + window.saxhero.run().take.sounds.map((s) => `${s.at.toFixed(2)} s ${s.breath ? `${s.pitch} (${s.breath})` : "silence"}`).join(", "));
+
 /** Ce que le jeu a entendu de la partie finie : chaque note, celle qu'il attendait à ce moment, et l'écart ; et ce que le faux micro a ajouté. À lire quand un essai échoue. */
 export const entendu = (page: Page): Promise<string> => page.evaluate(() => {
   const { app, run } = window.saxhero;
