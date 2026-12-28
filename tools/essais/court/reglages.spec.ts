@@ -162,6 +162,6 @@ test("un clavier qui bloque une touche reçoit un conseil", async ({ page }) => 
     await expect(page.locator(".consigne")).not.toContainText("garde-les");
     for (const c of codes) await page.keyboard.up(c);
   }
-  await expect(page.getByRole("heading", { name: "Ton clavier a une limite" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ton clavier fera l'affaire" })).toBeVisible();
   await expect(page.locator(".consigne")).toContainText("souffle automatique");
 });

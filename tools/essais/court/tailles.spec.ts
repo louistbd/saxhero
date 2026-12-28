@@ -42,12 +42,12 @@ for (const instrument of ["sax", "trompette"] as const)
       await expect(page.getByRole("heading", { name: ecran, level: 1 })).toBeVisible();
       await expect.poll(() => coupes(page), ecran).toEqual([]);
       if (ecran === "Tablature") {
-        const fiche = page.locator(".tablature :is(.fiche, .fiche-note)");
+        // Au sax, sur un écran bas, la note a sa propre carte.
+        const fiche = page.locator(instrument === "sax" ? ".tablature .fiche-note" : ".tablature .fiche");
         // Les notes qui ont le plus de doigtés : quatre au sax, trois à la trompette.
         for (const note of instrument === "sax" ? ["si♭ médium", "fa♯ aigu"] : ["do♯ médium", "mi médium"]) {
           await page.getByRole("button", { name: note, exact: true }).click();
-          // À un pixel près : la largeur d'un texte s'arrondit.
-          expect(await fiche.evaluateAll((l) => Math.max(...l.flatMap((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]))), `la fiche tient : ${note}`).toBeLessThanOrEqual(1);
+          expect(await fiche.evaluate((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]), `la fiche tient : ${note}`).toEqual([0, 0]);
           await expect.poll(() => coupes(page), note).toEqual([]);
           expect(await caches(page), `rien n'est posé sur l'instrument : ${note}`).toEqual([]);
         }
