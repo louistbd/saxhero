@@ -1,5 +1,6 @@
 /** Les morceaux du jeu, joués sans une faute sur un clavier qui s'arrête à six touches. */
 import { describe, expect, it } from "vitest";
+import { secondVoice } from "../core/duo";
 import { primaryFingering } from "../core/fingerings";
 import { Judge } from "../core/judge";
 import type { Key } from "../core/keys";
@@ -40,6 +41,8 @@ function perform(notes: readonly TimedNote[], limit: Limit, early: number): { mi
     if (down) fingers.press(code, at); else fingers.release(code, at);
     for (const e of judge.input(at / 1000, fingers.state)) if (e.type === "miss") missed.push(notes[e.note]!.midi);
   });
+  // Comme au début d'une partie : le juge sait que les doigts sont levés. Un do♯ se joue ainsi.
+  judge.input(-1, fingers.state);
   const end = notes.at(-1)!.end + 0.2;
   let m = 0;
   for (let t = Math.min(0, moves[0]!.at); t < end; t += 0.01) {
@@ -51,8 +54,10 @@ function perform(notes: readonly TimedNote[], limit: Limit, early: number): { mi
 }
 
 describe("un clavier qui s'arrête à six touches", () => {
-  it.each(SONGS.map((song) => [song.title, song] as const))("laisse jouer tout le morceau : %s", (_, song) => {
-    const { notes } = makeTimeline(compileScore(song), 1);
-    for (const limit of ["muet", "premières"] as const) for (const early of [0, -0.04]) expect(perform(notes, limit, early), `${limit}, ${early}`).toEqual({ missed: [], wrong: 0 });
+  it.each(SONGS.map((song) => [song.title, song] as const))("laisse jouer tout le morceau, et sa deuxième voix : %s", (_, song) => {
+    for (const part of [song, secondVoice(song, "trompette")]) {
+      const { notes } = makeTimeline(compileScore(part), 1);
+      for (const limit of ["muet", "premières"] as const) for (const early of [0, -0.04]) expect(perform(notes, limit, early), `${part.lead ? "deuxième voix, " : ""}${limit}, ${early}`).toEqual({ missed: [], wrong: 0 });
+    }
   });
 });
