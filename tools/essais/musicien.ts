@@ -76,6 +76,14 @@ export async function fauxMicro(page: Page, { refus, micros = ["Micro d'essai"] 
     let sons: OscillatorNode[] = [];
     const pistes: MediaStreamTrack[] = [];
     const entree = (): GainNode => (bouche ??= new GainNode(jeu!, { gain: 0.3 }));
+    /** Le souffle de la pièce, 80 décibels sous le plus fort : un vrai micro n'entend jamais un silence parfait. */
+    const piece = (): AudioBufferSourceNode => {
+      const bruit = new AudioBuffer({ length: 2 * jeu!.sampleRate, sampleRate: jeu!.sampleRate });
+      bruit.copyToChannel(Float32Array.from({ length: bruit.length }, () => (Math.random() * 2 - 1) * 3e-4), 0);
+      const source = new AudioBufferSourceNode(jeu!, { buffer: bruit, loop: true });
+      source.start();
+      return source;
+    };
     // Les harmoniques d'une anche : ni sinus, ni fondamentale trop forte.
     const anche = (): PeriodicWave => jeu!.createPeriodicWave(new Float32Array(9), Float32Array.from([0, 0.55, 0.8, 0.5, 0.42, 0.3, 0.2, 0.12, 0.08]));
     window.musicien = {
@@ -110,6 +118,8 @@ export async function fauxMicro(page: Page, { refus, micros = ["Micro d'essai"] 
         if (window.musicien.refus) throw new DOMException("Refusé pour l'essai", window.musicien.refus);
         const sortie = jeu!.createMediaStreamDestination();
         entree().connect(sortie);
+        // Sans rien de branché entre deux notes, Safari n'alimente plus le flux : la fin d'une note y reste, et ne sort qu'avec la suivante.
+        if (!avant) piece().connect(entree());
         avant ??= temoin(entree());
         pistes.push(sortie.stream.getAudioTracks()[0]!);
         return sortie.stream;
