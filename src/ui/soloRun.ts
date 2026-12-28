@@ -269,7 +269,9 @@ export class SoloRun {
   /** Récrit la page si une note a changé : la graver coûte cher. */
   #write(played: Parameters<typeof writeDown>[0]): void {
     const { song } = this.options;
-    const notes = writeDown(played, song);
+    // Sur la musique du joueur, les temps ne durent pas tous autant : on compte en temps, pas en secondes.
+    const even = (t: number): number => (this.#band.beat(t) * 240) / (song.beatUnit * song.bpm);
+    const notes = writeDown(played.map((n) => ({ ...n, start: even(n.start), end: even(n.end) })), song);
     if (notes.length === this.notes.length && notes.every((n, i) => { const old = this.notes[i]!; return n.midi === old.midi && n.tick === old.tick && n.ticks === old.ticks; })) return;
     this.notes = notes;
     this.page = this.#engraved();

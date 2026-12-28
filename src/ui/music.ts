@@ -140,7 +140,7 @@ export function musicScreen(app: App, { file: first, lost, again }: Asked = {}):
       tune = recordedTune(heard, now, file, app.instrument) as RecordedTune;
       song = tuneSong(tune);
       const { measures, notes } = compileScore(song);
-      summary.textContent = `${about(song)} ${measures.length} mesures, ${notes.length} notes${knowsChords(song) ? ", et les accords" : ""}.`;
+      summary.textContent = `${about(song)} ${measures.length} mesures, ${notes.length} notes${knowsChords(song) ? ", et les accords pour improviser" : ""}.`;
       if (playing) play();
     }
     /** Le fichier se garde seulement quand le morceau sert à quelque chose. */

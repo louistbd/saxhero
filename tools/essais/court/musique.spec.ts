@@ -4,6 +4,7 @@ import { wav } from "../../../src/audio/wav";
 import type { SongSource } from "../../../src/core/notation";
 import { RATE } from "../../../src/core/pulse";
 import { band } from "../../../src/core/sound.fixture";
+import type { SoloRun } from "../../../src/ui/soloRun";
 import { bilan, expect, ouvrir, robot, test } from "../aides";
 
 /** Huit mesures à nous, à 120 : le petit orchestre des tests, et un air en hauteurs réelles. */
@@ -46,7 +47,7 @@ test("une chanson déposée s'écoute, s'écrit, se joue, et reste là après re
   await expect(page.getByRole("button", { name: "Arrêter" })).toBeVisible();
   await page.getByRole("button", { name: "Ajouter au jeu" }).click();
   await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port");
-  await expect(page.getByLabel("En duo")).toBeHidden();
+  await expect(page.locator(".morceau.choisi .mode.improviser")).toBeVisible();
 
   // Le morceau n'emporte que les temps et les notes ; le son est rangé à part, entier.
   const { recording, tune } = await garde(page);
@@ -64,6 +65,38 @@ test("une chanson déposée s'écoute, s'écrit, se joue, et reste là après re
   await robot(page);
   const { justesse, ratees } = await bilan(page, 40_000);
   expect([justesse, ratees]).toEqual([100, 0]);
+});
+
+test("sur sa musique aussi, un solo s'invente et se garde ; les accords s'impriment", async ({ page }) => {
+  await ouvrir(page, { reglages: { previews: false } });
+  await ecouter(page);
+  await expect(page.locator(".resume")).toContainText("et les accords pour improviser");
+  await page.getByRole("button", { name: "Toutes" }).click();
+  await page.getByRole("button", { name: "Ajouter au jeu" }).click();
+
+  // Un solo : l'accord du moment, ce qu'on joue, puis le solo posé sur la même musique.
+  await page.locator(".morceau.choisi .mode.improviser").click();
+  await expect(page.locator(".jeu.improviser")).toBeVisible();
+  const solo = (): Promise<{ accord: string; notes: number[] }> => page.evaluate(() => {
+    const run = window.saxhero.run() as unknown as SoloRun;
+    return { accord: run.harmony.name, notes: run.page.score.notes.map((n) => n.midi) };
+  });
+  await page.waitForFunction(() => window.saxhero.run().time > 2.2, undefined, { polling: 10, timeout: 20_000 });
+  expect((await solo()).accord).toBe("ré");
+  await page.keyboard.press("KeyS", { delay: 400 });
+  await expect.poll(async () => (await solo()).notes).toEqual([71]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Terminer" }).click();
+  await page.locator(".etiquette").getByRole("button", { name: "Garder le solo" }).click();
+  await expect(page.locator(".etiquette")).toContainText("« Rue du port, mon solo » est maintenant dans « Mes partitions ».");
+  await page.locator(".etiquette").getByRole("button", { name: "Jouer ce solo" }).click();
+  await expect(page.locator(".jeu.jouer h1")).toHaveText("Rue du port, mon solo");
+  expect(await page.evaluate(() => { const { song, notes } = window.saxhero.run().timeline.score; return [notes.map((n) => n.midi), window.saxhero.app.audio.music === song.recording!.id]; })).toEqual([[71], true]);
+  await page.keyboard.press("Escape");
+  await page.locator(".etiquette").getByRole("button", { name: "Quitter" }).click();
+
+  await page.getByRole("button", { name: "Imprimer la partition" }).click();
+  await expect(page.getByLabel("Accords")).toBeChecked();
 });
 
 test("une musique perdue se redemande ; un autre fichier est refusé", async ({ page }) => {

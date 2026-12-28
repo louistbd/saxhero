@@ -89,7 +89,7 @@ export function improviseScreen(app: App, song: SongSource): Screen {
     stage.reset();
     el.classList.add("bilan-ouvert");
     const { notes, inside } = run.summary;
-    if (notes === 0) return panel.open("Ton solo", h("p", {}, "L'orchestre a joué, mais pas une note de toi. Une seule suffit pour commencer : prends-en une grise, et tiens-la."),
+    if (notes === 0) return panel.open("Ton solo", h("p", {}, song.recording ? "Ta musique" : "L'orchestre", " a joué, mais pas une note de toi. Une seule suffit pour commencer : prends-en une grise, et tiens-la."),
       h("div", { class: "modes" }, button("Recommencer", restart, true), button("Quitter", leave)));
     panel.open("Ton solo",
       h("p", { class: "total" }, h("strong", {}, String(notes)), `${notes > 1 ? "notes" : "note"}, dont ${inside} avec l'accord`),

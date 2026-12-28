@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { arrange } from "../audio/band";
 import { SONGS } from "../songs";
 import { chordsOf, harmonyAt, harmonyOf, inChord, keptSolo, soloSong } from "./chorus";
-import { INSTRUMENTS } from "./instruments";
+import { INSTRUMENTS, instrumentOf } from "./instruments";
 import { compileScore, TICKS, type SongSource } from "./notation";
 import { frenchName, pitchToMidi } from "./pitch";
 import { isMine } from "./sheetSong";
 import type { TuneNote } from "./transcribe";
+import { REALS } from "./real";
 import { songFor } from "./transpose";
+import { readTune, tuneSong } from "./tune";
 
 const { sax, trompette } = INSTRUMENTS;
 const grid = (chords: string, more: Partial<SongSource> = {}): SongSource => {
@@ -194,6 +196,22 @@ describe("un solo gardé", () => {
     expect(mine.level).toBe("Facile");
     expect(mine.preview.from).toBe(2);
     expect(mine.preview.to).toBeLessThanOrEqual(compileScore(mine).measures.length);
+  });
+  it("sur la musique du joueur, il reste sur elle : à la trompette ou au ténor, les mêmes sons", () => {
+    const beats = Array.from({ length: 41 }, (_, i) => 1 + i / 2);
+    const recording = { id: "abc", file: "a.mp3", seconds: 60, gain: 1, cents: 0, beats, chords: beats.slice(1).map((_, i) => (i % 8 < 4 ? "C" : "G7")) };
+    const source = tuneSong({ title: "Ma chanson", beats: 4, bpm: 120, style: "soul", times: 1, swing: 0.5, notes: [{ midi: 69, tick: 0, ticks: 48 }, { midi: 71, tick: 7 * 192, ticks: 192 }], recording });
+    const sounds = (s: SongSource): number[] => compileScore(s).notes.map((n) => (n.midi + instrumentOf(s).transposition) % 12);
+    for (const there of [source, songFor(source, "trompette"), songFor(source, "sax", REALS.tenor.player.transposition)]) {
+      const line = [0, 48, 96].map((tick, i) => ({ midi: [74, 76, 78][i]!, tick, ticks: 48 }));
+      const played = line.map((n) => (n.midi + instrumentOf(there).transposition) % 12);
+      const mine = keptSolo(there, line, ["Ma chanson, mon solo"]);
+      expect([isMine(mine), mine.title, mine.credit, mine.mood]).toEqual([true, "Ma chanson, mon solo 2", "Joué par toi", "Ton solo"]);
+      expect(mine.recording!.id).toBe("abc");
+      expect(mine.recording!.chords!.slice(0, 5)).toEqual(["C", "C", "C", "C", "G7"]);
+      for (const id of ["sax", "trompette"] as const) expect(sounds(songFor(mine, id))).toEqual(played);
+      expect(readTune(JSON.parse(JSON.stringify(mine.tune)))).toEqual(mine.tune);
+    }
   });
   it("se joue aussi à la trompette", () => {
     const there = songFor(keptSolo(song("georgia"), solo), "trompette");

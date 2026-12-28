@@ -74,6 +74,7 @@ et elle a ses propres records. Avec un ami qui joue du même instrument que toi,
 Le quatrième bouton de chaque morceau. L'orchestre joue, la page est blanche, et c'est toi qui inventes la mélodie. En gris, les notes
 qui vont avec l'accord du moment, et comment les faire. Les autres sont permises : ici, rien n'est faux. Ce que tu joues s'écrit sur la page.
 À la fin, réécoute-toi, garde le son, ou garde ton solo dans « Mes partitions » pour le rejouer comme un vrai morceau.
+Ça marche aussi sur une chanson à toi, ajoutée avec « Ta musique ».
 
 ## Imprimer la partition
 

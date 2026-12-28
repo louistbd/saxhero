@@ -5,8 +5,10 @@ import { compileScore, parseChords, TICKS, type Score, type SongSource } from ".
 import { frenchName, parsePitch, pitchText, pitchToMidi, type Pitch } from "./pitch";
 import { idOf, layNotes } from "./sheetSong";
 import { fifthsUp, namePitch, placeOf, spell } from "./spelling";
+import { recordedSong, type RecordedTune } from "./recorded";
 import { shortTitle } from "./text";
 import type { TuneNote } from "./transcribe";
+import { translator } from "./tune";
 
 export interface ChordNote {
   readonly midi: number;
@@ -124,6 +126,15 @@ function soloTitle(title: string, taken: readonly string[]): string {
   }
 }
 
+/** Sur la musique du joueur, le solo reste posé sur elle : c'est un air de plus sur le même disque, avec les mêmes sons quel que soit l'instrument. */
+function overRecording(song: SongSource, { notes }: Pick<Score, "notes">, title: string): SongSource {
+  const { beats, bpm, style, swing, instrument } = song;
+  const recording = song.recording!;
+  const { keep } = translator({ recording, ...(instrument && { instrument }) }, instrumentOf(song));
+  const air = notes.map(({ midi, tick, ticks }) => ({ midi: keep(midi), tick, ticks }));
+  return recordedSong({ title, beats, bpm, style, swing, times: 1, notes: air, recording, ...(instrument && { instrument }) } as RecordedTune);
+}
+
 /** Mesures d'extrait, à l'accueil. */
 const EXCERPT = 8;
 /** Le solo devient un morceau du joueur : il se rejoue, s'apprend et s'écoute comme les autres. Il lui faut au moins une note. */
@@ -131,6 +142,7 @@ export function keptSolo(song: SongSource, notes: readonly TuneNote[], taken: re
   const { tune: _, genre: __, playedBy: ___, ...rest } = soloSong(song, notes);
   const title = soloTitle(song.title, taken);
   const score = compileScore(rest);
+  if (song.recording) return { ...overRecording(song, score, title), credit: "Joué par toi", mood: "Ton solo" };
   const from = score.notes[0]!.measure + 1;
   const mine: SongSource = {
     ...rest, id: idOf(song.style, title + rest.melody), title, credit: "Joué par toi", mood: "Ton solo", preview: { from, to: Math.min(score.measures.length, from + EXCERPT - 1) },

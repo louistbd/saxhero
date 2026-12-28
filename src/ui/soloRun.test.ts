@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { primaryFingering } from "../core/fingerings";
 import { INSTRUMENTS } from "../core/instruments";
 import { compileScore, TICKS, type SongSource } from "../core/notation";
+import { tuneSong } from "../core/tune";
 import { SONGS } from "../songs";
 import { fakeAudio, type FakeAudio } from "./audio.fixture";
 import { SoloRun, type SoloOptions } from "./soloRun";
@@ -77,6 +78,24 @@ describe("improviser", () => {
     expect(written(solo)).toEqual(["69@4+1"]);
     until(solo, audio, 5, line.slice(1));
     expect(written(solo)).toEqual(["69@4+1", "71@5+1", "73@6+2"]);
+  });
+
+  it("sur la musique du joueur, les notes tombent sur les temps du disque, même s'il accélère", () => {
+    const beats = Array.from({ length: 33 }, (_, i) => 0.3 + i * 0.55 - i * i * 0.003);
+    const music = tuneSong({
+      title: "À moi", beats: 4, bpm: Math.round((60 * 32) / (beats[32]! - beats[0]!)), style: "soul", times: 1, swing: 0.5, notes: [{ midi: 69, tick: 0, ticks: 48 }, { midi: 69, tick: 5 * 192, ticks: 192 }],
+      recording: { id: "a", file: "a.mp3", seconds: 40, gain: 1, cents: 0, beats, chords: beats.slice(1).map((_, i) => (i % 8 < 4 ? "C" : "G7")) },
+    });
+    const { audio, solo } = setup({ song: music });
+    solo.start();
+    const band = audio.bands[0]!;
+    expect(band).toMatchObject({ countInBeats: 4, melody: false });
+    // Le décompte bat à la vitesse du disque.
+    expect(band.startAt - audio.now).toBeCloseTo(4 * 0.55, 0);
+    const at = (beat: number): number => band.timeline.seconds(beat * TICKS);
+    const line = [[69, 1, 1], [71, 2, 0.5], [73, 2.5, 1.5], [74, 17, 1], [76, 18, 0.5], [78, 18.5, 0.5], [74, 27, 2]].flatMap(([midi, beat, long]) => note(midi!, at(beat!), at(beat! + long!) - at(beat!) - 0.03));
+    until(solo, audio, at(31), line);
+    expect(written(solo)).toEqual(["69@1+1", "71@2+0.5", "73@2.5+1.5", "74@17+1", "76@18+0.5", "78@18.5+0.5", "74@27+2"]);
   });
 
   it("les notes de l'accord passent au vert, les autres restent noires : il n'y a pas de fausse note", () => {

@@ -1,4 +1,5 @@
 /** Le choix du morceau, comme dans un jeu de rythme : la liste à droite, le canard qui le joue à gauche. */
+import { knowsChords } from "../core/chorus";
 import { hasSecondVoice, partKey } from "../core/duo";
 import { factsOf } from "../core/effort";
 import { goalOf, ownsHat } from "../core/hats";
@@ -49,8 +50,8 @@ const FILTERS: readonly Filter[] = [
   { name: "Coltrane", what: "Ce que John Coltrane a enregistré", keep: (s) => s.playedBy?.includes("John Coltrane") ?? false, note: own("Giant Steps, Blue Train") },
   { name: "À moi", what: "Tes partitions", keep: isMine },
 ];
-/** Sur la musique du joueur, le jeu ne connaît pas les accords : on ne peut pas y improviser. */
-const offered = ({ recording }: SongSource): typeof MODES => (recording ? MODES.filter(({ mode }) => mode !== "improviser") : MODES);
+/** Improviser demande des accords : sur une musique du joueur, l'oreille du jeu ne les a pas toujours trouvés. */
+const offered = (song: SongSource): typeof MODES => (knowsChords(song) ? MODES : MODES.filter(({ mode }) => mode !== "improviser"));
 let filtered = FILTERS[0]!;
 /** Ce que le joueur a tapé dans « Chercher ». */
 let query = "";

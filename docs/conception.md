@@ -196,7 +196,9 @@ le joueur s'y écrit.
 - Au bilan, le nombre de notes, combien vont avec leur accord, et un conseil. Le solo se réécoute avec l'orchestre et se garde en fichier son.
 - **Garder le solo** le range dans « Mes partitions », avec les accords et l'orchestre du morceau. On peut alors le jouer, l'apprendre ou le
   travailler comme les autres, au saxophone ou à la trompette (`src/ui/soloRun.ts`).
-- Sur la musique du joueur, le bouton n'est pas là : le jeu n'en connaît pas les accords.
+- Sur la musique du joueur aussi, avec les accords que le jeu y a trouvés à l'oreille. Ce qu'on joue se range sur les vrais temps de la
+  chanson, même quand elle ralentit, et le solo gardé reste posé sur elle. Une chanson ajoutée avant n'a pas d'accords, donc pas le bouton :
+  la déposer à nouveau suffit.
 
 ## En duo
 
