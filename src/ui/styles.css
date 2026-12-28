@@ -528,7 +528,7 @@ progress::-moz-progress-bar { background: var(--or); }
 .micro .pas { gap: 1.3rem; }
 .micro .pas h2 { max-width: 44rem; }
 .aide-pas { max-width: 38rem; min-height: 3.4rem; color: #fff; font-size: 1.25rem; font-weight: 800; line-height: 1.35; text-wrap: balance; -webkit-text-stroke: .28em var(--encre); paint-order: stroke fill; stroke-linejoin: round; }
-.cadran { width: 25rem; height: 14rem; border-radius: 1.8rem; border: .34rem solid var(--encre); background: var(--papier); box-shadow: 0 .7rem 0 var(--encre); }
+.cadran { width: 25rem; height: 14rem; margin-bottom: .7rem; border-radius: 1.8rem; border: .34rem solid var(--encre); background: var(--papier); box-shadow: 0 .7rem 0 var(--encre); }
 .micro .modes { justify-content: center; }
 .micro .modes .mode { padding: 1rem 1.5rem .9rem; font-size: 1.5rem; }
 .autres { min-height: 2.6rem; }
