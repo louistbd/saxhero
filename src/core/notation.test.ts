@@ -128,6 +128,8 @@ describe("accords", () => {
   it("lit fondamentale et notes", () => {
     expect(parseChords("Bb7")).toEqual({ root: 10, bass: 10, intervals: [0, 4, 7, 10] });
     expect(parseChords("C/E").bass).toBe(4);
+    // La basse et le piano cherchent la quinte à la troisième place, dans tous les accords.
+    expect(parseChords("C13").intervals).toEqual([0, 4, 7, 10, 14, 21]);
     expect(() => parseChords("Hz")).toThrow();
   });
 });

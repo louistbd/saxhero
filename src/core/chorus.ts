@@ -33,6 +33,7 @@ const FIFTHS: Readonly<Record<number, number>> = { 0: 0, 3: -3, 4: 4, 6: -6, 7: 
 /** Du sol♭ au la♯ : ni mi♯, ni si♯, ni do♭, ni fa♭, qui seraient compliqués pour rien. */
 const nameAt = (place: number): string => spell(place, -6, 10);
 const NINTH = 14;
+const THIRTEENTH = 21;
 /** Une fondamentale écrite comme dans le ton du morceau, du second degré baissé au quatrième haussé : en fa, ré♭ et non do♯. */
 function inKey(place: number, fifths: number): number {
   let p = place;
@@ -52,8 +53,9 @@ function readChord(symbol: string, { id, transposition }: Instrument, fifths: nu
   const { root: real, intervals } = parseChords(symbol);
   const pitchClass = (interval: number): number => (((real - transposition + interval) % 12) + 12) % 12;
   const tones = new Map(intervals.map((i) => [pitchClass(i), nameAt(root + FIFTHS[i]!)]));
-  // Quatre notes suffisent : la neuvième sonne bien, mais elle se trouve toute seule.
-  const shown = intervals.length > 4 ? intervals.filter((i) => i !== NINTH) : intervals;
+  // Quatre notes suffisent : la neuvième sonne bien, mais elle se trouve toute seule. Dans une treizième, la quinte laisse aussi sa place.
+  const spare = intervals.includes(THIRTEENTH) ? [NINTH, 7] : [NINTH];
+  const shown = intervals.length > 4 ? intervals.filter((i) => !spare.includes(i)) : intervals;
   const notes = shown.map((interval): ChordNote => {
     const midi = EASY[id] + ((((pitchClass(interval) - EASY[id]) % 12) + 12) % 12);
     return { midi, pitch: written(tones.get(midi % 12)!, midi) };

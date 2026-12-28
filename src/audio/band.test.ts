@@ -163,6 +163,21 @@ describe("mélodie modèle", () => {
     expect(notes[0]!.end).toBe(notes[1]!.start);
   });
 
+  it.each(["swing", "bossa", "manouche", "nouvelle-orleans", "ragtime", "soul", "funk", "house"] as const)("%s : n'écrit que des notes qui existent, quel que soit l'accord", (style) => {
+    const kinds = ["", "m", "6", "m6", "7", "m7", "maj7", "m7b5", "dim", "dim7", "aug", "9", "13"];
+    const words = ["light", "groove", "shout", "groove+", "groove", "break", "stop", "drums", "groove", "shout+", "groove"];
+    // Chaque accord revient à plusieurs endroits : le piano change de tour d'une mesure à l'autre.
+    const bars = Array.from({ length: 6 }, () => kinds.flatMap((kind) => [`C${kind}`, `F#${kind}`, `Bb${kind} Eb${kind}`])).flat();
+    for (const beats of style === "ragtime" ? [2] : style === "swing" ? [3, 4, 5] : [4]) {
+      const score = compileScore(song({
+        style, beats, chords: bars.join(" | "), melody: bars.map(() => ({ 2: "C5:2", 3: "C5:2.", 4: "C5:1", 5: "C5:2. C5:2" })[beats]).join(" | "),
+        arrangement: bars.map((_, i) => (i === bars.length - 1 ? "end" : words[i % words.length])).join(" | "), sections: [{ name: "A", from: 1, to: bars.length }],
+      }));
+      const lost = arrange(score).filter((e) => e.part !== "drums" && !Number.isFinite(e.midi)).map((e) => `${e.part}, ${beats} temps, ${bars[Math.floor(e.tick / (beats * 48))]}`);
+      expect([...new Set(lost)]).toEqual([]);
+    }
+  });
+
   it("trouve toujours une main pour un accord, même sans place pour la tierce en bas", () => {
     for (const root of ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"])
       for (const kind of ["", "m", "6", "m6", "7", "m7", "maj7", "m7b5", "dim7", "aug", "9", "13"])

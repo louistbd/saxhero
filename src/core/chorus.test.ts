@@ -42,6 +42,13 @@ describe("les notes d'un accord", () => {
     expect(names("A7")).toBe("mi fa♯ la♯ do♯");
   });
 
+  it("d'une treizième : la fondamentale, la tierce, la septième et la treizième ; la quinte et la neuvième vont aussi avec elle", () => {
+    expect(names("Ab13")).toBe("ré mi♭ fa la");
+    const chords = harmonyOf(compileScore(grid("Ab13")), sax);
+    const fits = (midi: number): boolean => inChord(chords, { midi, tick: 0, ticks: 48 });
+    expect([62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73].filter(fits)).toEqual([62, 63, 65, 67, 69, 72]);
+  });
+
   it("suivent l'armure du morceau : en fa, l'accord du sixième degré baissé est un ré♭, pas un do♯", () => {
     // Maple Leaf Rag note cet accord « E » en la♭ : à l'alto, le morceau se lit en fa.
     const [h] = harmonyOf(compileScore(grid("E", { fifths: -1 })), sax);
