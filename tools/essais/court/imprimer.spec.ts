@@ -3,11 +3,16 @@ import type { Page } from "@playwright/test";
 import type { SongSource } from "../../../src/core/notation";
 import { SONGS } from "../../../src/songs";
 import { expect, ouvrir, test } from "../aides";
+import { fauxMicro } from "../musicien";
 
 /** `print` ouvre la fenêtre du navigateur : on compte seulement les demandes. */
-async function accueil(page: Page, instrument: "sax" | "trompette"): Promise<void> {
+async function accueil(page: Page, instrument: "sax" | "trompette", vrai?: string): Promise<void> {
   await page.addInitScript(() => { window.print = () => { document.body.dataset["impressions"] = String(Number(document.body.dataset["impressions"] ?? 0) + 1); }; });
-  await ouvrir(page, { vraisMorceaux: true, reglages: { instrument, trumpetWelcomed: true, previews: false } });
+  await ouvrir(page, { vraisMorceaux: true, reglages: { instrument, trumpetWelcomed: true, previews: false, ...(vrai && { real: { [instrument]: { id: vrai, lag: 0.1, cents: 0 } } }) } });
+  if (vrai) {
+    await page.getByRole("button", { name: "Avec ton sax" }).click();
+    await expect(page.locator(".vrai-instrument")).toBeVisible();
+  }
   await page.locator(".morceau-tete").filter({ has: page.getByText("Georgia on My Mind", { exact: true }) }).click();
   await page.getByRole("button", { name: "Imprimer la partition" }).click();
   await expect(page.getByRole("heading", { name: "La partition", level: 1 })).toBeVisible();
@@ -80,6 +85,14 @@ for (const [nom, morceau] of [
   await expect(page.locator(".feuille h2")).toHaveText(morceau.title);
   expect((await lignes(page)).map((l) => l.encre)).toEqual(Array(6).fill(true));
   if (browserName === "chromium") expect(await pages(page)).toBe(1);
+});
+
+test("avec son vrai ténor, la feuille est celle du ténor", async ({ page }) => {
+  await fauxMicro(page);
+  await accueil(page, "sax", "tenor");
+  await expect(page.locator(".feuille")).toContainText("Saxophone ténor");
+  await expect(page).toHaveTitle("Georgia on My Mind, Saxophone ténor");
+  expect((await lignes(page)).every((l) => l.encre)).toBe(true);
 });
 
 test("la partition de la trompette montre ses pistons", async ({ page }) => {
