@@ -21,6 +21,8 @@ export interface Piece {
   readonly cents?: number;
   /** Ampleur du rubato, en secondes. */
   readonly sway?: number;
+  /** Un disque bien étalé : les accords tout à gauche et tout à droite, et plus forts. */
+  readonly wide?: boolean;
 }
 export interface Rendered {
   readonly left: Float32Array;
@@ -35,7 +37,7 @@ export function dice(seed = 7): () => number {
   return () => (s = (s * 48271) % 2147483647) / 2147483647;
 }
 
-export function band({ bpm, beats, bars, swing = 0.5, melody = [], loud = 1.4, roots = [36, 41, 43, 36], drums = true, start = 0.4, cents = 0, sway = 0 }: Piece): Rendered {
+export function band({ bpm, beats, bars, swing = 0.5, melody = [], loud = 1.4, roots = [36, 41, 43, 36], drums = true, start = 0.4, cents = 0, sway = 0, wide = false }: Piece): Rendered {
   const total = bars * beats * TICKS;
   const seconds = (tick: number): number => {
     const t = (swingTick(tick, swing) / TICKS) * (60 / bpm);
@@ -73,7 +75,7 @@ export function band({ bpm, beats, bars, swing = 0.5, melody = [], loud = 1.4, r
     tone(root, seconds(at), seconds(at + (beats - 1) * TICKS), 0.12, [1, 0.5, 0.25, 0.1], 1.5, 0);
     for (let beat = 0; beat < beats; beat++) {
       const tick = at + beat * TICKS;
-      if (beat > 0) for (const step of [24, 28, 31]) tone(root + step, seconds(tick), seconds(tick + TICKS * 0.6), 0.03, [1, 0.4, 0.2], 4, step === 28 ? -0.5 : 0.5);
+      if (beat > 0) for (const step of [24, 28, 31]) tone(root + step, seconds(tick), seconds(tick + TICKS * 0.6), wide ? 0.07 : 0.03, [1, 0.4, 0.2], 4, (step === 28 ? -1 : 1) * (wide ? 1 : 0.5));
       if (!drums) continue;
       if (beat % 2 === 0) tone(28, seconds(tick), seconds(tick) + 0.12, 0.35, [1], 25, 0);
       else noise(seconds(tick), 0.12, 0.3, 0.6);

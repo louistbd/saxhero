@@ -1,3 +1,5 @@
+import type { Hush } from "./hush";
+
 /** La musique du joueur, derrière ses notes. Le fichier reste dans son navigateur ; le morceau n'en garde que ce qui suit. */
 export interface Recording {
   /** Empreinte du fichier : c'est elle qui le retrouve. */
@@ -14,6 +16,8 @@ export interface Recording {
   readonly cents: number;
   /** L'accord de chaque temps, en sons réels, tel que l'oreille du jeu l'a trouvé. Absent : on ne les connaît pas. */
   readonly chords?: readonly string[];
+  /** De quoi baisser celui qui joue l'air. Absent : le disque est en mono, ou le morceau date d'avant. */
+  readonly hush?: Hush;
 }
 
 /** Un disque trop haut se joue un rien moins vite : il sonne alors juste avec l'instrument du joueur. */

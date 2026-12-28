@@ -2,6 +2,7 @@
 import { knowsChords } from "../core/chorus";
 import { BANDS, canCover, cover, recordKey } from "../core/cover";
 import { hasSecondVoice } from "../core/duo";
+import { canHush, hushed } from "../core/hush";
 import { factsOf } from "../core/effort";
 import { goalOf, ownsHat } from "../core/hats";
 import type { SongSource } from "../core/notation";
@@ -80,8 +81,8 @@ export function homeScreen(app: App): Screen {
   /** Les morceaux dans l'ordre du filtre. */
   let order: readonly number[] = songs.map((_, i) => i);
   const inDuo = (song: SongSource): boolean => app.settings.duo && hasSecondVoice(song);
-  /** Les mêmes, chacun avec l'orchestre que le joueur lui a choisi. */
-  const played = songs.map((song) => cover(song, app.settings.bands[song.id]));
+  /** Les mêmes, chacun avec l'orchestre que le joueur lui a choisi ; sur sa propre musique, avec ou sans la voix. */
+  const played = songs.map((song) => hushed(cover(song, app.settings.bands[song.id]), app.settings.hushed.includes(song.id)));
   /** Le morceau choisi, écrit pour l'instrument du joueur, qui y tient la deuxième voix s'il joue en duo. */
   const chosenSong = (): SongSource => (inDuo(songs[chosen]!) ? app.duet(played[chosen]!) : app.fit(played[chosen]!));
   const preview = createPreview(app);
@@ -115,9 +116,19 @@ export function homeScreen(app: App): Screen {
     showFacts(chosen);
     preview.play(chosenSong());
   }
+  const quiet = toggle("Baisser la voix", false, (on) => {
+    const { id } = songs[chosen]!;
+    app.audio.effect("valider");
+    app.update({ hushed: [...app.settings.hushed.filter((other) => other !== id), ...(on ? [id] : [])] });
+    played[chosen] = hushed(songs[chosen]!, on);
+    preview.play(chosenSong());
+  });
+  quiet.title = "Comme au karaoké : la voix, ou l'instrument qui joue l'air, passe derrière toi.";
+  /** Ce que fait la touche O : l'orchestre d'un morceau du jeu, la voix d'une musique à soi. */
+  const whatO = h("span", {});
   /** Qui fait quoi en duo. Sur la musique du joueur, c'est elle qui a l'air. */
   const roles = ({ recording }: SongSource): string => `${recording ? "Ta musique garde" : `${partner} joue`} l'air, et toi la deuxième voix.`;
-  const foot = h("div", { class: "quoi" }, what, band, duo, h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("valider"); app.show(printScreen(played[chosen]!, inDuo(songs[chosen]!))); } }, "Imprimer la partition"));
+  const foot = h("div", { class: "quoi" }, what, band, quiet, duo, h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("valider"); app.show(printScreen(played[chosen]!, inDuo(songs[chosen]!))); } }, "Imprimer la partition"));
 
   const cards = songs.map((song, i) => {
     // La médaille est celle de l'instrument. Le chapeau, lui, se gagne avec n'importe lequel.
@@ -195,7 +206,7 @@ export function homeScreen(app: App): Screen {
     list,
     h("section", { class: "choix" }, instrument.el, hands,
       app.real ? h("div", { class: "vrai-instrument" }, h("b", {}, realName(app.real.id)), h("button", { type: "button", class: "lien", onclick: go(microScreen) }, "Régler")) : voice.el),
-    h("p", { class: "aide-touches" }, h("kbd", {}, "V"), " instrument ", ...(app.real ? [] : [h("kbd", {}, "X"), h("kbd", {}, "C"), " son "]), h("kbd", {}, "O"), " orchestre ", h("kbd", {}, "D"), " duo ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
+    h("p", { class: "aide-touches" }, h("kbd", {}, "V"), " instrument ", ...(app.real ? [] : [h("kbd", {}, "X"), h("kbd", {}, "C"), " son "]), h("kbd", {}, "O"), whatO, h("kbd", {}, "D"), " duo ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
     status);
 
   function filter(f: Filter): void {
@@ -235,6 +246,8 @@ export function homeScreen(app: App): Screen {
       band.replaceChildren(...bandsFor(song).map((style) => h("option", { value: style }, STYLES.find(([key]) => key === style)![1])));
       band.value = played[chosen]!.style;
     }
+    quiet.querySelector("input")!.checked = played[chosen]!.hush === true;
+    whatO.textContent = canHush(song) ? " voix " : " orchestre ";
     pick(buttons[mode]!.hidden ? 0 : mode);
     center(!app.calm);
     wear(el, themeOf(song));
@@ -251,6 +264,8 @@ export function homeScreen(app: App): Screen {
     const { length } = offered(songs[chosen]!);
     mode = (i + length) % length;
     buttons.forEach((b, k) => b.classList.toggle("choisi", k === mode));
+    // En duo, c'est la voix du disque qui joue l'air : elle reste.
+    quiet.hidden = !canHush(songs[chosen]!) || inDuo(songs[chosen]!);
     what.textContent = inDuo(songs[chosen]!) && MODES[mode]!.mode !== "improviser" ? roles(songs[chosen]!) : `${MODES[mode]!.what}.`;
   }
 
@@ -275,6 +290,7 @@ export function homeScreen(app: App): Screen {
     }
     if (e.code === "KeyO") {
       if (down && !e.repeat && !band.hidden) chooseBand(band.options[(band.selectedIndex + 1) % band.options.length]!.value as Style);
+      if (down && !e.repeat && !quiet.hidden) quiet.querySelector("input")!.click();
       return true;
     }
     if (e.code === "KeyD") {

@@ -328,6 +328,13 @@ Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. 
   les morceaux du jeu et d'autres versions, tous joués par l'ordinateur, jamais un disque. Contrôle sur des morceaux qu'il n'avait jamais
   entendus : la fondamentale est juste huit temps sur dix en jazz, neuf sur dix sur des suites simples. Sur de vrais disques, ce n'est pas
   mesuré. Les accords s'impriment avec la partition, et ils aident à choisir l'armure : juste 95 fois sur 100, au lieu de 90 avec l'air seul.
+- **Baisser la voix** (`src/core/hush.ts`), comme au karaoké, pour prendre la place du chanteur. Sur un disque en stéréo, chaque musicien a sa
+  place entre la gauche et la droite. En écoutant le fichier, le jeu regarde d'où viennent les harmoniques de l'air : là se tient le soliste,
+  presque toujours au milieu. Entre 170 Hz et 7 kHz, un filtre ne garde que ce qui sonne ailleurs. La basse et les cymbales passent telles
+  quelles, et ce qui reste remonte un peu. C'est un interrupteur sur la carte du morceau (touche O), gardé morceau par morceau. Il n'apparaît
+  pas sur un disque en mono, où tout vient du même endroit, ni en duo, où c'est la voix qui joue l'air. Contrôle sur une vraie chanson dont on a
+  les pistes séparées : la voix baisse de 12 dB, le reste de moins de 2, et la musique reste à l'heure à un échantillon près, même au ralenti.
+  Limites : l'écho de la voix reste, et un instrument placé au même endroit qu'elle baisse avec elle.
 - **Accords trouvés seuls** (`src/core/harmony.ts`) : pour un air sans grille (MIDI, morceau créé, partition sans accords), le jeu
   cherche la suite d'accords la plus probable, d'après les habitudes des grilles du jeu (`tools/apprendre-accords.mjs`). Avec un
   accompagnement à écouter, neuf temps sur dix retrouvent le bon accord ; avec le sax seul, un peu moins d'un sur deux : une autre grille, qui sonne avec l'air.

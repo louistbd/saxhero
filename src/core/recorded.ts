@@ -1,6 +1,7 @@
 /** Fait d'un enregistrement un morceau du jeu : une partition posée sur les vrais temps de la musique. L'orchestre, c'est elle. */
 import { chordsHeard } from "./chordEar";
 import type { Heard } from "./ear";
+import type { Hush } from "./hush";
 import { effortOf, levelFor } from "./effort";
 import { INSTRUMENTS, type Instrument, type InstrumentId } from "./instruments";
 import { parseChords, TICKS, type Section, type SongSource } from "./notation";
@@ -28,6 +29,8 @@ export interface Listening {
   readonly attacks: Float64Array;
   /** Ce qui sonne dans chaque registre : de quoi trouver les accords, une fois les mesures choisies. */
   readonly tones: Float32Array;
+  /** De quoi baisser celui qui joue l'air, s'il a sa place à lui. */
+  readonly hush?: Hush | undefined;
 }
 
 export type Amount = "peu" | "moyen" | "toutes";
@@ -100,7 +103,7 @@ const fine = (seconds: number): number => Math.round(seconds * 10000) / 10000;
 
 /** La partition d'un enregistrement, avec les réglages du joueur. */
 export function recordedTune(heard: Listening, wish: Wish, file: Pick<Recording, "id" | "file">, instrument: InstrumentId): Tune {
-  const { meter, seconds, cents, gain } = heard;
+  const { meter, seconds, cents, gain, hush } = heard;
   const { pace, shift, beats, style } = wish;
   const ruler = rulerOf(heard.beats);
   // Le temps numéro k de la partition, compté depuis un premier temps de mesure.
@@ -128,7 +131,7 @@ export function recordedTune(heard: Listening, wish: Wish, file: Pick<Recording,
     notes: notes.map((n, i) => ({ midi: midis[i]!, tick: n.tick - from * bar, ticks: n.ticks })),
     ...(instrument !== "sax" && { instrument }),
     swing,
-    recording: { ...file, seconds: fine(seconds), gain: fine(gain), cents: Math.round(cents), beats: times, ...(chords && { chords }) },
+    recording: { ...file, seconds: fine(seconds), gain: fine(gain), cents: Math.round(cents), beats: times, ...(chords && { chords }), ...(hush && { hush: { side: fine(hush.side), gain: fine(hush.gain) } }) },
   };
 }
 

@@ -1,5 +1,6 @@
 /** Le son du jeu dans le navigateur. Tout est daté par l'horloge du contexte audio. */
 import { publicFile } from "../files";
+import { filterFor } from "../core/hush";
 import { compileScore, makeTimeline, TICKS } from "../core/notation";
 import { arrange } from "./band";
 import { heardTime, SteadyClock } from "./clock";
@@ -27,14 +28,30 @@ const SLICE = 0.5;
 /** Deux tranches se croisent sur ces quelques échantillons : le raccord ne claque jamais. */
 const SEAM = 64;
 
+/** Le filtre qui baisse le soliste d'un disque. Son retard se rattrape en partant plus tôt. */
+function hush(ctx: BaseAudioContext, side: number, out: AudioNode): { readonly input: AudioNode; readonly lag: number } {
+  const { paths, lag } = filterFor(side, ctx.sampleRate);
+  const filter = ctx.createConvolver();
+  filter.normalize = false;
+  const response = ctx.createBuffer(paths.length, paths[0].length, ctx.sampleRate);
+  paths.forEach((path, i) => response.copyToChannel(path as Float32Array<ArrayBuffer>, i));
+  filter.buffer = response;
+  filter.connect(out);
+  return { input: filter, lag };
+}
+
 /** La musique du joueur, à la place de l'orchestre : d'un trait à sa vitesse, tranche par tranche au ralenti. */
 function planMusic(studio: Studio, r: BandRequest, out: AudioNode): Planned[] {
   const { score, speed } = r.timeline;
-  const { id, gain } = score.song.recording!;
+  const { id, hush: lower, ...recording } = score.song.recording!;
   if (studio.music?.id !== id) return [];
   const { ctx, music: { sound } } = studio;
   const cue = cueOf(r.timeline, r);
   const shape = ctx.createGain();
+  const quiet = score.song.hush && lower;
+  const gain = quiet ? quiet.gain : recording.gain;
+  const { input, lag } = quiet ? hush(ctx, quiet.side, shape) : { input: shape, lag: 0 };
+  const start = cue.at - lag;
   const fade = Math.max(cue.full, cue.fade);
   shape.gain.value = 0;
   shape.gain.setValueAtTime(0, cue.at);
@@ -43,14 +60,14 @@ function planMusic(studio: Studio, r: BandRequest, out: AudioNode): Planned[] {
   shape.gain.linearRampToValueAtTime(0, Math.max(fade + 0.01, cue.end));
   shape.connect(out);
   if (speed === 1)
-    return [{ at: cue.at, late: true, play: (at) => studio.playSound(sound, at, shape, { from: cue.from + (at - cue.at) * cue.pace, rate: cue.pitch, end: cue.end + 0.05 }) }];
+    return [{ at: start, late: true, play: (at) => studio.playSound(sound, at, input, { from: cue.from + (at - start) * cue.pace, rate: cue.pitch, end: cue.end + 0.05 }) }];
 
   const rate = sound.sampleRate;
   const slice = Math.round(SLICE * rate);
   // Les tranches partent sur des échantillons entiers, pour se suivre sans un trou.
-  const first = Math.ceil(cue.at * rate);
+  const first = Math.ceil(start * rate);
   const sides = Array.from({ length: sound.numberOfChannels }, (_, i) => sound.getChannelData(i));
-  const slow = new Stretcher(sides, rate, { ...cue, from: cue.from + (first / rate - cue.at) * cue.pace });
+  const slow = new Stretcher(sides, rate, { ...cue, from: cue.from + (first / rate - start) * cue.pace });
   const seconds = Math.min(cue.end - cue.at, (sound.duration - cue.from) / cue.pace);
   return Array.from({ length: Math.max(0, Math.ceil(seconds / SLICE)) }, (_, k) => ({
     at: (first + k * slice) / rate,
@@ -63,7 +80,7 @@ function planMusic(studio: Studio, r: BandRequest, out: AudioNode): Planned[] {
         }
         part.copyToChannel(side, i);
       });
-      return studio.playSound(part, at, shape);
+      return studio.playSound(part, at, input);
     },
   }));
 }

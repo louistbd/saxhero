@@ -170,5 +170,7 @@ export function secondVoice(song: SongSource, voice: string): SongSource {
       return values.map((v, k) => `${name}:${v}${stop < to || k < values.length - 1 ? "~" : ""}`);
     }).join(" ");
   });
-  return { ...song, lead: { melody: song.melody, ...(!song.recording && { voice }) }, melody };
+  // Sur la musique du joueur, celui qui joue l'air reste : sinon, plus personne ne le jouerait.
+  const { hush: _, ...whole } = song;
+  return { ...whole, lead: { melody: song.melody, ...(!song.recording && { voice }) }, melody };
 }

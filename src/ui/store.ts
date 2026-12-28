@@ -43,6 +43,8 @@ export interface Settings {
   readonly duo: boolean;
   /** L'orchestre choisi pour un morceau, quand ce n'est pas le sien. */
   readonly bands: Readonly<Record<string, Style>>;
+  /** Les morceaux sur sa musique où le joueur a fait baisser la voix. */
+  readonly hushed: readonly string[];
   /** Combien de touches à la fois dit le clavier, d'après son test. Rien : il les dit toutes, ou n'a pas été testé. */
   readonly room: number | undefined;
   /** En jouant, le jeu a compris que ce clavier s'arrête à six touches. */
@@ -73,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   byEar: false,
   duo: false,
   bands: {},
+  hushed: [],
   room: undefined,
   narrow: false,
   welcomed: false,
@@ -143,6 +146,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     byEar: bool(raw["byEar"], d.byEar),
     duo: bool(raw["duo"], d.duo),
     bands: Object.fromEntries(Object.entries(object(raw["bands"])).flatMap(([id, band]) => (isStyle(band) ? [[id, band]] : []))),
+    hushed: Array.isArray(raw["hushed"]) ? raw["hushed"].filter((id) => typeof id === "string") : d.hushed,
     room: isRoom(raw["room"]) ? raw["room"] : d.room,
     narrow: bool(raw["narrow"], d.narrow),
     welcomed: bool(raw["welcomed"], d.welcomed),

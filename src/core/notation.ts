@@ -73,6 +73,8 @@ export interface SongSource {
   readonly tune?: Tune;
   /** La musique du joueur : elle remplace l'orchestre, et la partition suit ses temps. */
   readonly recording?: Recording;
+  /** Sa musique baisse celui qui joue l'air, pour que le joueur prenne sa place (voir `hush.ts`). */
+  readonly hush?: true;
 }
 
 export type NoteValue = 1 | 2 | 4 | 8 | 16 | 32;

@@ -2,6 +2,7 @@
 import { INSTRUMENTS, isInstrument, type Instrument, type InstrumentId } from "./instruments";
 import { compileScore, parseChords, TICKS, type SongSource } from "./notation";
 import { isRecorded, recordedFor, recordedSong } from "./recorded";
+import type { Hush } from "./hush";
 import type { Recording } from "./recording";
 import { isStyle, MOST_TIMES, songFromSheet, type Style } from "./sheetSong";
 import { plainText, shortTitle } from "./text";
@@ -73,15 +74,22 @@ function isChord(value: unknown): value is string {
     return false;
   }
 }
+function readHush(value: unknown): Hush | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { side, gain } = value as Record<string, unknown>;
+  return real(side, 0, Math.PI / 2 + 1e-4) && real(gain, 0, 40) ? { side, gain } : undefined;
+}
 function readRecording(value: unknown): Recording | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { id, file, seconds, beats, gain, cents, chords } = value as Record<string, unknown>;
+  const { id, file, seconds, beats, gain, cents, chords, hush } = value as Record<string, unknown>;
   if (typeof id !== "string" || !/^[a-z0-9]{1,40}$/.test(id) || typeof file !== "string") return undefined;
   if (!real(seconds, 1, LONGEST_MUSIC) || !real(gain, 0, 20) || !real(cents, -100, 100) || !Array.isArray(beats) || beats.length < 2 || beats.length > MOST_BARS * 5) return undefined;
   // Les temps avancent toujours, et restent près du fichier.
   if (!beats.every((b: unknown, i) => real(b, -60, LONGEST_MUSIC + 60) && (i === 0 || b > beats[i - 1]))) return undefined;
   if (chords !== undefined && (!Array.isArray(chords) || chords.length !== beats.length - 1 || !chords.every(isChord))) return undefined;
-  return { id, file: plainText(file).slice(0, 200), seconds, beats: beats as number[], gain, cents, ...(chords !== undefined && { chords: chords as string[] }) };
+  const lower = readHush(hush);
+  if (hush !== undefined && !lower) return undefined;
+  return { id, file: plainText(file).slice(0, 200), seconds, beats: beats as number[], gain, cents, ...(chords !== undefined && { chords: chords as string[] }), ...(lower && { hush: lower }) };
 }
 
 /** Le plus tôt qu'une note commence, en tics : une mesure de levée avant la première. */

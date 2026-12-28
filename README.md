@@ -101,8 +101,12 @@ quelques secondes, trouve les temps, l'air et les accords, et écrit la partitio
 - Le clic le plus fort ne tombe pas sur le premier temps : décale « Premier temps ».
 - L'air n'est pas le bon : corrige les notes, ou joue-le toi-même sur la chanson, le jeu écrit ce que tu joues.
 
+Pour prendre la place du chanteur, comme au karaoké, allume « Baisser la voix » sur la carte du morceau, ou appuie sur O. La voix passe loin
+derrière, sans disparaître tout à fait. Il faut un disque en stéréo : en mono, le bouton n'apparaît pas.
+
 Ça marche mieux quand la voix ou l'instrument est bien devant, avec un rythme net. Les accords sont trouvés à l'oreille : il y a des
-erreurs, surtout en jazz. Une chanson ajoutée avant n'en a pas : dépose-la à nouveau. La chanson reste dans ton navigateur : rien n'est envoyé.
+erreurs, surtout en jazz. Une chanson ajoutée il y a longtemps n'a ni accords, ni « Baisser la voix » : dépose-la à nouveau. La chanson reste
+dans ton navigateur : rien n'est envoyé.
 
 ## Jouer ses propres partitions
 

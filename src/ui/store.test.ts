@@ -26,6 +26,9 @@ describe("réglages", () => {
     expect(parseSettings({}).bands).toEqual({});
     expect(parseSettings({ bands: { georgia: "bossa", lac: "tango", saints: 4, jingle: "house" } }).bands).toEqual({ georgia: "bossa", jingle: "house" });
     for (const broken of [null, "bossa", 3]) expect(parseSettings({ bands: broken }).bands).toEqual({});
+    expect(parseSettings({}).hushed).toEqual([]);
+    expect(parseSettings({ hushed: ["partition-swing-x", 4, null, "partition-soul-y"] }).hushed).toEqual(["partition-swing-x", "partition-soul-y"]);
+    for (const broken of [null, "x", { a: 1 }]) expect(parseSettings({ hushed: broken }).hushed).toEqual([]);
   });
   it("se souvient d'un clavier qui s'arrête à six touches", () => {
     expect([parseSettings({}).room, parseSettings({}).narrow]).toEqual([undefined, false]);

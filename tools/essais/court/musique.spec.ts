@@ -11,11 +11,14 @@ import { bilan, expect, ouvrir, robot, test } from "../aides";
 const AIR = [64, 67, 72, 71, 67, 69, 65, 69, 71, 67, 74, 71, 72, 67, 64, 67, 72].map((midi, i) => ({ midi, tick: (4 + i) * 48, ticks: 44 }));
 const son = band({ bpm: 120, beats: 4, bars: 6, melody: AIR });
 const FICHIER = { name: "Rue du port (Official Video).wav", mimeType: "audio/wav", buffer: Buffer.from(wav([son.left, son.right], RATE, 0.8)) };
+/** Le même, en vraie stéréo : l'air au milieu, les accords tout à gauche et tout à droite. */
+const large = band({ bpm: 120, beats: 4, bars: 6, melody: AIR, wide: true });
+const STEREO = { name: "Rue large.wav", mimeType: "audio/wav", buffer: Buffer.from(wav([large.left, large.right], RATE, 0.8)) };
 
-const deposer = (page: Page): Promise<void> => page.locator(".depot input").setInputFiles(FICHIER);
-async function ecouter(page: Page): Promise<void> {
+const deposer = (page: Page, fichier = FICHIER): Promise<void> => page.locator(".depot input").setInputFiles(fichier);
+async function ecouter(page: Page, fichier = FICHIER): Promise<void> {
   await page.getByRole("button", { name: "Ta musique" }).click();
-  await deposer(page);
+  await deposer(page, fichier);
   await expect(page.getByRole("heading", { name: "Ta partition" })).toBeVisible({ timeout: 40_000 });
 }
 /** Ce qui est rangé dans le navigateur : la taille de chaque fichier. */
@@ -113,6 +116,68 @@ test("sur sa musique aussi : en duo, un solo qui s'invente et se garde, et les a
 
   await page.getByRole("button", { name: "Imprimer la partition" }).click();
   await expect(page.getByLabel("Accords")).toBeChecked();
+});
+
+/** La force de l'air à côté de celle de la basse, note par note, dans le son que fabrique le jeu. */
+const forceDeLAir = (page: Page, baissee: boolean): Promise<number[]> => page.evaluate(async ({ baissee, air }) => {
+  const { app, run } = window.saxhero;
+  const { timeline } = run();
+  const { hush: _, ...song } = timeline.score.song;
+  const score = { ...timeline.score, song: { ...song, ...(baissee && { hush: true as const }) } };
+  const fichier = await app.audio.recordTake({ bands: [{ timeline: { ...timeline, score }, fromTick: 0, toTick: score.ticks, startAt: 0.2, countInBeats: 0, melody: false, metronome: false }], takes: [], seconds: 13 });
+  const son = new DataView(await fichier.arrayBuffer()), cadence = son.getUint32(24, true);
+  /** Force d'une fréquence pendant un quart de seconde, des deux côtés. */
+  const force = (hz: number, debut: number): number => [0, 1].reduce((somme, cote) => {
+    let x = 0, y = 0;
+    for (let i = 0; i < cadence / 4; i++) {
+      const v = son.getInt16(44 + 4 * (Math.round(debut * cadence) + i) + 2 * cote, true);
+      x += v * Math.cos((2 * Math.PI * hz * i) / cadence);
+      y += v * Math.sin((2 * Math.PI * hz * i) / cadence);
+    }
+    return somme + Math.hypot(x, y);
+  }, 0);
+  const hauteur = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
+  return air.map((midi, i) => force(hauteur(midi), 0.2 + 2 + i * 0.5 + 0.12) / force(hauteur([41, 43, 36, 36, 41][Math.floor(i / 4)]!), 0.2 + 2 + Math.floor(i / 4) * 2 + 0.12));
+}, { baissee, air: AIR.map((n) => n.midi) });
+
+test("la voix se baisse comme au karaoké : l'air passe derrière, le reste ne bouge pas, et le jeu s'en souvient", async ({ page }) => {
+  await ouvrir(page, { reglages: { previews: false } });
+  await ecouter(page, STEREO);
+  await page.getByRole("button", { name: "Toutes" }).click();
+  await page.getByRole("button", { name: "Ajouter au jeu" }).click();
+  const voix = page.getByLabel("Baisser la voix");
+  await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue large");
+  await expect(voix).not.toBeChecked();
+  await expect(page.locator(".aide-touches")).toContainText("O voix");
+  await page.keyboard.press("o");
+  await expect(voix).toBeChecked();
+  await retour(page);
+  await expect(voix).toBeChecked();
+  // En duo, c'est elle qui garde l'air : plus question de la baisser.
+  await page.keyboard.press("d");
+  await expect(page.getByLabel("En duo")).toBeChecked();
+  await expect(voix).toBeHidden();
+  await page.keyboard.press("d");
+  await expect(voix).toBeVisible();
+
+  await page.locator(".morceau.choisi .mode.jouer").click();
+  await expect(page.locator(".jeu.jouer")).toBeVisible();
+  expect(await page.evaluate(() => window.saxhero.run().timeline.score.song.hush)).toBe(true);
+  const [avant, apres] = [await forceDeLAir(page, false), await forceDeLAir(page, true)];
+  // Les notes qui ne sont pas aussi dans l'accord du moment : au moins dix fois moins fortes.
+  for (const i of [0, 1, 3, 5, 6, 7, 8, 10, 11]) expect(avant[i]! / apres[i]!, `note ${i + 1}`).toBeGreaterThan(10);
+  await robot(page);
+  expect(await bilan(page, 40_000)).toMatchObject({ justesse: 100, ratees: 0 });
+});
+
+test("en mono, baisser la voix baisserait tout : le jeu ne le propose pas", async ({ page }) => {
+  await ouvrir(page, { reglages: { previews: false } });
+  const mono = large.left.map((v, i) => (v + large.right[i]!) / 2);
+  await ecouter(page, { ...STEREO, buffer: Buffer.from(wav([mono, mono], RATE, 0.8)) });
+  await page.getByRole("button", { name: "Ajouter au jeu" }).click();
+  await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue large");
+  await expect(page.getByLabel("En duo")).toBeVisible();
+  await expect(page.getByLabel("Baisser la voix")).toBeHidden();
 });
 
 test("une musique perdue se redemande ; un autre fichier est refusé", async ({ page }) => {

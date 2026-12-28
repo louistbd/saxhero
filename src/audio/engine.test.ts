@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { secondVoice } from "../core/duo";
+import { filterFor } from "../core/hush";
 import { INSTRUMENTS, type InstrumentId } from "../core/instruments";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { songFor } from "../core/transpose";
@@ -29,6 +30,60 @@ describe("voix du joueur", () => {
     const long = drawing(voice, 2);
     expect(long.vibrato + long.enter).toBeLessThan(2);
     expect(long.fall!).toBeGreaterThan(long.rise);
+  });
+});
+
+describe("la musique du joueur", () => {
+  const recording = { id: "a", file: "a.mp3", seconds: 30, gain: 0.5, cents: 0, beats: Array.from({ length: 41 }, (_, i) => 2 + i / 2), hush: { side: Math.PI / 4, gain: 0.8 } };
+  const song = {
+    id: "partition-swing-x", title: "Essai", credit: "", level: "Facile", mood: "", preview: { from: 1, to: 4 }, reed: "2", bpm: 120, beats: 4, beatUnit: 4, swing: 0.5, fifths: 0,
+    melody: "C5:1 | C5:1 | C5:1 | C5:1", chords: "C | C | C | C", sections: [{ name: "A", from: 1, to: 4 }], style: "swing", recording,
+  } as SongSource;
+  interface Node { readonly kind: string; to?: Node; readonly volumes: number[]; buffer?: { readonly paths: number }; normalize?: boolean }
+  /** Où part la musique, à quelle heure, de quel instant du fichier, et par quoi elle passe. */
+  function music(played: SongSource, speed = 1): { readonly at: number; readonly from: number | undefined; readonly through: readonly Node[] }[] {
+    const node = (kind: string): Node => {
+      const it: Node = { kind, volumes: [] };
+      const note = (v: number): void => void it.volumes.push(v);
+      return Object.assign(it, { connect: (to: Node) => (it.to = to), gain: { value: 0, setValueAtTime: note, linearRampToValueAtTime: note } });
+    };
+    const heard: { at: number; from: number | undefined; through: Node[] }[] = [];
+    const ctx = {
+      sampleRate: 48000, createGain: () => node("volume"), createConvolver: () => node("filtre"),
+      createBuffer: (paths: number) => ({ paths, copyToChannel: () => {} }),
+    };
+    const studio = {
+      ctx, music: { id: "a", sound: { sampleRate: 48000, numberOfChannels: 2, duration: 30, getChannelData: () => new Float32Array(48000) } },
+      playSound: (_: unknown, at: number, out: Node, o?: { from: number }) => {
+        const through: Node[] = [];
+        for (let n: Node | undefined = out; n; n = n.to) through.push(n);
+        heard.push({ at, from: o?.from, through });
+      },
+    } as unknown as Studio;
+    const end = node("sortie");
+    const score = compileScore(played);
+    const request = { timeline: makeTimeline(score, speed), fromTick: 0, toTick: score.ticks, startAt: 10, countInBeats: 0, melody: false, metronome: false };
+    for (const p of planBand(studio, request, { music: end } as unknown as ReturnType<Studio["openBand"]>)) p.play(p.at);
+    return heard;
+  }
+  it("d'habitude, elle joue telle quelle", () => {
+    const [only, ...more] = music(song);
+    expect(more).toEqual([]);
+    expect(only!.through.map((n) => n.kind)).toEqual(["volume", "sortie"]);
+    expect(Math.max(...only!.through[0]!.volumes)).toBe(0.5);
+  });
+  it.each([1, 0.7])("le soliste baissé, elle passe par le filtre et part plus tôt de son retard ; à la vitesse %s", (speed) => {
+    const [plain, low] = [music(song, speed)[0]!, music({ ...song, hush: true }, speed)[0]!];
+    expect(low.through.map((n) => n.kind)).toEqual(["filtre", "volume", "sortie"]);
+    const [filter, volume] = low.through as [Node, Node];
+    expect(filter).toMatchObject({ normalize: false, buffer: { paths: 4 } });
+    expect(Math.max(...volume.volumes)).toBe(0.8);
+    expect(low.from).toBe(plain.from);
+    expect(plain.at - low.at).toBeCloseTo(filterFor(Math.PI / 4, 48000).lag, 4);
+  });
+  it("sur un disque où on ne sait pas le faire, le demander ne change rien", () => {
+    const { hush: _, ...mono } = recording;
+    expect(music({ ...song, recording: mono, hush: true })[0]!.through.map((n) => n.kind)).toEqual(["volume", "sortie"]);
   });
 });
 

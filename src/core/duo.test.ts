@@ -67,6 +67,8 @@ describe("la deuxième voix", () => {
     expect(second.lead).toEqual({ melody: song.melody });
     expect(pitches(second)).toBe("E4 F4 G4 F4 E4");
     expect(second.recording).toBe(song.recording);
+    // Alors on ne le baisse pas : plus personne ne jouerait l'air.
+    expect(secondVoice({ ...song, hush: true }, "trompette")).toEqual(second);
   });
   it("ne se fait pas sur une musique dont on ne connaît pas les accords, ni sans air", () => {
     const mine = { ...base, recording: { id: "x" } } as unknown as SongSource;

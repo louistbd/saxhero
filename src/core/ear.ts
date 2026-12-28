@@ -103,7 +103,7 @@ export function* tuningOf(left: Float32Array, right: Float32Array): Work<number>
 }
 
 /** L'oreille entend moins bien le grave (pondération A). */
-const loudness = (hz: number): number => {
+export const loudness = (hz: number): number => {
   const f = hz * hz;
   return (1.2588 * 148693636 * f * f) / ((f + 424.36) * Math.sqrt((f + 11599.29) * (f + 544496.41)) * (f + 148693636));
 };

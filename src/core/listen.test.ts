@@ -43,6 +43,15 @@ describe("le jeu écoute un enregistrement", () => {
     expect(right.filter(Boolean).length / right.length).toBeGreaterThan(0.93);
   });
 
+  it("et la place de celui qui joue l'air : ici, au milieu ; rien si le disque est en mono", () => {
+    const wide = band({ bpm: 116, beats: 4, bars: 12, melody: twice, start: 0.7, wide: true });
+    const { hush, gain } = finish(listen(wide.left, wide.right));
+    expect(hush!.side).toBe(Math.PI / 4);
+    expect(hush!.gain).toBeGreaterThanOrEqual(gain);
+    const mono = wide.left.map((v, i) => (v + wide.right[i]!) / 2);
+    expect(finish(listen(mono, mono)).hush).toBeUndefined();
+  });
+
   it("dit où il en est, sans jamais reculer", () => {
     const steps = [...listen(played.left.subarray(0, 22050 * 8), played.right.subarray(0, 22050 * 8))];
     expect(steps.length).toBeGreaterThan(10);

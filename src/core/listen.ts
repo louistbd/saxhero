@@ -1,5 +1,6 @@
-/** Écoute un enregistrement d'un bout à l'autre : ses temps, ses mesures, son air, son accord et son volume. */
+/** Écoute un enregistrement d'un bout à l'autre : ses temps, ses mesures, son air et qui le joue, son accord et son volume. */
 import { findBars, leadOf, pitchesOf, tuningOf } from "./ear";
+import { hushOf } from "./hush";
 import { attacksOf, findBeats, RATE } from "./pulse";
 import type { Listening } from "./recorded";
 import { within, type Work } from "./work";
@@ -42,8 +43,9 @@ export function* listen(left: Float32Array, right: Float32Array): Work<Listening
   const beats = findBeats(attacks, seconds);
   if (beats.length < 8) throw new NoMusic("Je n'entends pas de rythme dans ce fichier.");
   const cents = yield* within(tuningOf(left, right), 0.3, 0.4);
-  const pitches = yield* within(pitchesOf(left, right, cents), 0.4, 1);
+  const pitches = yield* within(pitchesOf(left, right, cents), 0.4, 0.97);
   const heard = leadOf(pitches, attacks);
   if (heard.length === 0) throw new NoMusic("Je n'entends pas d'air dans ce fichier.");
-  return { seconds, beats, meter: findBars(beats, attacks, pitches), cents, gain, heard, attacks: attacks.all, tones: pitches.tones };
+  const hush = yield* within(hushOf(left, right, heard, cents, gain), 0.97, 1);
+  return { seconds, beats, meter: findBars(beats, attacks, pitches), cents, gain, heard, attacks: attacks.all, tones: pitches.tones, hush };
 }

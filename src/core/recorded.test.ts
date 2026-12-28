@@ -208,6 +208,27 @@ describe("ses accords, trouvés à l'oreille", () => {
   });
 });
 
+describe("la place de celui qui joue l'air", () => {
+  const hush = { side: 0.7854, gain: 1.1 };
+  const tune = recordedTune(music({ heard: AIR, hush }), wish(), FILE, "sax");
+  it("se garde avec l'air, et se relit ; une place ou un volume impossible est refusé", () => {
+    expect(tune.recording!.hush).toEqual(hush);
+    expect(readTune(JSON.parse(JSON.stringify(tune)))).toEqual(tune);
+    const read = (over: unknown) => readTune({ ...tune, recording: { ...tune.recording!, hush: over } });
+    for (const bad of [null, "x", {}, { side: 9, gain: 1 }, { side: -0.1, gain: 1 }, { side: NaN, gain: 1 }, { side: 0.5 }, { side: 0.5, gain: 400 }, { side: "0", gain: 1 }]) expect(read(bad), JSON.stringify(bad)).toBeUndefined();
+    expect(read({ ...hush, lien: "http://exemple.fr" })).toEqual(tune);
+  });
+  it("ne change pas avec l'instrument, et le choix du joueur le suit", () => {
+    const song = { ...tuneSong(tune), hush: true as const };
+    for (const there of [songFor(song, "trompette"), ...realsOf("sax").map(({ player }) => songFor(song, "sax", player.transposition))]) {
+      expect(there.hush).toBe(true);
+      expect(there.recording!.hush).toEqual(hush);
+    }
+    expect(songFor(tuneSong(tune), "trompette")).not.toHaveProperty("hush");
+  });
+  it("reste inconnue si le disque est en mono", () => expect(recordedTune(music({ heard: AIR }), wish(), FILE, "sax").recording).not.toHaveProperty("hush"));
+});
+
 describe("le titre", () => {
   it.each([
     ["01 - Ma chanson.mp3", "Ma chanson"], ["Mon_groupe_-_Ma_chanson (Official Video).m4a", "Mon groupe - Ma chanson"],
