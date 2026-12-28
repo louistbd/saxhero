@@ -10,11 +10,18 @@ et jouer par-dessus.
 
 ## Jouer sur son ordinateur
 
-Le plus simple est le fichier `Sax Hero.html` : le jeu entier est dedans. Un double-clic l'ouvre dans Chrome ou Edge, sans internet
-et sans rien installer. Il n'est pas dans la liste des fichiers de cette page, ni dans « Download ZIP » : il pèse 22 Mo et se fabrique
-à partir du code. Demande-le à quelqu'un qui l'a déjà, ou fabrique-le avec les commandes ci-dessous.
+**[Télécharger le jeu](https://github.com/louistbd/saxhero/raw/main/Sax-Hero.zip)** (16 Mo, version du 28 décembre 2026)
 
-Il faut [Git](https://git-scm.com) et [Node.js](https://nodejs.org) 22 ou plus récent.
+1. Ouvre le fichier téléchargé, `Sax-Hero.zip`.
+2. Double-clique sur `Sax Hero.html`. Le jeu s'ouvre dans ton navigateur : prends Chrome ou Edge.
+
+Il n'y a rien à installer, et le jeu marche ensuite sans internet. Tes records restent dans le navigateur de cet ordinateur.
+Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui retarde le son.
+
+## Lancer la version en cours de travail
+
+Le jeu à télécharger n'est pas refait à chaque changement. Pour avoir la toute dernière version, il faut [Git](https://git-scm.com) et
+[Node.js](https://nodejs.org) 22 ou plus récent.
 
 ```bash
 git clone https://github.com/louistbd/saxhero.git
@@ -32,14 +39,7 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox. Pour obtenir le fichier `Sax Hero.html`,
-dans le dossier `dist-fichier` :
-
-```bash
-npm run fichier
-```
-
-Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui retarde le son.
+Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox.
 
 ## Jouer de son vrai instrument
 
@@ -157,6 +157,14 @@ npm run verifier
 ```
 
 vérifie les types, lance les tests et construit le site.
+
+```bash
+npm run fichier
+```
+
+met le jeu entier dans un seul fichier, `dist-fichier/Sax Hero.html`, et prépare `dist-fichier/Sax-Hero.zip` avec les licences.
+Pour changer le jeu à télécharger, copier ce zip à la racine et corriger la date plus haut. Pas à chaque commit : l'historique
+garde toutes les versions, et chacune pèse 16 Mo.
 
 Pour faire relire les doigtés par un saxophoniste ou un trompettiste : écran « Tablature », puis « Fiche à relire », et imprimer.
 

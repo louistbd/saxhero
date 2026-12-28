@@ -231,6 +231,8 @@ Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. 
   personnage ou un chapeau.
 - Quand rien ne bouge, rien ne se redessine : un menu immobile ne fait pas travailler l'ordinateur.
 - Au démarrage passent d'abord les lettres, puis l'écran titre et ses images, puis les sons, vingt fois plus lourds.
+- Le jeu se télécharge sur GitHub, sans être mis en ligne : `Sax-Hero.zip`, à la racine, contient le jeu entier dans un seul fichier à
+  ouvrir d'un double-clic, et les licences des sons et des polices. Il se refait pour une vraie nouvelle version, pas à chaque commit.
 
 ## Sécurité
 
