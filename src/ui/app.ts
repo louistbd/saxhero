@@ -3,6 +3,7 @@ import { createAudioEngine } from "../audio/engine";
 import type { Microphone } from "../audio/micro";
 import { VOICES, type SaxVoice } from "../audio/timbre";
 import type { AudioEngine } from "../audio/types";
+import { secondVoice } from "../core/duo";
 import { FIRST_HAT, ownsHat, shines } from "../core/hats";
 import { INSTRUMENTS, usualFingering, VALVES_ONLY, type Instrument, type InstrumentId } from "../core/instruments";
 import { isLip, type Fingering, type Key } from "../core/keys";
@@ -15,6 +16,7 @@ import { chooseLayout, keyLabels, realLabels, type Action } from "../input/bindi
 import { Fingers } from "../input/fingers";
 import { everyFrame } from "./dom";
 import { findMusic } from "./musicFiles";
+import { PARTNER } from "./partner";
 import { RealHands } from "./realHands";
 import type { Hands } from "./run";
 import { hatRank, loadSettings, saveSettings, wayOf, type Settings, type Way } from "./store";
@@ -109,6 +111,12 @@ export class App {
     return this.#opening!.done;
   }
 
+  /** Fait venir l'autre musicien, s'il en faut un : charge sa voix. Faux si ses sons manquent. */
+  async callPartner(voice: string | undefined): Promise<boolean> {
+    if (voice === undefined) return true;
+    return this.audio.loadVoice(voice).then(() => true, (error: unknown) => { console.warn(error); return false; });
+  }
+
   /** Rien ne bouge tout seul, sauf si le joueur le demande dans les réglages. */
   get calm(): boolean {
     return this.reduced || !this.settings.motion;
@@ -187,6 +195,10 @@ export class App {
   /** Ce morceau, écrit pour l'instrument du joueur, avec l'orchestre dans son ton. */
   fit(song: SongSource): SongSource {
     return songFor(song, this.instrument, this.player.transposition);
+  }
+  /** Le même, en duo : l'autre musicien joue l'air, et le joueur la deuxième voix. */
+  duet(song: SongSource): SongSource {
+    return secondVoice(this.fit(song), PARTNER[this.instrument].voice);
   }
   fingering(midi: number): Fingering {
     return usualFingering(this.player, midi);

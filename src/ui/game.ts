@@ -126,7 +126,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
     finale = undefined;
     hatLands = Infinity;
     el?.classList.remove("bilan-ouvert", "reecoute");
-    modeName.textContent = run.options.replay ? "Réécoute" : MODE_NAME[mode];
+    modeName.textContent = run.options.replay ? "Réécoute" : `${MODE_NAME[mode]}${song.lead ? " en duo" : ""}`;
     run.start();
   }
 
@@ -221,7 +221,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
       bands: [{ timeline, fromTick: 0, toTick: score.ticks, startAt: BEFORE, countInBeats: 0, melody: false, metronome: false }],
       takes: [{ sounds: soundsBetween(take.sounds, -BEFORE, timeline.duration + 1), zero: BEFORE }], seconds,
     }, onProgress);
-  }, () => `${plainName(song.title)}.wav`);
+  }, () => `${plainName(song.title)}${song.lead ? "-en-duo" : ""}.wav`);
 
   /** Changent la vitesse et le passage, et ce que l'atelier en montre. */
   let setSpeed = (speed: number): void => { practice.speed = speed; };

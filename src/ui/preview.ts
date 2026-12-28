@@ -35,7 +35,7 @@ export function createPreview(app: App): Preview {
         // Avant le premier geste, le navigateur se tait : l'extrait part dès qu'il l'autorise.
         await app.audio.unlock();
         if (!(await app.loading) || mine !== request) return;
-        await app.openMusic(song);
+        await Promise.all([app.openMusic(song), app.callPartner(song.lead?.voice)]);
         if (mine !== request) return;
         const score = compileScore(song);
         const timeline = makeTimeline(score, 1);

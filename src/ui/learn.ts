@@ -2,6 +2,7 @@
  * Apprendre : quelques notes nouvelles, la phrase qui s'en sert, puis le passage au ralenti (core/lesson.ts).
  * Le morceau attend la bonne note ; si les doigts se trompent, on dit lequel manque ou est en trop.
  */
+import { partKey } from "../core/duo";
 import { fingeringAdvice } from "../core/hint";
 import { VALVES_ONLY } from "../core/instruments";
 import type { JudgeEvent } from "../core/judge";
@@ -38,7 +39,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
   const score = compileScore(song);
   const chapters = buildLessons(score);
   const steps = chapters.flatMap((c) => c.steps.map((step) => ({ step, chapter: c })));
-  const learnt = learntSteps(song.id, app.instrument);
+  const learnt = learntSteps(partKey(song.id, !!song.lead), app.instrument);
   const stage = createStage(app, song);
   const panel = overlay();
   /** Notes du morceau qui ont le même nom dans un autre registre : on précise lequel. */
@@ -146,7 +147,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
 
   function pass(): void {
     learnt.add(step().id);
-    saveStep(song.id, app.instrument, step().id);
+    saveStep(partKey(song.id, !!song.lead), app.instrument, step().id);
   }
 
   function onFinish(): void {
@@ -284,7 +285,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
 
   const el = h("main", { class: "ecran jeu apprendre" }, stage.canvas,
     h("section", { class: "bord" },
-      h("div", { class: "titre-jeu" }, h("h1", {}, song.title), h("p", {}, "Apprendre, ", place)),
+      h("div", { class: "titre-jeu" }, h("h1", {}, song.title), h("p", {}, song.lead ? "Apprendre la 2e voix, " : "Apprendre, ", place)),
       chapterLinks,
       h("div", { class: "parcours", role: "group", aria: { label: "Étapes" } }, stepName, pearlRow),
       h("div", { class: "consignes" }, lesson, advice),

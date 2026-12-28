@@ -94,8 +94,10 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.14em); box-shado
 .morceau .modes { padding: .8rem 1rem .5rem; gap: .65rem; }
 .morceau .mode { padding-inline: 1rem; }
 .morceau .mode.jouer { padding-inline: 1.7rem; }
-.quoi { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .2rem 1rem .8rem; }
+.quoi { display: flex; align-items: center; gap: .65rem; padding: .2rem 1rem .8rem; }
+.quoi p { flex: 1; }
 .quoi .lien { flex: none; font-size: .92rem; padding: .3rem .7rem; }
+.quoi .bascule { flex: none; gap: .45rem; font-size: .92rem; }
 .etoiles { display: flex; font-size: 1.15rem; }
 .etoiles i { font-style: normal; color: rgb(30 17 56 / .28); }
 .etoiles i.pleine { color: var(--encre); }

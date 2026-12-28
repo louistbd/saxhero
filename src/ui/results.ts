@@ -1,4 +1,5 @@
 /** Le bilan d'une partie : la lettre, le score, où ça a coincé, et ce qu'on peut faire ensuite. */
+import { partKey } from "../core/duo";
 import { goalOf, HATS, rewardFor, TOUR_HAT, type Reward } from "../core/hats";
 import { barResults, hardestPassage, type Passage } from "../core/stumbles";
 import { newsFrom, nextSong, PASSED, STOPS, stopGoal, tourRank, type TourNews } from "../core/tour";
@@ -57,7 +58,7 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
   const old = rankOf(song.id);
   const before = (id: string): number | undefined => (id === song.id ? old : rankOf(id));
   const tourBefore = tourRank(before);
-  const record = saveBest(song.id, app.way, s) && s.points > 0;
+  const record = saveBest(partKey(song.id, !!song.lead), app.way, s) && s.points > 0;
   saveRank(song.id, app.instrument, pearls);
   const rewards = ([[song.id, rewardFor(song.id, old, pearls)], [TOUR_HAT, rewardFor(TOUR_HAT, tourBefore, tourRank(rankOf))]] as const).filter((r): r is [string, Reward] => r[1] !== undefined);
   // Gagné : le canard le met aussitôt, sous les yeux du joueur.

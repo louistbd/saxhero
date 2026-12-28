@@ -1,4 +1,5 @@
 /** Le choix du morceau, comme dans un jeu de rythme : la liste à droite, le canard qui le joue à gauche. */
+import { hasSecondVoice, partKey } from "../core/duo";
 import { factsOf } from "../core/effort";
 import { goalOf, ownsHat } from "../core/hats";
 import type { SongSource } from "../core/notation";
@@ -16,7 +17,8 @@ import { createLobby, logo } from "./lobby";
 import { allSongs } from "./library";
 import { musicScreen } from "./music";
 import { microScreen, realName, takeReal } from "./micro";
-import { handsPicker, hatIcon, instrumentPicker, medal, minutes, modeButtons, MODES, stars, voicePicker } from "./parts";
+import { PARTNER } from "./partner";
+import { handsPicker, hatIcon, instrumentPicker, medal, minutes, modeButtons, MODES, stars, toggle, voicePicker } from "./parts";
 import { createPreview } from "./preview";
 import { printScreen } from "./printSheet";
 import { write } from "./still";
@@ -75,22 +77,31 @@ export function homeScreen(app: App): Screen {
   if (!songs.some(filtered.keep)) filtered = ALL;
   /** Les morceaux dans l'ordre du filtre. */
   let order: readonly number[] = songs.map((_, i) => i);
-  /** Le morceau choisi, écrit pour l'instrument du joueur. */
-  const chosenSong = (): SongSource => app.fit(songs[chosen]!);
+  const inDuo = (song: SongSource): boolean => app.settings.duo && hasSecondVoice(song);
+  /** Le morceau choisi, écrit pour l'instrument du joueur, qui y tient la deuxième voix s'il joue en duo. */
+  const chosenSong = (): SongSource => (inDuo(songs[chosen]!) ? app.duet(songs[chosen]!) : app.fit(songs[chosen]!));
   const preview = createPreview(app);
   const lobby = createLobby(app);
   const launcher = createLauncher(app);
   const status = h("p", { class: "etat", aria: { live: "polite" } });
   let mode = 0;
 
-  const start = (): void => void launcher.start(songs[chosen]!, MODES[mode]!.mode);
+  const start = (): void => void launcher.start(songs[chosen]!, MODES[mode]!.mode, inDuo(songs[chosen]!));
   const buttons = modeButtons((i) => { mode = i; start(); });
   const modes = h("div", { class: "modes" }, ...buttons);
   const what = h("p", {});
-  const foot = h("div", { class: "quoi" }, what, h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("valider"); app.show(printScreen(songs[chosen]!)); } }, "Imprimer la partition"));
+  const { the: partner } = PARTNER[app.instrument];
+  const duo = toggle("En duo", app.settings.duo, (on) => {
+    app.audio.effect("valider");
+    app.update({ duo: on });
+    showRecords();
+    pick(mode);
+    preview.play(chosenSong());
+  });
+  duo.title = `${partner} joue l'air, et toi la deuxième voix.`;
+  const foot = h("div", { class: "quoi" }, what, duo, h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("valider"); app.show(printScreen(songs[chosen]!, inDuo(songs[chosen]!))); } }, "Imprimer la partition"));
 
   const cards = songs.map((song, i) => {
-    const best = bestOf(song.id, app.way);
     // La médaille est celle de l'instrument. Le chapeau, lui, se gagne avec n'importe lequel.
     const rank = rankOf(song.id, app.instrument);
     const goal = goalOf(song.id, rankOf(song.id));
@@ -99,12 +110,20 @@ export function homeScreen(app: App): Screen {
       class: "morceau-tete", type: "button", aria: { label: `${song.title}, ${song.level.toLocaleLowerCase("fr")}`, pressed: "false" },
       onclick: () => { if (i !== chosen) { select(i); app.audio.effect("choix"); } head.blur(); },
     }, h("b", {}, song.title), hatIcon(song.id, ownsHat(song.id, rankOf(song.id))), stars(song), rank !== undefined ? medal(rank) : h("span", { class: "medaille vide", aria: { hidden: "true" } }));
+    const record = h("span", { class: "record" });
     const el = h("article", { class: "morceau" }, head,
-      h("p", { class: "morceau-texte" }, `${song.mood}. ${length}.`, h("span", { class: "record" }, best ? ` Record : ${best.points.toLocaleString("fr-FR")}.` : " Pas encore de record."),
-        goal && h("span", { class: "but" }, ` Rang ${goal.rank} pour ${goal.text}.`)));
+      h("p", { class: "morceau-texte" }, `${song.mood}. ${length}.`, record, goal && h("span", { class: "but" }, ` Rang ${goal.rank} pour ${goal.text}.`)));
     wear(el, themeOf(song));
-    return { el, head };
+    return { el, head, record };
   });
+  /** La deuxième voix a ses propres records. */
+  function showRecords(): void {
+    songs.forEach((song, i) => {
+      const best = bestOf(partKey(song.id, inDuo(song)), app.way);
+      cards[i]!.record.textContent = best ? ` Record : ${best.points.toLocaleString("fr-FR")}.` : " Pas encore de record.";
+    });
+  }
+  showRecords();
 
   // Un filtre sans morceau n'est pas montré.
   const filters = FILTERS.map((f) => ({ f, count: songs.filter(f.keep).length })).filter(({ count }) => count > 0).map(({ f, count }) => ({
@@ -155,7 +174,7 @@ export function homeScreen(app: App): Screen {
     list,
     h("section", { class: "choix" }, instrument.el, hands,
       app.real ? h("div", { class: "vrai-instrument" }, h("b", {}, realName(app.real.id)), h("button", { type: "button", class: "lien", onclick: go(microScreen) }, "Régler")) : voice.el),
-    h("p", { class: "aide-touches" }, h("kbd", {}, "V"), " instrument ", ...(app.real ? [] : [h("kbd", {}, "X"), h("kbd", {}, "C"), " son "]), h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
+    h("p", { class: "aide-touches" }, h("kbd", {}, "V"), " instrument ", ...(app.real ? [] : [h("kbd", {}, "X"), h("kbd", {}, "C"), " son "]), h("kbd", {}, "D"), " duo ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
     status);
 
   function filter(f: Filter): void {
@@ -188,7 +207,8 @@ export function homeScreen(app: App): Screen {
     const card = cards[chosen]!;
     card.el.append(modes, foot);
     buttons.forEach((b, k) => { b.hidden = !offered(song).includes(MODES[k]!); });
-    if (buttons[mode]!.hidden) pick(0);
+    duo.hidden = !hasSecondVoice(song);
+    pick(buttons[mode]!.hidden ? 0 : mode);
     center(!app.calm);
     wear(el, themeOf(song));
     void loadScene(app, song.id, app.hat.id);
@@ -204,7 +224,7 @@ export function homeScreen(app: App): Screen {
     const { length } = offered(songs[chosen]!);
     mode = (i + length) % length;
     buttons.forEach((b, k) => b.classList.toggle("choisi", k === mode));
-    what.textContent = `${MODES[mode]!.what}.`;
+    what.textContent = inDuo(songs[chosen]!) && MODES[mode]!.mode !== "improviser" ? `${partner} joue l'air, et toi la deuxième voix.` : `${MODES[mode]!.what}.`;
   }
 
   app.onKey((e, down) => {
@@ -224,6 +244,10 @@ export function homeScreen(app: App): Screen {
     }
     if (e.code === "KeyV") {
       if (down && !e.repeat) instrument.turn();
+      return true;
+    }
+    if (e.code === "KeyD") {
+      if (down && !e.repeat && !duo.hidden) duo.querySelector("input")!.click();
       return true;
     }
     // Un bouton choisi au clavier garde sa propre touche Entrée.

@@ -28,6 +28,9 @@ describe("réglages", () => {
     for (const broken of [0, 3, 7, 5.5, "6", null, [6]]) expect(parseSettings({ room: broken }).room, JSON.stringify(broken)).toBeUndefined();
     expect(parseSettings({ narrow: "oui" }).narrow).toBe(false);
   });
+  it("joue seul, sauf si le joueur a choisi le duo", () => {
+    expect([parseSettings({}).duo, parseSettings({ duo: true }).duo, parseSettings({ duo: "oui" }).duo]).toEqual([false, true, false]);
+  });
   it("reste au sax, sauf si le joueur a pris la trompette", () => {
     expect(parseSettings({ autoBreath: false }).instrument).toBe("sax");
     expect([parseSettings({ byEar: true }).byEar, parseSettings({ byEar: "oui" }).byEar]).toEqual([true, false]);

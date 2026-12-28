@@ -2,7 +2,6 @@
 import { loadScene } from "../render/scene";
 import { echoRank, EXCHANGES, FINE, stepsOf } from "../core/echo";
 import { ECHO_HAT, HATS, rewardFor } from "../core/hats";
-import type { InstrumentId } from "../core/instruments";
 import { scaleFor } from "../core/transpose";
 import { plainName } from "../core/tune";
 import { JAMS, type Jam } from "../songs/jams";
@@ -11,22 +10,17 @@ import { everyFrame, h } from "./dom";
 import { EchoRun, type Outcome, type Round } from "./echoRun";
 import { freePlayScreen } from "./freePlay";
 import { choice as button, gain, hatIcon, keepSoundButton, overlay } from "./parts";
+import { PARTNER } from "./partner";
 import { createStage } from "./stage";
 import { write } from "./still";
 import { bestOf, rankOf, saveBest, saveRank } from "./store";
 import { themeNamed, wear } from "./themes";
 
-/** L'autre musicien ne joue pas du même instrument : on ne confond pas sa phrase et la sienne. */
-const PARTNER: Readonly<Record<InstrumentId, { readonly voice: string; readonly name: string; readonly the: string }>> = {
-  sax: { voice: "trompette", name: "Trompette", the: "La trompette" }, trompette: { voice: "alto", name: "Saxophone", the: "Le saxophone" },
-};
-
 /** L'écran de « L'écho » avec l'orchestre du jeu libre, ou le premier, une fois ses sons et ses images prêts. Rien si des sons manquent. */
 export async function loadEcho(app: App, from: Jam | undefined): Promise<((app: App) => Screen) | undefined> {
   const jam = from ?? JAMS[0]!;
   await app.audio.unlock();
-  const partner = app.audio.loadVoice(PARTNER[app.instrument].voice).then(() => true, (error: unknown) => { console.warn(error); return false; });
-  const ready = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, partner, loadScene(app, jam.decor, app.hat.id)]);
+  const ready = await Promise.all([app.soundFailed ? app.loadSounds() : app.loading, app.callPartner(PARTNER[app.instrument].voice), loadScene(app, jam.decor, app.hat.id)]);
   return ready[0] && ready[1] ? (a) => echoScreen(a, jam, from) : undefined;
 }
 

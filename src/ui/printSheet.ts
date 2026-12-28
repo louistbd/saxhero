@@ -17,15 +17,16 @@ const BETWEEN_LINES = 3;
 /** Un millimètre, en pixels de la page. */
 const MM = 96 / 25.4;
 
-export const printScreen = (source: SongSource) => (app: App): Screen => {
-  const song = app.fit(source);
+/** `duo` : la deuxième voix, au lieu de l'air. */
+export const printScreen = (source: SongSource, duo = false) => (app: App): Screen => {
+  const song = duo ? app.duet(source) : app.fit(source);
   const score = compileScore(song);
   const trumpet = app.instrument === "trompette";
   /** Sur la musique du joueur, le jeu ne connaît pas les accords. */
   const chords = song.recording ? undefined : chordsOf(song);
   const shown = { showFingerings: true, showNames: true, chords: !!chords };
 
-  const player = app.real ? realName(app.real.id) : trumpet ? "Trompette en si♭" : "Saxophone alto";
+  const player = (app.real ? realName(app.real.id) : trumpet ? "Trompette en si♭" : "Saxophone alto") + (song.lead ? ", 2e voix" : "");
   const header = h("header", {}, h("div", {}, h("h2", {}, song.title), h("p", {}, song.credit)),
     h("div", {}, h("p", {}, h("b", {}, player)), h("p", {}, `noire = ${Math.round(song.bpm)}${song.swing > 0.5 ? ", croches swing" : ""}`)));
   const lines = h("div", { class: "lignes" });
