@@ -413,9 +413,71 @@ class Hats(decors3d.Set):
             # Le coulisseau qui tient la coque à l'arceau.
             self.sweep([at(4.5, s * 21.4, 74.5), at(4.5, s * 22.6, 70.0), at(4.5, s * 23.4, 66.0)], 1.7, gold, 18, flat=0.55, flat_dir=out)
 
+    def duo(self):
+        """Casquette de détective : deux visières, une devant et une derrière, et un nœud qui tient les rabats."""
+        tweed, line, bow = "#E09A3C|0.8", "#8E3B2A|0.8", "#7A35E0|0.45"
+        R, H = 12.9, 12.2
+        before = set(bpy.data.objects)
+        at = lambda a, t, lift=0.0: AXIS + V((R + lift) * math.cos(t) * math.cos(a), (R + lift) * math.cos(t) * math.sin(a), 0.3 + (H + lift) * math.sin(t))
+        self.lathe([(R - 1.2, -0.3), (R - 0.2, -0.3), *[((R * math.cos(t)), 0.3 + H * math.sin(t)) for t in np.linspace(0, math.pi / 2 - 0.02, 22)], (0.001, 0.3 + H)], AXIS, UP, tweed, 72)
+        # Les carreaux du tissu : des lignes qui montent, d'autres qui font le tour.
+        for k in range(12):
+            a = math.pi * (k + 0.5) / 6
+            self.sweep([at(a, t) for t in np.linspace(0.02, 1.45, 16)], np.linspace(0.42, 0.14, 16), line if k % 2 else "#FFE3B0|0.8", 10)
+        for t, color in ((0.30, "#FFE3B0|0.8"), (0.62, line), (0.94, "#FFE3B0|0.8")):
+            self.ring(R * math.cos(t), 0.3 + H * math.sin(t), 0.36, color)
+        for s in (-1, 1):
+            # La visière, bombée, qui plonge un peu.
+            brim = [(11.6 * math.sin(a), 11.8 * math.cos(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 34)]
+            self.plate(brim, AXIS + V(s * 9.6, 0, 1.0), V(s * 0.27, 0, 1), V(s, 0, -0.27), 1.3, "#C06A24|0.8", dome=2.2, bevel=0.45)
+            self.ring(R + 0.15, 0.7, 0.8, line)
+            # Le rabat d'oreille, relevé jusqu'au nœud.
+            flap = [at(s * math.pi / 2, t, 0.7) for t in np.linspace(0.04, 1.30, 18)]
+            self.sweep(flap, np.interp(np.linspace(0, 1, 18), [0, 0.12, 0.55, 0.9, 1], [3.6, 4.6, 4.2, 2.4, 1.4]), "#F2B45A|0.8", 26, flat=0.2, flat_dir=V(0, s * 0.8, 0.6))
+        # Le nœud, tout en haut : deux boucles et deux bouts.
+        top = AXIS + V(0, 0, H + 1.6)
+        for s in (-1, 1):
+            loop = [top, top + V(0.8, s * 3.2, 2.9), top + V(0.4, s * 6.4, 2.6), top + V(-0.3, s * 6.9, 0.4), top + V(0, s * 3.4, -0.5), top]
+            self.sweep(sax3d.spline(loop, 34), np.interp(np.linspace(0, 1, 34), [0, 0.2, 0.55, 0.85, 1], [0.7, 1.5, 1.7, 1.3, 0.7]), bow, 20, flat=0.45, flat_dir=V(1, 0, 0))
+            self.sweep(sax3d.spline([top, top + V(2.6, s * 2.0, -0.4), top + V(5.8, s * 3.2, -2.9)], 18), np.linspace(0.8, 1.7, 18), bow, 18, flat=0.4, flat_dir=V(0.5, 0, 1))
+        self.ball(top + V(0.3, 0, 0.3), 1.75, bow)
+        # Portée un peu de travers : de trois quarts, on voit ainsi les deux visières.
+        turn = np.array(Matrix.Rotation(rad(34), 3, "Z"))
+        for o in set(bpy.data.objects) - before:
+            self.bend(o, lambda p: AXIS + (p - AXIS) @ turn.T)
+
+    def idee(self):
+        """L'ampoule des bonnes idées, vissée sur la tête, avec ses rayons."""
+        z, silver = 0.4, "#D9DEEA|0.22|0|1"
+        self.lathe([(10.8, z - 0.6), (11.6, z), (11.2, z + 1.4), (8.4, z + 2.8), (6.2, z + 3.4), (0.001, z + 3.6)], AXIS, UP, "#E8308C|0.4", 72)
+        self.ring(11.4, z + 0.5, 0.7, OR)
+        # Le culot et son pas de vis.
+        self.lathe([(5.0, z + 3.0), (5.0, z + 8.4), (4.4, z + 9.2), (0.001, z + 9.2)], AXIS, UP, silver, 48)
+        for k in range(3):
+            self.sweep([AXIS + V(5.15 * math.cos(a), 5.15 * math.sin(a), z + 4.2 + 1.55 * k + 0.75 * a / (2 * math.pi)) for a in np.linspace(0, 2 * math.pi, 48)], 0.62, silver, 14)
+        glass = [(4.4, 8.8), (4.9, 10.2), (6.6, 13.0), (8.6, 16.0), (9.4, 19.2), (8.9, 22.4), (7.0, 25.2), (4.2, 26.9), (1.8, 27.5), (0.001, 27.6)]
+        t = np.linspace(0, 1, 60)
+        smooth = sax3d.spline([V(r, 0, h) for r, h in glass], 60)
+        self.lathe([(max(0.001, p[0]), z + p[2]) for p in smooth], AXIS, UP, "#FFCB2E|0.07|0.22", 72)
+        # Le joueur regarde le canard de trois quarts : ce qui doit se lire de face se tourne vers lui.
+        ahead, along, aside = V(0.90, -0.44, 0), V(0.44, 0.90, 0), V(0.78, 0.62, 0)
+        widths, heights = [p[0] for p in smooth], [z + p[2] for p in smooth]
+        def front(y, h, out=0.1):
+            r = float(np.interp(h, heights, widths)) + out
+            return AXIS + ahead * math.sqrt(max(0.0, r * r - y * y)) + along * y + UP * h
+        # Le filament, en relief : il se lit même en petit.
+        wire = [(-2.2, 10.6), (-3.2, 15.8), (-4.2, 20.6), (-2.0, 17.0), (0, 21.4), (2.0, 17.0), (4.2, 20.6), (3.2, 15.8), (2.2, 10.6)]
+        self.sweep(sax3d.spline([front(y, h) for y, h in wire], 80), 0.85, "#E23B1E|0.4", 14)
+        self.sweep(sax3d.spline([front(-4.6, 25.0), front(-7.0, 22.8), front(-7.9, 20.0)], 20), np.interp(np.linspace(0, 1, 20), [0, 0.5, 1], [0.4, 1.0, 0.4]), "#FFFFFF|0.1|0.6", 12)
+        # Les rayons, autour, dans le plan que voit le joueur.
+        for k in range(7):
+            a = rad(-15 + 35 * k)
+            way = aside * math.cos(a) + UP * math.sin(a)
+            self.sweep([AXIS + UP * (z + 18.6) + way * d for d in (12.6, 13.8, 16.6, 17.8)], [0.6, 1.2, 1.2, 0.6], "#FFD23A|0.35|0.3", 14)
+
 
 NAMES = ("rose", "jingle", "lumiere", "trottoir", "facettes", "saints", "velours", "lac", "carmen", "montagne", "entertainer", "cancan",
-         "joie", "aurevoir", "grace", "glory", "hongroise", "tournee", "echo")
+         "joie", "aurevoir", "grace", "glory", "hongroise", "tournee", "echo", "duo", "idee")
 FRAMES = [(name, k) for name, (_, count, _) in heros3d.LOOPS.items() for k in range(count)]
 FOLDER = heros3d.HEROS / "chapeaux"
 HEAVY = {"joie": 200_000, "tournee": 170_000}  # la perruque et la tour, pleines de détails, s'abîment si on les serre trop

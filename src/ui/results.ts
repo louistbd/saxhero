@@ -1,15 +1,15 @@
 /** Le bilan d'une partie : la lettre, le score, où ça a coincé, et ce qu'on peut faire ensuite. */
 import { partKey } from "../core/duo";
-import { goalOf, HATS, rewardFor, TOUR_HAT, type Reward } from "../core/hats";
+import { DUO_HAT, goalOf, HATS, ownsHat, rewardFor, shines, TOUR_HAT, type Reward } from "../core/hats";
 import { barResults, hardestPassage, type Passage } from "../core/stumbles";
 import { newsFrom, nextSong, PASSED, STOPS, stopGoal, tourRank, type TourNews } from "../core/tour";
 import { publicFile } from "../files";
 import { SONGS } from "../songs";
 import type { App } from "./app";
 import { h } from "./dom";
-import { choice as button, gain, hatIcon, medal, relief, type Overlay } from "./parts";
+import { choice as button, gain, hatGoal, hatIcon, medal, relief, type Overlay } from "./parts";
 import type { Run } from "./run";
-import { rankOf, saveBest, saveRank } from "./store";
+import { hatRank, progressOf, rankOf, saveBest, saveRank } from "./store";
 
 export interface Results {
   /** De 0 (E) à 5 (S). */
@@ -58,9 +58,14 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
   const old = rankOf(song.id);
   const before = (id: string): number | undefined => (id === song.id ? old : rankOf(id));
   const tourBefore = tourRank(before);
+  const duoBefore = hatRank(DUO_HAT);
   const record = saveBest(partKey(song.id, !!song.lead), app.way, s) && s.points > 0;
   saveRank(song.id, app.instrument, pearls);
-  const rewards = ([[song.id, rewardFor(song.id, old, pearls)], [TOUR_HAT, rewardFor(TOUR_HAT, tourBefore, tourRank(rankOf))]] as const).filter((r): r is [string, Reward] => r[1] !== undefined);
+  if (song.lead) saveRank(partKey(song.id, true), app.instrument, pearls);
+  const duo = progressOf(DUO_HAT)!;
+  const rewards = ([
+    [song.id, rewardFor(song.id, old, pearls)], [TOUR_HAT, rewardFor(TOUR_HAT, tourBefore, tourRank(rankOf))], [DUO_HAT, rewardFor(DUO_HAT, duoBefore, duo.rank)],
+  ] as const).filter((r): r is [string, Reward] => r[1] !== undefined);
   // Gagné : le canard le met aussitôt, sous les yeux du joueur.
   for (const [hat] of rewards) app.update({ hat });
   const goal = goalOf(song.id, rankOf(song.id));
@@ -95,7 +100,8 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
     const said = news && announce(news);
     if (said) lines.push(gain([h("img", { class: "voyage", alt: "", src: publicFile(`voyage/${said[0]}.webp`) })], said[1], said[2], fresh));
     else if (news) lines.push(h("p", { class: "gain a-venir" }, stopGoal(news.state)));
-    else if (rewards.length === 0 && goal) lines.push(h("p", { class: "gain a-venir" }, hatIcon(song.id, goal.rank === "S"), h("span", {}, `Rang ${goal.rank} pour ${goal.text}.`)));
+    else if (rewards.length === 0 && goal) lines.push(hatGoal(song.id, goal.rank === "S", `Rang ${goal.rank} pour ${goal.text}.`));
+    else if (rewards.length === 0 && song.lead && !shines(duo.rank)) lines.push(hatGoal(DUO_HAT, ownsHat(DUO_HAT, duo.rank), duo.text));
     return lines;
   }
   /** Le bouton principal : la suite de la tournée si le morceau est réussi, sinon on rejoue. */

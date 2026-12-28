@@ -1,4 +1,5 @@
 /** Morceaux d'écran réutilisés. */
+import { HATS, type Reward } from "../core/hats";
 import type { InstrumentId } from "../core/instruments";
 import type { MissReason } from "../core/judge";
 import { KEY_INFO, LIPS, TRUMPET_KEYS, VALVES, type Fingering, type Key, type Lip } from "../core/keys";
@@ -44,6 +45,16 @@ export function hatIcon(id: string, owned: boolean): HTMLCanvasElement {
 /** Ce qu'une partie vient de faire gagner, avec ses images. `fresh` : à l'instant, et non en rouvrant le bilan. */
 export const gain = (pictures: readonly Node[], title: string, text: string, fresh: boolean): HTMLElement =>
   h("p", { class: fresh ? "gain" : "gain deja-vu" }, ...pictures, h("span", {}, h("b", {}, title), text));
+
+/** Un chapeau gagné, ou qui se met à briller. `why` : ce qui le fait briller. */
+export function hatGain(id: string, reward: Reward, why: string, fresh: boolean): HTMLElement {
+  const { name } = HATS.find((hat) => hat.id === id)!;
+  return reward === "chapeau" ? gain([hatIcon(id, true)], "Nouveau chapeau !", `Tu gagnes ${name}. À retrouver au vestiaire.`, fresh)
+    : gain([hatIcon(id, true)], "Ça brille !", `${why} : ${name} scintille.`, fresh);
+}
+/** Ce qu'il reste à faire pour un chapeau. `owned` : il est à soi, il ne lui manque que de briller. */
+export const hatGoal = (id: string, owned: boolean, text: string): HTMLElement =>
+  h("p", { class: "gain a-venir" }, hatIcon(id, owned), h("span", {}, text));
 
 /** Garde un son en fichier. Le bouton dit où en est le calcul, puis où est le fichier. */
 export function keepSoundButton(make: (onProgress: (ratio: number) => void) => Promise<Blob>, name: () => string): HTMLButtonElement {

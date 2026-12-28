@@ -1,12 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { SONGS } from "../songs";
 import { echoRank } from "./echo";
-import { ECHO_HAT, FIRST_HAT, goalOf, HATS, ownsHat, rewardFor, shines, TOUR_HAT } from "./hats";
+import { DUO_HAT, duoProgress, ECHO_HAT, FIRST_HAT, goalOf, HATS, ownsHat, rewardFor, shines, SOLO_HAT, soloProgress, TOUR_HAT } from "./hats";
 
 describe("chapeaux", () => {
-  it("celui de départ, un par morceau au plus, dans le même ordre, puis celui de la tournée et celui de L'écho", () => {
+  it("celui de départ, un par morceau au plus, dans le même ordre, puis ceux de la tournée, de L'écho, du duo et des solos", () => {
     const known = new Set(HATS.map((h) => h.id));
-    expect(HATS.map((h) => h.id)).toEqual([FIRST_HAT, ...SONGS.map((s) => s.id).filter((id) => known.has(id)), TOUR_HAT, ECHO_HAT]);
+    expect(HATS.map((h) => h.id)).toEqual([FIRST_HAT, ...SONGS.map((s) => s.id).filter((id) => known.has(id)), TOUR_HAT, ECHO_HAT, DUO_HAT, SOLO_HAT]);
+  });
+  it("celui du duo demande trois morceaux : rang B pour le gagner, rang S pour le faire briller", () => {
+    expect([[], [5], [5, 5], [5, 5, 2], [3, 4, 5], [5, 5, 4, 1], [5, 3, 5, 5]].map((ranks) => duoProgress(ranks).rank)).toEqual([undefined, undefined, undefined, 2, 3, 4, 5]);
+    expect(duoProgress([]).text).toBe("En duo, rang B sur trois morceaux pour gagner la casquette à deux visières.");
+    expect(duoProgress([4, 2, 0]).text).toBe("En duo, rang B sur trois morceaux pour gagner la casquette à deux visières. Encore deux.");
+    expect(duoProgress([4, 5, 2]).text).toBe("En duo, rang B sur trois morceaux pour gagner la casquette à deux visières. Encore un.");
+    expect(duoProgress([4, 3, 5]).text).toBe("En duo, rang S sur trois morceaux pour faire briller la casquette à deux visières. Encore deux.");
+    expect(duoProgress([5, 5, 5]).text).toBe("Rang S en duo sur trois morceaux : la casquette à deux visières brille de mille feux.");
+  });
+  it("celui des solos se gagne au premier, et brille au cinquième morceau", () => {
+    expect([0, 1, 4, 5, 9].map((n) => soloProgress(n).rank)).toEqual([undefined, 3, 3, 5, 5]);
+    expect(soloProgress(0).text).toBe("Improvise un solo de seize notes pour gagner l'ampoule des bonnes idées.");
+    expect(soloProgress(2).text).toBe("Improvise un solo de seize notes sur cinq morceaux pour faire briller l'ampoule des bonnes idées. Encore trois.");
+    expect(soloProgress(6).text).toBe("Un solo sur cinq morceaux : l'ampoule des bonnes idées brille de mille feux.");
   });
   it("celui de L'écho se gagne avec huit phrases de mémoire sur douze, et brille avec les douze", () => {
     const after = (remembered: number, before?: number): unknown => rewardFor(ECHO_HAT, before === undefined ? undefined : echoRank(before), echoRank(remembered));

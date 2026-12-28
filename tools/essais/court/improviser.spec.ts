@@ -91,3 +91,35 @@ test("à la trompette, la main gauche souffle ses notes et le solo gardé se rel
   expect(await page.evaluate(() => window.saxhero.run().timeline.score.notes.map((n) => n.midi))).toEqual([72]);
   expect(await accord()).toBe("Ab");
 });
+
+test("un solo de seize notes donne l'ampoule des bonnes idées, un plus court dit ce qu'il manque", async ({ page }) => {
+  await ouvrir(page);
+  await lancer(page, "improviser");
+  await tenir(page, ["KeyS"], 0.2, 0.6);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Terminer" }).click();
+  await expect(page.locator(".gain")).toHaveText("Improvise un solo de seize notes pour gagner l'ampoule des bonnes idées.");
+  await page.locator(".etiquette").getByRole("button", { name: "Recommencer" }).click();
+  // Si, la, si, la… quatre notes par seconde, sans lever le doigt du si.
+  await page.evaluate(() => {
+    const touche = (type: string, code: string): void => { dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true })); };
+    let fait = -1;
+    const minuterie = setInterval(() => {
+      const run = window.saxhero.run();
+      if (run.phase === "fini") { clearInterval(minuterie); return; }
+      const pas = Math.floor(run.time * 4);
+      if (run.phase !== "joue" || pas < 0 || pas === fait) return;
+      if (fait < 0) touche("keydown", "KeyS");
+      fait = pas;
+      touche(pas % 2 ? "keydown" : "keyup", "KeyD");
+    }, 4);
+  });
+  const gain = page.locator(".gain");
+  await expect(gain).toContainText("Nouveau chapeau !Tu gagnes l'ampoule des bonnes idées.", { timeout: 30_000 });
+  expect(await page.evaluate(() => window.saxhero.app.settings.hat)).toBe("idee");
+  // Il ne se gagne qu'une fois ; le bilan dit alors comment le faire briller.
+  await page.locator(".etiquette").getByRole("button", { name: "Quitter" }).click();
+  await page.getByRole("button", { name: "Vestiaire" }).click();
+  await expect(page.getByRole("button", { name: "Ampoule des bonnes idées, gagné" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".chapeau-texte")).toContainText("Improvise un solo de seize notes sur cinq morceaux pour faire briller l'ampoule des bonnes idées. Encore quatre.");
+});

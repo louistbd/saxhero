@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_BINDINGS, rebind } from "../input/bindings";
 import type { Summary } from "../core/score";
-import { TOUR_HAT } from "../core/hats";
+import { DUO_HAT, SOLO_HAT, TOUR_HAT } from "../core/hats";
 import { STOPS } from "../core/tour";
 import { bestOf, DEFAULT_SETTINGS, hatRank, KEYS_VERSION, learntSteps, parseSettings, rankOf, saveBest, saveRank, saveStep, wayOf } from "./store";
 
@@ -76,6 +76,24 @@ describe("records et rangs", () => {
     expect(saveBest("a", "auto", game(300, 1))).toBe(true);
     saveRank("a", "sax", 1);
     expect([bestOf("a", "auto")?.points, rankOf("a")]).toEqual([300, 1]);
+  });
+  it("le chapeau du duo compte les morceaux joués à deux, avec l'un ou l'autre instrument, celui des solos les morceaux où l'on a inventé", () => {
+    expect([hatRank(DUO_HAT), hatRank(SOLO_HAT)]).toEqual([undefined, undefined]);
+    saveRank("georgia", "sax", 5);
+    saveRank("georgia/duo", "sax", 4);
+    saveRank("georgia/duo", "trompette", 2);
+    saveRank("lac/duo", "trompette", 3);
+    expect(hatRank(DUO_HAT)).toBeUndefined();
+    // Un record gardé avant que ce chapeau existe compte aussi.
+    saveBest("partition-soul-12/duo", "souffle", { points: 300, pearls: 5 });
+    expect(hatRank(DUO_HAT)).toBe(3);
+    expect(hatRank(SOLO_HAT)).toBeUndefined();
+    for (const id of ["a", "b", "c", "d"]) saveRank(`${id}/solo`, "sax", 3);
+    saveRank("a/solo", "trompette", 3);
+    expect(hatRank(SOLO_HAT)).toBe(3);
+    saveRank("e/solo", "trompette", 3);
+    expect(hatRank(SOLO_HAT)).toBe(5);
+    expect(rankOf("georgia")).toBe(5);
   });
   it("une médaille gagnée avec son vrai saxophone compte comme les autres", () => {
     saveBest("jingle", "micro", game(700, 4));

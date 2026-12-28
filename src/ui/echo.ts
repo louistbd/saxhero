@@ -1,7 +1,7 @@
 /** « L'écho » : l'orchestre joue une phrase, on la rejoue. Douze phrases, de plus en plus longues. */
 import { loadScene } from "../render/scene";
 import { echoRank, EXCHANGES, FINE, stepsOf } from "../core/echo";
-import { ECHO_HAT, HATS, rewardFor } from "../core/hats";
+import { ECHO_HAT, rewardFor } from "../core/hats";
 import { scaleFor } from "../core/transpose";
 import { plainName } from "../core/tune";
 import { JAMS, type Jam } from "../songs/jams";
@@ -9,7 +9,7 @@ import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
 import { EchoRun, type Outcome, type Round } from "./echoRun";
 import { freePlayScreen } from "./freePlay";
-import { choice as button, gain, hatIcon, keepSoundButton, overlay } from "./parts";
+import { choice as button, hatGain, keepSoundButton, overlay } from "./parts";
 import { PARTNER } from "./partner";
 import { createStage } from "./stage";
 import { write } from "./still";
@@ -35,7 +35,6 @@ const pearlOf = (round: Round | undefined, now: boolean): readonly [string, stri
 
 /** Silence avant le premier temps, dans un fichier. */
 const BEFORE = 0.3;
-const HAT = HATS.find((hat) => hat.id === ECHO_HAT)!.name;
 
 /** `from` : l'orchestre du jeu libre, à retrouver en partant. */
 function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
@@ -140,8 +139,7 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
       el.classList.add("bilan-ouvert");
       panel.open("L'écho",
         h("p", { class: "total" }, h("strong", {}, `${remembered} sur ${EXCHANGES}`), remembered > 1 ? "phrases rejouées de mémoire" : "phrase rejouée de mémoire"),
-        row, reward === "chapeau" && gain([hatIcon(ECHO_HAT, true)], "Nouveau chapeau !", `Tu gagnes ${HAT}. À retrouver au vestiaire.`, fresh),
-        reward === "éclat" && gain([hatIcon(ECHO_HAT, true)], "Ça brille !", `${EXCHANGES} phrases sur ${EXCHANGES} : ${HAT} scintille.`, fresh),
+        row, !!reward && hatGain(ECHO_HAT, reward, `${EXCHANGES} phrases sur ${EXCHANGES}`, fresh),
         !!news && h("p", { class: "conseil" }, news),
         h("div", { class: "modes" }, button("Rejouer", restart, true), button("Réécouter", hearAgain), button("Changer d'orchestre", leave)), h("div", { class: "autres" }, earButton("Rejouer"), keepButton));
     } };

@@ -3,6 +3,8 @@
  * Trois morceaux réussis sur quatre, et le public demande un rappel. Le rappel réussi, la ville est gagnée et la suivante s'ouvre.
  * Rien d'autre n'est enregistré que les rangs des morceaux : ce qui est déjà gagné compte, et rien ne se perd.
  */
+import { COUNT } from "./text";
+
 export interface Stop {
   readonly id: string;
   readonly name: string;
@@ -93,7 +95,6 @@ export function tourRank(rankOf: RankOf): number | undefined {
   return state.every((s) => s.full) ? 5 : state.every((s) => s.won) ? 3 : undefined;
 }
 
-const COUNT = ["zéro", "un", "deux", "trois", "quatre", "cinq"] as const;
 const songsLeft = (n: number): string => `${COUNT[n]} morceau${n > 1 ? "x" : ""}`;
 
 /** Ce qu'il reste à faire dans une ville, en une phrase. */

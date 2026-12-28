@@ -57,3 +57,18 @@ test("on l'apprend et on l'imprime ; un solo, lui, s'invente seul", async ({ pag
   await lancer(page, "improviser");
   expect(await page.evaluate(() => (window.saxhero.run() as unknown as SoloRun).options.song.lead)).toBeUndefined();
 });
+
+test("un troisième morceau réussi en duo donne la casquette à deux visières", async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem("saxhero.rangs")) localStorage.setItem("saxhero.rangs", JSON.stringify({ "georgia/duo": 4, "lac/duo/trompette": 3 })); });
+  await ouvrir(page, { reglages: { previews: false } });
+  await page.getByRole("button", { name: "Vestiaire" }).click();
+  await page.getByRole("button", { name: "Casquette à deux visières, à gagner" }).click();
+  await expect(page.locator(".chapeau-texte")).toContainText("En duo, rang B sur trois morceaux pour gagner la casquette à deux visières. Encore un.");
+  // Le bouton emmène à l'accueil, le duo déjà choisi.
+  await page.getByRole("button", { name: "Jouer en duo" }).click();
+  await expect(page.getByLabel("En duo")).toBeChecked();
+  await lancer(page, "jouer");
+  await robot(page);
+  await expect(page.locator(".gain")).toContainText("Nouveau chapeau !Tu gagnes la casquette à deux visières.", { timeout: 30_000 });
+  expect(await page.evaluate(() => window.saxhero.app.settings.hat)).toBe("duo");
+});

@@ -1,6 +1,6 @@
 /** Réglages et records, gardés dans ce navigateur seulement. */
 import type { Volumes } from "../audio/types";
-import { FIRST_HAT, TOUR_HAT } from "../core/hats";
+import { DUO_HAT, duoProgress, FIRST_HAT, SOLO_HAT, soloProgress, TOUR_HAT, type Progress } from "../core/hats";
 import { INSTRUMENTS, isInstrument, type InstrumentId } from "../core/instruments";
 import { readReal, type Real } from "../core/real";
 import { tourRank } from "../core/tour";
@@ -181,8 +181,17 @@ export function rankOf(songId: string, instrument?: InstrumentId): number | unde
     .flatMap((i) => [kept[songKey(songId, i)], ...WAYS[i].map((way) => bestOf(songId, way)?.pearls)]).filter(isRank);
   return ranks.length > 0 ? Math.max(...ranks) : undefined;
 }
-/** Le rang qui donne un chapeau : celui de son morceau, ou celui de la tournée entière. */
-export const hatRank = (hatId: string): number | undefined => (hatId === TOUR_HAT ? tourRank(rankOf) : rankOf(hatId));
+/** Le meilleur rang de chaque morceau joué ainsi, en duo ou en solo. */
+function ranksIn(part: "duo" | "solo"): number[] {
+  const kept = new RegExp(`^(.+/${part})(/|$)`);
+  const ids = new Set([RANKS_KEY, BEST_KEY].flatMap((key) => Object.keys(read(key))).flatMap((key) => kept.exec(key)?.[1] ?? []));
+  return [...ids].flatMap((id) => rankOf(id) ?? []);
+}
+/** Les chapeaux qui demandent plusieurs morceaux. */
+export const progressOf = (hatId: string): Progress | undefined =>
+  hatId === DUO_HAT ? duoProgress(ranksIn("duo")) : hatId === SOLO_HAT ? soloProgress(ranksIn("solo").length) : undefined;
+/** Le rang qui donne un chapeau : celui de son morceau, de la tournée entière, ou de plusieurs morceaux. */
+export const hatRank = (hatId: string): number | undefined => (hatId === TOUR_HAT ? tourRank(rankOf) : (progressOf(hatId) ?? { rank: rankOf(hatId) }).rank);
 export function saveRank(songId: string, instrument: InstrumentId, rank: number): void {
   if (rank > (rankOf(songId, instrument) ?? -1)) write(RANKS_KEY, { ...read(RANKS_KEY), [songKey(songId, instrument)]: rank });
 }

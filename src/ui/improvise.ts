@@ -1,15 +1,17 @@
 /** « Improviser » : l'orchestre joue tout le morceau, et le joueur en invente la mélodie. La page est blanche : elle s'écrit quand il joue. */
 import { keptSolo } from "../core/chorus";
+import { ownsHat, rewardFor, shines, SOLO_HAT, SOLO_NOTES, soloKey, TO_WIN, type Reward } from "../core/hats";
 import type { SongSource } from "../core/notation";
 import { plainName } from "../core/tune";
 import { freePlay, type App, type Screen } from "./app";
 import { everyFrame, h } from "./dom";
 import { createLauncher } from "./launch";
 import { addSong, mySongs } from "./library";
-import { choice as button, keepSoundButton, overlay } from "./parts";
+import { choice as button, hatGain, hatGoal, keepSoundButton, overlay } from "./parts";
 import { SoloRun } from "./soloRun";
 import { createStage } from "./stage";
 import { write } from "./still";
+import { hatRank, progressOf, saveRank } from "./store";
 import { themeOf, wear } from "./themes";
 
 /** Place de la ligne de jeu : à gauche, ce qu'on vient d'écrire ; à droite, les accords qui arrivent. */
@@ -34,7 +36,7 @@ export function improviseScreen(app: App, song: SongSource): Screen {
   const launcher = createLauncher(app);
   let run = create();
   /** Le dernier solo fini, à réécouter ou à garder. */
-  let finished: { readonly solo: SoloRun; kept?: SongSource } | undefined;
+  let finished: { readonly solo: SoloRun; readonly reward: Reward | undefined; kept?: SongSource } | undefined;
   let results = false;
 
   const measure = h("span", { class: "mesure" });
@@ -62,14 +64,14 @@ export function improviseScreen(app: App, song: SongSource): Screen {
     run.hands(performance.now(), app.hands);
   }
   const restart = (): void => begin(create(), onFinish);
-  const hearAgain = (): void => begin(create(finished!.solo), showResults);
+  const hearAgain = (): void => begin(create(finished!.solo), () => showResults(false));
   const leave = (): void => { app.audio.effect("retour"); app.show(app.menu.screen); };
 
   function togglePause(): void {
     if (run.phase === "joue") {
       run.pause();
       panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true),
-        ...(run.options.replay ? [button("Revenir au bilan", showResults)] : [button("Terminer", () => run.finish()), button("Recommencer", restart), button("Quitter", leave)])));
+        ...(run.options.replay ? [button("Revenir au bilan", () => showResults(false))] : [button("Terminer", () => run.finish()), button("Recommencer", restart), button("Quitter", leave)])));
     } else if (run.phase === "pause") {
       panel.close();
       run.resume();
@@ -77,12 +79,18 @@ export function improviseScreen(app: App, song: SongSource): Screen {
   }
 
   function onFinish(): void {
-    finished = { solo: run };
-    app.audio.effect(run.summary.notes > 0 ? "foule" : "politesse");
-    showResults();
+    const { notes } = run.summary;
+    const before = hatRank(SOLO_HAT);
+    if (notes >= SOLO_NOTES) saveRank(soloKey(song.id), app.instrument, TO_WIN);
+    const reward = rewardFor(SOLO_HAT, before, hatRank(SOLO_HAT));
+    // Gagné : le canard le met aussitôt, sous les yeux du joueur.
+    if (reward) app.update({ hat: SOLO_HAT });
+    finished = { solo: run, reward };
+    app.audio.effect(notes > 0 ? "foule" : "politesse");
+    showResults(true);
   }
-  /** Le solo fini. On y revient après l'avoir réécouté. */
-  function showResults(): void {
+  /** Le solo fini. On y revient après l'avoir réécouté : `fresh` est alors faux. */
+  function showResults(fresh: boolean): void {
     run.stop();
     run = finished!.solo;
     results = true;
@@ -91,8 +99,11 @@ export function improviseScreen(app: App, song: SongSource): Screen {
     const { notes, inside } = run.summary;
     if (notes === 0) return panel.open("Ton solo", h("p", {}, song.recording ? "Ta musique" : "L'orchestre", " a joué, mais pas une note de toi. Une seule suffit pour commencer : prends-en une grise, et tiens-la."),
       h("div", { class: "modes" }, button("Recommencer", restart, true), button("Quitter", leave)));
+    const { rank, text } = progressOf(SOLO_HAT)!;
+    const { reward } = finished!;
     panel.open("Ton solo",
       h("p", { class: "total" }, h("strong", {}, String(notes)), `${notes > 1 ? "notes" : "note"}, dont ${inside} avec l'accord`),
+      reward ? hatGain(SOLO_HAT, reward, "Un solo sur cinq morceaux", fresh) : !shines(rank) && hatGoal(SOLO_HAT, ownsHat(SOLO_HAT, rank), text),
       h("p", { class: "conseil" }, advice(notes, inside)),
       h("div", { class: "modes" }, button("Réécouter", hearAgain, true), button("Recommencer", restart), button("Quitter", leave)),
       h("div", { class: "autres" }, keepButton(), keepSound), saved);

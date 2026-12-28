@@ -69,12 +69,16 @@ Un interrupteur sur chaque morceau, à l'accueil. L'autre musicien joue la mélo
 une trompette joue avec ton saxophone, un saxophone avec ta trompette. Tu peux jouer cette voix, l'apprendre, la travailler et l'imprimer,
 et elle a ses propres records. Sur une chanson à toi, c'est la chanson qui garde la mélodie. Avec un ami qui joue du même instrument que toi, imprimez les deux voix et jouez ensemble.
 
+Trois morceaux réussis en duo, au rang B ou mieux, te donnent un chapeau : la casquette à deux visières.
+
 ## Improviser
 
 Le quatrième bouton de chaque morceau. L'orchestre joue, la page est blanche, et c'est toi qui inventes la mélodie. En gris, les notes
 qui vont avec l'accord du moment, et comment les faire. Les autres sont permises : ici, rien n'est faux. Ce que tu joues s'écrit sur la page.
 À la fin, réécoute-toi, garde le son, ou garde ton solo dans « Mes partitions » pour le rejouer comme un vrai morceau.
 Ça marche aussi sur une chanson à toi, ajoutée avec « Ta musique ».
+
+Un solo de seize notes te donne un chapeau : l'ampoule des bonnes idées. Avec cinq morceaux, elle brille.
 
 ## Imprimer la partition
 

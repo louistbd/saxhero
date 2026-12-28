@@ -145,7 +145,8 @@ sax » ou « Avec ta trompette ». Le jeu écoute au micro, et tout le reste est
 - Un duel contre un canard rival a été essayé puis retiré à la demande de Louis : ne pas le remettre.
 - Chaque morceau a son chapeau. Le rang B le fait gagner, le rang S le fait briller. Rien ne se perd ensuite.
   **Ces deux rangs sont validés** : ne pas les changer.
-- Au bilan, le chapeau gagné tombe sur la tête du canard. Sinon, le bilan dit quel rang viser.
+- Quatre autres se gagnent ailleurs : à la tournée, à l'écho, en duo et en improvisant.
+- Au bilan, le chapeau gagné tombe sur la tête du canard. Sinon, le bilan dit ce qu'il reste à faire.
 - Tous se choisissent au vestiaire ; ceux qui restent à gagner n'y sont que des ombres.
 - Aucun achat, aucun compte à rebours, rien à faire chaque jour : on rejoue parce qu'on en a envie.
 
@@ -194,6 +195,8 @@ le joueur s'y écrit.
   change : rien ne saute sous ses yeux.
 - Rien n'est faux : une note de l'accord s'écrit en vert, une autre en noir, jamais en rouge. Ni score, ni rang, ni record.
 - Au bilan, le nombre de notes, combien vont avec leur accord, et un conseil. Le solo se réécoute avec l'orchestre et se garde en fichier son.
+- Un solo de seize notes au moins donne un chapeau, l'ampoule des bonnes idées, quelles que soient ces notes. Des solos sur cinq morceaux la
+  font briller.
 - **Garder le solo** le range dans « Mes partitions », avec les accords et l'orchestre du morceau. On peut alors le jouer, l'apprendre ou le
   travailler comme les autres, au saxophone ou à la trompette (`src/ui/soloRun.ts`).
 - Sur la musique du joueur aussi, avec les accords que le jeu y a trouvés à l'oreille. Ce qu'on joue se range sur les vrais temps de la
@@ -213,6 +216,8 @@ deux parties à jouer, sans un écran de plus.
   donc l'apprendre.
 - Elle se joue, s'apprend, se travaille et s'imprime comme l'air. Records et leçons sont à part ; les rangs et les chapeaux se gagnent avec
   l'une ou l'autre.
+- Le rang B sur trois morceaux en duo donne un chapeau, la casquette à deux visières ; le rang S sur trois la fait briller. Les duos joués avant
+  que ce chapeau existe comptent.
 - La tournée, l'écho et l'improvisation ne changent pas.
 - Sur la musique du joueur, la chanson garde l'air et aucun autre musicien ne vient. Le jeu écrit la deuxième voix sur l'air et les accords
   qu'il y a trouvés à l'oreille : elle ne vaut que ce qu'ils valent.

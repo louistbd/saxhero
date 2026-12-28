@@ -1,6 +1,6 @@
 /** Le vestiaire : tous les chapeaux du canard, gagnés ou à gagner. Celui qu'on choisit va droit sur sa tête. */
 import { EXCHANGES, FINE } from "../core/echo";
-import { ECHO_HAT, goalOf, HATS, ownsHat, TOUR_HAT } from "../core/hats";
+import { DUO_HAT, ECHO_HAT, goalOf, HATS, ownsHat, SOLO_HAT, TOUR_HAT } from "../core/hats";
 import { hatReady, loadScene } from "../render/scene";
 import { SONGS } from "../songs";
 import type { App, Screen } from "./app";
@@ -9,30 +9,31 @@ import { freePlayScreen } from "./freePlay";
 import { chooseSong, homeScreen } from "./home";
 import { createLobby } from "./lobby";
 import { choice, hatIcon, medal } from "./parts";
-import { hatRank } from "./store";
+import { hatRank, progressOf } from "./store";
 import { themeNamed, themeOf, wear } from "./themes";
 import { tourScreen } from "./tour";
 
 const COLUMNS = 7;
 
-/** Les chapeaux qui ne viennent pas d'un morceau : leur décor, où aller les gagner, et ce qu'il faut y faire. */
+/** Les chapeaux qui ne viennent pas d'un seul morceau : leur décor, et où aller les gagner. */
 interface Elsewhere {
   readonly decor: string;
   readonly go: string;
   readonly screen: (app: App) => Screen;
-  readonly toWin: string;
-  readonly toShine: string;
-  readonly done: string;
+  /** Pour le gagner, pour le faire briller, et quand c'est fait. Ceux qui demandent plusieurs morceaux le disent eux-mêmes : progressOf. */
+  readonly goals?: readonly [toWin: string, toShine: string, done: string];
 }
 const ELSEWHERE: Readonly<Record<string, Elsewhere>> = {
   [TOUR_HAT]: {
-    decor: "paris", go: "Aller à la tournée", screen: (app) => tourScreen(app), toWin: "Gagne les huit villes de la tournée pour la recevoir.",
-    toShine: "Affiche complet dans les huit villes pour la faire briller.", done: "Complet partout : elle brille de mille feux.",
+    decor: "paris", go: "Aller à la tournée", screen: (app) => tourScreen(app),
+    goals: ["Gagne les huit villes de la tournée pour la recevoir.", "Affiche complet dans les huit villes pour la faire briller.", "Complet partout : elle brille de mille feux."],
   },
   [ECHO_HAT]: {
-    decor: "velours", go: "Aller au jeu libre", screen: (app) => freePlayScreen(app), toWin: `À « L'écho », rejoue de mémoire ${FINE} phrases sur ${EXCHANGES} pour le gagner.`,
-    toShine: `À « L'écho », rejoue les ${EXCHANGES} phrases de mémoire pour le faire briller.`, done: `${EXCHANGES} phrases sur ${EXCHANGES} : il brille de mille feux.`,
+    decor: "velours", go: "Aller au jeu libre", screen: (app) => freePlayScreen(app),
+    goals: [`À « L'écho », rejoue de mémoire ${FINE} phrases sur ${EXCHANGES} pour le gagner.`, `À « L'écho », rejoue les ${EXCHANGES} phrases de mémoire pour le faire briller.`, `${EXCHANGES} phrases sur ${EXCHANGES} : il brille de mille feux.`],
   },
+  [DUO_HAT]: { decor: "teafortwo", go: "Jouer en duo", screen: (app) => { app.update({ duo: true }); return homeScreen(app); } },
+  [SOLO_HAT]: { decor: "stardust", go: "Choisir un morceau", screen: (app) => homeScreen(app) },
 };
 const capital = (text: string): string => text[0]!.toLocaleUpperCase("fr") + text.slice(1);
 
@@ -41,7 +42,7 @@ export function wardrobeScreen(app: App): Screen {
   const hats = HATS.map((hat) => {
     const rank = hatRank(hat.id);
     // Sans l'article : « Bonnet de Noël ».
-    return { ...hat, title: capital(hat.name.replace(/^(le|la) /, "")), rank, owned: ownsHat(hat.id, rank), song: SONGS.find((s) => s.id === hat.id), elsewhere: ELSEWHERE[hat.id] };
+    return { ...hat, title: capital(hat.name.replace(/^(le |la |l')/, "")), rank, owned: ownsHat(hat.id, rank), song: SONGS.find((s) => s.id === hat.id), elsewhere: ELSEWHERE[hat.id] };
   });
   const won = hats.filter((hat) => hat.owned).length;
   let at = Math.max(0, hats.findIndex((hat) => hat.id === app.hat.id));
@@ -81,7 +82,7 @@ export function wardrobeScreen(app: App): Screen {
     title.textContent = hat.title;
     const it = hat.name.startsWith("la ") ? "la" : "le";
     const { elsewhere } = hat;
-    text.textContent = elsewhere ? (goal?.rank === "B" ? elsewhere.toWin : goal ? elsewhere.toShine : elsewhere.done)
+    text.textContent = elsewhere ? elsewhere.goals?.[goal?.rank === "B" ? 0 : goal ? 1 : 2] ?? progressOf(hat.id)!.text
       : !hat.song ? `Celui des débuts. Tu as ${won} chapeau${won > 1 ? "x" : ""} sur ${hats.length}.`
       : goal ? `Rang ${goal.rank} sur ${hat.song.title} pour ${it} ${goal.rank === "S" ? "faire briller" : "gagner"}.` : "Rang S : il brille de mille feux.".replace("il", it === "la" ? "elle" : "il");
     go.textContent = elsewhere?.go ?? "Aller au morceau";

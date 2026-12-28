@@ -11,3 +11,6 @@ export function shortTitle(text: string, most = 60): string {
   // Un mot sans fin se coupe quand même, mais pas au milieu d'un signe qui en prend deux.
   return `${room.slice(0, end > most / 2 ? end : room.length).replace(/[\s,;:]+$|[\ud800-\udbff]$/, "")}…`;
 }
+
+/** Les petits nombres, en toutes lettres. */
+export const COUNT = ["zéro", "un", "deux", "trois", "quatre", "cinq"] as const;
