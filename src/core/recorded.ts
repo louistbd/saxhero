@@ -8,6 +8,7 @@ import { offBeat } from "./pulse";
 import { rateOf, rulerOf, type Recording } from "./recording";
 import { idOf, layNotes, octavesFor, type Style } from "./sheetSong";
 import { namePitch } from "./spelling";
+import { shortTitle } from "./text";
 import { keyFor, writeDown, type TuneNote } from "./transcribe";
 import type { Tune } from "./tune";
 
@@ -46,7 +47,7 @@ export function titleOf(file: string): string {
   const name = file.replace(/\.\w+$/, "").replace(/_+/g, " ")
     .replace(/\s*[([][^)\]]*(official|officiel|video|vidéo|clip|audio|lyrics|paroles|\bhq\b|\bhd\b|remaster)[^)\]]*[)\]]/gi, "")
     .replace(/^\d{1,2}\s*[.-]\s*/, "").trim();
-  return name.slice(0, 60).trim() || "Ma musique";
+  return shortTitle(name) || "Ma musique";
 }
 
 /** Vitesse, en noires par minute, telle que le joueur l'entend. */
@@ -178,7 +179,7 @@ export function recordedSong(tune: RecordedTune): SongSource {
 
 function songOf({ title, beats, bpm, style, swing = 0.5, instrument }: RecordedTune, melody: string, recording: Recording, count: number, fifths: number): SongSource {
   return {
-    id: idOf(style, title + recording.id + melody), title: title.trim().slice(0, 60) || "Ma musique", credit: "Sur ta musique", level: "Moyen", mood: "Ta musique",
+    id: idOf(style, title + recording.id + melody), title: shortTitle(title) || "Ma musique", credit: "Sur ta musique", level: "Moyen", mood: "Ta musique",
     preview: { from: 1, to: 1 }, reed: "2½", bpm, beats, beatUnit: 4, swing, fifths, melody,
     // La musique joue ses propres accords : ceux-ci ne servent qu'à remplir la grille.
     chords: Array.from({ length: count }, () => "C").join(" | "), sections: sectionsOf(count, beats, recording), style, recording,

@@ -4,7 +4,7 @@ import { compileScore, TICKS, type SongSource } from "./notation";
 import { isRecorded, recordedFor, recordedSong } from "./recorded";
 import type { Recording } from "./recording";
 import { isStyle, MOST_TIMES, songFromSheet, type Style } from "./sheetSong";
-import { plainText } from "./text";
+import { plainText, shortTitle } from "./text";
 import { tuneSheet, type TuneNote } from "./transcribe";
 import { songFor } from "./transpose";
 
@@ -106,7 +106,7 @@ export function readTune(value: unknown): Tune | undefined {
     free = tick + ticks;
   }
   const tune: Tune = {
-    title: plainText(title).slice(0, 60).trim(), beats, bpm, style, times, notes: read,
+    title: shortTitle(plainText(title)), beats, bpm, style, times, notes: read,
     ...(instrument !== "sax" && { instrument }),
     ...(music && { recording: music, swing: swing as number }),
   };

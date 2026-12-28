@@ -5,6 +5,7 @@ import { compileScore, parseChords, TICKS, type Score, type SongSource } from ".
 import { frenchName, parsePitch, pitchText, pitchToMidi, type Pitch } from "./pitch";
 import { idOf, layNotes } from "./sheetSong";
 import { fifthsUp, namePitch, placeOf, spell } from "./spelling";
+import { shortTitle } from "./text";
 import type { TuneNote } from "./transcribe";
 
 export interface ChordNote {
@@ -108,7 +109,7 @@ export function soloSong(song: SongSource, notes: readonly TuneNote[]): SongSour
 
 /** « Georgia on My Mind, mon solo », puis « mon solo 2 »… `taken` : les titres déjà pris. */
 function soloTitle(title: string, taken: readonly string[]): string {
-  const first = `${title.replace(/, mon solo( \d+)?$/, "").slice(0, 48).trim()}, mon solo`;
+  const first = `${shortTitle(title.replace(/, mon solo( \d+)?$/, ""), 48)}, mon solo`;
   for (let n = 2, next = first; ; n++) {
     if (!taken.includes(next)) return next;
     next = `${first} ${n}`;

@@ -9,6 +9,7 @@ import { listIn, SheetError, SUS, type Sheet, type SheetChord, type SheetNote, t
 import { parseChords, TICKS, type Section, type SongSource } from "./notation";
 import { ALTO_TRANSPOSITION, parsePitch, pitchToMidi } from "./pitch";
 import { fifthsUp, placeOf, spell } from "./spelling";
+import { shortTitle } from "./text";
 
 export type Style = SongSource["style"];
 /** L'instrument pour lequel une partition est écrite : ce qui sépare la note lue de la note entendue. */
@@ -210,7 +211,7 @@ export function firstChoice(sheet: Sheet, fileName = "", instrument: InstrumentI
   const missing = (times: number): number => Math.abs(((INTRO + 1 + (times * long) / bar) * beats * 60) / bpm - 75);
   const times = Array.from({ length: MOST_TIMES }, (_, i) => i + 1).reduce((best, n) => (missing(n) < missing(best) ? n : best));
   return {
-    part, written: writtenFor(sheet, part), style, title: (sheet.title || fileName.replace(/\.\w+$/, "").replace(/[_-]+/g, " ")).trim().slice(0, 60) || "Ma partition", bpm, times,
+    part, written: writtenFor(sheet, part), style, title: shortTitle(sheet.title || fileName.replace(/\.\w+$/, "").replace(/[_-]+/g, " ")) || "Ma partition", bpm, times,
   };
 }
 
@@ -298,7 +299,7 @@ export function songFromSheet(file: Sheet, choice: SheetChoice, instrument: Inst
   };
   const arrangement = planOf(sections, tune, count, style, bpm, beats, empty);
   const song: SongSource = {
-    id: idOf(style, choice.title + melody), title: choice.title.trim().slice(0, 60) || "Ma partition", credit: sheet.composer || "Partition ajoutée par toi", level: "Moyen", mood: "Ta partition",
+    id: idOf(style, choice.title + melody), title: shortTitle(choice.title) || "Ma partition", credit: sheet.composer || "Partition ajoutée par toi", level: "Moyen", mood: "Ta partition",
     preview: { from: tune + 1, to: Math.min(count, tune + 8) }, reed: "2½", bpm, beats, beatUnit: 4, swing: swingOf(style, bpm),
     fifths: fifths + shift, melody, chords: chords.join(" | "), sections, style, arrangement: arrangement.join(" | "),
     ...(instrument !== "sax" && { instrument }),
