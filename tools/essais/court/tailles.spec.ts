@@ -68,3 +68,18 @@ for (const instrument of ["sax", "trompette"] as const)
       await expect(page.locator(".morceaux")).toBeVisible();
     }
   });
+
+// Un titre peut aller jusqu'à soixante lettres : c'est lui qui se raccourcit, jamais les boutons.
+for (const [width, height] of [[1280, 593], [1024, 640]] as const)
+  test(`un titre très long laisse tous les boutons à l'écran : ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await ouvrir(page, { vraisMorceaux: true, reglages: { previews: false, bands: { waydown: "manouche" } } });
+    await page.getByRole("searchbox").fill("Way Down Yonder");
+    for (const mode of ["Jouer", "Apprendre", "S'entraîner", "Improviser"]) {
+      await page.getByRole("button", { name: mode, exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Way Down Yonder in New Orleans façon manouche");
+      await expect.poll(() => coupes(page), mode).toEqual([]);
+      if (mode === "Apprendre") await page.getByRole("button", { name: "Quitter" }).click(); else await quitter(page);
+      await expect(page.locator(".morceaux")).toBeVisible();
+    }
+  });
