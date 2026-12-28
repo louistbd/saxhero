@@ -67,7 +67,7 @@ Huit phrases sur douze te donnent un chapeau : le casque de studio.
 
 Un interrupteur sur chaque morceau, à l'accueil. L'autre musicien joue la mélodie, et toi tu l'accompagnes avec la deuxième voix :
 une trompette joue avec ton saxophone, un saxophone avec ta trompette. Tu peux jouer cette voix, l'apprendre, la travailler et l'imprimer,
-et elle a ses propres records. Avec un ami qui joue du même instrument que toi, imprimez les deux voix et jouez ensemble.
+et elle a ses propres records. Sur une chanson à toi, c'est la chanson qui garde la mélodie. Avec un ami qui joue du même instrument que toi, imprimez les deux voix et jouez ensemble.
 
 ## Improviser
 

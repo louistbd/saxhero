@@ -48,8 +48,11 @@ export interface SongSource {
   /** Armure ÉCRITE : nombre de quintes, positif pour les dièses. */
   readonly fifths: number;
   readonly melody: string;
-  /** En duo : l'air, écrit comme `melody`, et la voix de l'autre musicien, qui le joue pendant que le joueur tient la deuxième voix (voir `duo.ts`). */
-  readonly lead?: { readonly melody: string; readonly voice: string };
+  /**
+   * En duo : l'air, écrit comme `melody`, et la voix de l'autre musicien, qui le joue pendant que le joueur tient la deuxième voix (voir `duo.ts`).
+   * Sans voix, l'air est déjà dans la musique du joueur.
+   */
+  readonly lead?: { readonly melody: string; readonly voice?: string };
   readonly chords: string;
   readonly sections: readonly Section[];
   /** Style d'accompagnement. */

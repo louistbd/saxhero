@@ -60,7 +60,15 @@ describe("la deuxième voix", () => {
     const low = both(tune("C4:4 Bb3:4 C4:2 | C4:1", "Eb | Eb"));
     expect(low.every(({ air, second }) => second.midi > air.midi)).toBe(true);
   });
-  it("ne se fait pas sur la musique du joueur, dont on ne connaît pas les accords, ni sans air", () => {
+  it("sur la musique du joueur, le disque garde l'air : pas d'autre musicien", () => {
+    const beats = Array.from({ length: 9 }, (_, i) => i / 2);
+    const song = tune("C5:4 D5:4 E5:2 | D5:2 C5:2", "Eb | Bb7 Eb", { recording: { id: "a", file: "a.mp3", seconds: 30, gain: 1, cents: 0, beats, chords: "Eb Eb Eb Eb Bb7 Bb7 Eb Eb".split(" ") } });
+    const second = secondVoice(song, "trompette");
+    expect(second.lead).toEqual({ melody: song.melody });
+    expect(pitches(second)).toBe("E4 F4 G4 F4 E4");
+    expect(second.recording).toBe(song.recording);
+  });
+  it("ne se fait pas sur une musique dont on ne connaît pas les accords, ni sans air", () => {
     const mine = { ...base, recording: { id: "x" } } as unknown as SongSource;
     expect([hasSecondVoice(mine), hasSecondVoice(base)]).toEqual([false, true]);
     expect(secondVoice(mine, "trompette")).toBe(mine);

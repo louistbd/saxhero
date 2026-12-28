@@ -213,8 +213,9 @@ deux parties à jouer, sans un écran de plus.
   donc l'apprendre.
 - Elle se joue, s'apprend, se travaille et s'imprime comme l'air. Records et leçons sont à part ; les rangs et les chapeaux se gagnent avec
   l'une ou l'autre.
-- La tournée, l'écho et l'improvisation ne changent pas. Sur la musique du joueur, l'interrupteur n'est pas là : le jeu n'en connaît pas les
-  accords.
+- La tournée, l'écho et l'improvisation ne changent pas.
+- Sur la musique du joueur, la chanson garde l'air et aucun autre musicien ne vient. Le jeu écrit la deuxième voix sur l'air et les accords
+  qu'il y a trouvés à l'oreille : elle ne vaut que ce qu'ils valent.
 - Contrôle sur les 153 morceaux : plus de neuf notes sur dix en tierces ou en sixtes, et chacun se joue sans faute sur les claviers à six touches.
 - **À confirmer à l'oreille** : aucun musicien ne l'a encore jugée.
 

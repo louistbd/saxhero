@@ -99,7 +99,8 @@ export function homeScreen(app: App): Screen {
     pick(mode);
     preview.play(chosenSong());
   });
-  duo.title = `${partner} joue l'air, et toi la deuxième voix.`;
+  /** Qui fait quoi en duo. Sur la musique du joueur, c'est elle qui a l'air. */
+  const roles = ({ recording }: SongSource): string => `${recording ? "Ta musique garde" : `${partner} joue`} l'air, et toi la deuxième voix.`;
   const foot = h("div", { class: "quoi" }, what, duo, h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("valider"); app.show(printScreen(songs[chosen]!, inDuo(songs[chosen]!))); } }, "Imprimer la partition"));
 
   const cards = songs.map((song, i) => {
@@ -209,6 +210,7 @@ export function homeScreen(app: App): Screen {
     card.el.append(modes, foot);
     buttons.forEach((b, k) => { b.hidden = !offered(song).includes(MODES[k]!); });
     duo.hidden = !hasSecondVoice(song);
+    duo.title = roles(song);
     pick(buttons[mode]!.hidden ? 0 : mode);
     center(!app.calm);
     wear(el, themeOf(song));
@@ -225,7 +227,7 @@ export function homeScreen(app: App): Screen {
     const { length } = offered(songs[chosen]!);
     mode = (i + length) % length;
     buttons.forEach((b, k) => b.classList.toggle("choisi", k === mode));
-    what.textContent = inDuo(songs[chosen]!) && MODES[mode]!.mode !== "improviser" ? `${partner} joue l'air, et toi la deuxième voix.` : `${MODES[mode]!.what}.`;
+    what.textContent = inDuo(songs[chosen]!) && MODES[mode]!.mode !== "improviser" ? roles(songs[chosen]!) : `${MODES[mode]!.what}.`;
   }
 
   app.onKey((e, down) => {

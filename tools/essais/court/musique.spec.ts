@@ -67,12 +67,28 @@ test("une chanson déposée s'écoute, s'écrit, se joue, et reste là après re
   expect([justesse, ratees]).toEqual([100, 0]);
 });
 
-test("sur sa musique aussi, un solo s'invente et se garde ; les accords s'impriment", async ({ page }) => {
+test("sur sa musique aussi : en duo, un solo qui s'invente et se garde, et les accords sur la feuille", async ({ page }) => {
   await ouvrir(page, { reglages: { previews: false } });
   await ecouter(page);
   await expect(page.locator(".resume")).toContainText("et les accords pour improviser");
   await page.getByRole("button", { name: "Toutes" }).click();
   await page.getByRole("button", { name: "Ajouter au jeu" }).click();
+
+  // La chanson garde son air : aucun autre musicien ne vient.
+  await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port");
+  await page.keyboard.press("d");
+  await expect(page.getByLabel("En duo")).toBeChecked();
+  await expect(page.locator(".quoi p")).toHaveText("Ta musique garde l'air, et toi la deuxième voix.");
+  await page.locator(".morceau.choisi .mode.jouer").click();
+  await expect(page.locator(".titre-jeu p")).toHaveText(/^Jouer en duo, /);
+  const { song, notes } = await page.evaluate(() => { const { song, notes } = window.saxhero.run().timeline.score; return { song, notes: notes.map((n) => n.midi) }; });
+  expect(song.lead!.voice).toBeUndefined();
+  expect(notes).toHaveLength(AIR.length);
+  expect(notes.map((midi, i) => Math.abs(midi - 9 - AIR[i]!.midi)).every((ecart) => ecart >= 3 && ecart <= 16)).toBe(true);
+  await robot(page);
+  expect(await bilan(page, 40_000)).toMatchObject({ justesse: 100, ratees: 0, couacs: 0 });
+  await page.evaluate(() => window.arreterRobot());
+  await page.getByRole("button", { name: "Autre morceau" }).click();
 
   // Un solo : l'accord du moment, ce qu'on joue, puis le solo posé sur la même musique.
   await page.locator(".morceau.choisi .mode.improviser").click();

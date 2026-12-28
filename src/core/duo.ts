@@ -2,7 +2,7 @@
  * « En duo » : la deuxième voix d'un morceau. Elle part avec chaque note de l'air et le suit en tierces ou en sixtes, avec les notes des accords ;
  * si l'accord change sous une note tenue, c'est elle qui bouge. Rien n'est tiré au sort : de toutes les lignes possibles, on garde la moins chère.
  */
-import { chordsOf, speller, type Harmony } from "./chorus";
+import { chordsOf, knowsChords, speller, type Harmony } from "./chorus";
 import { instrumentOf, type Instrument, type InstrumentId } from "./instruments";
 import { compileScore, keyAlter, TICKS, type ScoreNote, type SongSource } from "./notation";
 import { parsePitch, pitchToMidi, STEPS } from "./pitch";
@@ -130,13 +130,13 @@ function cheapest(moments: readonly Moment[], choices: readonly (readonly Choice
   return out;
 }
 
-/** Peut-on jouer ce morceau en duo ? Pas sur la musique du joueur : on n'en connaît pas les accords. */
-export const hasSecondVoice = ({ recording }: SongSource): boolean => !recording;
+/** Peut-on jouer ce morceau en duo ? Il faut en connaître les accords. */
+export const hasSecondVoice = knowsChords;
 
 /** Le nom sous lequel garder un record ou une leçon : la deuxième voix a les siens. */
 export const partKey = (id: string, second: boolean): string => (second ? `${id}/duo` : id);
 
-/** Le même morceau, où le joueur tient la deuxième voix. `voice` : celle de l'autre musicien, qui joue l'air. */
+/** Le même morceau, où le joueur tient la deuxième voix. `voice` : celle de l'autre musicien, qui joue l'air. Sur la musique du joueur, l'air est déjà dans le disque. */
 export function secondVoice(song: SongSource, voice: string): SongSource {
   const { notes, symbols, measures } = compileScore(song);
   if (!hasSecondVoice(song) || notes.length === 0) return song;
@@ -170,5 +170,5 @@ export function secondVoice(song: SongSource, voice: string): SongSource {
       return values.map((v, k) => `${name}:${v}${stop < to || k < values.length - 1 ? "~" : ""}`);
     }).join(" ");
   });
-  return { ...song, lead: { melody: song.melody, voice }, melody };
+  return { ...song, lead: { melody: song.melody, ...(!song.recording && { voice }) }, melody };
 }
