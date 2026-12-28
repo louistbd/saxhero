@@ -10,10 +10,11 @@ et jouer par-dessus.
 
 ## Jouer sur son ordinateur
 
-Le plus simple : ouvrir d'un double-clic le fichier `Sax Hero.html`, dans Chrome ou Edge. Le jeu entier est dedans,
-il marche sans internet et sans rien installer. Pour le fabriquer : `npm run fichier`, puis dossier `dist-fichier`.
+Le plus simple est le fichier `Sax Hero.html` : le jeu entier est dedans. Un double-clic l'ouvre dans Chrome ou Edge, sans internet
+et sans rien installer. Il n'est pas dans la liste des fichiers de cette page, ni dans « Download ZIP » : il pèse 22 Mo et se fabrique
+à partir du code. Demande-le à quelqu'un qui l'a déjà, ou fabrique-le avec les commandes ci-dessous.
 
-Pour jouer à la version en cours de travail, il faut [Git](https://git-scm.com) et [Node.js](https://nodejs.org) 22 ou plus récent.
+Il faut [Git](https://git-scm.com) et [Node.js](https://nodejs.org) 22 ou plus récent.
 
 ```bash
 git clone https://github.com/louistbd/saxhero.git
@@ -31,7 +32,13 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox.
+Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox. Pour obtenir le fichier `Sax Hero.html`,
+dans le dossier `dist-fichier` :
+
+```bash
+npm run fichier
+```
+
 Un casque filaire ou les haut-parleurs valent mieux qu'un casque Bluetooth, qui retarde le son.
 
 ## Jouer de son vrai instrument
