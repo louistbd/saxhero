@@ -224,6 +224,22 @@ deux parties à jouer, sans un écran de plus.
 - Contrôle sur les 153 morceaux : plus de neuf notes sur dix en tierces ou en sixtes, et chacun se joue sans faute sur les claviers à six touches.
 - **À confirmer à l'oreille** : aucun musicien ne l'a encore jugée.
 
+## Changer d'orchestre
+
+Une petite liste sur la carte du morceau choisi (touche O) : le même air, joué par un autre orchestre. Georgia en bossa, les Saints en funk.
+
+- Sept orchestres : swing, bossa, manouche, Nouvelle-Orléans, soul, funk et house. Celui du morceau est toujours le premier de la liste.
+- Les notes, les accords et le plan du morceau ne changent pas : début léger, arrêt, retour plus fort, fin nette. Seuls changent les
+  instruments, les rythmes, la place des croches et la vitesse (`src/core/cover.ts`).
+- Chaque orchestre a les vitesses où il est à l'aise. Le morceau garde la sienne si elle convient, sinon il prend la plus proche. Ses étoiles
+  et sa durée suivent : plus lent, il devient plus facile.
+- Les records sont à part, puisque la vitesse change. Les rangs, les médailles et les chapeaux se gagnent avec n'importe quel orchestre.
+- On joue, apprend, travaille, improvise, imprime et joue en duo avec l'orchestre choisi. Le jeu s'en souvient, morceau par morceau.
+- La tournée garde les orchestres d'origine. Les valses, les morceaux à cinq temps, les ragtimes et la musique du joueur gardent le leur.
+- Contrôle : les 146 morceaux à quatre temps se jouent avec les sept orchestres. Mesuré sur dix d'entre eux, le joueur dépasse toujours
+  l'orchestre de 3 à 7 dB, comme avec celui d'origine.
+- **À confirmer à l'oreille** : personne n'a encore écouté ces versions.
+
 ## Imprimer la partition
 
 Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. Un petit bouton sur la carte du morceau choisi.

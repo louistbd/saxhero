@@ -1,4 +1,5 @@
 /** Le bilan d'une partie : la lettre, le score, où ça a coincé, et ce qu'on peut faire ensuite. */
+import { recordKey } from "../core/cover";
 import { partKey } from "../core/duo";
 import { DUO_HAT, goalOf, HATS, ownsHat, rewardFor, shines, TOUR_HAT, type Reward } from "../core/hats";
 import { barResults, hardestPassage, type Passage } from "../core/stumbles";
@@ -59,7 +60,7 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
   const before = (id: string): number | undefined => (id === song.id ? old : rankOf(id));
   const tourBefore = tourRank(before);
   const duoBefore = hatRank(DUO_HAT);
-  const record = saveBest(partKey(song.id, !!song.lead), app.way, s) && s.points > 0;
+  const record = saveBest(recordKey(song), app.way, s) && s.points > 0;
   saveRank(song.id, app.instrument, pearls);
   if (song.lead) saveRank(partKey(song.id, true), app.instrument, pearls);
   const duo = progressOf(DUO_HAT)!;

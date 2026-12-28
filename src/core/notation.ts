@@ -57,6 +57,8 @@ export interface SongSource {
   readonly sections: readonly Section[];
   /** Style d'accompagnement. */
   readonly style: "nouvelle-orleans" | "swing" | "manouche" | "bossa" | "ragtime" | "soul" | "funk" | "house";
+  /** Le joueur a choisi un autre orchestre que celui du morceau (voir `cover.ts`). */
+  readonly cover?: true;
   /** Famille du morceau, pour le filtre de l'accueil. */
   readonly genre?: "jazz";
   /** Grands saxophonistes qui l'ont enregistré, pour les filtres de l'accueil. */

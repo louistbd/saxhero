@@ -3,6 +3,7 @@ import type { Volumes } from "../audio/types";
 import { DUO_HAT, duoProgress, FIRST_HAT, SOLO_HAT, soloProgress, TOUR_HAT, type Progress } from "../core/hats";
 import { INSTRUMENTS, isInstrument, type InstrumentId } from "../core/instruments";
 import { readReal, type Real } from "../core/real";
+import { isStyle, type Style } from "../core/sheetSong";
 import { tourRank } from "../core/tour";
 import { DEFAULT_BINDINGS, readBindings, type Bindings, type LayoutChoice } from "../input/bindings";
 import { isRoom } from "../input/keyboardTest";
@@ -40,6 +41,8 @@ export interface Settings {
   readonly byEar: boolean;
   /** En duo : l'autre instrument joue l'air, et le joueur la deuxième voix. */
   readonly duo: boolean;
+  /** L'orchestre choisi pour un morceau, quand ce n'est pas le sien. */
+  readonly bands: Readonly<Record<string, Style>>;
   /** Combien de touches à la fois dit le clavier, d'après son test. Rien : il les dit toutes, ou n'a pas été testé. */
   readonly room: number | undefined;
   /** En jouant, le jeu a compris que ce clavier s'arrête à six touches. */
@@ -69,6 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showFingerings: true,
   byEar: false,
   duo: false,
+  bands: {},
   room: undefined,
   narrow: false,
   welcomed: false,
@@ -138,6 +142,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     motion: bool(raw["motion"], d.motion),
     byEar: bool(raw["byEar"], d.byEar),
     duo: bool(raw["duo"], d.duo),
+    bands: Object.fromEntries(Object.entries(object(raw["bands"])).flatMap(([id, band]) => (isStyle(band) ? [[id, band]] : []))),
     room: isRoom(raw["room"]) ? raw["room"] : d.room,
     narrow: bool(raw["narrow"], d.narrow),
     welcomed: bool(raw["welcomed"], d.welcomed),

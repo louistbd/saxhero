@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { arrange } from "../audio/band";
 import { SONGS } from "../songs";
 import { chordsOf, harmonyAt, harmonyOf, inChord, keptSolo, soloSong } from "./chorus";
+import { cover } from "./cover";
 import { INSTRUMENTS, instrumentOf } from "./instruments";
 import { compileScore, TICKS, type SongSource } from "./notation";
 import { frenchName, pitchToMidi } from "./pitch";
@@ -197,6 +198,10 @@ describe("un solo gardé", () => {
   it("oublie l'air d'origine : le retoucher effacerait le solo", () => {
     const tune = { title: "Air", beats: 4, bpm: 120, style: "swing", times: 1, notes: solo } as const;
     expect(keptSolo({ ...song("georgia"), tune }, solo)).not.toHaveProperty("tune");
+    // Improvisé sur un autre orchestre, il devient un morceau à part entière : cet orchestre est le sien.
+    const bossa = keptSolo(cover(song("georgia"), "bossa"), solo);
+    expect(bossa).toMatchObject({ style: "bossa", bpm: 112, title: "Georgia on My Mind en bossa, mon solo" });
+    expect(bossa).not.toHaveProperty("cover");
   });
   it("a ses étoiles à lui, et un extrait qui commence avec ses notes", () => {
     const mine = keptSolo(song("georgia"), solo);

@@ -1,10 +1,11 @@
 /** Le choix du morceau, comme dans un jeu de rythme : la liste à droite, le canard qui le joue à gauche. */
 import { knowsChords } from "../core/chorus";
-import { hasSecondVoice, partKey } from "../core/duo";
+import { BANDS, canCover, cover, recordKey } from "../core/cover";
+import { hasSecondVoice } from "../core/duo";
 import { factsOf } from "../core/effort";
 import { goalOf, ownsHat } from "../core/hats";
 import type { SongSource } from "../core/notation";
-import { isMine } from "../core/sheetSong";
+import { isMine, type Style } from "../core/sheetSong";
 import { loadScene } from "../render/scene";
 import { FAMOUS } from "../songs/famous";
 import type { App, Screen } from "./app";
@@ -23,7 +24,7 @@ import { handsPicker, hatIcon, instrumentPicker, medal, minutes, modeButtons, MO
 import { createPreview } from "./preview";
 import { printScreen } from "./printSheet";
 import { write } from "./still";
-import { sheetsScreen } from "./sheets";
+import { sheetsScreen, STYLES } from "./sheets";
 import { settingsScreen } from "./settings";
 import { bestOf, rankOf } from "./store";
 import { themeOf, wear } from "./themes";
@@ -79,15 +80,17 @@ export function homeScreen(app: App): Screen {
   /** Les morceaux dans l'ordre du filtre. */
   let order: readonly number[] = songs.map((_, i) => i);
   const inDuo = (song: SongSource): boolean => app.settings.duo && hasSecondVoice(song);
+  /** Les mêmes, chacun avec l'orchestre que le joueur lui a choisi. */
+  const played = songs.map((song) => cover(song, app.settings.bands[song.id]));
   /** Le morceau choisi, écrit pour l'instrument du joueur, qui y tient la deuxième voix s'il joue en duo. */
-  const chosenSong = (): SongSource => (inDuo(songs[chosen]!) ? app.duet(songs[chosen]!) : app.fit(songs[chosen]!));
+  const chosenSong = (): SongSource => (inDuo(songs[chosen]!) ? app.duet(played[chosen]!) : app.fit(played[chosen]!));
   const preview = createPreview(app);
   const lobby = createLobby(app);
   const launcher = createLauncher(app);
   const status = h("p", { class: "etat", aria: { live: "polite" } });
   let mode = 0;
 
-  const start = (): void => void launcher.start(songs[chosen]!, MODES[mode]!.mode, inDuo(songs[chosen]!));
+  const start = (): void => void launcher.start(played[chosen]!, MODES[mode]!.mode, inDuo(songs[chosen]!));
   const buttons = modeButtons((i) => { mode = i; start(); });
   const modes = h("div", { class: "modes" }, ...buttons);
   const what = h("p", {});
@@ -95,37 +98,53 @@ export function homeScreen(app: App): Screen {
   const duo = toggle("En duo", app.settings.duo, (on) => {
     app.audio.effect("valider");
     app.update({ duo: on });
-    showRecords();
+    songs.forEach((_, i) => showFacts(i));
     pick(mode);
     preview.play(chosenSong());
   });
+  /** L'orchestre du morceau d'abord, puis les autres. */
+  const bandsFor = ({ style }: SongSource): readonly Style[] => [style, ...BANDS.filter((band) => band !== style)];
+  const band = h("select", { title: "L'orchestre : même air, autre ambiance", aria: { label: "Orchestre" }, onchange: () => { chooseBand(band.value as Style); band.blur(); } });
+  function chooseBand(style: Style): void {
+    const song = songs[chosen]!;
+    const { [song.id]: _, ...others } = app.settings.bands;
+    app.audio.effect("valider");
+    app.update({ bands: style === song.style ? others : { ...others, [song.id]: style } });
+    played[chosen] = cover(song, style);
+    band.value = style;
+    showFacts(chosen);
+    preview.play(chosenSong());
+  }
   /** Qui fait quoi en duo. Sur la musique du joueur, c'est elle qui a l'air. */
   const roles = ({ recording }: SongSource): string => `${recording ? "Ta musique garde" : `${partner} joue`} l'air, et toi la deuxième voix.`;
-  const foot = h("div", { class: "quoi" }, what, duo, h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("valider"); app.show(printScreen(songs[chosen]!, inDuo(songs[chosen]!))); } }, "Imprimer la partition"));
+  const foot = h("div", { class: "quoi" }, what, band, duo, h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("valider"); app.show(printScreen(played[chosen]!, inDuo(songs[chosen]!))); } }, "Imprimer la partition"));
 
   const cards = songs.map((song, i) => {
     // La médaille est celle de l'instrument. Le chapeau, lui, se gagne avec n'importe lequel.
     const rank = rankOf(song.id, app.instrument);
     const goal = goalOf(song.id, rankOf(song.id));
-    const length = minutes(factsOf(song).seconds);
+    const level = h("span", {});
     const head = h("button", {
-      class: "morceau-tete", type: "button", aria: { label: `${song.title}, ${song.level.toLocaleLowerCase("fr")}`, pressed: "false" },
+      class: "morceau-tete", type: "button", aria: { pressed: "false" },
       onclick: () => { if (i !== chosen) { select(i); app.audio.effect("choix"); } head.blur(); },
-    }, h("b", {}, song.title), hatIcon(song.id, ownsHat(song.id, rankOf(song.id))), stars(song), rank !== undefined ? medal(rank) : h("span", { class: "medaille vide", aria: { hidden: "true" } }));
+    }, h("b", {}, song.title), hatIcon(song.id, ownsHat(song.id, rankOf(song.id))), level, rank !== undefined ? medal(rank) : h("span", { class: "medaille vide", aria: { hidden: "true" } }));
+    const length = h("span", {});
     const record = h("span", { class: "record" });
     const el = h("article", { class: "morceau" }, head,
-      h("p", { class: "morceau-texte" }, `${song.mood}. ${length}.`, record, goal && h("span", { class: "but" }, ` Rang ${goal.rank} pour ${goal.text}.`)));
+      h("p", { class: "morceau-texte" }, `${song.mood}. `, length, record, goal && h("span", { class: "but" }, ` Rang ${goal.rank} pour ${goal.text}.`)));
     wear(el, themeOf(song));
-    return { el, head, record };
+    return { el, head, level, length, record };
   });
-  /** La deuxième voix a ses propres records. */
-  function showRecords(): void {
-    songs.forEach((song, i) => {
-      const best = bestOf(partKey(song.id, inDuo(song)), app.way);
-      cards[i]!.record.textContent = best ? ` Record : ${best.points.toLocaleString("fr-FR")}.` : " Pas encore de record.";
-    });
+  /** Les étoiles et la durée changent avec l'orchestre. Chaque orchestre a ses records, et la deuxième voix aussi. */
+  function showFacts(i: number): void {
+    const { head, level, length, record } = cards[i]!;
+    head.ariaLabel = `${songs[i]!.title}, ${played[i]!.level.toLocaleLowerCase("fr")}`;
+    level.replaceChildren(stars(played[i]!));
+    const best = bestOf(recordKey(played[i]!, inDuo(songs[i]!)), app.way);
+    length.textContent = `${minutes(factsOf(played[i]!).seconds)}.`;
+    record.textContent = best ? ` Record : ${best.points.toLocaleString("fr-FR")}.` : " Pas encore de record.";
   }
-  showRecords();
+  songs.forEach((_, i) => showFacts(i));
 
   // Un filtre sans morceau n'est pas montré.
   const filters = FILTERS.map((f) => ({ f, count: songs.filter(f.keep).length })).filter(({ count }) => count > 0).map(({ f, count }) => ({
@@ -176,7 +195,7 @@ export function homeScreen(app: App): Screen {
     list,
     h("section", { class: "choix" }, instrument.el, hands,
       app.real ? h("div", { class: "vrai-instrument" }, h("b", {}, realName(app.real.id)), h("button", { type: "button", class: "lien", onclick: go(microScreen) }, "Régler")) : voice.el),
-    h("p", { class: "aide-touches" }, h("kbd", {}, "V"), " instrument ", ...(app.real ? [] : [h("kbd", {}, "X"), h("kbd", {}, "C"), " son "]), h("kbd", {}, "D"), " duo ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
+    h("p", { class: "aide-touches" }, h("kbd", {}, "V"), " instrument ", ...(app.real ? [] : [h("kbd", {}, "X"), h("kbd", {}, "C"), " son "]), h("kbd", {}, "O"), " orchestre ", h("kbd", {}, "D"), " duo ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
     status);
 
   function filter(f: Filter): void {
@@ -211,6 +230,11 @@ export function homeScreen(app: App): Screen {
     buttons.forEach((b, k) => { b.hidden = !offered(song).includes(MODES[k]!); });
     duo.hidden = !hasSecondVoice(song);
     duo.title = roles(song);
+    band.hidden = !canCover(song);
+    if (!band.hidden) {
+      band.replaceChildren(...bandsFor(song).map((style) => h("option", { value: style }, STYLES.find(([key]) => key === style)![1])));
+      band.value = played[chosen]!.style;
+    }
     pick(buttons[mode]!.hidden ? 0 : mode);
     center(!app.calm);
     wear(el, themeOf(song));
@@ -249,6 +273,10 @@ export function homeScreen(app: App): Screen {
       if (down && !e.repeat) instrument.turn();
       return true;
     }
+    if (e.code === "KeyO") {
+      if (down && !e.repeat && !band.hidden) chooseBand(band.options[(band.selectedIndex + 1) % band.options.length]!.value as Style);
+      return true;
+    }
     if (e.code === "KeyD") {
       if (down && !e.repeat && !duo.hidden) duo.querySelector("input")!.click();
       return true;
@@ -267,7 +295,7 @@ export function homeScreen(app: App): Screen {
   const stop = everyFrame(() => {
     if (!placed) { placed = true; center(false); }
     const song = songs[chosen]!;
-    lobby.draw({ song: song.id, bpm: song.bpm, at: app.instrument === "sax" ? 0.21 : 0.185, size: 0.63 });
+    lobby.draw({ song: song.id, bpm: played[chosen]!.bpm, at: app.instrument === "sax" ? 0.21 : 0.185, size: 0.63 });
     write(status, launcher.status());
   });
   return { el, destroy: () => { launcher.cancel(); stop(); preview.stop(); lobby.destroy(); } };

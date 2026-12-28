@@ -141,7 +141,7 @@ function overRecording(song: SongSource, { notes }: Pick<Score, "notes">, title:
 const EXCERPT = 8;
 /** Le solo devient un morceau du joueur : il se rejoue, s'apprend et s'écoute comme les autres. Il lui faut au moins une note. */
 export function keptSolo(song: SongSource, notes: readonly TuneNote[], taken: readonly string[] = []): SongSource {
-  const { tune: _, genre: __, playedBy: ___, ...rest } = soloSong(song, notes);
+  const { tune: _, genre: __, playedBy: ___, cover: ____, ...rest } = soloSong(song, notes);
   const title = soloTitle(song.title, taken);
   const score = compileScore(rest);
   if (song.recording) return { ...overRecording(song, score, title), credit: "Joué par toi", mood: "Ton solo" };

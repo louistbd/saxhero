@@ -71,6 +71,12 @@ et elle a ses propres records. Sur une chanson à toi, c'est la chanson qui gard
 
 Trois morceaux réussis en duo, au rang B ou mieux, te donnent un chapeau : la casquette à deux visières.
 
+## Change d'orchestre
+
+Georgia en bossa, les Saints en funk… Sur la carte du morceau, choisis un autre orchestre : swing, bossa, manouche, Nouvelle-Orléans, soul,
+funk ou house. L'air et les accords restent les mêmes, l'ambiance et la vitesse changent. La touche O fait défiler les orchestres, et tu
+entends tout de suite un extrait. C'est aussi un bon moyen de rendre un morceau plus facile : « I Got Rhythm » est bien plus calme en soul.
+
 ## Improviser
 
 Le quatrième bouton de chaque morceau. L'orchestre joue, la page est blanche, et c'est toi qui inventes la mélodie. En gris, les notes

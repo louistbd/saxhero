@@ -22,6 +22,11 @@ describe("réglages", () => {
     expect(parseSettings({ layout: "azerty" }).layout).toBe("azerty");
     expect(parseSettings({ layout: "dvorak" }).layout).toBe("auto");
   });
+  it("garde l'orchestre choisi pour chaque morceau, et oublie ceux qui n'existent pas", () => {
+    expect(parseSettings({}).bands).toEqual({});
+    expect(parseSettings({ bands: { georgia: "bossa", lac: "tango", saints: 4, jingle: "house" } }).bands).toEqual({ georgia: "bossa", jingle: "house" });
+    for (const broken of [null, "bossa", 3]) expect(parseSettings({ bands: broken }).bands).toEqual({});
+  });
   it("se souvient d'un clavier qui s'arrête à six touches", () => {
     expect([parseSettings({}).room, parseSettings({}).narrow]).toEqual([undefined, false]);
     expect(parseSettings({ room: 6, narrow: true })).toMatchObject({ room: 6, narrow: true });
