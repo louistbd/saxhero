@@ -4,15 +4,15 @@ import { VALVES_ONLY } from "../core/instruments";
 import { compileScore, type SongSource } from "../core/notation";
 import { realLabels } from "../input/bindings";
 import { printedLines } from "../render/paper";
-import { fitPages } from "../render/paper-layout";
+import { fitPages, type PageRoom } from "../render/paper-layout";
 import type { App, Screen } from "./app";
 import { h } from "./dom";
 import { realName } from "./micro";
 import { choice as button, toggle } from "./parts";
 import { backdrop, themeOf, wear } from "./themes";
 
-/** Une feuille A4, en millimètres, sans ses marges : les mêmes que dans la feuille de style. */
-const PAGE = { width: 190, height: 273 } as const;
+/** Une feuille A4, en millimètres, sans ses marges : les mêmes que dans la feuille de style. Un millimètre reste libre : le navigateur arrondit, et un cheveu de trop ferait une page vide. */
+const PAGE = { width: 190, height: 273 - 1 } as const;
 const BETWEEN_LINES = 3;
 /** Un millimètre, en pixels de la page. */
 const MM = 96 / 25.4;
@@ -46,12 +46,15 @@ export const printScreen = (source: SongSource) => (app: App): Screen => {
     lines.replaceChildren(...drawn);
     fit();
   }
-  /** Un peu plus petit si cela évite une page. Les hauteurs du titre et du bas de page se mesurent, une fois à l'écran. */
-  function fit(): void {
-    const { scale } = fitPages([...lines.children].map((c) => ((c as HTMLCanvasElement).height / (c as HTMLCanvasElement).width) * PAGE.width), {
-      height: PAGE.height, header: (lines.offsetTop - header.offsetTop) / MM, footer: footer.offsetHeight / MM, between: BETWEEN_LINES,
-    });
+  /** Met la feuille à cette taille. Les hauteurs du titre et du bas de page se mesurent, une fois à l'écran. */
+  function around(scale: number): ReturnType<PageRoom["around"]> {
     sheet.style.setProperty("--taille", String(scale));
+    return { header: (lines.offsetTop - header.offsetTop) / MM, footer: footer.offsetHeight / MM };
+  }
+  /** Un peu plus petit si cela évite une page. */
+  function fit(): void {
+    const heights = [...lines.children].map((c) => ((c as HTMLCanvasElement).height / (c as HTMLCanvasElement).width) * PAGE.width);
+    around(fitPages(heights, { height: PAGE.height, between: BETWEEN_LINES, around }).scale);
   }
   const option = (label: string, key: keyof typeof shown): HTMLElement => toggle(label, shown[key], (on) => { shown[key] = on; write(); });
   const back = (): void => { app.audio.effect("retour"); app.show(app.menu.screen); };

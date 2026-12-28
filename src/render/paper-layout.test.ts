@@ -109,7 +109,7 @@ describe("tous les morceaux du jeu, au saxophone et à la trompette", () => {
 });
 
 describe("la taille des lignes sur les pages", () => {
-  const page = { height: 270, header: 30, footer: 5, between: 2 };
+  const page = { height: 270, between: 2, around: () => ({ header: 30, footer: 5 }) };
   it("garde la vraie taille quand tout tient déjà sur le même nombre de pages", () => {
     expect(fitPages([40, 40, 40], page)).toEqual({ scale: 1, pages: 1 });
     expect(fitPages(Array(10).fill(40), page)).toEqual({ scale: 1, pages: 2 });
@@ -127,5 +127,14 @@ describe("la taille des lignes sur les pages", () => {
     // Six lignes remplissent la première page au millimètre : le bas de page n'a plus sa place.
     expect(fitPages(Array(6).fill(38), page).pages).toBe(1);
     expect(fitPages(Array(6).fill(38), page).scale).toBeLessThan(1);
+  });
+  it("mesure le titre à chaque taille : une page plus étroite peut le couper en deux lignes", () => {
+    const asked: number[] = [];
+    const wrapping = { ...page, around: (scale: number) => { asked.push(scale); return { header: scale < 0.95 ? 42 : 30, footer: 5 }; } };
+    const { scale, pages } = fitPages(Array(6).fill(39), wrapping);
+    expect(asked).toEqual([1, 0.97, 0.94, 0.91, 0.88]);
+    // Avec le titre sur une ligne, 0,94 suffisait.
+    expect(fitPages(Array(6).fill(39), page).scale).toBe(0.94);
+    expect({ scale, pages }).toEqual({ scale: 0.88, pages: 1 });
   });
 });

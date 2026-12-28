@@ -153,17 +153,23 @@ export function layPaper(score: Score, room: { readonly first: number; readonly 
 /** Les lignes peuvent se réduire un peu. Au-delà, la portée deviendrait plus petite que sur une partition du commerce. */
 const SIZES = [1, 0.97, 0.94, 0.91, 0.88];
 
+export interface PageRoom {
+  readonly height: number;
+  readonly between: number;
+  /** Ce que prennent le titre et le bas de page à cette taille. Plus étroits, leurs textes passent parfois sur deux lignes. */
+  around(scale: number): { readonly header: number; readonly footer: number };
+}
+
 /** Un peu plus petit, si cela évite une page de plus. Une ligne ne se coupe jamais en deux, et le bas de page ne reste pas seul. */
-export function fitPages(
-  heights: readonly number[], page: { readonly height: number; readonly header: number; readonly footer: number; readonly between: number },
-): { readonly scale: number; readonly pages: number } {
+export function fitPages(heights: readonly number[], page: PageRoom): { readonly scale: number; readonly pages: number } {
   const all = SIZES.map((scale) => {
-    let [pages, y] = [1, page.header];
+    const { header, footer } = page.around(scale);
+    let [pages, y] = [1, header];
     for (const h of heights) {
       if (y + h * scale > page.height) [pages, y] = [pages + 1, 0];
       y += h * scale + page.between;
     }
-    return { scale, pages: y + page.footer > page.height ? pages + 1 : pages };
+    return { scale, pages: y + footer > page.height ? pages + 1 : pages };
   });
   const fewest = Math.min(...all.map((s) => s.pages));
   return all.find((s) => s.pages === fewest)!;
