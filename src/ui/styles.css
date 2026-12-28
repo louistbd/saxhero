@@ -29,6 +29,8 @@ button { cursor: pointer; }
 .logo, .points, .combo, .verdict, .titre-jeu, .multiplicateur, .libre-note, .pas h2, .entete h1, .aide-touches, .total {
   -webkit-text-stroke: .28em var(--encre); paint-order: stroke fill; stroke-linejoin: round;
 }
+/* Le cerne mange les blancs entre les mots. */
+.titre-jeu, .pas h2, .entete h1, .verdict, .parole, .etape-nom, .tour, .registre h3, .aide-pas { word-spacing: .14em; }
 
 .ecran { position: relative; height: 100%; overflow: hidden; isolation: isolate; }
 .decor { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
