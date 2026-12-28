@@ -198,6 +198,24 @@ le joueur s'y écrit.
   travailler comme les autres, au saxophone ou à la trompette (`src/ui/soloRun.ts`).
 - Sur la musique du joueur, le bouton n'est pas là : le jeu n'en connaît pas les accords.
 
+## En duo
+
+Un interrupteur sur la carte du morceau choisi (touche D). L'autre musicien joue l'air, et le joueur l'accompagne : chaque morceau a ainsi
+deux parties à jouer, sans un écran de plus.
+
+- L'autre musicien est celui de l'écho : une trompette pour le saxophoniste, un sax pour le trompettiste. Il se tient un peu sur le côté, et
+  joue un peu moins fort que le joueur, pour que celui-ci s'entende.
+- La deuxième voix s'écrit seule (`src/core/duo.ts`). Elle part et s'arrête avec chaque note de l'air, le plus souvent dessous, en tierces ou en
+  sixtes, sur les notes des accords. Si l'accord change sous une note tenue, c'est elle qui bouge. Jamais la même note que l'air, ni sa voisine.
+- Rien n'est tiré au sort : de toutes les lignes possibles, le jeu garde la meilleure d'après ces règles. C'est toujours la même, on peut
+  donc l'apprendre.
+- Elle se joue, s'apprend, se travaille et s'imprime comme l'air. Records et leçons sont à part ; les rangs et les chapeaux se gagnent avec
+  l'une ou l'autre.
+- La tournée, l'écho et l'improvisation ne changent pas. Sur la musique du joueur, l'interrupteur n'est pas là : le jeu n'en connaît pas les
+  accords.
+- Contrôle sur les 153 morceaux : plus de neuf notes sur dix en tierces ou en sixtes, et chacun se joue sans faute sur les claviers à six touches.
+- **À confirmer à l'oreille** : aucun musicien ne l'a encore jugée.
+
 ## Imprimer la partition
 
 Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. Un petit bouton sur la carte du morceau choisi.

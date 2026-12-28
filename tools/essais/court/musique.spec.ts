@@ -46,6 +46,8 @@ test("une chanson déposée s'écoute, s'écrit, se joue, et reste là après re
   await expect(page.getByRole("button", { name: "Arrêter" })).toBeVisible();
   await page.getByRole("button", { name: "Ajouter au jeu" }).click();
   await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port");
+  // Pas d'accords connus, donc pas de deuxième voix.
+  await expect(page.getByLabel("En duo")).toBeHidden();
 
   // Le morceau n'emporte que les temps et les notes ; le son est rangé à part, entier.
   const { recording, tune } = await garde(page);

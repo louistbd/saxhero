@@ -63,6 +63,12 @@ Trop facile ? En pause ou au bilan, « à l'oreille » cache les notes : il ne r
 
 Huit phrases sur douze te donnent un chapeau : le casque de studio.
 
+## En duo
+
+Un interrupteur sur chaque morceau, à l'accueil. L'autre musicien joue la mélodie, et toi tu l'accompagnes avec la deuxième voix :
+une trompette joue avec ton saxophone, un saxophone avec ta trompette. Tu peux jouer cette voix, l'apprendre, la travailler et l'imprimer,
+et elle a ses propres records. Avec un ami qui joue du même instrument que toi, imprimez les deux voix et jouez ensemble.
+
 ## Improviser
 
 Le quatrième bouton de chaque morceau. L'orchestre joue, la page est blanche, et c'est toi qui inventes la mélodie. En gris, les notes
