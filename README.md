@@ -104,6 +104,9 @@ quelques secondes, trouve les temps, l'air et les accords, et écrit la partitio
 Pour prendre la place du chanteur, comme au karaoké, allume « Baisser la voix » sur la carte du morceau, ou appuie sur O. La voix passe loin
 derrière, sans disparaître tout à fait. Il faut un disque en stéréo : en mono, le bouton n'apparaît pas.
 
+Sur beaucoup de vieux disques de jazz, le sax est tout à gauche ou tout à droite. Le jeu le cherche là où il est, et change de côté quand un
+autre soliste prend le relais.
+
 Ça marche mieux quand la voix ou l'instrument est bien devant, avec un rythme net. Les accords sont trouvés à l'oreille : il y a des
 erreurs, surtout en jazz. Une chanson ajoutée il y a longtemps n'a ni accords, ni « Baisser la voix » : dépose-la à nouveau. La chanson reste
 dans ton navigateur : rien n'est envoyé.

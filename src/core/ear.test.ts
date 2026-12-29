@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findBars, leadOf, pitchesOf, TONES, tuningOf, type Heard } from "./ear";
 import { TICKS } from "./notation";
+import type { Place } from "./places";
 import { attacksOf, findBeats, RATE } from "./pulse";
 import { band, type Piece, type Rendered } from "./sound.fixture";
 import type { TuneNote } from "./transcribe";
@@ -98,6 +99,20 @@ describe("l'air d'un enregistrement", () => {
     const [from, to] = [played.seconds(2.5 * 4 * TICKS), played.seconds(4.8 * 4 * TICKS)];
     const sounding = heard.reduce((s, n) => s + Math.max(0, Math.min(n.end, to) - Math.max(n.start, from)), 0);
     expect(sounding / (to - from)).toBeLessThan(0.35);
+  });
+
+  it("se retrouve quand il est joué tout à gauche, puis tout à droite, si on l'écoute de là", () => {
+    const HALF = 4 * 4 * TICKS;
+    const played = band({ bpm: 112, beats: 4, bars: 8, melody: AIR, place: (tick) => (tick < HALF ? -0.95 : 0.95) });
+    // Un piano, au milieu : sans savoir où se tient le soliste, c'est lui que l'oreille suit.
+    for (let beat = 0; beat < 32; beat++) {
+      const from = played.seconds(beat * TICKS);
+      add([played.left, played.right], [67, 76, 72][beat % 3]!, from, from + 0.45, 0.07, [1, 0.6, 0.4, 0.2]);
+    }
+    const attacks = finish(attacksOf(mono(played)));
+    const from = (places?: readonly Place[]): number => found(AIR, { played, heard: leadOf(finish(pitchesOf(played.left, played.right, 0, places)), attacks) });
+    expect(from([{ from: 0, side: 0.03 }, { from: played.seconds(HALF) - 0.02, side: 1.54 }])).toBeGreaterThanOrEqual(AIR.length - 1);
+    expect(from()).toBeLessThan(AIR.length * 0.7);
   });
 
   it("n'existe pas dans le silence", () => {

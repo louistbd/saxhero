@@ -46,10 +46,25 @@ describe("le jeu écoute un enregistrement", () => {
   it("et la place de celui qui joue l'air : ici, au milieu ; rien si le disque est en mono", () => {
     const wide = band({ bpm: 116, beats: 4, bars: 12, melody: twice, start: 0.7, wide: true });
     const { hush, gain } = finish(listen(wide.left, wide.right));
-    expect(hush!.side).toBe(Math.PI / 4);
+    expect(hush!.places).toEqual([{ from: 0, side: Math.PI / 4 }]);
     expect(hush!.gain).toBeGreaterThanOrEqual(gain);
     const mono = wide.left.map((v, i) => (v + wide.right[i]!) / 2);
     expect(finish(listen(mono, mono)).hush).toBeUndefined();
+  });
+
+  it("même quand deux solistes se relaient, l'un tout à gauche et l'autre tout à droite, comme sur un disque de jazz de 1960", () => {
+    const HALF = 6 * 192;
+    const duet = band({ bpm: 116, beats: 4, bars: 12, melody: twice, start: 0.7, loud: 0.7, place: (tick) => (tick < HALF ? -0.95 : 0.95) });
+    const { heard, hush } = finish(listen(duet.left, duet.right));
+    const same = twice.filter((n) => heard.some((h) => h.midi === n.midi && Math.abs(h.start - duet.seconds(n.tick)) < 0.06));
+    expect(same.length).toBeGreaterThanOrEqual(twice.length - 2);
+    expect(heard.length).toBeLessThanOrEqual(twice.length + 1);
+    // Et « Baisser la voix » baisse chacun à son tour.
+    const { places } = hush!;
+    expect(places).toHaveLength(2);
+    expect(places[0]!.side).toBeLessThan(0.1);
+    expect(places[1]!.side).toBeGreaterThan(1.47);
+    expect(Math.abs(places[1]!.from - duet.seconds(HALF))).toBeLessThan(1.5);
   });
 
   it("dit où il en est, sans jamais reculer", () => {

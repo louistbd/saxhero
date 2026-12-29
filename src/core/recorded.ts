@@ -131,7 +131,7 @@ export function recordedTune(heard: Listening, wish: Wish, file: Pick<Recording,
     notes: notes.map((n, i) => ({ midi: midis[i]!, tick: n.tick - from * bar, ticks: n.ticks })),
     ...(instrument !== "sax" && { instrument }),
     swing,
-    recording: { ...file, seconds: fine(seconds), gain: fine(gain), cents: Math.round(cents), beats: times, ...(chords && { chords }), ...(hush && { hush: { side: fine(hush.side), gain: fine(hush.gain) } }) },
+    recording: { ...file, seconds: fine(seconds), gain: fine(gain), cents: Math.round(cents), beats: times, ...(chords && { chords }), ...(hush && { hush: { places: hush.places.map((p) => ({ from: fine(p.from), side: fine(p.side) })), gain: fine(hush.gain) } }) },
   };
 }
 

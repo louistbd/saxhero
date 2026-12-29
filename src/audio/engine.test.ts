@@ -34,56 +34,94 @@ describe("voix du joueur", () => {
 });
 
 describe("la musique du joueur", () => {
-  const recording = { id: "a", file: "a.mp3", seconds: 30, gain: 0.5, cents: 0, beats: Array.from({ length: 41 }, (_, i) => 2 + i / 2), hush: { side: Math.PI / 4, gain: 0.8 } };
+  const recording = { id: "a", file: "a.mp3", seconds: 30, gain: 0.5, cents: 0, beats: Array.from({ length: 41 }, (_, i) => 2 + i / 2), hush: { places: [{ from: 0, side: Math.PI / 4 }], gain: 0.8 } };
   const song = {
     id: "partition-swing-x", title: "Essai", credit: "", level: "Facile", mood: "", preview: { from: 1, to: 4 }, reed: "2", bpm: 120, beats: 4, beatUnit: 4, swing: 0.5, fifths: 0,
     melody: "C5:1 | C5:1 | C5:1 | C5:1", chords: "C | C | C | C", sections: [{ name: "A", from: 1, to: 4 }], style: "swing", recording,
   } as SongSource;
-  interface Node { readonly kind: string; to?: Node; readonly volumes: number[]; buffer?: { readonly paths: number }; normalize?: boolean }
+  interface Node { readonly kind: string; readonly to: Node[]; readonly gain: { value: number }; readonly turns: { readonly to: number; readonly at: number; readonly slow: boolean }[]; buffer?: { readonly paths: number }; normalize?: boolean }
+  /** Volume d'un bouton à l'heure `t`, avec tous les changements programmés. */
+  const volume = ({ gain, turns }: Node, t: number): number => {
+    let [now, since] = [gain.value, -Infinity];
+    for (const turn of turns) {
+      if (turn.at > t) return turn.slow ? now + ((turn.to - now) * (t - since)) / (turn.at - since) : now;
+      [now, since] = [turn.to, turn.at];
+    }
+    return now;
+  };
+  /** Tous les chemins de la musique, du départ à la sortie. */
+  const ways = (from: Node): Node[][] => (from.to.length === 0 ? [[from]] : from.to.flatMap((next) => ways(next).map((way) => [from, ...way])));
+  const filters = (from: Node): Node[] => ways(from).flatMap((way) => way.filter((n) => n.kind === "filtre"));
   /** Où part la musique, à quelle heure, de quel instant du fichier, et par quoi elle passe. */
-  function music(played: SongSource, speed = 1): { readonly at: number; readonly from: number | undefined; readonly through: readonly Node[] }[] {
+  function music(played: SongSource, speed = 1, bar = 1): { readonly at: number; readonly from: number | undefined; readonly into: Node }[] {
     const node = (kind: string): Node => {
-      const it: Node = { kind, volumes: [] };
-      const note = (v: number): void => void it.volumes.push(v);
-      return Object.assign(it, { connect: (to: Node) => (it.to = to), gain: { value: 0, setValueAtTime: note, linearRampToValueAtTime: note } });
+      const turns: { to: number; at: number; slow: boolean }[] = [], to: Node[] = [];
+      const note = (slow: boolean) => (v: number, at: number): void => {
+        expect(at).toBeGreaterThanOrEqual(turns.at(-1)?.at ?? 0);
+        turns.push({ to: v, at, slow });
+      };
+      return Object.assign({ kind, turns, to, gain: { value: 1, setValueAtTime: note(false), linearRampToValueAtTime: note(true) } }, { connect: (next: Node) => void to.push(next) });
     };
-    const heard: { at: number; from: number | undefined; through: Node[] }[] = [];
+    const heard: { at: number; from: number | undefined; into: Node }[] = [];
     const ctx = {
       sampleRate: 48000, createGain: () => node("volume"), createConvolver: () => node("filtre"),
       createBuffer: (paths: number) => ({ paths, copyToChannel: () => {} }),
     };
     const studio = {
       ctx, music: { id: "a", sound: { sampleRate: 48000, numberOfChannels: 2, duration: 30, getChannelData: () => new Float32Array(48000) } },
-      playSound: (_: unknown, at: number, out: Node, o?: { from: number }) => {
-        const through: Node[] = [];
-        for (let n: Node | undefined = out; n; n = n.to) through.push(n);
-        heard.push({ at, from: o?.from, through });
-      },
+      playSound: (_: unknown, at: number, into: Node, o?: { from: number }) => void heard.push({ at, from: o?.from, into }),
     } as unknown as Studio;
     const end = node("sortie");
     const score = compileScore(played);
-    const request = { timeline: makeTimeline(score, speed), fromTick: 0, toTick: score.ticks, startAt: 10, countInBeats: 0, melody: false, metronome: false };
+    const request = { timeline: makeTimeline(score, speed), fromTick: score.measures[bar - 1]!.tick, toTick: score.ticks, startAt: 10, countInBeats: 0, melody: false, metronome: false };
     for (const p of planBand(studio, request, { music: end } as unknown as ReturnType<Studio["openBand"]>)) p.play(p.at);
     return heard;
   }
   it("d'habitude, elle joue telle quelle", () => {
     const [only, ...more] = music(song);
     expect(more).toEqual([]);
-    expect(only!.through.map((n) => n.kind)).toEqual(["volume", "sortie"]);
-    expect(Math.max(...only!.through[0]!.volumes)).toBe(0.5);
+    const [way, ...others] = ways(only!.into);
+    expect(others).toEqual([]);
+    expect(way!.map((n) => n.kind)).toEqual(["volume", "sortie"]);
+    expect(volume(way![0]!, 12)).toBe(0.5);
   });
-  it.each([1, 0.7])("le soliste baissé, elle passe par le filtre et part plus tôt de son retard ; à la vitesse %s", (speed) => {
+  it.each([1, 0.7])("le soliste baissé, elle passe par un filtre et part plus tôt de son retard ; à la vitesse %s", (speed) => {
     const [plain, low] = [music(song, speed)[0]!, music({ ...song, hush: true }, speed)[0]!];
-    expect(low.through.map((n) => n.kind)).toEqual(["filtre", "volume", "sortie"]);
-    const [filter, volume] = low.through as [Node, Node];
-    expect(filter).toMatchObject({ normalize: false, buffer: { paths: 4 } });
-    expect(Math.max(...volume.volumes)).toBe(0.8);
+    expect(filters(low.into)).toHaveLength(1);
+    expect(filters(low.into)[0]).toMatchObject({ normalize: false, buffer: { paths: 4 } });
+    const loud = ways(low.into)[0]!.filter((n) => n.kind === "volume").reduce((all, n) => all * volume(n, 12), 1);
+    expect(loud).toBeCloseTo(0.8, 6);
     expect(low.from).toBe(plain.from);
     expect(plain.at - low.at).toBeCloseTo(filterFor(Math.PI / 4, 48000).lag, 4);
   });
+  describe("quand deux solistes se relaient, l'un à gauche et l'autre à droite", () => {
+    const places = [{ from: 0, side: 0.1 }, { from: 5, side: 1.4 }, { from: 7, side: 0.1 }];
+    const duet = { ...song, hush: true as const, recording: { ...recording, hush: { places, gain: 0.8 } } };
+    /** Ce que laissent passer les deux filtres, à l'heure `t` où le son y entre. */
+    const open = (into: Node, t: number): number[] => ways(into).map((way) => volume(way[way.findIndex((n) => n.kind === "filtre") - 1]!, t));
+    // Le morceau commence à dix heures, sur l'instant 2 du fichier.
+    const when = (t: number, speed: number): number => 10 + (t - 2) / speed - filterFor(0.1, 48000).lag;
+    it.each([1, 0.7])("chacun a son filtre, et le relais tombe à l'heure ; à la vitesse %s", (speed) => {
+      const { into } = music(duet, speed)[0]!;
+      expect(filters(into)).toHaveLength(2);
+      for (const [t, first, second] of [[2.5, 1, 0], [4.9, 1, 0], [5, 0.5, 0.5], [5.1, 0, 1], [6.9, 0, 1], [7.1, 1, 0], [9, 1, 0]] as const)
+        for (const [i, v] of [first, second].entries()) expect(open(into, when(t, speed))[i], `filtre ${i + 1}, instant ${t}`).toBeCloseTo(v, 2);
+    });
+    it("la musique passe toujours entière : ce que perd l'un, l'autre le gagne", () => {
+      const { into } = music(duet)[0]!;
+      for (let t = 2; t < 9; t += 0.01) expect(open(into, when(t, 1)).reduce((s, v) => s + v, 0)).toBeCloseTo(1, 6);
+    });
+    it("en partant du milieu du morceau, c'est tout de suite le bon", () => {
+      // La troisième mesure commence à l'instant 6 du fichier, chez le second.
+      const { into, at } = music(duet, 1, 3)[0]!;
+      expect(open(into, at)).toEqual([0, 1]);
+      expect(open(into, at + 0.9)).toEqual([0, 1]);
+      expect(open(into, at + 1.2)).toEqual([1, 0]);
+    });
+  });
   it("sur un disque où on ne sait pas le faire, le demander ne change rien", () => {
     const { hush: _, ...mono } = recording;
-    expect(music({ ...song, recording: mono, hush: true })[0]!.through.map((n) => n.kind)).toEqual(["volume", "sortie"]);
+    expect(filters(music({ ...song, recording: mono, hush: true })[0]!.into)).toEqual([]);
   });
 });
 

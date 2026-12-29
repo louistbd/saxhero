@@ -1,6 +1,7 @@
 /** Écoute un enregistrement d'un bout à l'autre : ses temps, ses mesures, son air et qui le joue, son accord et son volume. */
 import { findBars, leadOf, pitchesOf, tuningOf } from "./ear";
 import { hushOf } from "./hush";
+import { isCentred, MIDDLE, placesOf, votesOf } from "./places";
 import { attacksOf, findBeats, RATE } from "./pulse";
 import type { Listening } from "./recorded";
 import { within, type Work } from "./work";
@@ -43,9 +44,18 @@ export function* listen(left: Float32Array, right: Float32Array): Work<Listening
   const beats = findBeats(attacks, seconds);
   if (beats.length < 8) throw new NoMusic("Je n'entends pas de rythme dans ce fichier.");
   const cents = yield* within(tuningOf(left, right), 0.3, 0.4);
-  const pitches = yield* within(pitchesOf(left, right, cents), 0.4, 0.97);
-  const heard = leadOf(pitches, attacks);
+  let pitches = yield* within(pitchesOf(left, right, cents), 0.4, 0.8);
+  let heard = leadOf(pitches, attacks), places = MIDDLE;
+  if (!isCentred(yield* within(votesOf(left, right, heard, cents), 0.8, 0.81))) {
+    // L'air ne vient pas clairement du milieu. On réécoute sans préférer personne, pour savoir d'où il vient, puis encore une fois, de là.
+    const all = leadOf(yield* within(pitchesOf(left, right, cents, "partout"), 0.81, 0.89), attacks);
+    places = placesOf(yield* within(votesOf(left, right, all, cents), 0.89, 0.9));
+    if (places !== MIDDLE) {
+      pitches = yield* within(pitchesOf(left, right, cents, places), 0.9, 0.97);
+      heard = leadOf(pitches, attacks);
+    }
+  }
   if (heard.length === 0) throw new NoMusic("Je n'entends pas d'air dans ce fichier.");
-  const hush = yield* within(hushOf(left, right, heard, cents, gain), 0.97, 1);
+  const hush = yield* within(hushOf(left, right, places, gain), 0.97, 1);
   return { seconds, beats, meter: findBars(beats, attacks, pitches), cents, gain, heard, attacks: attacks.all, tones: pitches.tones, hush };
 }

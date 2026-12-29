@@ -4,6 +4,7 @@
  * Toutes les hauteurs sont ici RÉELLES.
  */
 import { Fourier, hann } from "./fourier";
+import { CENTRE, MIDDLE, sideAt, type Place } from "./places";
 import { BANDS, bandOf, FRAMES as FINE, LATE, RATE, type Attacks } from "./pulse";
 import type { Played } from "./transcribe";
 import { within, type Work } from "./work";
@@ -57,12 +58,25 @@ function climb(line: Float64Array, size: number, out: Peaks): void {
   }
 }
 
-/** Passe tout le son au spectre. `centre` : ce qui est au milieu de la stéréo, où se tient l'air. `whole` : tout. */
-function* scan(left: Float32Array, right: Float32Array, size: number, hop: number, each: (frame: number, centre: Peaks, whole: () => Peaks) => void): Work<void> {
+/** D'où l'on écoute l'air : des places d'un soliste, ou de partout, sans préférer personne. */
+type From = readonly Place[] | "partout";
+/** Passe tout le son au spectre. `lead` : ce qui vient de l'endroit où se tient l'air. `whole` : tout. */
+function* scan(left: Float32Array, right: Float32Array, size: number, hop: number, places: From, each: (frame: number, lead: Peaks, whole: () => Peaks) => void): Work<void> {
   const fourier = new Fourier(size), window = hann(size), half = size / 2;
-  const middle = new Float64Array(half), total = new Float64Array(half);
-  const [centre, everything] = [peaks(size), peaks(size)];
-  const whole = (): Peaks => { climb(total, size, everything); return everything; };
+  const front = new Float64Array(half), total = new Float64Array(half);
+  const [lead, everything] = [peaks(size), peaks(size)];
+  /** Force de chaque raie à la place `side`, moins ce qui vient d'en face, compté `against` fois. */
+  const facing = (side: number, against: number, out: Float64Array): void => {
+    const { re, im } = fourier, cos = Math.cos(side) / Math.sqrt(8), sin = Math.sin(side) / Math.sqrt(8);
+    for (let k = 1; k < half; k++) {
+      const m = size - k;
+      const lr = re[k]! + re[m]!, li = im[k]! - im[m]!, rr = im[k]! + im[m]!, ri = re[m]! - re[k]!;
+      const here = Math.sqrt((cos * lr + sin * rr) ** 2 + (cos * li + sin * ri) ** 2), away = Math.sqrt((sin * lr - cos * rr) ** 2 + (sin * li - cos * ri) ** 2);
+      out[k] = Math.max(0, here - against * away);
+    }
+  };
+  const all = (out: Float64Array): void => facing(CENTRE, -1, out);
+  const whole = (): Peaks => { all(total); climb(total, size, everything); return everything; };
   const frames = Math.floor(left.length / hop);
   for (let t = 0; t < frames; t++) {
     // Les deux oreilles d'un coup : la gauche dans la partie réelle, la droite dans l'imaginaire.
@@ -72,16 +86,9 @@ function* scan(left: Float32Array, right: Float32Array, size: number, hop: numbe
       fourier.im[i] = (right[at] ?? 0) * window[i]!;
     }
     fourier.run();
-    const { re, im } = fourier;
-    for (let k = 1; k < half; k++) {
-      const m = size - k;
-      const lr = re[k]! + re[m]!, li = im[k]! - im[m]!, rr = im[k]! + im[m]!, ri = re[m]! - re[k]!;
-      const both = Math.sqrt((lr + rr) ** 2 + (li + ri) ** 2) / 4, apart = Math.sqrt((lr - rr) ** 2 + (li - ri) ** 2) / 4;
-      middle[k] = Math.max(0, both - 0.8 * apart);
-      total[k] = both + apart;
-    }
-    climb(middle, size, centre);
-    each(t, centre, whole);
+    if (places === "partout") all(front); else facing(sideAt(places, (t * hop) / RATE), 0.8, front);
+    climb(front, size, lead);
+    each(t, lead, whole);
     if (t % 64 === 0) yield t / frames;
   }
 }
@@ -89,7 +96,7 @@ function* scan(left: Float32Array, right: Float32Array, size: number, hop: numbe
 /** Écart d'accord avec le la 440, en centièmes de demi-ton : les vieux disques et les cassettes ne tournent pas toujours à la bonne vitesse. */
 export function* tuningOf(left: Float32Array, right: Float32Array): Work<number> {
   let x = 0, y = 0;
-  yield* scan(left, right, 4096, Math.max(2048, Math.floor(left.length / 400)), (_, { count, hz, force }) => {
+  yield* scan(left, right, 4096, Math.max(2048, Math.floor(left.length / 400)), MIDDLE, (_, { count, hz, force }) => {
     let top = 0;
     for (let i = 0; i < count; i++) if (hz[i]! > 200 && hz[i]! < 2500) top = Math.max(top, force[i]!);
     for (let i = 0; i < count; i++) {
@@ -123,8 +130,8 @@ const HARMONICS = Array.from({ length: 16 }, (_, i) => i + 1)
   .map(({ ratio, weight }) => ({ down: 12 * Math.log2(ratio), weight }))
   .sort((a, b) => a.down - b.down);
 
-/** Écoute toutes les hauteurs. `cents` : l'écart d'accord du disque. */
-export function* pitchesOf(left: Float32Array, right: Float32Array, cents: number): Work<Pitches> {
+/** Écoute toutes les hauteurs. `cents` : l'écart d'accord du disque. `places` : d'où vient l'air. */
+export function* pitchesOf(left: Float32Array, right: Float32Array, cents: number, places: From = MIDDLE): Work<Pitches> {
   const frames = Math.floor(left.length / HOP), slow = Math.floor(left.length / CHORD_HOP);
   const strength = new Float32Array(frames * COUNT), chords = new Float32Array(slow * 12), bass = new Float32Array(slow * 12);
   const tones = new Float32Array(slow * TONES), keys = new Float64Array(HIGHEST + 1);
@@ -144,8 +151,8 @@ export function* pitchesOf(left: Float32Array, right: Float32Array, cents: numbe
     }
   };
   // Dans le grave, il faut une longue fenêtre pour séparer deux notes voisines ; plus haut, une courte suit mieux les doigts.
-  yield* within(scan(left, right, 4096, CHORD_HOP, (t, centre, whole) => {
-    plead(centre, 60, 700, (note, weight) => {
+  yield* within(scan(left, right, 4096, CHORD_HOP, places, (t, lead, whole) => {
+    plead(lead, 60, 700, (note, weight) => {
       // Une image sur deux seulement : celle d'entre-deux prend la moitié de chaque voisine.
       strength[2 * t * COUNT + note]! += weight;
       if (t > 0) strength[(2 * t - 1) * COUNT + note]! += weight / 2;
@@ -169,7 +176,7 @@ export function* pitchesOf(left: Float32Array, right: Float32Array, cents: numbe
     }
     keys.fill(0);
   }), 0, 0.6);
-  yield* within(scan(left, right, 2048, HOP, (t, centre) => plead(centre, 700, 6000, (note, weight) => { strength[t * COUNT + note]! += weight; })), 0.6, 1);
+  yield* within(scan(left, right, 2048, HOP, places, (t, lead) => plead(lead, 700, 6000, (note, weight) => { strength[t * COUNT + note]! += weight; })), 0.6, 1);
   for (let i = 0; i < strength.length; i++) if (strength[i]! < 0) strength[i] = 0;
   return { frames, strength, chords, bass, tones };
 }

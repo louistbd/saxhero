@@ -14,6 +14,9 @@ const FICHIER = { name: "Rue du port (Official Video).wav", mimeType: "audio/wav
 /** Le même, en vraie stéréo : l'air au milieu, les accords tout à gauche et tout à droite. */
 const large = band({ bpm: 120, beats: 4, bars: 6, melody: AIR, wide: true });
 const STEREO = { name: "Rue large.wav", mimeType: "audio/wav", buffer: Buffer.from(wav([large.left, large.right], RATE, 0.8)) };
+/** Un disque des années soixante : le premier soliste à gauche, le second à droite. */
+const relais = band({ bpm: 120, beats: 4, bars: 6, melody: AIR, loud: 1, place: (tick) => (tick < 12 * 48 ? -0.9 : 0.9) });
+const RELAIS = { name: "Deux trottoirs.wav", mimeType: "audio/wav", buffer: Buffer.from(wav([relais.left, relais.right], RATE, 0.8)) };
 
 const deposer = (page: Page, fichier = FICHIER): Promise<void> => page.locator(".depot input").setInputFiles(fichier);
 async function ecouter(page: Page, fichier = FICHIER): Promise<void> {
@@ -168,6 +171,25 @@ test("la voix se baisse comme au karaoké : l'air passe derrière, le reste ne b
   for (const i of [0, 1, 3, 5, 6, 7, 8, 10, 11]) expect(avant[i]! / apres[i]!, `note ${i + 1}`).toBeGreaterThan(10);
   await robot(page);
   expect(await bilan(page, 40_000)).toMatchObject({ justesse: 100, ratees: 0 });
+});
+
+test("deux solistes, un de chaque côté du disque : l'air s'écrit en entier, et chacun se baisse à son tour", async ({ page }) => {
+  await ouvrir(page, { reglages: { previews: false } });
+  await ecouter(page, RELAIS);
+  await page.getByRole("button", { name: "Toutes" }).click();
+  await page.getByRole("button", { name: "Ajouter au jeu" }).click();
+  await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Deux trottoirs");
+  await page.keyboard.press("o");
+  await expect(page.getByLabel("Baisser la voix")).toBeChecked();
+  const places = (await garde(page)).recording!.hush!.places.map((p) => Math.sign(p.side - Math.PI / 4));
+  expect(places).toEqual([-1, 1]);
+  await page.locator(".morceau.choisi .mode.jouer").click();
+  await expect(page.locator(".jeu.jouer")).toBeVisible();
+  // En hauteurs réelles, au ton de la partition près : le même air, note pour note.
+  const notes = await page.evaluate(() => window.saxhero.run().timeline.score.notes.map((n) => n.midi));
+  expect(notes.map((n) => n - notes[0]!)).toEqual(AIR.map((n) => n.midi - AIR[0]!.midi));
+  const [avant, apres] = [await forceDeLAir(page, false), await forceDeLAir(page, true)];
+  for (const i of [0, 1, 3, 5, 6, 7, 8, 10, 11]) expect(avant[i]! / apres[i]!, `note ${i + 1}`).toBeGreaterThan(10);
 });
 
 test("en mono, baisser la voix baisserait tout : le jeu ne le propose pas", async ({ page }) => {

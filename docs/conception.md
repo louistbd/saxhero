@@ -323,18 +323,26 @@ Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. 
   Contrôle : sur 17 morceaux du jeu transformés en fichiers son, plus de neuf notes sur dix sont justes et à leur place. Sur une vraie chanson
   chantée, les temps et la mesure sont bons, et l'air suit la voix sept fois sur dix ; un peu moins de six quand l'orchestre joue aussi fort
   qu'elle. C'est pour cela qu'il se corrige.
+- **Où se tient le soliste** (`src/core/places.ts`) : sur un disque en stéréo, chaque musicien a sa place entre la gauche et la droite. Le
+  chanteur est presque toujours au milieu, et c'est là que le jeu écoute d'abord. Mais beaucoup de disques de jazz des années cinquante et
+  soixante mettent le soliste tout d'un côté, et celui qui prend le relais, de l'autre. Les harmoniques de chaque note de l'air disent d'où
+  elle vient. Si ce n'est pas clairement du milieu, le jeu réécoute tout sans préférer personne, trouve la place de chaque soliste et l'heure
+  des relais, puis écoute une dernière fois de là. Le moindre doute profite au milieu : sur une vraie chanson, une guitare forte, tout à droite,
+  faisait quitter la voix pendant un refrain entier. Contrôle sur vingt morceaux du jeu mis en scène de douze façons, avec ou sans écho : quand la
+  voix est au milieu, rien ne change ; quand le soliste est sur un côté, ou que deux se relaient, le jeu trouve en moyenne 96 à 99 notes de
+  l'air sur 100, au lieu de 61 à 97. Limites : un invité qui ne joue qu'un court passage sur le côté est écouté du milieu, et ces essais sont
+  faits avec nos sons, pas avec un vrai disque de l'époque.
 - **Les accords d'une chanson à soi** (`src/core/chordEar.ts`) : à chaque temps, le jeu mesure la force de chaque note dans quatre registres,
   de la basse à l'aigu, puis cherche la suite d'accords qui l'explique le mieux. Il l'a appris sur des sons dont on connaît chaque accord :
   les morceaux du jeu et d'autres versions, tous joués par l'ordinateur, jamais un disque. Contrôle sur des morceaux qu'il n'avait jamais
   entendus : la fondamentale est juste huit temps sur dix en jazz, neuf sur dix sur des suites simples. Sur de vrais disques, ce n'est pas
   mesuré. Les accords s'impriment avec la partition, et ils aident à choisir l'armure : juste 95 fois sur 100, au lieu de 90 avec l'air seul.
-- **Baisser la voix** (`src/core/hush.ts`), comme au karaoké, pour prendre la place du chanteur. Sur un disque en stéréo, chaque musicien a sa
-  place entre la gauche et la droite. En écoutant le fichier, le jeu regarde d'où viennent les harmoniques de l'air : là se tient le soliste,
-  presque toujours au milieu. Entre 170 Hz et 7 kHz, un filtre ne garde que ce qui sonne ailleurs. La basse et les cymbales passent telles
-  quelles, et ce qui reste remonte un peu. C'est un interrupteur sur la carte du morceau (touche O), gardé morceau par morceau. Il n'apparaît
-  pas sur un disque en mono, où tout vient du même endroit, ni en duo, où c'est la voix qui joue l'air. Contrôle sur une vraie chanson dont on a
-  les pistes séparées : la voix baisse de 12 dB, le reste de moins de 2, et la musique reste à l'heure à un échantillon près, même au ralenti.
-  Limites : l'écho de la voix reste, et un instrument placé au même endroit qu'elle baisse avec elle.
+- **Baisser la voix** (`src/core/hush.ts`), comme au karaoké, pour prendre la place du chanteur. Le jeu sait où se tient le soliste. Entre
+  170 Hz et 7 kHz, un filtre ne garde que ce qui sonne ailleurs. La basse et les cymbales passent telles quelles, et ce qui reste remonte un
+  peu. Quand un autre soliste prend le relais, le filtre le suit. C'est un interrupteur sur la carte du morceau (touche O), gardé morceau
+  par morceau. Il n'apparaît pas sur un disque en mono, où tout vient du même endroit, ni en duo, où c'est la voix qui joue l'air. Contrôle
+  sur une vraie chanson dont on a les pistes séparées : la voix baisse de 12 dB, le reste de moins de 2, et la musique reste à l'heure à un
+  échantillon près, même au ralenti. Limites : l'écho de la voix reste, et un instrument placé au même endroit qu'elle baisse avec elle.
 - **Accords trouvés seuls** (`src/core/harmony.ts`) : pour un air sans grille (MIDI, morceau créé, partition sans accords), le jeu
   cherche la suite d'accords la plus probable, d'après les habitudes des grilles du jeu (`tools/apprendre-accords.mjs`). Avec un
   accompagnement à écouter, neuf temps sur dix retrouvent le bon accord ; avec le sax seul, un peu moins d'un sur deux : une autre grille, qui sonne avec l'air.

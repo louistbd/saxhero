@@ -23,6 +23,8 @@ export interface Piece {
   readonly sway?: number;
   /** Un disque bien étalé : les accords tout à gauche et tout à droite, et plus forts. */
   readonly wide?: boolean;
+  /** Place de l'air, de -1, tout à gauche, à 1, tout à droite. Elle peut changer en route. Au milieu si rien n'est dit. */
+  readonly place?: (tick: number) => number;
 }
 export interface Rendered {
   readonly left: Float32Array;
@@ -37,7 +39,7 @@ export function dice(seed = 7): () => number {
   return () => (s = (s * 48271) % 2147483647) / 2147483647;
 }
 
-export function band({ bpm, beats, bars, swing = 0.5, melody = [], loud = 1.4, roots = [36, 41, 43, 36], drums = true, start = 0.4, cents = 0, sway = 0, wide = false }: Piece): Rendered {
+export function band({ bpm, beats, bars, swing = 0.5, melody = [], loud = 1.4, roots = [36, 41, 43, 36], drums = true, start = 0.4, cents = 0, sway = 0, wide = false, place = () => 0 }: Piece): Rendered {
   const total = bars * beats * TICKS;
   const seconds = (tick: number): number => {
     const t = (swingTick(tick, swing) / TICKS) * (60 / bpm);
@@ -83,7 +85,7 @@ export function band({ bpm, beats, bars, swing = 0.5, melody = [], loud = 1.4, r
       noise(seconds(tick + TICKS / 2), 0.04, 0.08, 1);
     }
   }
-  for (const n of melody) tone(n.midi, seconds(n.tick), seconds(n.tick + n.ticks) - 0.02, 0.09 * loud, [1, 0.8, 0.5, 0.35, 0.2, 0.1], 0.3, 0);
+  for (const n of melody) tone(n.midi, seconds(n.tick), seconds(n.tick + n.ticks) - 0.02, 0.09 * loud, [1, 0.8, 0.5, 0.35, 0.2, 0.1], 0.3, place(n.tick));
   return { left, right, seconds, beats: Array.from({ length: bars * beats }, (_, i) => seconds(i * TICKS)) };
 }
 

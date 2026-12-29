@@ -2,10 +2,11 @@
 import { publicFile } from "../files";
 import { filterFor } from "../core/hush";
 import { compileScore, makeTimeline, TICKS } from "../core/notation";
+import { sideAt, type Place } from "../core/places";
 import { arrange } from "./band";
 import { heardTime, SteadyClock } from "./clock";
 import { listMicrophones, openMicrophone } from "./micro";
-import { cueOf } from "./music";
+import { cueOf, type Cue } from "./music";
 import { Stretcher } from "./stretch";
 import { modelNotes, Studio } from "./studio";
 import { VOICES, type SaxVoice } from "./timbre";
@@ -28,16 +29,36 @@ const SLICE = 0.5;
 /** Deux tranches se croisent sur ces quelques échantillons : le raccord ne claque jamais. */
 const SEAM = 64;
 
-/** Le filtre qui baisse le soliste d'un disque. Son retard se rattrape en partant plus tôt. */
-function hush(ctx: BaseAudioContext, side: number, out: AudioNode): { readonly input: AudioNode; readonly lag: number } {
-  const { paths, lag } = filterFor(side, ctx.sampleRate);
-  const filter = ctx.createConvolver();
-  filter.normalize = false;
-  const response = ctx.createBuffer(paths.length, paths[0].length, ctx.sampleRate);
-  paths.forEach((path, i) => response.copyToChannel(path as Float32Array<ArrayBuffer>, i));
-  filter.buffer = response;
-  filter.connect(out);
-  return { input: filter, lag };
+/** Quand un soliste prend le relais d'un autre, on passe d'un filtre à l'autre en ce temps. */
+const RELAY = 0.06;
+
+/** Baisse le soliste d'un disque : un filtre par place où il se tient, ouvert quand c'est son tour. Leur retard se rattrape en partant plus tôt. */
+function hush(ctx: BaseAudioContext, places: readonly Place[], cue: Cue, out: AudioNode): { readonly input: AudioNode; readonly lag: number } {
+  const input = ctx.createGain();
+  const sides = [...new Set(places.map((p) => p.side))];
+  const filters = sides.map((side) => filterFor(side, ctx.sampleRate));
+  const { lag } = filters[0]!;
+  filters.forEach(({ paths }, i) => {
+    const filter = ctx.createConvolver();
+    filter.normalize = false;
+    const response = ctx.createBuffer(paths.length, paths[0].length, ctx.sampleRate);
+    paths.forEach((path, k) => response.copyToChannel(path as Float32Array<ArrayBuffer>, k));
+    filter.buffer = response;
+    const door = ctx.createGain();
+    let open = sideAt(places, cue.from) === sides[i];
+    door.gain.value = Number(open);
+    for (const { from, side } of places) {
+      if (from <= cue.from || (side === sides[i]) === open) continue;
+      const at = cue.at - lag + (from - cue.from) / cue.pace;
+      door.gain.setValueAtTime(Number(open), Math.max(0, at - RELAY / 2));
+      open = !open;
+      door.gain.linearRampToValueAtTime(Number(open), at + RELAY / 2);
+    }
+    input.connect(door);
+    door.connect(filter);
+    filter.connect(out);
+  });
+  return { input, lag };
 }
 
 /** La musique du joueur, à la place de l'orchestre : d'un trait à sa vitesse, tranche par tranche au ralenti. */
@@ -50,7 +71,7 @@ function planMusic(studio: Studio, r: BandRequest, out: AudioNode): Planned[] {
   const shape = ctx.createGain();
   const quiet = score.song.hush && lower;
   const gain = quiet ? quiet.gain : recording.gain;
-  const { input, lag } = quiet ? hush(ctx, quiet.side, shape) : { input: shape, lag: 0 };
+  const { input, lag } = quiet ? hush(ctx, quiet.places, cue, shape) : { input: shape, lag: 0 };
   const start = cue.at - lag;
   const fade = Math.max(cue.full, cue.fade);
   shape.gain.value = 0;

@@ -209,14 +209,22 @@ describe("ses accords, trouvés à l'oreille", () => {
 });
 
 describe("la place de celui qui joue l'air", () => {
-  const hush = { side: 0.7854, gain: 1.1 };
+  const hush = { places: [{ from: 0, side: 0.7854 }, { from: 12.5, side: 0.05 }, { from: 31.25, side: 1.5 }], gain: 1.1 };
   const tune = recordedTune(music({ heard: AIR, hush }), wish(), FILE, "sax");
   it("se garde avec l'air, et se relit ; une place ou un volume impossible est refusé", () => {
     expect(tune.recording!.hush).toEqual(hush);
     expect(readTune(JSON.parse(JSON.stringify(tune)))).toEqual(tune);
     const read = (over: unknown) => readTune({ ...tune, recording: { ...tune.recording!, hush: over } });
-    for (const bad of [null, "x", {}, { side: 9, gain: 1 }, { side: -0.1, gain: 1 }, { side: NaN, gain: 1 }, { side: 0.5 }, { side: 0.5, gain: 400 }, { side: "0", gain: 1 }]) expect(read(bad), JSON.stringify(bad)).toBeUndefined();
-    expect(read({ ...hush, lien: "http://exemple.fr" })).toEqual(tune);
+    const [first] = hush.places;
+    const at = (from: unknown, side: unknown = 0.5) => ({ from, side });
+    const bad: unknown[] = [
+      null, "x", {}, { gain: 1 }, { ...hush, gain: 400 }, { ...hush, gain: -1 }, { places: hush.places },
+      ...[null, "x", [], {}, [null], [at(0, 9)], [at(0, -0.1)], [at(0, NaN)], [at(0, "0")], [at(3)], [at(-1)], [first, at(0)], [first, at(9), at(5)], [first, at(1e9)], [first, at("4")]].map((places) => ({ ...hush, places })),
+      // Une place de plus, c'est un filtre de plus : pas question d'en charger l'ordinateur.
+      { ...hush, places: Array.from({ length: 40 }, (_, i) => at(i, i / 40)) }, { ...hush, places: Array.from({ length: 5000 }, (_, i) => at(i / 100, i % 2)) },
+    ];
+    for (const over of bad) expect(read(over), JSON.stringify(over)?.slice(0, 200)).toBeUndefined();
+    expect(read({ ...hush, places: hush.places.map((p) => ({ ...p, lien: "http://exemple.fr" })), lien: "http://exemple.fr" })).toEqual(tune);
   });
   it("ne change pas avec l'instrument, et le choix du joueur le suit", () => {
     const song = { ...tuneSong(tune), hush: true as const };

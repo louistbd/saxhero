@@ -3,6 +3,7 @@ import { INSTRUMENTS, isInstrument, type Instrument, type InstrumentId } from ".
 import { compileScore, parseChords, TICKS, type SongSource } from "./notation";
 import { isRecorded, recordedFor, recordedSong } from "./recorded";
 import type { Hush } from "./hush";
+import { SOLOISTS, type Place } from "./places";
 import type { Recording } from "./recording";
 import { isStyle, MOST_TIMES, songFromSheet, type Style } from "./sheetSong";
 import { plainText, shortTitle } from "./text";
@@ -74,10 +75,22 @@ function isChord(value: unknown): value is string {
     return false;
   }
 }
-function readHush(value: unknown): Hush | undefined {
+/** Des solistes ne se relaient pas plus souvent que ça. */
+const MOST_RELAYS = 500;
+/** D'où vient l'air, dans un fichier de `seconds` secondes. */
+function readHush(value: unknown, seconds: number): Hush | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { side, gain } = value as Record<string, unknown>;
-  return real(side, 0, Math.PI / 2 + 1e-4) && real(gain, 0, 40) ? { side, gain } : undefined;
+  const { places, gain } = value as Record<string, unknown>;
+  if (!real(gain, 0, 40) || !Array.isArray(places) || places.length === 0 || places.length > MOST_RELAYS) return undefined;
+  const read: Place[] = [];
+  for (const place of places as unknown[]) {
+    if (typeof place !== "object" || place === null) return undefined;
+    const { from, side } = place as Record<string, unknown>;
+    if (!real(from, 0, seconds) || !real(side, 0, Math.PI / 2 + 1e-4) || (read.length === 0 ? from !== 0 : from <= read.at(-1)!.from)) return undefined;
+    read.push({ from, side });
+  }
+  // Chaque place demande un filtre de plus pendant qu'on joue.
+  return new Set(read.map((p) => p.side)).size <= SOLOISTS ? { places: read, gain } : undefined;
 }
 function readRecording(value: unknown): Recording | undefined {
   if (typeof value !== "object" || value === null) return undefined;
@@ -87,7 +100,7 @@ function readRecording(value: unknown): Recording | undefined {
   // Les temps avancent toujours, et restent près du fichier.
   if (!beats.every((b: unknown, i) => real(b, -60, LONGEST_MUSIC + 60) && (i === 0 || b > beats[i - 1]))) return undefined;
   if (chords !== undefined && (!Array.isArray(chords) || chords.length !== beats.length - 1 || !chords.every(isChord))) return undefined;
-  const lower = readHush(hush);
+  const lower = readHush(hush, seconds);
   if (hush !== undefined && !lower) return undefined;
   return { id, file: plainText(file).slice(0, 200), seconds, beats: beats as number[], gain, cents, ...(chords !== undefined && { chords: chords as string[] }), ...(lower && { hush: lower }) };
 }
