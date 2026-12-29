@@ -292,6 +292,7 @@ Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. 
     exactement sur le son, même si l'ordinateur est lent, et la taille de la fenêtre n'y change rien. `MediaRecorder`, essayé d'abord, décalait
     le son de 20 à 90 ms.
   - Le navigateur compresse (H.264, ou VP9 à défaut, avec un son AAC ou Opus) et le jeu range le tout dans le fichier (`src/core/mp4.ts`).
+    Safari se trompe sur la durée des bouts de son et emballe la recette de l'AAC : le jeu lit la durée dans le son et déballe la recette.
     S'il ne sait pas compresser, le bouton ne se montre pas.
   - Le film sort du jeu : sa carte de fin cite les auteurs des sons sous licence CC BY, et un test compare ces noms à `CREDITS.md`.
     Sur une chanson du joueur, le jeu rappelle de ne pas la mettre en ligne sans en avoir le droit.

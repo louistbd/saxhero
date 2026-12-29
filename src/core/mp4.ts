@@ -13,7 +13,7 @@ export interface Sample {
 export interface Colours { readonly primaries: number; readonly transfer: number; readonly matrix: number; readonly full: boolean }
 export type Format =
   | { readonly codec: "avc1" | "vp09"; readonly width: number; readonly height: number; readonly config: Uint8Array; readonly colours?: Colours }
-  /** `config` : ce que donne le navigateur. En AAC, il le faut ; en Opus, on sait s'en passer. */
+  /** `config` : ce que donne le navigateur. On sait s'en passer. */
   | { readonly codec: "mp4a" | "Opus"; readonly channels: number; readonly rate: number; readonly config: Uint8Array | undefined };
 export interface Track {
   /** Unités de temps dans une seconde. */
@@ -57,6 +57,33 @@ const isPicture = (format: Format): format is Extract<Format, { width: number }>
 /** Une étiquette MPEG-4 : son numéro, la longueur de son contenu, son contenu. */
 const tag = (id: number, ...content: Bytes[]): Uint8Array<ArrayBuffer> => { const inside = join(content); return join([u8(id), u8(inside.length), inside]); };
 
+/** Les fréquences que l'AAC sait nommer, par leur numéro. */
+const AAC_RATES = [96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025, 8000];
+/**
+ * La recette du son en AAC. Safari la donne encore dans ses boîtes, une étiquette dans une autre (WebKit, fiche 302253) : on sort ce qu'il y a au fond.
+ * S'il n'y a rien à en tirer, c'est de l'AAC simple : c'est ce que le jeu demande.
+ */
+function aacRecipe(config: Uint8Array | undefined, rate: number, channels: number): Uint8Array {
+  const index = AAC_RATES.indexOf(rate);
+  const plain = new Uint8Array([0x10 | (index >> 1), ((index & 1) << 7) | (channels << 3)]);
+  // Une vraie recette ne commence jamais par 3 : aucun son n'est de la famille zéro.
+  if (!config || config[0] !== 3) return config && config.length >= 2 ? config : plain;
+  let at = 0;
+  /** Entre dans une étiquette, et dit combien d'octets elle contient : sept chiffres par octet. */
+  const enter = (id: number): number => {
+    if (config[at++] !== id) return 0;
+    let size = 0, byte = 128;
+    while (byte & 128) { byte = config[at++] ?? 0; size = (size << 7) | (byte & 127); }
+    return size;
+  };
+  if (!enter(3)) return plain;
+  at += 3;
+  if (!enter(4)) return plain;
+  at += 13;
+  const size = enter(5);
+  return size >= 2 && at + size <= config.length ? config.subarray(at, at + size) : plain;
+}
+
 /** Comment décoder la piste. */
 function entryOf(format: Format): Uint8Array<ArrayBuffer> {
   const start = [...zeros(6), ...u16(1)];
@@ -69,10 +96,21 @@ function entryOf(format: Format): Uint8Array<ArrayBuffer> {
   const { codec, channels, rate, config } = format;
   const sound = [start, zeros(8), u16(channels), u16(16), zeros(4), u32(rate * 65_536)] as const;
   if (codec === "mp4a") return box(codec, ...sound, full("esds", 0,
-    tag(3, u16(1), u8(0), tag(4, u8(0x40), u8(0x15), zeros(11), tag(5, config ?? [])), tag(6, u8(2)))));
+    tag(3, u16(1), u8(0), tag(4, u8(0x40), u8(0x15), zeros(11), tag(5, aacRecipe(config, rate, channels))), tag(6, u8(2)))));
   // L'en-tête du navigateur range ses nombres à l'envers, « petit bout d'abord » ; le mp4, à l'endroit.
   const skip = config && config.length >= 12 ? config[10]! | (config[11]! << 8) : OPUS_SKIP;
   return box(codec, ...sound, box("dOps", u8(0), u8(channels), u16(skip), u32(rate), u16(0), u8(0)));
+}
+
+/** Durées des trames d'Opus, en échantillons : la famille de réglages choisit la ligne (RFC 6716, 3.1). */
+const OPUS_FRAMES = { voice: [480, 960, 1920, 2880], both: [480, 960], music: [120, 240, 480, 960] } as const;
+/** Échantillons joués par un bout de son compressé, lus dans ce bout : tous les navigateurs ne les annoncent pas juste. */
+export function packetLength(codec: "mp4a" | "Opus", data: Uint8Array): number {
+  if (codec === "mp4a") return 1024;
+  const start = data[0] ?? 0;
+  const config = start >> 3, count = start & 3;
+  const frame = config < 12 ? OPUS_FRAMES.voice[config % 4]! : config < 16 ? OPUS_FRAMES.both[config % 2]! : OPUS_FRAMES.music[config % 4]!;
+  return frame * (count === 0 ? 1 : count < 3 ? 2 : (data[1] ?? 0) & 63);
 }
 
 /** Des valeurs qui se suivent, comptées par séries. */

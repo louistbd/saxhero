@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mp4, type Track } from "./mp4";
+import { mp4, packetLength, type Track } from "./mp4";
 
 /** Une boîte lue dans le fichier : son nom, où commence son contenu, et sa taille. */
 interface Box { readonly name: string; readonly at: number; readonly size: number }
@@ -147,6 +147,15 @@ describe("un fichier mp4", () => {
     expect(bytes.slice(28)).toEqual([0x06, 1, 2]);
   });
 
+  it("sort la recette de l'AAC de son emballage : Safari donne toute la boîte au lieu de ce qu'elle contient", () => {
+    const start = [0, 0, 0, 0x04, 0x80, 0x80, 0x80, 20, 0x40, 0x14, 0, 0x18, 0, 0, 1, 0xf4, 0, 0, 1, 0xf4, 0, 0x05, 0x80, 0x80, 0x80, 2, 0x11, 0x90];
+    const wrapped = [[0x03, 0x80, 0x80, 0x80, start.length, ...start], [0x03, 0x80, 0x80, 0x80, start.length + 6, ...start, 0x06, 0x80, 0x80, 0x80, 1, 2], [0x03, start.length, ...start]];
+    const written = (config: readonly number[] | undefined): Uint8Array => new Uint8Array(file([sound(3, { config: config && new Uint8Array(config) } as Partial<Track["format"]>)]).buffer);
+    for (const config of wrapped) expect(written(config)).toEqual(written([0x11, 0x90]));
+    // Une boîte abîmée, ou rien du tout : on sait ce qu'on a demandé, de l'AAC simple à 48 000 Hz et deux voies.
+    for (const config of [undefined, [], [0x03], [0x03, 0x80, 0x80, 0x80, 0x22, 0, 0], [0x03, 5, 0, 0, 0, 9, 9]]) expect(written(config)).toEqual(written([0x11, 0x90]));
+  });
+
   it("décrit le son en Opus, et le silence du début à sauter", () => {
     // « OpusHead », version 1, 2 voies, 312 échantillons à sauter, 48 000 Hz, gain 0.
     const head = new Uint8Array([...new TextEncoder().encode("OpusHead"), 1, 2, 0x38, 0x01, 0x80, 0xbb, 0, 0, 0, 0, 0]);
@@ -158,6 +167,17 @@ describe("un fichier mp4", () => {
       expect([entry!.name, dops!.name, dops!.size]).toEqual(["Opus", "dOps", 11]);
       expect([v.getUint8(dops!.at), v.getUint8(dops!.at + 1), v.getUint16(dops!.at + 2), v.getUint32(dops!.at + 4)]).toEqual([0, 2, skip, 48_000]);
     }
+  });
+
+  it("sait combien dure un bout de son en le regardant : tous les navigateurs ne le disent pas juste", () => {
+    expect(packetLength("mp4a", new Uint8Array([0x21, 0x10, 0x04]))).toBe(1024);
+    // Opus : le premier octet dit la durée d'une trame et combien il y en a (RFC 6716, 3.1).
+    const opus = (config: number, frames: number, count = 0): number => packetLength("Opus", new Uint8Array([(config << 3) | frames, count]));
+    expect([16, 17, 18, 19, 28, 29, 30, 31].map((c) => opus(c, 0))).toEqual([120, 240, 480, 960, 120, 240, 480, 960]);
+    expect([12, 13, 14, 15].map((c) => opus(c, 0))).toEqual([480, 960, 480, 960]);
+    expect([0, 1, 2, 3, 8, 9, 10, 11].map((c) => opus(c, 0))).toEqual([480, 960, 1920, 2880, 480, 960, 1920, 2880]);
+    // Deux trames, égales ou non ; ou un nombre écrit dans l'octet suivant, avec deux autres renseignements à côté.
+    expect([opus(31, 1), opus(31, 2), opus(18, 3, 0xc0 | 5)]).toEqual([1920, 1920, 2400]);
   });
 
   it("refuse un film vide", () => {

@@ -1,7 +1,7 @@
 /** Fait une vidéo : le jeu la dessine image par image, à son rythme, et le navigateur la compresse. Rien ne quitte l'ordinateur. */
 import type { AudioEngine, BandHandle } from "../audio/types";
 import { gainTo, PEAK } from "../audio/wav";
-import { mp4, type Colours, type Sample, type Track } from "../core/mp4";
+import { mp4, packetLength, type Colours, type Sample, type Track } from "../core/mp4";
 
 /** 1280 × 720, trente images par seconde : tous les téléphones savent le lire. */
 export const FILM = { width: 1280, height: 720, rate: 30 } as const;
@@ -123,11 +123,12 @@ async function sound(config: AudioEncoderConfig, sides: readonly Float32Array[])
   const samples: Sample[] = [];
   let decoder: AudioDecoderConfig | undefined;
   let failed: DOMException | undefined;
-  const aac = config.codec.startsWith("mp4a");
+  const codec = config.codec.startsWith("mp4a") ? "mp4a" : "Opus";
   const encoder = new AudioEncoder({
     output(chunk, meta) {
       decoder ??= meta?.decoderConfig;
-      samples.push({ data: bytesOf(chunk), key: true, duration: Math.round(((chunk.duration ?? 0) * SOUND_RATE) / 1e6) || (aac ? 1024 : 960) });
+      const data = bytesOf(chunk);
+      samples.push({ data, key: true, duration: packetLength(codec, data) });
     },
     error(e) { failed = e; },
   });
@@ -149,8 +150,7 @@ async function sound(config: AudioEncoderConfig, sides: readonly Float32Array[])
     if (encoder.state !== "closed") encoder.close();
   }
   const description = decoder?.description && viewOf(decoder.description);
-  // Sans recette du navigateur : AAC simple, 48 000 Hz, deux voies.
-  return { timescale: SOUND_RATE, samples, format: { codec: aac ? "mp4a" : "Opus", channels: sides.length, rate: SOUND_RATE, config: description ?? (aac ? new Uint8Array([0x11, 0x90]) : undefined) } };
+  return { timescale: SOUND_RATE, samples, format: { codec, channels: sides.length, rate: SOUND_RATE, config: description } };
 }
 
 /** Le fichier mp4. `wanted` : quelqu'un l'attend encore ; sinon, le calcul s'arrête sur `Left`. */

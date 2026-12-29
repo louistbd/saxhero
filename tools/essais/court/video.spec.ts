@@ -36,6 +36,7 @@ async function relire(page: Page, chemin: string, points: readonly (readonly [nu
     };
   }, [(await readFile(chemin)).toString("base64"), points] as const);
   await lecteur.close();
+  noter(`film relu : ${lu.duree.toFixed(2)} s d'image, ${lu.son.duree.toFixed(2)} s de son, premier son à ${lu.son.premier.toFixed(3)} s`);
   return lu;
 }
 /** La compression change un peu les couleurs. */
