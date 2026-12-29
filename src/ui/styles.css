@@ -436,10 +436,15 @@ progress::-moz-progress-bar { background: var(--or); }
 .note { min-width: 2.7rem; padding: .3rem .3rem; border-width: .16rem; border-radius: .7rem; box-shadow: 0 .2rem 0 var(--encre); font: 400 1rem/1.2 var(--titre); }
 .note.alteree { background: #E4D8F4; }
 .note[aria-pressed="true"], .doigte-choix[aria-pressed="true"] { background: var(--or); }
+/* Ce que le joueur sait d'une note : la part réussie en vert, le reste en rouge, comme au bilan. */
+.note { position: relative; overflow: hidden; }
+.note .part { position: absolute; inset: auto 0 0; height: .3rem; background: linear-gradient(to right, var(--juste) calc(var(--part) * 100%), var(--grave) 0); }
 .tablature .fiche { flex-direction: row; gap: 2rem; align-self: flex-start; }
 .fiche-note { display: grid; gap: .7rem; align-content: start; }
 .fiche-note h2 strong { font: 400 5rem/1 var(--titre); }
 .fiche-note h2 small { font-size: 1.3rem; }
+.travail { display: flex; align-items: center; gap: .4rem 1.2rem; line-height: 1.3; }
+.travail .lien { flex: none; margin-bottom: .25rem; }
 .doigtes { display: flex; gap: .7rem; }
 .doigte-choix { display: grid; justify-items: center; gap: .2rem; padding: .5rem; }
 .schema { height: 11rem; width: auto; }
@@ -449,7 +454,8 @@ progress::-moz-progress-bar { background: var(--or); }
 /* La trompette est large : elle se pose à droite, entre les notes et le clavier. */
 .tablature.trompette { grid-template-columns: 1fr; }
 .tablature.trompette .etui { grid-area: auto; position: absolute; inset: 13.2rem 0 4.8rem calc(1.8rem + 38.6rem); }
-.tablature.trompette .fiche { width: 38.6rem; justify-content: space-between; gap: 1rem; }
+.tablature.trompette .fiche { width: 38.6rem; flex-wrap: wrap; justify-content: space-between; gap: .7rem 1rem; }
+.tablature.trompette .travail { flex: 1 0 100%; justify-content: space-between; }
 .tablature.trompette .doigte { flex-direction: column; align-items: flex-start; }
 .tablature.trompette .doigtes { align-self: center; }
 .tablature.trompette .doigte-choix { gap: .6rem; padding: .9rem .8rem .7rem; }
@@ -460,6 +466,8 @@ progress::-moz-progress-bar { background: var(--or); }
   & .doigtes { gap: .5rem; } & .doigte-choix { padding-inline: .5rem; }
   & .pistons { gap: .2rem; } & .pistons i { width: 1.8rem; height: 1.8rem; font-size: 1rem; }
 }
+/* Trois ou quatre doigtés, au sax : des schémas un peu plus petits, pour que leurs noms tiennent sur deux lignes. */
+.tablature:not(.trompette) .fiche:has(.doigte-choix:nth-child(3)) { & .schema { height: 10rem; } & .doigte-choix { line-height: 1.2; } }
 .trompette-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Écran bas, comme un petit portable : la note au-dessus du clavier, et ses doigtés à droite, avec un seul schéma ou sans. Le sax se voit en entier. */
 @media (max-height: 700px) and (min-width: 1200px) {
@@ -473,11 +481,21 @@ progress::-moz-progress-bar { background: var(--or); }
 }
 @media (max-height: 700px) and (max-width: 1199px) {
   .tablature:not(.trompette) .fiche { padding: .3rem 1.2rem .5rem; gap: 1.4rem; align-items: center; }
-  .tablature:not(.trompette) .fiche-note { gap: .2rem; flex: none; }
+  .tablature:not(.trompette) .fiche-note { grid-template-columns: 1fr auto; gap: .2rem 1rem; align-items: center; flex: none; }
   .tablature:not(.trompette) .fiche-note h2 strong { font-size: 2rem; }
-  .tablature:not(.trompette) :is(.schema, .credit) { display: none; }
+  .tablature:not(.trompette) .fiche-note .doigte { grid-area: 2 / 1 / auto / -1; }
+  .tablature:not(.trompette) .fiche:has(.doigte-choix:nth-child(3)) .doigte small { display: none; }
+  .tablature:not(.trompette) .travail .lien { margin: 0 0 .1rem; padding: .15rem .6rem; font-size: .9rem; box-shadow: 0 .18rem 0 var(--encre); }
+  .tablature:not(.trompette) :is(.schema, .travail > div) { display: none; }
 }
-@media (max-height: 620px) { .tablature.trompette .fiche { padding-block: .5rem; } .tablature.trompette .fiche-note { gap: .35rem; } .tablature.trompette .fiche-note h2 strong { font-size: 3.4rem; } }
+@media (max-height: 670px) {
+  .tablature.trompette .fiche { padding-block: .5rem; } .tablature.trompette .fiche-note { gap: .35rem; } .tablature.trompette .fiche-note h2 strong { font-size: 3.4rem; }
+  /* La fiche n'a plus de place : de quoi travailler la note passe sous la trompette. */
+  .tablature.trompette .travail { position: absolute; left: 44rem; bottom: 4.9rem; padding: .3rem .4rem .1rem 1rem; border-radius: 1rem; border: var(--trait) solid var(--encre); background: var(--papier); }
+  .tablature.trompette .travail > div { display: flex; gap: .8rem; }
+  .tablature.trompette .etui { bottom: 8.4rem; }
+}
+@media (max-height: 670px) and (max-width: 1199px) { .tablature.trompette .credit { display: none; } }
 .poste { padding: .8rem 1.8rem 1.4rem; display: flex; align-items: flex-end; gap: 1.4rem; flex-wrap: wrap; }
 /* Un long message passe à la ligne dans sa case : le clavier ne bouge pas. */
 @media (min-width: 1200px) { .tablature .poste { flex-wrap: nowrap; } .tablature .clavier { flex: none; } }

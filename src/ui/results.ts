@@ -127,7 +127,7 @@ export function finishRun(app: App, run: Run, next: NextSteps): Results {
         h("dl", { class: "bilan" }, row("Justesse", percent(s.justesse)), row("Rythme", percent(s.rythme)), row("Tenue des notes", percent(s.tenue)), row("Meilleure série", String(s.bestStreak))),
         advice(),
         h("div", { class: "modes" }, !!main && button(...main, true), button("Rejouer", next.again, !main), button("Réécouter", next.listen),
-          news?.what !== "ville" && button(app.menu.city ? "La tournée" : "Autre morceau", next.leave)));
+          news?.what !== "ville" && button(app.menu.name ?? "Autre morceau", next.leave)));
       // Le total monte sous les yeux du joueur.
       const began = performance.now();
       (function climb(now: number): void {

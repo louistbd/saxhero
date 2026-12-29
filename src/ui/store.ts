@@ -2,6 +2,8 @@
 import type { Volumes } from "../audio/types";
 import { DUO_HAT, duoProgress, FIRST_HAT, SOLO_HAT, soloProgress, TOUR_HAT, type Progress } from "../core/hats";
 import { INSTRUMENTS, isInstrument, type InstrumentId } from "../core/instruments";
+import type { JudgeEvent } from "../core/judge";
+import { learn, readMastery, writeMastery, type Mastery } from "../core/mastery";
 import { readReal, type Real } from "../core/real";
 import { isStyle, type Style } from "../core/sheetSong";
 import { tourRank } from "../core/tour";
@@ -99,6 +101,7 @@ const SETTINGS_KEY = "saxhero.reglages";
 const BEST_KEY = "saxhero.records";
 const RANKS_KEY = "saxhero.rangs";
 const LESSONS_KEY = "saxhero.apprentissage";
+const NOTES_KEY = "saxhero.notes";
 
 function read(key: string): Record<string, unknown> {
   try {
@@ -211,6 +214,13 @@ export const progressOf = (hatId: string): Progress | undefined =>
 export const hatRank = (hatId: string): number | undefined => (hatId === TOUR_HAT ? tourRank(rankOf) : (progressOf(hatId) ?? { rank: rankOf(hatId) }).rank);
 export function saveRank(songId: string, instrument: InstrumentId, rank: number): void {
   if (rank > (rankOf(songId, instrument) ?? -1)) write(RANKS_KEY, { ...read(RANKS_KEY), [songKey(songId, instrument)]: rank });
+}
+
+/** Ce que le joueur sait de chaque note, en jouant de cette façon. */
+export const masteryOf = (way: Way): Mastery => readMastery(read(NOTES_KEY)[way]);
+/** Retient ce qu'une partie en apprend. `midiOf` : la note écrite de cet indice. */
+export function keepNotes(way: Way, events: readonly JudgeEvent[], midiOf: (note: number) => number): void {
+  if (events.length > 0) write(NOTES_KEY, { ...read(NOTES_KEY), [way]: writeMastery(learn(masteryOf(way), events, midiOf)) });
 }
 
 /** Étapes du mode Apprendre déjà réussies pour ce morceau, avec cet instrument. */

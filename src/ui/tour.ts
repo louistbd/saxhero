@@ -105,7 +105,7 @@ export function tourScreen(app: App): Screen {
   function visit(i: number): void {
     at = i;
     const s = state[i]!;
-    app.menu = { screen: tourScreen, city: s.stop.id };
+    app.menu = { screen: tourScreen, name: "La tournée", city: s.stop.id };
     const old = sheet;
     sheet = poster(s);
     old.replaceWith(sheet);

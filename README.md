@@ -50,6 +50,13 @@ passage, tout s'enchaîne au ralenti avec l'orchestre entier.
 Pour jouer ainsi un passage ou le morceau entier, va dans « S'entraîner » et allume « L'orchestre t'attend ». À la fin, il te dit combien de fois
 il t'a attendu. Zéro fois : c'est réussi, et tu peux reprendre le même passage en rythme.
 
+## Travailler une note
+
+Quand tu joues un morceau ou que tu t'entraînes, le jeu retient les notes que tu réussis. À l'accueil, « Tablature » les montre toutes avec
+leurs doigtés. Sous chaque note déjà jouée, une petite barre : en vert ce que tu réussis, en rouge ce qui t'échappe encore. L'écran s'ouvre sur
+la note qui t'échappe le plus. « Travailler cette note » t'emmène dans un vrai morceau, sur quelques mesures où elle revient souvent. Clique
+encore : c'est un autre morceau.
+
 ## Jouer de son vrai instrument
 
 Tu as un saxophone ou une trompette ? À l'accueil, clique sur « Avec ton sax » ou « Avec ta trompette », et autorise le micro. Tiens un sol,

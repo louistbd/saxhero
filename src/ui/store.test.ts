@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_BINDINGS, rebind } from "../input/bindings";
+import type { JudgeEvent } from "../core/judge";
 import type { Summary } from "../core/score";
 import { DUO_HAT, SOLO_HAT, TOUR_HAT } from "../core/hats";
 import { STOPS } from "../core/tour";
-import { bestOf, DEFAULT_SETTINGS, hatRank, KEYS_VERSION, learntSteps, parseSettings, rankOf, saveBest, saveRank, saveStep, wayOf } from "./store";
+import { bestOf, DEFAULT_SETTINGS, hatRank, keepNotes, KEYS_VERSION, learntSteps, masteryOf, parseSettings, rankOf, saveBest, saveRank, saveStep, wayOf } from "./store";
 
 describe("réglages", () => {
   it("part des réglages d'origine", () => expect(parseSettings({})).toEqual(DEFAULT_SETTINGS));
@@ -138,6 +139,18 @@ describe("records et rangs", () => {
     saveBest("jingle", wayOf(trumpet), game(900, 4));
     expect(bestOf("jingle", wayOf(trumpet))).toEqual({ points: 900, pearls: 4 });
     expect(bestOf("jingle", wayOf(DEFAULT_SETTINGS))).toBeUndefined();
+  });
+  it("retient ce que le joueur sait de chaque note, façon par façon", () => {
+    const played: JudgeEvent[] = [{ type: "hit", note: 0, grade: "juste", delta: 0, time: 0 }, { type: "miss", note: 1, reason: "fausse", time: 1 }];
+    expect(masteryOf("auto").size).toBe(0);
+    keepNotes("auto", played, (note) => [69, 68][note]!);
+    keepNotes("auto", played, (note) => [69, 68][note]!);
+    keepNotes("trompette", played.slice(0, 1), () => 69);
+    expect([...masteryOf("auto")]).toEqual([[69, { rate: 1, times: 2 }], [68, { rate: 0, times: 2 }]].sort((a, b) => (a[0] as number) - (b[0] as number)));
+    expect([...masteryOf("trompette")]).toEqual([[69, { rate: 1, times: 1 }]]);
+    expect(masteryOf("micro").size).toBe(0);
+    localStorage.setItem("saxhero.notes", '{"auto":[1,2],"micro":{"68":[0.5,4],"69":"x"}}');
+    expect([masteryOf("auto").size, [...masteryOf("micro")]]).toEqual([0, [[68, { rate: 0.5, times: 4 }]]]);
   });
   it("chaque instrument a ses rangs et ses leçons, et le chapeau compte le meilleur des deux", () => {
     saveRank("jingle", "sax", 2);

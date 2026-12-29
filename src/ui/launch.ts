@@ -2,7 +2,7 @@
 import type { SongSource } from "../core/notation";
 import { loadScene } from "../render/scene";
 import type { App, Screen } from "./app";
-import { gameScreen } from "./game";
+import { gameScreen, type Work } from "./game";
 import { improviseScreen } from "./improvise";
 import { learnScreen } from "./learn";
 import { lostMusic } from "./music";
@@ -12,8 +12,8 @@ import type { Mode } from "./run";
 export type Activity = Mode | "improviser";
 
 export interface Launcher {
-  /** `source` : le morceau tel que le jeu le garde ; il est écrit ici pour l'instrument du joueur, avec la deuxième voix s'il joue en duo. Le dernier clic l'emporte. */
-  start(source: SongSource, activity: Activity, duo?: boolean): Promise<void>;
+  /** `source` : le morceau tel que le jeu le garde ; il est écrit ici pour l'instrument du joueur, avec la deuxième voix s'il joue en duo. `work` : les mesures à travailler. Le dernier clic l'emporte. */
+  start(source: SongSource, activity: Activity, duo?: boolean, work?: Work): Promise<void>;
   /** Ce qu'on attend, à dire au joueur. Vide s'il n'y a rien à dire. */
   status(): string;
   /** On quitte l'écran : le départ en attente est annulé. */
@@ -26,7 +26,7 @@ export function createLauncher(app: App): Launcher {
   /** L'autre musicien n'a pas pu venir. */
   let alone = false;
   return {
-    async start(source, activity, duo = false) {
+    async start(source, activity, duo = false, work) {
       const mine = ++request;
       // Un solo s'invente seul.
       const song = duo && activity !== "improviser" ? app.duet(source) : app.fit(source);
@@ -39,7 +39,7 @@ export function createLauncher(app: App): Launcher {
       waiting = undefined;
       alone = !partner;
       if (!ready || !partner) return;
-      const play = (a: App): Screen => (activity === "apprendre" ? learnScreen(a, song) : activity === "improviser" ? improviseScreen(a, song) : gameScreen(a, song, activity));
+      const play = (a: App): Screen => (activity === "apprendre" ? learnScreen(a, song) : activity === "improviser" ? improviseScreen(a, song) : gameScreen(a, song, activity, work));
       app.show(music ? play : lostMusic(song.recording!, play));
     },
     status() {

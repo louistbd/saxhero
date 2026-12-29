@@ -327,6 +327,20 @@ Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. 
     Sur une chanson du joueur, le jeu rappelle de ne pas la mettre en ligne sans en avoir le droit.
 - La salle réagit : applaudissements polis pour un D ou un E, une vraie salle pour un C ou un B, une ovation pour un A ou un S.
 
+## Travailler une note
+
+Le jeu retient, note par note, ce que le joueur réussit. La Tablature le montre, et fait travailler dans un vrai morceau la note qui échappe.
+
+- Sous chaque note, une barre : la part réussie en vert, le reste en rouge, comme au bilan. Il faut l'avoir jouée trois fois. L'écran s'ouvre sur
+  la note la plus fragile, et la fiche dit « Réussie 3 fois sur 10 ».
+- Seules les parties de Jouer et de S'entraîner comptent, avec un poids plus fort pour les douze dernières fois (`src/core/mastery.ts`). Ni la
+  démonstration, ni la réécoute, ni l'orchestre qui attend n'apprennent rien au jeu. Un joueur qui s'arrête au milieu d'un morceau n'a pas raté
+  toutes les notes de la fin : la première seule compte.
+- « Travailler cette note » ouvre S'entraîner sur quatre mesures au plus, où la note revient souvent et où le reste est facile
+  (`src/core/drill.ts`). Le jeu cherche dans tous ses morceaux et en propose un autre à chaque clic, six en tout. « Quitter » ramène à la Tablature.
+- Chaque façon de jouer a son compte, comme pour les records : sax ou trompette, avec ou sans souffle automatique, au clavier ou au micro.
+- Rien ne baisse quand on ne joue pas, et rien ne sort de l'ordinateur.
+
 ## Technique
 
 - TypeScript strict, Vite, Vitest, Canvas et Web Audio, sans moteur de jeu.

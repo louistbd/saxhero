@@ -23,7 +23,7 @@ export function barResults(score: Score, missed: ReadonlySet<number>): BarResult
 }
 
 /** Une phrase fait le plus souvent quatre mesures : assez court pour tourner en boucle. */
-const PHRASE = 4;
+export const PHRASE = 4;
 
 /** Les quatre mesures qui ont coûté le plus de notes. Une faute isolée n'est pas un passage difficile. */
 export function hardestPassage(bars: readonly BarResult[], sections: readonly Section[]): (Passage & { readonly missed: number }) | undefined {

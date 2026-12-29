@@ -15,6 +15,7 @@ import { HAT_LANDING } from "../render/scene";
 import { SONGS } from "../songs";
 import { createStage, HAT_DELAY } from "./stage";
 import { write } from "./still";
+import { keepNotes } from "./store";
 import { latencyScreen } from "./latency";
 import { themeOf, wear } from "./themes";
 import { gameFilm, keepVideo, offerVideo, videoButton } from "./video";
@@ -22,6 +23,9 @@ import { gameFilm, keepVideo, offerVideo, videoButton } from "./video";
 /** Apprendre a son propre écran : learn.ts. */
 type GameMode = Exclude<Mode, "apprendre">;
 const MODE_NAME: Record<GameMode, string> = { entrainer: "S'entraîner", jouer: "Jouer" };
+
+/** Ce qu'on vient travailler, et ce qu'on y cherche, à dire au joueur en arrivant. */
+export type Work = Passage & { readonly about?: string };
 
 interface Practice {
   speed: number;
@@ -40,14 +44,14 @@ const STEP = 0.05;
 /** Silence au début du fichier son, en secondes. */
 const BEFORE = 0.3;
 
-/** `passage` : ce qu'il faut travailler, si on vient du bilan. */
-export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?: Passage): Screen {
+/** `work` : ce qu'il faut travailler, si on vient du bilan ou de la Tablature. */
+export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Work): Screen {
   const score = compileScore(song);
   const last = score.measures.length;
   const hasNotes = ({ from, to }: Passage): boolean => score.notes.some((n) => n.measure + 1 >= from && n.measure + 1 <= to);
   // Une introduction jouée par l'orchestre seul n'a rien à travailler.
   const passagesToPractice = song.sections.filter(hasNotes);
-  const { from: firstBar, to: lastBar } = passage ?? passagesToPractice[0]!;
+  const { from: firstBar, to: lastBar } = work ?? passagesToPractice[0]!;
   const practice: Practice = { speed: SLOW, from: firstBar, to: lastBar, metronome: true, climb: true };
   /** L'orchestre peut attendre le joueur. Pas au micro : sans casque, il y entendrait la note attendue. Et un disque n'attend personne. */
   const canWait = mode === "entrainer" && !app.live && !song.recording;
@@ -59,6 +63,10 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   let results: ({ readonly run: Run; show(fresh: boolean): void } & Parameters<typeof gameFilm>[2]) | undefined;
   /** On réécoute sa partie. */
   let listening = false;
+  /** La façon de jouer de cette partie, et ce que ses notes apprennent du joueur, pas encore retenu. */
+  const { way } = app;
+  const judged: JudgeEvent[] = [];
+  const remember = (): void => keepNotes(way, judged.splice(0), (note) => score.notes[note]!.midi);
   /** Pendant que la vidéo se prépare : de quoi l'abandonner. Rien d'autre ne bouge, l'ordinateur est tout à elle. */
   let filming: (() => void) | undefined;
 
@@ -122,6 +130,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
 
   function begin(next: Run, onEnd: () => void): void {
     run.stop();
+    remember();
     run = next;
     run.onEvent = onEvent;
     run.onFinish = onEnd;
@@ -152,6 +161,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   }
 
   function onEvent(e: JudgeEvent): void {
+    // Quand l'orchestre attend, chaque note finit par être juste ; la démonstration et la réécoute ne sont pas du joueur.
+    if (!run.follower && !demo && !listening) judged.push(e);
     // Quand l'orchestre attend, une note n'est ni en avance ni en retard.
     const said = run.follower ? undefined : verdictOf(e, !!app.real);
     if (said) say(said.text, said.kind);
@@ -185,6 +196,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
 
   /** Un tour sans faute fait monter la vitesse ; à la vraie vitesse, le passage est réussi. */
   function onLap({ counts }: Summary): void {
+    remember();
     const lost = counts.raté;
     if (lost + counts.couac > 0) {
       lapText.textContent = lost > 1 ? `${lost} notes ratées. On recommence !` : lost === 1 ? "Une seule note ratée. On recommence !" : "Un souffle de trop. On recommence !";
@@ -214,6 +226,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   }
 
   function onFinish(): void {
+    remember();
     if (demo) return restart(false);
     if (run.follower) return arrived(run.follower);
     const { pearls, newHat, tour, record, open } = finishRun(app, run, {
@@ -321,6 +334,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
     return true;
   });
   restart();
+  lapText.textContent = work?.about ?? "";
   // Pour les essais automatiques, en développement seulement.
   if (import.meta.env.DEV) Object.assign(window, { saxhero: { app, run: () => run } });
 
@@ -364,6 +378,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
       launcher.cancel();
       stop();
       run.stop();
+      remember();
       document.removeEventListener("visibilitychange", onHidden);
       removeEventListener("blur", onBlur);
       stage.destroy();

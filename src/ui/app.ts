@@ -29,6 +29,8 @@ export interface Screen {
 /** D'où part un morceau, donc où l'on revient en le quittant. */
 export interface Menu {
   readonly screen: (app: App) => Screen;
+  /** Ce que dit le bouton qui y ramène. L'accueil propose un autre morceau. */
+  readonly name?: string;
   /** La ville de la tournée où l'on joue : elle sert de scène, et son public parle au bilan. */
   readonly city?: string;
 }

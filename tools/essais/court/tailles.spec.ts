@@ -6,12 +6,14 @@ import { expect, ouvrir, quitter, test } from "../aides";
 const coupes = (page: Page): Promise<string[]> => page.evaluate(() => {
   const nom = (e: Element): string => `${e.tagName.toLowerCase()} « ${(e.getAttribute("aria-label") ?? e.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40)} »`;
   const defile = (e: Element): boolean => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY);
+  // Un élément posé à part n'est coupé que par le cadre où il est posé, pas par ceux qu'il traverse.
+  const cadre = (e: Element): Element | null => (e instanceof HTMLElement && getComputedStyle(e).position === "absolute" ? e.offsetParent : e.parentElement);
   return [...document.querySelectorAll("#app :is(button, select, input, h1, h2, h3, p, kbd, li, canvas.schema)")].flatMap((e) => {
     const r = e.getBoundingClientRect();
     // Le chiffre du décompte arrive de très grand : c'est voulu.
     if (!r.width || !r.height || e.closest(".cache, .decompte") || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return [];
     let [gauche, haut, droite, bas] = [0, 0, innerWidth, innerHeight];
-    for (let p = e.parentElement; p; p = p.parentElement) {
+    for (let p = cadre(e); p; p = cadre(p)) {
       if (defile(p)) return [];
       const { display, overflowX, overflowY } = getComputedStyle(p);
       if (display === "contents" || (overflowX === "visible" && overflowY === "visible")) continue;
