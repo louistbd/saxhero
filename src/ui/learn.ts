@@ -46,6 +46,9 @@ export function learnScreen(app: App, song: SongSource): Screen {
   const ambiguous = (p: Pitch): boolean => score.notes.some((n) => frenchName(n.pitch) === frenchName(p) && n.midi !== pitchToMidi(p));
   const noteName = (p: Pitch): string => frenchName(p) + (ambiguous(p) ? ` ${app.player.registerOf(pitchToMidi(p))}` : "");
 
+  /** L'orchestre joue les phrases avec le joueur, et l'attend. Pas au micro : sans casque, il y entendrait la note attendue, et le morceau avancerait tout seul. */
+  const follow = !app.live && !song.recording;
+
   let at = Math.max(0, steps.findIndex(({ step }) => !learnt.has(step.id)));
   let demo = false;
   let run!: Run;
@@ -78,13 +81,15 @@ export function learnScreen(app: App, song: SongSource): Screen {
       return new Run(score, app.audio, { ...base, mode: "entrainer", speed: SLOW, fromMeasure: s.fromMeasure, toMeasure: s.toMeasure, metronome: true });
     const fromMeasure = score.notes[s.from]!.measure + 1;
     const toMeasure = score.notes[s.to]!.measure + 1;
-    return new Run(score, app.audio, { ...base, mode: demo ? "entrainer" : "apprendre", speed: SLOW, fromMeasure, toMeasure, metronome: false, ...(!demo && { notes: { from: s.from, to: s.to } }) });
+    return new Run(score, app.audio, { ...base, mode: demo ? "entrainer" : "apprendre", speed: SLOW, fromMeasure, toMeasure, metronome: false, ...(!demo && { notes: { from: s.from, to: s.to }, follow }) });
   }
 
   /** Aide en cours pour la note attendue. */
+  let awaited = -1;
+  let awaitedSince = 0;
+  /** Note dont on montre les doigts : celle qu'on attend ou, avec l'orchestre, celle qu'il faut encore tenir. */
   let shown = -1;
   let shownKeys: unknown;
-  let shownSince = 0;
   let movedAt = 0;
   let tried = false;
   let helped = false;
@@ -101,7 +106,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
     run.onTrust = () => app.fingers.learn("étroit");
     run.onFinish = onFinish;
     stage.reset();
-    shown = -1;
+    awaited = shown = -1;
     struggles = new Set();
     verdict.textContent = "";
     advice.replaceChildren();
@@ -200,7 +205,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
       panel.close();
       pauseButton.textContent = "Pause";
       run.resume();
-      shown = -1;
+      awaited = shown = -1;
     }
   }
 
@@ -218,13 +223,16 @@ export function learnScreen(app: App, song: SongSource): Screen {
 
   /** Une nouvelle note est attendue : ce qu'on savait des doigts ne vaut plus. */
   function arrive(): void {
-    const index = run.target;
-    if (index === shown) return;
-    shown = index;
-    shownSince = app.audio.clock();
-    tried = helped = false;
-    advice.replaceChildren();
-    const note = run.timeline.score.notes[index];
+    const { next, target } = run;
+    if (next !== awaited) {
+      awaited = next;
+      awaitedSince = app.audio.clock();
+      tried = helped = false;
+      advice.replaceChildren();
+    }
+    if (target === shown) return;
+    shown = target;
+    const note = run.timeline.score.notes[target];
     if (note) showLesson(note);
   }
 
@@ -239,13 +247,13 @@ export function learnScreen(app: App, song: SongSource): Screen {
   function showAdvice(note: ScoreNote): void {
     const now = app.audio.clock();
     const { keys, state } = run.hands;
-    // Au micro, on reprend son souffle quand on veut : le silence n'est pas une hésitation.
-    const settled = tried && now - movedAt > SETTLED && !(app.real && state.breath === 0);
-    const waiting = settled || now - shownSince > READY;
+    // Au micro, on reprend son souffle quand on veut : le silence n'est pas une hésitation. Attendre que la note arrive avec l'orchestre non plus.
+    const settled = tried && now - Math.max(movedAt, run.due) > SETTLED && !(app.real && state.breath === 0);
+    const waiting = settled || now - Math.max(awaitedSince, run.due) > READY;
     const diff = fingeringAdvice(keys, note.midi, app.player);
     // Le clavier est plein : le joueur a peut-être tout posé. Ce n'est donc pas une hésitation.
     const full = !!state.beyond?.includes(note.midi);
-    if (diff && !full && (settled || (fromMemory(note.index) && now - shownSince > STUCK)) && !helped) {
+    if (diff && !full && (settled || (fromMemory(note.index) && now - awaitedSince > STUCK)) && !helped) {
       helped = true;
       struggles.add(note.index);
       showLesson(note);
@@ -278,6 +286,7 @@ export function learnScreen(app: App, song: SongSource): Screen {
         if (diff.extra.length > 0) content.push("En trop : ", ...list(diff.extra), ".");
       }
     }
+    if (content.length === 0 && run.due === -Infinity && step().kind === "phrase" && follow) content.push("L'orchestre joue avec toi, et t'attend. Pars quand tu veux.");
     if (content.length === 0 && now < newsUntil) content.push("Ton clavier s'arrête à six touches à la fois : le jeu complète celles qui manquent.");
     const text = content.map((c) => (typeof c === "string" ? c : c.textContent)).join("");
     if (text !== advice.textContent) advice.replaceChildren(...content);
@@ -326,7 +335,8 @@ export function learnScreen(app: App, song: SongSource): Screen {
     const note = run.timeline.score.notes[index];
     if (note && shownKeys !== run.hands.keys) showLesson(note);
     shownKeys = run.hands.keys;
-    if (note && run.phase === "joue" && !demo && step().kind !== "enchainement") showAdvice(note);
+    const expected = run.timeline.score.notes[run.next];
+    if (expected && run.phase === "joue" && !demo && step().kind !== "enchainement") showAdvice(expected);
     const s = step();
     stage.draw(run, { hideExpected: fromMemory(index), fingeringsHiddenFrom: s.kind === "notes" && !demo ? Math.max(s.memoryFrom, helped ? index + 1 : 0) : undefined });
   });

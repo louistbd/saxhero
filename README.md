@@ -41,6 +41,12 @@ npm run dev
 
 Puis ouvrir l'adresse affichée, en général http://localhost:5173, dans Chrome, Edge ou Firefox.
 
+## Apprendre un morceau
+
+Le bouton « Apprendre » de chaque morceau. D'abord les notes nouvelles, une par une, puis les phrases. Dans une phrase, le piano et la basse
+jouent avec toi, et t'attendent : tu joues une note, ils avancent jusqu'à la suivante. Prends ton temps, ils prennent ton allure. À la fin du
+passage, tout s'enchaîne au ralenti avec l'orchestre entier.
+
 ## Jouer de son vrai instrument
 
 Tu as un saxophone ou une trompette ? À l'accueil, clique sur « Avec ton sax » ou « Avec ta trompette », et autorise le micro. Tiens un sol,

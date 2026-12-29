@@ -1,15 +1,16 @@
 /** Le son du jeu dans le navigateur. Tout est daté par l'horloge du contexte audio. */
 import { publicFile } from "../files";
 import { filterFor } from "../core/hush";
-import { compileScore, makeTimeline, TICKS } from "../core/notation";
+import { compileScore, makeTimeline, TICKS, type Timeline } from "../core/notation";
 import { sideAt, type Place } from "../core/places";
-import { arrange } from "./band";
+import { accompany, arrange } from "./band";
 import { heardTime, SteadyClock } from "./clock";
 import { listMicrophones, openMicrophone } from "./micro";
 import { cueOf, type Cue } from "./music";
 import { Stretcher } from "./stretch";
 import { modelNotes, Studio } from "./studio";
 import { VOICES, type SaxVoice } from "./timbre";
+import { WaitingBand, type Touch } from "./waiting";
 import type { AudioEngine, BandHandle, BandRequest, TakeRequest } from "./types";
 import { wav } from "./wav";
 
@@ -138,15 +139,37 @@ export function planBand(studio: Studio, r: BandRequest, out: ReturnType<Studio[
     }
   };
   if (r.melody) play(modelNotes(timeline), out.wind());
-  // En duo, l'air est toujours là : c'est l'autre musicien qui le joue.
-  const { lead } = score.song;
-  const partner = voiceOf(lead?.voice);
-  if (lead && partner && !r.part) play(withinReach(modelNotes(makeTimeline(compileScore({ ...score.song, melody: lead.melody }), timeline.speed)), partner), out.wind(partner, PARTNER_PAN), partner);
+  const duet = r.part ? undefined : partnerOf(timeline);
+  if (duet) play(duet.notes, out.wind(duet.partner, PARTNER_PAN), duet.partner);
   return plan.sort((a, b) => a.at - b.at);
 }
 
 /** En duo, l'autre musicien se tient à droite du joueur. */
 const PARTNER_PAN = 0.35;
+/** Le temps qu'une note peut durer, au plus, pendant que l'orchestre attend. Le piano et la basse s'éteignent avant, d'eux-mêmes. */
+const LONGEST = 6;
+
+/** Sans la batterie, le piano et la basse jouent un peu plus fort. */
+const ALONE = 1.5;
+
+/** Ce que joue l'orchestre qui attend : l'accompagnement léger et, en duo, l'air de l'autre musicien. */
+export function touchesOf(studio: Studio, timeline: Timeline, out: ReturnType<Studio["openBand"]>): Touch[] {
+  const { score } = timeline;
+  const touches = accompany(score).map((e): Touch => ({
+    start: timeline.seconds(e.tick), end: timeline.seconds(e.tick + e.ticks), delay: e.delay, who: e.part, into: out.band,
+    play: (at, to) => studio.playBand({ ...e, gain: e.gain * ALONE }, at, LONGEST, to),
+  }));
+  const duet = partnerOf(timeline);
+  if (!duet) return touches;
+  const into = out.wind(duet.partner, PARTNER_PAN);
+  return [...touches, ...duet.notes.map((n): Touch => ({ ...n, delay: 0, into, play: (at, to) => studio.playModel(n.midi, at, LONGEST, n.attack, to, duet.partner) }))];
+}
+/** En duo, l'air est toujours là : c'est l'autre musicien qui le joue. */
+function partnerOf({ score, speed }: Timeline): { readonly partner: SaxVoice; readonly notes: ReturnType<typeof modelNotes> } | undefined {
+  const { lead } = score.song;
+  const partner = voiceOf(lead?.voice);
+  return lead && partner && { partner, notes: withinReach(modelNotes(makeTimeline(compileScore({ ...score.song, melody: lead.melody }), speed)), partner) };
+}
 /** Un son enregistré se joue bien jusqu'à trois demi-tons plus bas ou plus haut. */
 const STRETCH = 3;
 /** Le même air, à l'octave où l'instrument a le moins de notes hors de sa portée. */
@@ -264,6 +287,19 @@ export function createAudioEngine(): AudioEngine {
     },
     effect: (name) => studio.effect(name),
     startBand: (request) => start((out) => planBand(studio, request, out)),
+    waitingBand(timeline) {
+      const out = studio.openBand();
+      const band = new WaitingBand(ctx, touchesOf(studio, timeline, out));
+      const timer = setInterval(() => band.feed(), PERIOD_MS);
+      return {
+        go: (from, to, pace) => band.go(from, to, pace),
+        stop(ringing) {
+          clearInterval(timer);
+          band.stop(ringing);
+          if (!ringing) out.close();
+        },
+      };
+    },
     startTake: (take) => start((out) => planTake(studio, take, out.wind(voiceOf(take.voice)))),
     async recordTake({ bands, takes, seconds }, onProgress) {
       const offline = new OfflineAudioContext(2, Math.ceil(seconds * ctx.sampleRate), ctx.sampleRate);

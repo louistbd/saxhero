@@ -212,6 +212,30 @@ const WALTZ_COMPING: readonly (readonly Hit[])[] = [[[0, 90]], [[48, 20], [96, 2
 const FIVE_COMPING: readonly (readonly Hit[])[] = [[[0, 40], [144, 70]], [[72, 20], [144, 40], [216, 20]], [[24, 20], [96, 20], [168, 60]], [[0, 20], [120, 90]]];
 const LIGHT_COMPING: readonly (readonly Hit[])[] = [[[72, 90]], [[0, 80], [120, 40]], [[48, 90]], [[24, 14], [72, 70]]];
 
+/** Joué lentement, un silence plus long que ça ne danse plus : c'est un trou. */
+const HOLE = TICKS;
+
+/**
+ * L'accompagnement d'un joueur qu'on attend : la version légère du morceau d'un bout à l'autre, sans les arrêts de l'orchestre, qui
+ * laisseraient un débutant seul, et sans batterie : elle ne sait pas attendre. Les cuivres se taisent aussi, l'air est au joueur.
+ * Plutôt que de laisser un trou, chacun tient sa note jusqu'à la suivante, ou jusqu'au changement d'accord.
+ */
+export function accompany(score: Score): NoteEvent[] {
+  const { horns: _, ...song } = score.song;
+  const ends = !song.arrangement || cells(song.arrangement).at(-1)!.startsWith("end");
+  const arrangement = score.measures.map((_, i) => (ends && i === score.measures.length - 1 ? "end" : "light")).join(" | ");
+  const notes = arrange({ ...score, song: { ...song, arrangement } }).filter((e) => e.part !== "drums");
+  const changes = score.chords.filter((c, i) => c.symbol !== score.chords[i - 1]?.symbol).map((c) => c.tick);
+  return notes.map((e, i) => {
+    const end = e.tick + e.ticks;
+    let next = i + 1;
+    while (next < notes.length && (notes[next]!.part !== e.part || notes[next]!.tick === e.tick)) next++;
+    const again = notes[next]?.tick ?? score.ticks;
+    const change = changes.find((tick) => tick >= end) ?? score.ticks;
+    return again - end > HOLE ? { ...e, ticks: Math.min(again, change) - e.tick } : e;
+  });
+}
+
 export function arrange(score: Score): BandEvent[] {
   const { song } = score;
   const events: BandEvent[] = [];

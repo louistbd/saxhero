@@ -31,6 +31,15 @@ describe("mode Apprendre : le jeu attend", () => {
     expect(g.input(0.05, { breath: 0, pitch: 72 })).toBe("attend");
     expect(g.input(2, { breath: 0, pitch: 72 })).toBe("juste");
   });
+  it("avec un orchestre, une note répétée au souffle automatique attend son tour ; une autre part dès que les doigts y sont", () => {
+    const g = new WaitingGuide(notes, { autoBreath: true });
+    g.input(0, { breath: 0, pitch: 72 });
+    g.hold(3);
+    expect(g.input(2.9, { breath: 0, pitch: 72 })).toBe("attend");
+    expect(g.input(3, { breath: 0, pitch: 72 })).toBe("juste");
+    g.hold(9);
+    expect(g.input(4, { breath: 0, pitch: 74 })).toBe("juste");
+  });
   it("à la trompette, les bons pistons suffisent, mais mêmes pistons veut dire nouveau souffle", () => {
     const [open, first] = [trumpetNotes(fingering()), trumpetNotes(fingering("p1"))];
     const g = new WaitingGuide(N([72, 0, 1], [67, 1, 2], [65, 2, 3]), { autoBreath: false });

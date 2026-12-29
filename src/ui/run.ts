@@ -2,7 +2,8 @@
  * Une partie en cours : relie l'horloge audio, l'accompagnement, les gestes et le jugement.
  * Ne touche ni au DOM ni au Canvas. Le temps vient toujours du moteur audio.
  */
-import type { AudioEngine, BandHandle } from "../audio/types";
+import type { AudioEngine, BandHandle, WaitingHandle } from "../audio/types";
+import { Follower } from "../core/follower";
 import { instrumentOf, usualFingering, type Instrument } from "../core/instruments";
 import { around } from "../core/fullKeyboard";
 import { Judge, plays, surely, WINDOWS, type JudgeEvent, type Limits, type PlayerState } from "../core/judge";
@@ -36,6 +37,8 @@ export interface RunOptions {
   readonly latency: number;
   /** Apprendre : première et dernière note de la phrase, incluses. Sinon, toutes celles des mesures. */
   readonly notes?: { readonly from: number; readonly to: number } | undefined;
+  /** Apprendre : le piano et la basse jouent avec le joueur, et l'attendent. `speed` est leur allure de départ : ensuite, c'est la sienne. */
+  readonly follow?: boolean;
   /** Les doigtés à montrer. Sans lui, ceux de l'instrument du morceau. */
   readonly instrument?: Instrument;
   /** Au micro. `lag` : les secondes que met le son à faire le tour, en plus de ce que l'horloge sait déjà. */
@@ -55,12 +58,16 @@ const EVENT_GRACE = 0.03;
 const LISTENING = 0.13;
 /** Avance avec laquelle on montre les doigts de la note suivante, au plus. */
 const PREPARE = 0.45;
+/** La même avance dans Apprendre, quand l'orchestre y joue : il faut trouver ses doigts. */
+const ANNOUNCE = 1.2;
 /** Temps pour programmer les premiers sons. */
 const LEAD = 0.15;
 /** À la réécoute, sans décompte : la place d'une première note jouée en avance. */
 const EARLY = 0.2;
 /** Après la dernière mesure, le temps que tout s'éteigne. */
 const TAIL = 1.2;
+/** Apprendre : après la dernière note d'une phrase, on laisse jouer l'orchestre au plus ce temps. */
+const LAST = 1.2;
 /** Trompette : les pistons ne bougent jamais tous ensemble. On attend ce temps avant de faire entendre une note qui n'est pas la bonne. */
 const VALVES_SETTLE = 0.04;
 
@@ -101,6 +108,13 @@ export class Run {
   /** Trompette : la note que les lèvres sont allées chercher au dernier geste, et quand. Entre deux gestes, elles ne bougent pas. */
   #lips = { pitch: -1, at: 0 };
   #band: BandHandle | undefined;
+  /** Apprendre avec l'orchestre : où il en est, et son allure ; et lui-même, quand il joue. */
+  readonly #follower: Follower | undefined;
+  #waiting: WaitingHandle | undefined;
+  /** Apprendre : ce qui manque à l'écran pour rejoindre l'endroit où l'on en est. */
+  #gap = 0;
+  /** Apprendre : quand la dernière note a été jouée. */
+  #playedAt = 0;
   /** À la réécoute, l'instrument du joueur. */
   #again: BandHandle | undefined;
   #tape = new Tape();
@@ -138,6 +152,7 @@ export class Run {
     this.#judge = this.#newJudge();
     this.#guide = this.#newGuide();
     this.#soloist = this.#newSoloist();
+    if (options.mode === "apprendre" && options.follow) this.#follower = new Follower(options.speed, this.#notes[0]!.start);
     this.time = options.mode === "apprendre" ? (this.#notes[0]?.start ?? 0) : this.#from - this.#countInSeconds(this.#fromTick);
   }
 
@@ -171,12 +186,23 @@ export class Run {
    */
   get target(): number {
     const next = this.next;
-    if (this.options.mode === "apprendre" || this.options.demo) return next;
+    if (this.options.mode === "apprendre") {
+      const held = this.#held;
+      const coming = this.timeline.notes[next];
+      const notice = ANNOUNCE / (this.#follower?.pace ?? 1);
+      return held && (!coming || this.time < coming.start - notice) ? held.index : next;
+    }
+    if (this.options.demo) return next;
     const held = this.timeline.notes[next - 1];
     const outcome = held && this.results.get(held.index)?.outcome;
     if (!held || !outcome || outcome === "raté") return next;
     const ahead = Math.min(PREPARE, (held.end - held.start) / 2);
     return this.time < held.end - ahead ? held.index : next;
+  }
+
+  /** Apprendre avec l'orchestre : la note qui vient d'être jouée, et qu'il faut tenir. Sans lui, on passe tout de suite à la suivante. */
+  get #held(): TimedNote | undefined {
+    return this.#follower && this.#notes[this.#guide.index - 1];
   }
 
   /** Au micro : les notes qui peuvent sonner dans le son qu'on reçoit maintenant. Une note répétée y est deux fois. */
@@ -193,6 +219,11 @@ export class Run {
     if (this.phase !== "joue" || this.options.mode === "apprendre" || this.options.replay || this.time >= this.#listenStart()) return 0;
     // Avant le premier clic, le temps de programmer les sons ne se compte pas.
     return Math.min(this.#countInBeats(), Math.ceil(this.timeline.beat(this.#listenStart()) - this.timeline.beat(this.time) - 1e-3));
+  }
+
+  /** Apprendre avec l'orchestre : heure à laquelle la note attendue arrive sous la barre. Avant, personne n'hésite. */
+  get due(): number {
+    return this.#follower?.due ?? -Infinity;
   }
 
   /** Temps musical, pour tout ce qui bouge avec le morceau. Le morceau qui attend bat quand même la mesure. */
@@ -235,6 +266,8 @@ export class Run {
     const target = this.timeline.notes[this.target];
     // Au micro, il n'y a pas de doigts à voir sans le son.
     if (this.options.live && !this.#hands.state.breath) return false;
+    const held = this.#held;
+    if (held && this.time < held.end && plays(this.#hands.state, held.midi)) return true;
     if (!this.blowing || mode === "apprendre") return !!target && surely(this.hands.state, target.midi);
     return this.#expects(this.#heard.pitch);
   }
@@ -247,7 +280,8 @@ export class Run {
     if (zero !== undefined) {
       this.#zero = zero;
       this.time = this.#audio.heard() - zero;
-    } else if (this.options.mode !== "apprendre") this.#launch(this.#fromTick);
+    } else if (this.options.mode === "apprendre") this.#accompany();
+    else this.#launch(this.#fromTick);
   }
 
   pause(): void {
@@ -261,7 +295,7 @@ export class Run {
     if (this.phase !== "pause") return;
     this.phase = "joue";
     this.#lastFrame = Infinity;
-    if (this.options.mode === "apprendre") return;
+    if (this.options.mode === "apprendre") return this.#accompany();
     // On repart au début de la mesure, après un décompte.
     const paused = Math.max(this.#known, this.#from);
     const measure = this.timeline.score.measures.findLast(
@@ -320,10 +354,11 @@ export class Run {
     if (this.phase !== "joue") return;
     if (this.options.mode === "apprendre") {
       this.#learn();
-      const target = this.#notes[this.#guide.index]?.start ?? this.#to;
-      this.time += (target - this.time) * (1 - Math.exp(-dt * 9));
+      this.#gap *= Math.exp(-dt * 9);
+      this.time = this.#place + this.#gap;
       this.#sound();
-      if (this.#guide.done && this.#to - this.time < 0.05) this.#finish();
+      const long = this.options.notes !== undefined && this.#audio.clock() - this.#playedAt > LAST;
+      if (this.#guide.done && (this.#to - this.time < 0.05 || long)) this.#finish();
       return;
     }
     this.time = this.#audio.shownAt(frameMs) - this.#zero;
@@ -408,12 +443,33 @@ export class Run {
     return new WaitingGuide(this.#notes, { autoBreath: this.options.autoBreath });
   }
 
+  /** Apprendre : l'orchestre s'installe. Il attend la première note, ou celle où l'on s'est arrêté. */
+  #accompany(): void {
+    if (!this.#follower) return;
+    this.#follower.rest();
+    this.#waiting = this.#audio.waitingBand(this.timeline);
+    this.#gap = this.time - this.#place;
+  }
+
+  /** Apprendre : où l'on en est. L'orchestre avance d'une note à l'autre ; sans lui, on passe tout de suite à la suivante. */
+  get #place(): number {
+    return this.#follower?.at(this.#audio.heard()) ?? this.#notes[this.#guide.index]?.start ?? this.#to;
+  }
+
   #learn(): void {
     const note = this.#notes[this.#guide.index];
     if (!note) return;
     const result = this.#guide.input(this.#audio.clock(), this.#hands.state);
     if (result === "attend" || result === "fausse") return;
     if (result === "admise") this.onTrust?.();
+    this.#playedAt = this.#audio.clock();
+    if (this.#follower) {
+      const next = this.#notes[this.#guide.index]?.start ?? this.#to;
+      this.#follower.play(this.#playedAt, note.start, next);
+      this.#waiting?.go(note.start, next, this.#follower.pace);
+      this.#guide.hold(this.#follower.due);
+    }
+    this.#gap = this.time - this.#place;
     this.results.set(note.index, { outcome: "parfait", at: note.start });
     this.onEvent?.({ type: "hit", note: note.index, grade: "parfait", delta: 0, time: note.start });
   }
@@ -424,8 +480,8 @@ export class Run {
     if (!state.beyond) return state.pitch;
     // Clavier plein : la note qu'on tient, ou celle qui vient, si ces doigts peuvent la faire.
     const learning = this.options.mode === "apprendre";
-    const { target } = this;
-    const meant = [target - 1, target].map((i) => this.timeline.notes[i])
+    const coming = learning ? this.next : this.target;
+    const meant = [coming - 1, coming].map((i) => this.timeline.notes[i])
       .find((n, i) => n && plays(state, n.midi) && (learning ? i === 0 || state.narrow : this.time < n.end));
     return meant?.midi ?? state.pitch;
   }
@@ -479,7 +535,8 @@ export class Run {
   #silence(): void {
     this.#band?.stop();
     this.#again?.stop();
-    this.#band = this.#again = undefined;
+    this.#waiting?.stop();
+    this.#band = this.#again = this.#waiting = undefined;
     this.#audio.play({ breath: 0, pitch: this.#pitchOf(this.#hands.state) });
   }
 
@@ -528,6 +585,8 @@ export class Run {
   #finish(): void {
     if (this.options.replay) this.#replay(Infinity);
     else if (!this.options.demo && this.options.mode !== "apprendre") this.#report(this.#judge.advance(Infinity));
+    // Le dernier accord s'éteint tout seul.
+    this.#waiting?.stop(true);
     this.stop();
     this.onFinish?.();
   }

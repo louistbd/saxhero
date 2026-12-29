@@ -5,7 +5,7 @@ import { INSTRUMENTS, type InstrumentId } from "../core/instruments";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { songFor } from "../core/transpose";
 import { SONGS } from "../songs";
-import { planBand } from "./engine";
+import { planBand, touchesOf } from "./engine";
 import type { Studio } from "./studio";
 import { drawing, nuance, VOICES, type SaxVoice } from "./timbre";
 
@@ -167,5 +167,42 @@ describe("en duo", () => {
     const tenor = secondVoice(songFor(georgia, "sax", -14), "trompette");
     const low = compileScore({ ...tenor, melody: tenor.lead!.melody }).notes.map((n) => n.midi - 14);
     expect(winds(tenor, { melody: false }).map((n) => n.midi)).toEqual(low.map((midi) => midi + 12));
+  });
+});
+
+describe("l'orchestre qui attend", () => {
+  /** Ce que joue un musicien, et par quelle sortie : l'orchestre, ou un instrument à vent à sa place. */
+  function played(song: SongSource) {
+    const heard: { who: string; midi: number; out: string }[] = [];
+    const studio = {
+      playBand: (e: { part: string; midi: number }, _at: number, seconds: number, out: string) => { heard.push({ who: e.part, midi: e.midi, out }); return { seconds }; },
+      playModel: (midi: number, _at: number, _seconds: number, _attack: boolean, out: string, partner?: SaxVoice) => { heard.push({ who: partner!.id, midi, out }); return {}; },
+    } as unknown as Studio;
+    const timeline = makeTimeline(compileScore(song), 1);
+    const outs = { band: "orchestre", wind: (voice?: SaxVoice, pan = 0) => `${voice!.id}, ${pan > 0 ? "à droite" : "au centre"}` } as unknown as ReturnType<Studio["openBand"]>;
+    const touches = touchesOf(studio, timeline, outs);
+    // Chacun joue par sa propre porte : ici, celle de l'orchestre qui attend.
+    for (const t of touches) t.play(0, t.into);
+    return { timeline, touches, heard };
+  }
+  it("joue l'accompagnement léger du morceau, sans batterie, aux instants écrits", () => {
+    for (const id of ["saints", "georgia", "mapleleaf"]) {
+      const { timeline, touches, heard } = played(SONGS.find((s) => s.id === id)!);
+      const who = new Set(heard.map((h) => h.who));
+      expect([who.has("bass"), who.has("piano"), who.has("drums"), who.has("horn")], id).toEqual([true, true, false, false]);
+      expect(new Set(heard.map((h) => h.out))).toEqual(new Set(["orchestre"]));
+      for (const t of touches) {
+        expect(t.end).toBeGreaterThan(t.start);
+        expect(t.start).toBeLessThan(timeline.duration);
+      }
+    }
+  });
+  it("en duo, l'autre musicien joue l'air à sa place, et attend aussi", () => {
+    const song = SONGS.find((s) => s.id === "saints")!;
+    const { heard, touches } = played(secondVoice(songFor(song, "sax"), "trompette"));
+    const partner = heard.filter((h) => h.who === "trompette");
+    expect(partner).toHaveLength(compileScore(song).notes.length);
+    expect(new Set(partner.map((h) => h.out))).toEqual(new Set(["trompette, à droite"]));
+    expect(touches).toHaveLength(heard.length);
   });
 });

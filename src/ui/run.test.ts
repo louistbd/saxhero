@@ -301,6 +301,137 @@ describe("Apprendre", () => {
   });
 });
 
+describe("Apprendre avec l'orchestre qui attend", () => {
+  /** Une partie dans Apprendre, avec l'orchestre. `play` : les doigts de la note attendue. */
+  function begin(over: Partial<RunOptions> = {}, song = score) {
+    const audio = fakeAudio();
+    const run = new Run(song, audio, options({ mode: "apprendre", autoBreath: true, follow: true, speed: 0.5, toMeasure: song.measures.length, ...over }));
+    run.start();
+    let breath = 0;
+    const wait = (seconds: number): void => { for (let t = 0; t < seconds - 1e-9; t += 0.01) { audio.now += 0.01; run.frame(audio.now * 1000); } };
+    const play = (midi = run.timeline.notes[run.next]!.midi): void => run.input(audio.now * 1000, { state: { breath: ++breath, pitch: midi }, keys: primaryFingering(midi) });
+    return { audio, run, wait, play, notes: run.timeline.notes };
+  }
+
+  it("l'orchestre part avec chaque bonne note et va jusqu'à la suivante ; tant qu'elle ne vient pas, on ne lui demande rien", () => {
+    const { audio, run, wait, play, notes } = begin();
+    wait(3);
+    expect(audio.waiting).toHaveLength(1);
+    expect(audio.waiting[0]!.goes).toEqual([]);
+    play();
+    wait(5);
+    play();
+    expect(audio.waiting[0]!.goes).toMatchObject([
+      { from: notes[0]!.start, to: notes[1]!.start, pace: 2 },
+      { from: notes[1]!.start, to: notes[2]!.start },
+    ]);
+    expect(audio.waiting[0]!.goes[1]!.at - audio.waiting[0]!.goes[0]!.at).toBeCloseTo(5);
+    expect(run.next).toBe(2);
+    expect(audio.bands).toEqual([]);
+  });
+  it("les notes de l'écran avancent à son allure, puis attendent sous la barre", () => {
+    const { run, wait, play, notes } = begin();
+    const [first, second] = [notes[0]!.start, notes[1]!.start];
+    wait(1);
+    expect(run.time).toBeCloseTo(first);
+    play();
+    wait(second - first); // à mi-vitesse, la moitié du chemin
+    expect(run.time - first).toBeCloseTo((second - first) / 2, 1);
+    expect(run.due).toBeGreaterThan(run.timeline.seconds(0));
+    wait(second - first + 0.1);
+    expect(run.time).toBeCloseTo(second);
+    wait(9);
+    expect(run.time).toBeCloseTo(second);
+  });
+  it("un joueur en avance n'attend pas : l'écran le rattrape sans sauter", () => {
+    const { run, wait, play, notes } = begin();
+    // Le do tenu quatre temps, quitté tout de suite.
+    for (let i = 0; i < 4; i++) { play(); wait(0.65); }
+    expect(run.next).toBe(4);
+    let before = run.time;
+    play();
+    for (let i = 0; i < 60; i++) {
+      wait(0.01);
+      expect(run.time - before).toBeLessThan(0.3);
+      expect(run.time).toBeGreaterThanOrEqual(before);
+      before = run.time;
+    }
+    expect(run.time).toBeGreaterThan(notes[4]!.start);
+  });
+  it("au souffle automatique, une note répétée tombe avec l'orchestre", () => {
+    const repeated = compileScore({ ...couplet, melody: "C5:2 C5:2 | D5:1", chords: "Ab | Ab", sections: [{ name: "Couplet", from: 1, to: 2 }] });
+    const { audio, run, wait, play } = begin({}, repeated);
+    play();
+    wait(5);
+    expect(run.next).toBe(2);
+    const [one, two] = audio.waiting[0]!.goes;
+    expect(two!.at - one!.at).toBeCloseTo((two!.from - one!.from) * 2, 1);
+  });
+  it("la note tenue reste affichée, et juste, puis la suivante s'annonce à temps pour préparer ses doigts", () => {
+    const { audio, run, wait, play, notes } = begin();
+    for (let i = 0; i < 4; i++) { play(); wait(0.65); }
+    // Le do de quatre temps : on le tient.
+    expect([run.next, run.target, run.right]).toEqual([4, 3, true]);
+    while (run.target === 3) {
+      expect(run.right).toBe(true);
+      wait(0.01);
+    }
+    expect(run.due - audio.now).toBeGreaterThan(1);
+    expect(run.due - audio.now).toBeLessThan(1.4);
+    // Il reste bon jusqu'au bout, et plus après : l'orchestre attend la suivante.
+    while (run.time < notes[3]!.end - 0.02) { expect(run.right).toBe(true); wait(0.01); }
+    wait(3);
+    expect([run.target, run.right]).toEqual([4, false]);
+  });
+  it("les doigts levés pendant la note tenue ne sont plus bons, et une note courte annonce la suivante tout de suite", () => {
+    const { audio, run, wait, play } = begin();
+    play();
+    wait(0.02);
+    expect([run.next, run.target]).toEqual([1, 1]);
+    for (let i = 0; i < 3; i++) { wait(0.65); play(); }
+    wait(0.5);
+    run.input(audio.now * 1000, { state: { breath: 99, pitch: 73 }, keys: new Set() });
+    expect([run.target, run.right]).toEqual([3, false]);
+  });
+  it("à la fin, la dernière note reste affichée, et juste", () => {
+    const { run, wait, play } = begin({ notes: { from: 0, to: 3 } });
+    for (let i = 0; i < 4; i++) { play(); wait(i < 3 ? 0.65 : 0.9); }
+    expect([run.phase, run.target, run.right]).toEqual(["joue", 3, true]);
+  });
+  it("la pause l'arrête net ; après, un orchestre repart avec la note attendue, à la même allure", () => {
+    const { audio, run, wait, play, notes } = begin();
+    play();
+    wait(0.3);
+    run.pause();
+    expect(audio.waiting[0]!.ended).toBe("net");
+    audio.now += 60;
+    run.resume();
+    wait(1);
+    expect(run.time).toBeCloseTo(notes[1]!.start);
+    play();
+    expect(audio.waiting[1]!.goes).toMatchObject([{ from: notes[1]!.start, to: notes[2]!.start, pace: 2 }]);
+  });
+  it("après la dernière note, il finit en douceur, sans faire traîner la phrase", () => {
+    const { audio, run, wait, play, notes } = begin({ notes: { from: 0, to: 3 } });
+    for (let i = 0; i < 3; i++) { play(); wait(1); }
+    play();
+    expect(audio.waiting[0]!.goes.at(-1)).toMatchObject({ from: notes[3]!.start, to: notes[3]!.end });
+    wait(0.8);
+    expect(run.phase).toBe("joue");
+    wait(0.8);
+    expect(run.phase).toBe("fini");
+    expect(audio.waiting[0]!.ended).toBe("en douceur");
+  });
+  it("sans lui, rien ne change : le morceau attend en silence", () => {
+    const { audio, run, wait, play, notes } = begin({ follow: false });
+    play();
+    wait(0.8);
+    expect(run.time).toBeCloseTo(notes[1]!.start, 2);
+    expect(run.due).toBe(-Infinity);
+    expect(audio.waiting).toEqual([]);
+  });
+});
+
 describe("une partie sur un clavier qui s'arrête à six touches", () => {
   /** De grands doigtés qui se suivent, et d'autres notes au milieu. */
   const big = compileScore({ ...couplet, sections: [{ name: "Couplet", from: 1, to: 4 }], melody: "D5:2 D4:2 | C4:2 E5:2 | D5:2 G4:2 | Eb5:2 B4:2", chords: "Ab | Ab | Ab | Ab" });

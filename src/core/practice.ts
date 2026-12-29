@@ -62,6 +62,12 @@ export class WaitingGuide {
     return unsure && !state.narrow ? "admise" : "juste";
   }
 
+  /** Un orchestre joue avec le joueur. Au souffle automatique, la même note ne se rejoue pas avant cette heure : aucun geste ne la redemande. */
+  hold(until: number): void {
+    const note = this.#notes[this.index];
+    if (this.#auto && note?.midi === this.#notes[this.index - 1]?.midi) this.#readyAt = Math.max(this.#readyAt, until);
+  }
+
   /** Le clavier est plein, et cette note demande une touche de plus : a-t-on assez attendu ? */
   #believes(now: number, narrow: boolean): boolean {
     const settled = now - this.#movedAt >= SETTLED;

@@ -15,7 +15,7 @@ apprendre les notes, s'entraîner, ou juste s'amuser.
 - Saxophone alto en mi♭ : le son réel est 9 demi-tons **sous** la note écrite. La trompette a son chapitre plus bas.
 - Les doigts choisissent la note, la touche souffle la déclenche. En mode débutant, le souffle est automatique.
 - Un mauvais doigté produit la mauvaise note, comme sur un vrai sax.
-- Trois modes : **Apprendre** (note par note, le jeu attend), **S'entraîner** (ralenti, passage en boucle),
+- Trois modes : **Apprendre** (note par note, l'orchestre attend), **S'entraîner** (ralenti, passage en boucle),
   **Jouer** (score, série). Un quatrième bouton, **Improviser**, laisse inventer la mélodie : ni score, ni fausse note.
 - Le jeu note la justesse et le rythme.
 - Beaucoup de morceaux, et surtout beaucoup de **classiques de jazz** : c'est la demande la plus répétée de Louis.
@@ -130,6 +130,27 @@ sax » ou « Avec ta trompette ». Le jeu écoute au micro, et tout le reste est
 - Le son du micro est écouté sur l'ordinateur, au fur et à mesure. Il n'est ni envoyé ni gardé. Le micro ne s'ouvre qu'à la demande du
   joueur, et se ferme dès qu'il revient au clavier.
 - **À confirmer par un saxophoniste et un trompettiste** : aucun vrai micro n'a encore été essayé dans une vraie pièce.
+
+## L'orchestre qui attend
+
+Dans Apprendre, une phrase se jouait note par note, dans le silence. Maintenant le piano et la basse la jouent avec le joueur, et l'attendent.
+
+- Une bonne note, et ils partent avec elle. Ils avancent jusqu'à la suivante, tiennent leur dernier accord, et attendent. Les notes de
+  l'écran avancent avec eux, et s'arrêtent sous la barre.
+- Ils commencent à 60 % de la vitesse du morceau, puis prennent l'allure du joueur : jamais plus vite que le morceau, jamais plus de trois
+  fois plus lentement. Une note jouée juste après son arrivée (0,15 s) ne les ralentit pas : sinon, chacun attendrait l'autre, de plus en plus
+  lentement. Une note longtemps cherchée les ralentit à peine, et ils reviennent à l'allure du début dès que les notes tombent à temps.
+- Un joueur en avance n'est jamais retenu : ils le rejoignent. Au souffle automatique, seule une note répétée tombe à l'heure de
+  l'orchestre, parce qu'aucun geste ne la redemande.
+- La note jouée reste affichée, en vert, tant qu'il faut la tenir. La suivante s'annonce 1,2 s avant. Personne n'hésite tant que la note
+  n'est pas arrivée.
+- Ils jouent la version légère du morceau d'un bout à l'autre : ni batterie, ni cuivres, ni arrêts. Joué si lentement, un silence de plus
+  d'un temps serait un trou : l'accord est alors tenu jusqu'au suivant. Mesuré : le joueur reste 3 à 10 dB devant, sans un claquement.
+- En duo, l'autre musicien joue l'air, et attend aussi.
+- Au micro, l'orchestre se tait : sans casque, il ferait entendre la note attendue, et le morceau avancerait tout seul. Sur la musique du
+  joueur aussi : un disque n'attend personne.
+
+Reste à essayer avec un vrai débutant : l'allure et les temps ci-dessus sont réglés sur des joueurs simulés.
 
 ## Le jugement
 

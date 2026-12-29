@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compileScore, makeTimeline, parseChords, type SongSource } from "../core/notation";
-import { arrange, colours, modern, parsePart, voice, walk, type NoteEvent } from "./band";
+import { SONGS } from "../songs";
+import { accompany, arrange, colours, modern, parsePart, voice, walk, type BandEvent, type NoteEvent } from "./band";
 import { modelNotes, nearestSound } from "./studio";
 import { SAX_SOUNDS } from "./sax";
 import { PIANO_SOUNDS } from "./sounds";
@@ -128,6 +129,42 @@ describe("accompagnement", () => {
     expect(events.filter((e) => e.tick >= 576).length).toBeGreaterThan(5);
   });
 
+  it("pour accompagner un joueur qu'il attend : ni batterie ni cuivres, et l'harmonie s'entend dans chaque mesure, même là où l'orchestre s'arrête", () => {
+    for (const song of SONGS) {
+      const score = compileScore(song);
+      const events = accompany(score);
+      expect([...new Set(events.map((e) => e.part))].filter((p) => (p as string) === "drums" || p === "horn"), song.id).toEqual([]);
+      for (const { tick, ticks } of score.measures) {
+        const bar = events.filter((e) => e.tick < tick + ticks && e.tick + e.ticks > tick);
+        expect(bar.length, `${song.id}, mesure ${tick / ticks + 1}`).toBeGreaterThan(1);
+      }
+    }
+  });
+  it("personne n'y laisse un trou de plus d'un temps, sauf quand l'accord change : c'est l'harmonie qui porte le joueur", () => {
+    for (const song of SONGS) {
+      const score = compileScore(song);
+      const events = accompany(score);
+      const changes = score.chords.filter((c, i) => i === 0 || c.symbol !== score.chords[i - 1]!.symbol).map((c) => c.tick);
+      for (const part of new Set(events.map((e) => e.part))) {
+        const mine = events.filter((e) => e.part === part);
+        const ticks = [...new Set(mine.map((e) => e.tick))];
+        ticks.slice(1).forEach((next, i) => {
+          const end = Math.max(...mine.filter((e) => e.tick === ticks[i]).map((e) => e.tick + e.ticks));
+          if (next - end > 48) expect(changes, `${song.id}, ${part}, tic ${ticks[i]}`).toContain(end);
+        });
+      }
+    }
+  });
+  it("il finit comme l'orchestre, et ne change pas les notes des mesures légères", () => {
+    const score = compileScore(SONGS.find((s) => s.id === "georgia")!);
+    const last = score.measures.at(-1)!.tick;
+    const ending = (events: readonly BandEvent[]) => events.filter((e) => e.tick >= last && e.part === "bass").map((e) => e.tick);
+    expect(ending(accompany(score))).toEqual(ending(arrange(score)));
+    const { arrangement: _, horns: _h, ...plain } = score.song;
+    const light = arrange(compileScore({ ...plain, arrangement: score.measures.map(() => "light").join(" | ") }));
+    const notes = (events: readonly BandEvent[]) => events.filter((e): e is NoteEvent => e.part !== "drums" && e.tick < last - 192).map(({ part, tick, midi, gain }) => ({ part, tick, midi, gain }));
+    expect(notes(accompany(score))).toEqual(notes(light));
+  });
   it("refuse un plan d'arrangement faux", () => {
     expect(() => arrange(compileScore(song({ arrangement: "groove | groove" })))).toThrow(/consignes/);
     expect(() => arrange(compileScore(song({ arrangement: "groove | groove | bazar | end" })))).toThrow(/inconnue/);

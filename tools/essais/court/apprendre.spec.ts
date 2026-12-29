@@ -47,6 +47,8 @@ declare global {
     eleve: { poser(cles: readonly Key[]): void; voulu(): Key[]; jouer(): void; arreter(): void };
     /** Noms des étapes vues. */
     etapes: string[];
+    /** L'heure de chaque son lancé. */
+    lances: number[];
   }
 }
 
@@ -144,6 +146,60 @@ test("Apprendre reprend à la première étape non réussie", async ({ page }) =
   await commencer(page);
   await lancer(page, "apprendre");
   await expect(page.locator(".etape-nom")).toHaveText("Notes nouvelles : si♭, sol");
+});
+
+/** Commence la première phrase, et note les notes que lance l'orchestre. */
+async function phrase(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.lances = [];
+    const lancer = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.lances.push(args[0] ?? 0);
+      return lancer.apply(this, args);
+    };
+  });
+  await page.getByRole("button", { name: /^Phrase 1 sur/ }).click();
+  await eleve(page);
+}
+
+test("Dans une phrase, l'orchestre joue avec l'élève, puis l'attend", async ({ page }) => {
+  await ouvrir(page, { vraisMorceaux: true });
+  await lancer(page, "apprendre", "When the Saints Go Marching In");
+  await phrase(page);
+  await expect(page.locator(".conseil")).toHaveText("L'orchestre joue avec toi, et t'attend. Pars quand tu veux.");
+  const lances = (): Promise<number> => page.evaluate(() => window.lances.length);
+  await page.waitForTimeout(700);
+  const avant = await lances();
+  // Une note juste : le sax du joueur, et tout l'orchestre avec lui.
+  await page.evaluate(() => window.eleve.poser(window.eleve.voulu()));
+  await expect.poll(lances).toBeGreaterThan(avant + 3);
+  await expect(page.locator(".conseil")).toBeEmpty();
+  // La suivante arrive sous la barre, et tout s'arrête là : plus un son de l'orchestre, plus un mouvement.
+  const { note, instant } = await page.evaluate(() => ({ note: window.saxhero.run().next, instant: window.saxhero.run().timeline.notes[window.saxhero.run().next]!.start }));
+  expect(note).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.saxhero.run().time)).toBeCloseTo(instant, 2);
+  const attend = await lances();
+  await page.waitForTimeout(1500);
+  expect(await lances()).toBe(attend);
+  expect(await page.evaluate(() => window.saxhero.run().next)).toBe(1);
+  // Et ça repart.
+  await page.evaluate(() => window.eleve.poser(window.eleve.voulu()));
+  await expect.poll(lances).toBeGreaterThan(attend);
+});
+
+test("La note qu'on tient avec l'orchestre reste affichée, sans reproche", async ({ page }) => {
+  await ouvrir(page, { vraisMorceaux: true });
+  await lancer(page, "apprendre", "When the Saints Go Marching In");
+  await phrase(page);
+  // Fa, la, si bémol, puis le do de quatre temps.
+  for (let i = 0; i < 4; i++) {
+    await page.evaluate(() => window.eleve.poser(window.eleve.voulu()));
+    await expect.poll(() => page.evaluate(() => window.saxhero.run().next)).toBeGreaterThan(i);
+    await page.waitForTimeout(650);
+  }
+  await expect(page.locator(".lecon-note strong")).toHaveText("do");
+  expect(await page.evaluate(() => window.saxhero.run().right)).toBe(true);
+  await expect(page.locator(".conseil")).toBeEmpty();
 });
 
 test("La fiche à relire montre les 33 notes, et rend sa couleur au jeu en partant", async ({ page }) => {

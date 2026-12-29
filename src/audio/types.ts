@@ -35,6 +35,14 @@ export interface BandHandle {
   stop(): void;
 }
 
+/** Un orchestre qui joue avec le joueur, et qui l'attend. Les instants sont en secondes du morceau. */
+export interface WaitingHandle {
+  /** Le joueur vient de jouer la note écrite à `from` : l'orchestre joue avec elle, va jusqu'à `to`, et attend. `pace` : secondes réelles pour une seconde du morceau. */
+  go(from: number, to: number, pace: number): void;
+  /** Arrête tout de suite, ou en laissant sonner la dernière note. */
+  stop(ringing?: boolean): void;
+}
+
 export interface Volumes {
   readonly sax: number;
   readonly band: number;
@@ -95,6 +103,8 @@ export interface AudioEngine {
    * En duo (`song.lead`), l'autre musicien joue l'air avec l'orchestre ; sa voix doit être chargée (`loadVoice`).
    */
   startBand(request: BandRequest): BandHandle;
+  /** Pour Apprendre : le piano et la basse du morceau, qui avancent avec le joueur et l'attendent. En duo, l'autre musicien aussi. */
+  waitingBand(timeline: Timeline): WaitingHandle;
   /** L'empreinte de la musique du joueur qui est ouverte. */
   readonly music: string | undefined;
   /** Ouvre la musique du joueur, à la place de la précédente. `bytes` est vidé. Échoue si le navigateur ne sait pas lire ce fichier. */
