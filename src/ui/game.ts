@@ -241,7 +241,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   /** La même, en images : la réécoute s'arrête le temps de la faire. */
   const film = videoButton(() => {
     if (run.phase === "joue") run.pause();
-    filming = keepVideo(panel, gameFilm(app, results!.run, results!), `${fileName}.mp4`, { done: () => { filming = undefined; backToResults(); }, cancel: togglePause });
+    filming = keepVideo(panel, gameFilm(app, results!.run, results!), `${fileName}.mp4`, { song, done: () => { filming = undefined; backToResults(); }, cancel: togglePause });
   });
 
   /** Changent la vitesse, le passage et l'attente, et ce que l'atelier en montre. */

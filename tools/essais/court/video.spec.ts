@@ -1,6 +1,9 @@
 /** « Garder la vidéo » : la partie en images et en son, dans un vrai fichier que tout le monde peut lire. */
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
+import { wav } from "../../../src/audio/wav";
+import { RATE } from "../../../src/core/pulse";
+import { band } from "../../../src/core/sound.fixture";
 import { bilan, expect, lancer, noter, ouvrir, phase, robot, test } from "../aides";
 
 type Couleur = readonly [number, number, number];
@@ -41,7 +44,7 @@ const VERT: Couleur = [0x22, 0xc4, 0x6e], PAPIER: Couleur = [0xff, 0xf6, 0xdf];
 /** La touche S sur le pupitre, à côté de sa lettre. */
 const TOUCHE_S = [794, 520] as const;
 /** Un coin de la carte de fin, loin de ses textes. */
-const CARTE = [600, 560] as const;
+const CARTE = [630, 580] as const;
 
 const garderLaVideo = (page: Page) => page.getByRole("button", { name: "Garder la vidéo" });
 /** Ce navigateur sait-il faire une vidéo ? Sinon, le jeu n'en propose pas. */
@@ -154,4 +157,29 @@ test("un solo improvisé se garde aussi en vidéo", async ({ page }) => {
   await panneau.getByRole("button", { name: "Revenir au bilan" }).click();
   await expect(panneau).toContainText("Ton solo");
   await expect(panneau.getByRole("button", { name: "Garder le solo" })).toBeVisible();
+});
+
+test("sur sa propre chanson, la musique est dans la vidéo, et le jeu rappelle qu'on ne la publie pas sans en avoir le droit", async ({ page }) => {
+  test.slow();
+  const air = [64, 67, 72, 71, 67, 69, 65, 69, 71, 67, 74, 71].map((midi, i) => ({ midi, tick: (4 + i) * 48, ticks: 44 }));
+  const { left, right } = band({ bpm: 120, beats: 4, bars: 4, melody: air });
+  await ouvrir(page, { reglages: { previews: false } });
+  await page.getByRole("button", { name: "Ta musique" }).click();
+  await page.locator(".depot input").setInputFiles({ name: "Rue du port.wav", mimeType: "audio/wav", buffer: Buffer.from(wav([left, right], RATE, 0.8)) });
+  await page.getByRole("button", { name: "Ajouter au jeu" }).click({ timeout: 40_000 });
+  await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port");
+  await page.locator(".morceau.choisi .mode.jouer").click();
+  await expect(page.locator(".jeu.jouer")).toBeVisible();
+  await robot(page);
+  await bilan(page);
+  await page.getByRole("button", { name: "Réécouter" }).click();
+  await expect(page.getByRole("button", { name: "Garder le son" })).toBeVisible();
+  if (!(await saitFilmer(page))) return void (await expect(garderLaVideo(page)).toBeHidden());
+  const { nom, chemin } = await filmer(page);
+  expect(nom).toBe("rue-du-port.mp4");
+  await expect(page.locator(".etiquette")).toContainText("On y entend ta chanson : avant de la mettre en ligne, vérifie que tu en as le droit.");
+  // L'air ne commence qu'au cinquième temps, deux secondes plus tard : ce premier son, c'est la chanson.
+  const { son } = await relire(page, chemin, []);
+  expect(son.premier).toBeGreaterThan(0.2);
+  expect(son.premier).toBeLessThan(0.5);
 });

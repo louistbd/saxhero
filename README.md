@@ -136,6 +136,8 @@ changer « Partie à jouer ».
 et « Garder la vidéo » un film à envoyer à un ami : la partition, les touches que tu enfonces, le son, et ton rang à la fin.
 « Improviser » garde tes solos de la même façon, et le jeu libre en garde le son. Tout se calcule sur ton ordinateur.
 
+La vidéo cite à la fin les auteurs des sons du jeu. Si tu publies un fichier son, cite-les aussi : leurs noms sont dans « Réglages », « Crédits ».
+
 ## Les touches
 
 ### Saxophone

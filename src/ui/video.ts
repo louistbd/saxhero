@@ -18,8 +18,8 @@ const BEFORE = 0.3;
 const CARD = 4.6;
 /** Taille d'un texte courant, comme dans une fenêtre de cette taille. */
 const UNIT = 15;
-/** La carte de fin, à droite du canard. */
-const BILL = { x: 556, y: 126, width: 672, height: 460 } as const;
+/** La carte de fin, à droite du canard et de la ligne de jeu. */
+const BILL = { x: 604, y: 118, width: 640, height: 490 } as const;
 /** La couleur de chaque lettre, comme au bilan. */
 const MEDALS: Readonly<Record<(typeof RANKS)[number], string>> = { S: "#FFC727", A: "#6FE09F", B: "#7FC6FF", C: "#FFB3A3", D: "#D9CDE8", E: "#D9CDE8" };
 
@@ -72,7 +72,8 @@ function filmOf<R extends Replay>(app: App, { song, by, recording, end, open, lo
         show(now);
         const over = at >= closing;
         const { shown, options, points, level = 1 } = look(run);
-        const { haut, bande, jeu, pavillon } = stage.draw(shown, { ...options, multiplier: over && end.happy ? 4 : level, finale: over ? (end.happy ? "fete" : "couac") : undefined })!;
+        // Sous la carte, le dernier accord n'a plus rien à dire.
+        const { haut, bande, jeu, pavillon } = stage.draw(shown, over ? { ...options, chords: undefined, multiplier: end.happy ? 4 : 1, finale: end.happy ? "fete" : "couac" } : { ...options, multiplier: level })!;
         const ctx = view.canvas.getContext("2d")!;
         const under = haut + bande;
         if (over) drawBill(ctx, BILL, bill, at - closing, app.calm);
@@ -122,9 +123,9 @@ export function soloFilm(app: App, done: SoloRun): Film {
 
 /**
  * Prépare la vidéo dans le panneau, puis l'enregistre. Rend de quoi abandonner.
- * `done` : elle est faite, ou elle ne se fera pas ; `cancel` : le joueur n'en veut plus.
+ * `song` : sur une chanson du joueur, la musique n'est pas au jeu ; `done` : elle est faite, ou elle ne se fera pas ; `cancel` : le joueur n'en veut plus.
  */
-export function keepVideo(panel: Overlay, film: Film, name: string, { done, cancel }: { done(): void; cancel(): void }): () => void {
+export function keepVideo(panel: Overlay, film: Film, name: string, { song, done, cancel }: { readonly song: SongSource; done(): void; cancel(): void }): () => void {
   let wanted = true;
   const stop = (): void => { wanted = false; };
   const back = (): HTMLElement => h("div", { class: "modes" }, button("Revenir au bilan", done, true));
@@ -137,7 +138,7 @@ export function keepVideo(panel: Overlay, film: Film, name: string, { done, canc
       const file = await makeFilm(film, (await recipe())!, (ratio) => { bar.value = ratio; share.textContent = percent(ratio); }, () => wanted && panel.el.isConnected);
       if (!wanted) return;
       download(file, name);
-      panel.open("Ta vidéo est prête !", h("p", {}, `« ${name} » est dans tes téléchargements : ${minutes(film.seconds)}, ${Math.max(1, Math.round(file.size / 1e6))}\u00a0Mo.`), h("p", {}, "Envoie-la à qui tu veux."), back());
+      panel.open("Ta vidéo est prête !", h("p", {}, `« ${name} » est dans tes téléchargements : ${minutes(film.seconds)}, ${Math.max(1, Math.round(file.size / 1e6))}\u00a0Mo.`), h("p", {}, song.recording ? "Envoie-la à tes proches. On y entend ta chanson : avant de la mettre en ligne, vérifie que tu en as le droit." : "Envoie-la à qui tu veux."), back());
     } catch (e) {
       if (e instanceof Left) return;
       console.warn(e);

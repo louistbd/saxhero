@@ -6,12 +6,12 @@ import { mp4, type Colours, type Sample, type Track } from "../core/mp4";
 /** 1280 × 720, trente images par seconde : tous les téléphones savent le lire. */
 export const FILM = { width: 1280, height: 720, rate: 30 } as const;
 const { width, height, rate: RATE } = FILM;
-/** Débits, en bits par seconde : une minute de vidéo pèse environ 25 Mo. */
-const PICTURE_BITS = 3_000_000;
+/** Débits, en bits par seconde : une minute de vidéo pèse environ 12 Mo, et un morceau du jeu passe dans un message. */
+const PICTURE_BITS = 1_500_000;
 const SOUND_BITS = 160_000;
 const SOUND_RATE = 48_000;
-/** Une image complète toutes les deux secondes : on peut avancer dans la vidéo. */
-const KEY_EVERY = 2 * RATE;
+/** Une image complète toutes les quatre secondes : on peut avancer dans la vidéo. Ce sont les plus lourdes. */
+const KEY_EVERY = 4 * RATE;
 /** Images confiées d'avance au navigateur, au plus : chacune pèse quatre mégaoctets. */
 const AHEAD = 6;
 /** Temps de calcul avant de rendre la main à la page, en millisecondes. */

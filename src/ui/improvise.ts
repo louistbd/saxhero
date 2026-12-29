@@ -114,7 +114,7 @@ export function improviseScreen(app: App, song: SongSource): Screen {
   }
   /** Le solo en images. Rien d'autre ne bouge pendant ce temps : l'ordinateur est tout à lui. */
   const film = videoButton(() => {
-    filming = keepVideo(panel, soloFilm(app, finished!.solo), `${plainName(song.title)}-mon-solo.mp4`, { done: endFilm, cancel: endFilm });
+    filming = keepVideo(panel, soloFilm(app, finished!.solo), `${plainName(song.title)}-mon-solo.mp4`, { song, done: endFilm, cancel: endFilm });
   });
   function endFilm(): void {
     filming?.();

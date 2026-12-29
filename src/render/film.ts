@@ -155,6 +155,8 @@ export interface Bill {
   /** Avec quoi on a joué. */
   readonly how: string;
 }
+/** Une vidéo voyage sans la page « Crédits » : elle cite elle-même les auteurs dont la licence le demande. */
+export const SOUND_CREDIT = "Sons du jeu : MTG, kinwie, N. P. Brosowsky, J. Learman (CC BY, modifiés)";
 /** Le nom du jeu, en grand, comme à l'écran titre : une moitié jaune, une moitié blanche. */
 function drawName(ctx: Ctx, cx: number, y: number, size: number): void {
   const gap = size * 0.3;
@@ -171,7 +173,7 @@ function drawName(ctx: Ctx, cx: number, y: number, size: number): void {
 /** La carte de fin. `age` : secondes depuis qu'elle est là. */
 export function drawBill(ctx: Ctx, box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, bill: Bill, age: number, calm: boolean): void {
   const { x, y, width, height } = box;
-  const unit = height / 460;
+  const unit = height / 490;
   const t = Math.min(1, Math.max(0, age / 0.35));
   if (t === 0) return;
   ctx.save();
@@ -220,5 +222,6 @@ export function drawBill(ctx: Ctx, box: { readonly x: number; readonly y: number
   line(ctx, bill.detail, cx, y + 292 * unit, 24 * unit, INK, { align: "center", most: width - 60 * unit });
   drawName(ctx, cx, y + 378 * unit, 74 * unit);
   line(ctx, bill.how, cx, y + 428 * unit, 20 * unit, INK, { align: "center", most: width - 60 * unit });
+  line(ctx, SOUND_CREDIT, cx, y + 463 * unit, 14 * unit, withAlpha(INK, 0.75), { align: "center", most: width - 60 * unit });
   ctx.restore();
 }
