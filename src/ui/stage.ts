@@ -1,6 +1,6 @@
 /** La scène d'une partie : décor, canard et partition, dessinés d'après la partie en cours. */
 import type { InstrumentId } from "../core/instruments";
-import { surely } from "../core/judge";
+import { plays, surely } from "../core/judge";
 import type { SongSource } from "../core/notation";
 import { nearestTo } from "../core/trumpet";
 import { bellOf, drawBackdrop, drawConfetti, drawHero, drawHits, drawQuack, rightOf } from "../render/scene";
@@ -34,7 +34,7 @@ export interface StageOptions {
 }
 
 /** Ce que la scène montre d'une partie. */
-export type Shown = Pick<Run, "timeline" | "time" | "beat" | "hands" | "sounding" | "blowing" | "right" | "results" | "couacs" | "next" | "target" | "passage"> & { readonly options: Pick<Run["options"], "mode"> };
+export type Shown = Pick<Run, "timeline" | "time" | "beat" | "hands" | "sounding" | "blowing" | "right" | "results" | "couacs" | "next" | "target" | "passage"> & Partial<Pick<Run, "leaving">> & { readonly options: Pick<Run["options"], "mode"> };
 
 export interface Stage {
   /** Le dessin, sur toute la fenêtre. */
@@ -136,7 +136,10 @@ export function createStage(app: App, song: SongSource, on?: { readonly view: Su
       // Une note à retrouver ne se trahit pas : ni touches à enfoncer, ni vert avant qu'elle sonne.
       const secret = !!options.hidden?.has(run.target);
       const expected = target && !options.hideExpected && !secret ? app.fingering(target.midi) : undefined;
-      keys.draw({ pressed: hands.keys, expected, blowing: hands.state.breath > 0, right: right && !secret, judged: !options.listening });
+      // La note d'avant se joue peut-être avec un autre doigté que celui du livre.
+      const { leaving: before } = run;
+      const leaving = before && (plays(hands.state, before.midi) ? hands.keys : app.fingering(before.midi));
+      keys.draw({ pressed: hands.keys, expected, leaving, blowing: hands.state.breath > 0, right: right && !secret, judged: !options.listening });
       return spots;
     },
     destroy: () => view.destroy(),

@@ -280,7 +280,7 @@ export class EchoRun {
     const { hands, blowing, sounding } = run;
     return {
       timeline, hidden, results, time, beat, hands, blowing, sounding, listening: !this.mine,
-      right: leading ? sounding.pitch === sung?.midi : run.right, couacs: time < answers ? [] : run.couacs,
+      right: leading ? sounding.pitch === sung?.midi : run.right, ...(!leading && { leaving: run.leaving }), couacs: time < answers ? [] : run.couacs,
       next: place(leading ? sung?.index : run.next), target: place(leading ? sung?.index : run.target), passage: undefined, options: { mode: "jouer" },
       writing: { from: exchange.written ? this.#start(round.index) : answers, to: this.#start(round.index + 1) },
     };

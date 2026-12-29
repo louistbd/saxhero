@@ -407,6 +407,8 @@ et `src/ui/themes.ts`, seules sources.
 - **Partition fixe**, au choix dans les réglages, éteinte d'origine : les notes ne bougent plus, c'est la barre jaune qui avance.
   Au moins deux mesures par ligne ; derrière la barre, la ligne d'après s'écrit en gris, pour lire en avance.
 - Un anneau monte et descend avec les doigts. Une fausse note fait « Couac ! ».
+- **Les touches du bas** : dorée, à enfoncer ; verte, tenue à raison ; vert pâle, à lever pour la note qui s'annonce ; violette, de trop.
+  Tant que la note suivante commence à peine (110 ms), les doigts de la précédente sont encore permis : qui ne se trompe pas ne voit jamais de violet.
 - Écran titre, puis choix du morceau : les flèches et Entrée suffisent. Le canard joue l'extrait.
 - Bilan : une lettre de E à S, comme dans les jeux de rythme.
 - Première visite : quatre notes à jouer avec S, D et F, puis le premier morceau. Pas de texte à lire.

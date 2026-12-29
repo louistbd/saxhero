@@ -24,8 +24,10 @@ export interface KeyboardState {
   readonly blowing: boolean;
   /** Clés à enfoncer ; absent : rien n'est attendu. */
   readonly expected?: Fingering | undefined;
-  /** Les doigts donnent la bonne note, même par un autre doigté. */
+  /** Les doigts donnent la note attendue, même par un autre doigté. */
   readonly right?: boolean;
+  /** Les clés de la note d'avant, tant qu'on a le droit d'y être encore : on les lève, mais elles ne sont pas de trop. */
+  readonly leaving?: Fingering | undefined;
   /** Faux : on montre les doigts d'un autre, une touche en trop n'est pas une faute. */
   readonly judged?: boolean;
 }
@@ -98,14 +100,14 @@ const noBreathKey = (app: App): boolean => realLips(app) || app.autoBreath || !!
 const breathLabel = (app: App): string => codeLabel(app.settings.bindings[app.breathFor(67)][0] ?? "");
 
 /** Ce que montre chaque touche, d'après ce qu'on attend et ce qui est tenu. */
-function padStates({ pressed, expected, right = false, judged = true }: KeyboardState): { readonly wanted: ReadonlySet<Key>; readonly down: ReadonlySet<Key>; of(key: Key): PadState } {
+export function padStates({ pressed, expected, leaving, right = false, judged = true }: KeyboardState): { readonly wanted: ReadonlySet<Key>; readonly down: ReadonlySet<Key>; of(key: Key): PadState } {
   const wanted = new Set<Key>(expected ? keysToTouch(expected) : []);
   const down = new Set<Key>(keysToTouch(pressed));
   return {
     wanted, down,
     of(key) {
       if (!down.has(key)) return wanted.has(key) && !right ? "attendue" : "libre";
-      return right || !judged || wanted.has(key) || !expected || (key === "g1" && wanted.has("bis")) ? "juste" : "trop";
+      return right || !judged || wanted.has(key) || !expected || (key === "g1" && wanted.has("bis")) ? "juste" : leaving?.has(key) ? "lever" : "trop";
     },
   };
 }
@@ -133,16 +135,17 @@ export function createConsole(app: App): KeyboardView {
   return {
     el,
     draw(keys) {
-      const { right = false, judged = true, blowing } = keys;
+      const { right = false, judged = true, blowing, leaving = [] } = keys;
       const { wanted, down, of } = padStates(keys);
       const silent = noBreathKey(app);
-      const state = [[...wanted], [...down], right, judged, blowing, silent, [...app.labels.values()]].join("|");
+      const state = [[...wanted], [...down], [...leaving], right, judged, blowing, silent, [...app.labels.values()]].join("|");
       if (state === drawn) return;
       drawn = state;
       for (const [key, button] of caps) {
         const now = of(key);
         button.classList.toggle("attendue", now === "attendue");
-        button.classList.toggle("enfoncee", now === "juste" || now === "trop");
+        button.classList.toggle("enfoncee", now !== "attendue" && now !== "libre");
+        button.classList.toggle("lever", now === "lever");
         button.classList.toggle("trop", now === "trop");
         button.firstElementChild!.textContent = app.labels.get(key) ?? "";
       }

@@ -78,8 +78,8 @@ export function drawVerdict(ctx: Ctx, x: number, y: number, size: number, text: 
   ctx.restore();
 }
 
-/** Une touche au repos, à enfoncer, tenue à raison, ou de trop. */
-export type PadState = "libre" | "attendue" | "juste" | "trop";
+/** Une touche au repos, à enfoncer, tenue à raison, tenue à raison mais à lever pour la note suivante, ou de trop. */
+export type PadState = "libre" | "attendue" | "juste" | "lever" | "trop";
 export interface Pad {
   readonly label: string;
   /** Ce qu'elle fait, en petit à côté. */
@@ -89,7 +89,7 @@ export interface Pad {
   readonly width: number;
   readonly height: number;
 }
-const FACE: Readonly<Record<PadState, string>> = { libre: IDLE, attendue: GOLD, juste: GOOD, trop: DUCK };
+const FACE: Readonly<Record<PadState, string>> = { libre: IDLE, attendue: GOLD, juste: GOOD, lever: "#93D7B9", trop: DUCK };
 /** Les touches, sur leur pupitre, le coin en haut à droite en (right, top). Les groupes d'une rangée sont les mains ; `unit` : la taille d'un texte courant. */
 export function drawPads(ctx: Ctx, right: number, top: number, unit: number, rows: readonly (readonly (readonly Pad[])[])[]): void {
   if (rows.length === 0) return;
@@ -121,7 +121,7 @@ export function drawPads(ctx: Ctx, right: number, top: number, unit: number, row
       hand.forEach((pad, k) => {
         if (k) x += near;
         const width = pad.width || rest;
-        const held = pad.state === "juste" || pad.state === "trop";
+        const held = pad.state !== "attendue" && pad.state !== "libre";
         const at = y + tall - pad.height + (held ? 0.3 : 0);
         const radius = Math.min(1, pad.height * 0.3);
         shape(x, at + (held ? 0.1 : 0.4), width, pad.height, radius, SHADE, false);

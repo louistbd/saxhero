@@ -62,6 +62,8 @@ const LISTENING = 0.13;
 const PREPARE = 0.45;
 /** La même avance dans Apprendre, quand l'orchestre y joue : il faut trouver ses doigts. */
 const ANNOUNCE = 1.2;
+/** Si près de la barre, une note que le jeu attend y est. */
+const ARRIVED = 0.02;
 /** Temps pour programmer les premiers sons. */
 const LEAD = 0.15;
 /** À la réécoute, sans décompte : la place d'une première note jouée en avance. */
@@ -268,6 +270,17 @@ export class Run {
   get sounding(): Sounding {
     if (this.options.demo) return this.hands.state;
     return this.phase === "joue" ? this.#heard : { breath: 0, pitch: this.#pitchOf(this.#hands.state) };
+  }
+
+  /**
+   * La note d'avant, tant que les doigts ont le droit d'y être encore : celle qu'on attend s'annonce, ou commence à peine.
+   * Quand c'est le jeu qui attend, ils ne l'ont plus dès qu'elle est sous la barre.
+   */
+  get leaving(): TimedNote | undefined {
+    const { live, mode, windows = WINDOWS } = this.options;
+    const { target } = this;
+    const late = mode === "apprendre" || this.follower ? -ARRIVED : windows.bien + (live ? live.lag + LISTENING : 0);
+    return this.time < (this.timeline.notes[target]?.start ?? -Infinity) + late ? this.timeline.notes[target - 1] : undefined;
   }
 
   /** Le joueur est-il sur la bonne note ? Celle qu'il tient reste bonne quand la suivante s'annonce déjà. */

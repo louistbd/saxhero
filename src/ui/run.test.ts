@@ -78,6 +78,35 @@ describe("une partie", () => {
     expect(long.end - changedAt).toBeGreaterThan(0.4);
     expect(long.end - changedAt).toBeLessThan(0.5);
   });
+  describe("les doigts de la note d'avant", () => {
+    /** Tout le morceau, avec ce retard. Rend les images où l'on tient une touche qui n'est ni à la note qui vient, ni à celle qu'on a le droit de quitter. */
+    function strays(shift: number, over: Partial<RunOptions> = {}): number {
+      const audio = fakeAudio();
+      const run = new Run(score, audio, options(over));
+      run.start();
+      let count = 0;
+      while (run.phase === "joue") {
+        const played = run.timeline.notes.findLast((n) => n.start + shift <= audio.heard() + 0.01 - audio.bands[0]!.startAt + 1e-9);
+        audio.now += 0.01;
+        if (played && run.hands.state.breath !== played.index + 1) run.input(audio.now * 1000, { state: { breath: played.index + 1, pitch: played.midi }, keys: primaryFingering(played.midi) });
+        run.frame(audio.now * 1000);
+        const coming = run.timeline.notes[run.target];
+        const allowed = [coming, run.leaving].flatMap((n) => (n ? [...primaryFingering(n.midi)] : []));
+        if (coming && [...run.hands.keys].some((k) => !allowed.includes(k))) count++;
+      }
+      return count;
+    }
+    it("sont permis pendant qu'elle finit, dans les silences, et encore un instant quand la suivante commence", () => {
+      expect(strays(0)).toBe(0);
+      expect(strays(0.08)).toBe(0);
+    });
+    it("ne le sont plus quand on est vraiment en retard", () => {
+      expect(strays(0.16)).toBeGreaterThan(20);
+    });
+    it("au micro, l'oreille met du temps à entendre : on attend un peu plus", () => {
+      expect(strays(0.16, { live: { lag: 0 } })).toBe(0);
+    });
+  });
   it("ne rien faire rate tout, sans couac", () => {
     const audio = fakeAudio();
     const run = new Run(score, audio, options());
@@ -253,6 +282,17 @@ describe("une partie qui rejoint un orchestre déjà parti", () => {
 });
 
 describe("Apprendre", () => {
+  it("attend la bonne note : dès qu'elle est sous la barre, les doigts de la précédente sont de trop", () => {
+    const audio = fakeAudio();
+    const run = new Run(score, audio, options({ mode: "apprendre" }));
+    run.start();
+    run.input(0, { state: { breath: 1, pitch: score.notes[0]!.midi }, keys: primaryFingering(score.notes[0]!.midi) });
+    run.frame(0);
+    // La page glisse jusqu'à elle.
+    expect([run.target, run.leaving?.index]).toEqual([1, 0]);
+    for (let i = 0; i < 100; i++) { audio.now += 0.01; run.frame(audio.now * 1000); }
+    expect([run.target, run.leaving]).toEqual([1, undefined]);
+  });
   it("attend la bonne note, puis finit", () => {
     const audio = fakeAudio();
     const run = new Run(score, audio, options({ mode: "apprendre", autoBreath: true }));
@@ -364,9 +404,9 @@ describe("Apprendre avec l'orchestre qui attend", () => {
     expect(run.due - audio.now).toBeGreaterThan(1);
     expect(run.due - audio.now).toBeLessThan(1.4);
     // Il reste bon jusqu'au bout, et plus après : l'orchestre attend la suivante.
-    while (run.time < notes[3]!.end - 0.02) { expect(run.right).toBe(true); wait(0.01); }
+    while (run.time < notes[3]!.end - 0.02) { expect([run.right, run.leaving]).toEqual([true, notes[3]]); wait(0.01); }
     wait(3);
-    expect([run.target, run.right]).toEqual([4, false]);
+    expect([run.target, run.right, run.leaving]).toEqual([4, false, undefined]);
   });
   it("les doigts levés pendant la note tenue ne sont plus bons, et une note courte annonce la suivante tout de suite", () => {
     const { audio, run, wait, play } = begin();
