@@ -28,7 +28,9 @@ export interface TakeRequest {
   readonly zero: number;
   /** Un autre musicien, avec une voix déjà chargée (`loadVoice`) : il joue les notes écrites du joueur, à la même hauteur que lui. */
   readonly voice?: string;
-  /** Il joue derrière le joueur, un peu moins fort, de gauche (−1) à droite (1). */
+  /** Il joue à côté du joueur, à la place de l'autre musicien d'un duo. */
+  readonly beside?: boolean;
+  /** Il joue derrière le joueur, plus bas, de gauche (−1) à droite (1). */
   readonly behind?: number;
 }
 

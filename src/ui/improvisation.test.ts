@@ -3,6 +3,7 @@ import type { AudioEngine, BandRequest, TakeRequest } from "../audio/types";
 import { fingering } from "../core/keys";
 import { compileScore, makeTimeline } from "../core/notation";
 import { JAMS } from "../songs/jams";
+import type { Answer } from "./dialogue";
 import { createImprovisation, LONGEST } from "./improvisation";
 import type { Layer } from "./riffs";
 
@@ -128,6 +129,34 @@ describe("une improvisation à réécouter", () => {
     play(impro, 1, 2, 3, 4);
     impro.play();
     expect(takes).toHaveLength(4);
+  });
+  it("rejoue aussi les réponses de l'autre musicien, jusqu'au bout de la dernière", async () => {
+    const { audio, takes, files } = studio();
+    const impro = createImprovisation(audio);
+    const answers: Answer[] = [];
+    impro.begin(timeline, [], answers);
+    play(impro, BAR, 1.5 * BAR);
+    answers.push({ voice: "trompette", sounds: [{ at: 2 * BAR, breath: 1, pitch: 74 }, { at: 2.5 * BAR, breath: 0, pitch: 74 }] });
+    play(impro, 3 * BAR, 3.5 * BAR);
+    // La dernière finit bien après le joueur.
+    answers.push({ voice: "trompette", sounds: [{ at: 4 * BAR, breath: 1, pitch: 72 }, { at: 6.5 * BAR, breath: 2, pitch: 69 }, { at: 7 * BAR, breath: 0, pitch: 69 }] });
+    impro.play();
+    expect(takes.map((t) => [t.voice, t.beside])).toEqual([[undefined, undefined], ["trompette", true]]);
+    expect(takes[1]!.sounds.filter((s) => s.breath).map((s) => s.pitch)).toEqual([74, 72, 69]);
+    expect(takes[1]!.zero).toBe(takes[0]!.zero);
+    // On voit aussi ses notes à lui.
+    audio.now = takes[0]!.zero + 6.6 * BAR + 0.02;
+    expect(impro.shown()).toMatchObject({ blowing: false, other: 69 });
+    audio.now = takes[0]!.zero + 3.1 * BAR;
+    expect(impro.shown()).toMatchObject({ blowing: true, other: undefined });
+    await impro.keep(() => {});
+    expect(files[0]!.takes.length).toBe(2);
+    expect(files[0]!.seconds).toBeGreaterThan(7 * BAR);
+    // Une autre improvisation, sans lui.
+    impro.begin(timeline);
+    play(impro, 1, 2, 3, 4);
+    impro.play();
+    expect(takes).toHaveLength(3);
   });
   it("n'enregistre pas pendant la réécoute", () => {
     const { audio, takes } = studio();

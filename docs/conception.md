@@ -225,6 +225,21 @@ par-dessus. C'est ce que fait une section de cuivres derrière un soliste.
 - « Réécouter » et « Garder le son » les font entendre aussi. Au micro, tout marche pareil.
 - Si le joueur a choisi Entrée ou Retour arrière pour jouer, ces touches ne commandent plus rien : il lui reste les deux boutons.
 
+## Le dialogue
+
+Dans le jeu libre, avec un orchestre. Le joueur invente une phrase et s'arrête ; l'autre musicien, une trompette ou un saxophone, lui répond
+avec ce qu'il vient d'entendre. C'est la conversation des solistes de jazz, chacun son tour. Un interrupteur l'allume, éteint au départ.
+
+- Il répond à l'idée du joueur (`src/core/reply.ts`) : la même, une ou deux marches plus haut ou plus bas, ou en miroir. Puis il lui donne
+  une autre fin, posée sur l'accord du moment. La moitié de la phrase au plus change, et il ne la rejoue jamais telle quelle.
+- D'une longue phrase, il reprend les huit derniers temps. D'une ou deux notes, il continue l'idée.
+- Il invente avec les cinq notes qui sonnent bien avec la grille. Aucune phrase n'est prise dans un morceau existant.
+- Il attend un vrai silence, un demi-temps environ, puis entre au même endroit de la mesure que la phrase.
+- Le joueur a toujours la priorité. S'il rejoue, l'autre finit sa note et se tait ; s'il n'avait pas commencé, il attend la suite.
+- Au micro, il finit sa phrase : sans casque, le micro l'entend aussi, et ses notes ne doivent pas passer pour celles du joueur.
+- Il joue un peu à droite, comme dans un duo : 2 à 3 dB en dessous du joueur, 3 à 4 dB au-dessus de l'orchestre.
+- Ses notes s'allument en jaune sur la feuille, celles du joueur en vert. « Réécouter » et « Garder le son » gardent toute la conversation.
+
 ## Improviser
 
 Sur chaque morceau du jeu. Son orchestre joue le morceau entier, une fois, de l'introduction à la fin ; la page est blanche, et ce que joue
@@ -307,7 +322,7 @@ Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. 
     le son de 20 à 90 ms.
   - Le navigateur compresse (H.264, ou VP9 à défaut, avec un son AAC ou Opus) et le jeu range le tout dans le fichier (`src/core/mp4.ts`).
     Safari se trompe sur la durée des bouts de son et emballe la recette de l'AAC : le jeu lit la durée dans le son et déballe la recette.
-    S'il ne sait pas compresser, le bouton ne se montre pas.
+    Quand le navigateur ne sait pas compresser, le bouton ne se montre pas.
   - Le film sort du jeu : sa carte de fin cite les auteurs des sons sous licence CC BY, et un test compare ces noms à `CREDITS.md`.
     Sur une chanson du joueur, le jeu rappelle de ne pas la mettre en ligne sans en avoir le droit.
 - La salle réagit : applaudissements polis pour un D ou un E, une vraie salle pour un C ou un B, une ovation pour un A ou un S.

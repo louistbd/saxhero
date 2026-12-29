@@ -39,6 +39,9 @@ describe("réglages", () => {
   it("à l'entraînement, l'orchestre n'attend que si le joueur l'a demandé", () => {
     expect([parseSettings({}).waits, parseSettings({ waits: true }).waits, parseSettings({ waits: 1 }).waits]).toEqual([false, true, false]);
   });
+  it("au jeu libre, personne ne répond tant que le joueur ne l'a pas demandé", () => {
+    expect([parseSettings({}).answers, parseSettings({ answers: true }).answers, parseSettings({ answers: "oui" }).answers]).toEqual([false, true, false]);
+  });
   it("joue seul, sauf si le joueur a choisi le duo", () => {
     expect([parseSettings({}).duo, parseSettings({ duo: true }).duo, parseSettings({ duo: "oui" }).duo]).toEqual([false, true, false]);
   });

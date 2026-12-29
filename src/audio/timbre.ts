@@ -139,6 +139,16 @@ export const VOICES: Readonly<Record<InstrumentId, readonly SaxVoice[]>> = {
   trompette: [TROMPETTE, BUGLE, FANFARE, SOURDINE, { ...CANARD, instrument: "trompette", id: "canard-trompette" }],
 };
 
+export const voiceOf = (id: string | undefined): SaxVoice | undefined => Object.values(VOICES).flat().find((v) => v.id === id);
+
+/** Un son enregistré se joue bien jusqu'à trois demi-tons plus bas ou plus haut. */
+const STRETCH = 3;
+/** La note la plus grave et la plus aiguë que cette voix joue bien, en notes réelles. */
+export function reachOf({ sounds }: SaxVoice): readonly [number, number] {
+  const midis = sounds.map((s) => s.midi);
+  return [Math.min(...midis) - STRETCH, Math.max(...midis) + STRETCH];
+}
+
 /** Où s'ouvre le filtre d'une note : le grave garde son grain, l'aigu ne perce pas. */
 export function brightness(voice: SaxVoice, concert: number): number {
   const { low, high, partials } = voice.bright;

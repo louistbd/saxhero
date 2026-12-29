@@ -105,7 +105,7 @@ test("en jeu libre, le riff qu'on vient de jouer tourne avec l'orchestre, puis s
     };
   });
   const riffs = (): Promise<{ voix: string | undefined; notes: number[]; arrete: boolean }[]> => page.evaluate(() => (window as unknown as { riffs: { voix: string | undefined; notes: number[]; arrete: boolean }[] }).riffs);
-  const phrase = page.locator(".grille > p");
+  const phrase = page.locator(".grille p");
   const carte = page.getByRole("button", { name: /^Le riff/ });
 
   // Sans orchestre, la carte en fait venir un.
@@ -114,7 +114,7 @@ test("en jeu libre, le riff qu'on vient de jouer tourne avec l'orchestre, puis s
   await page.getByRole("button", { name: "Funk", exact: true }).click();
   await expect(page.locator(".accords .ici")).toHaveCount(1);
   await page.keyboard.press("Enter");
-  await expect(phrase).toHaveText("Joue d'abord une phrase, puis Entrée : l'orchestre la répétera.");
+  await expect(phrase).toHaveText("Joue d'abord une phrase, puis Entrée.");
   expect(await riffs()).toEqual([]);
 
   const jouer = async (...codes: string[]): Promise<void> => {
@@ -136,7 +136,7 @@ test("en jeu libre, le riff qu'on vient de jouer tourne avec l'orchestre, puis s
   expect(premier!.notes.length).toBeGreaterThan(20);
   // Rien de neuf à reprendre.
   await page.keyboard.press("Enter");
-  await expect(phrase).toHaveText("Joue une autre phrase, puis Entrée : l'orchestre la répétera.");
+  await expect(phrase).toHaveText("Joue une autre phrase, puis Entrée.");
 
   // Un deuxième, avec un autre son ; puis on l'enlève.
   await page.keyboard.press("ArrowRight");
@@ -161,4 +161,83 @@ test("en jeu libre, le riff qu'on vient de jouer tourne avec l'orchestre, puis s
   await page.getByRole("button", { name: "House", exact: true }).click();
   await expect(page.getByRole("button", { name: "Enlever" })).toBeHidden();
   expect((await riffs()).every((r) => r.arrete)).toBe(true);
+});
+
+test("en jeu libre, la trompette répond aux phrases du joueur, et la réécoute garde la conversation", async ({ page }) => {
+  await ouvrir(page);
+  await sonsPrets(page);
+  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await page.evaluate(() => {
+    const { audio } = window.saxhero.app;
+    const vrai = audio.startTake.bind(audio);
+    const suivi = window as unknown as { prises: { voix: string; notes: number[] }[] };
+    suivi.prises = [];
+    audio.startTake = (prise) => {
+      suivi.prises.push({ voix: prise.voice ?? "joueur", notes: prise.sounds.filter((s) => s.breath).map((s) => s.pitch) });
+      return vrai(prise);
+    };
+  });
+  const prises = (): Promise<{ voix: string; notes: number[] }[]> => page.evaluate(() => (window as unknown as { prises: { voix: string; notes: number[] }[] }).prises);
+  const phrase = page.locator(".grille p");
+  const jouer = async (...codes: string[]): Promise<void> => {
+    for (const code of codes) {
+      await page.keyboard.down(code);
+      await page.waitForTimeout(240);
+      await page.keyboard.up(code);
+      await page.waitForTimeout(120);
+    }
+  };
+
+  await page.getByRole("button", { name: "House", exact: true }).click();
+  await expect(page.locator(".accords .ici")).toHaveCount(1);
+  // Personne ne répond tant qu'on ne l'a pas demandé.
+  await jouer("KeyS", "KeyD", "KeyS");
+  await page.waitForTimeout(2500);
+  expect(await prises()).toEqual([]);
+
+  await page.getByText("La trompette te répond").click();
+  await expect(phrase).toHaveText("Joue une phrase, puis laisse un silence.");
+  await jouer("KeyD", "KeyS", "KeyD");
+  // Ses notes s'allument sur la feuille pendant qu'elle joue ; puis c'est au joueur.
+  await expect(page.locator(".bonnes-notes .reponse")).toHaveCount(1);
+  await expect(phrase).toHaveText("À toi !");
+  const [reponse, ...reste] = await prises();
+  expect([reponse!.voix, reste]).toEqual(["trompette", []]);
+  expect(reponse!.notes.length).toBeGreaterThanOrEqual(3);
+  expect(reponse!.notes).not.toEqual([72, 71, 72]);
+  await expect(page.locator(".bonnes-notes .reponse")).toHaveCount(0);
+
+  // La réécoute fait entendre les deux, l'orchestre et la suite de la conversation.
+  await jouer("KeyS", "KeyD", "KeyD", "KeyS");
+  await expect.poll(async () => (await prises()).length).toBe(2);
+  await expect(phrase).toHaveText("Écoute…");
+  await expect(phrase).toHaveText("À toi !");
+  await page.getByRole("button", { name: "Réécouter" }).click();
+  const deux = (await prises()).slice(2);
+  expect(deux.map((p) => p.voix)).toEqual(["joueur", "trompette"]);
+  expect(deux[1]!.notes.length).toBe((await prises()).slice(0, 2).reduce((n, p) => n + p.notes.length, 0));
+  await page.getByRole("button", { name: "Arrêter" }).click();
+
+  // Un autre orchestre pendant qu'elle joue : elle s'arrête avec le premier, et la feuille repart de zéro.
+  await expect(page.locator(".accords .ici")).toHaveCount(1, { timeout: 15_000 });
+  await jouer("KeyD", "KeyS", "KeyD");
+  await expect(phrase).toHaveText("Écoute…");
+  await page.getByRole("button", { name: "Funk", exact: true }).click();
+  await expect(phrase).toHaveText("Joue une phrase, puis laisse un silence.");
+  await page.waitForTimeout(500);
+  await expect(phrase).toHaveText("Joue une phrase, puis laisse un silence.");
+
+  // Renvoyée, elle se tait ; le choix reste la fois d'après.
+  await expect(page.locator(".accords .ici")).toHaveCount(1, { timeout: 15_000 });
+  await page.getByText("La trompette te répond").click();
+  await expect(phrase).toHaveText("Ces notes sonnent toujours bien. Joue-les comme tu veux.");
+  await jouer("KeyS", "KeyD", "KeyS");
+  await page.waitForTimeout(2500);
+  expect((await prises()).length).toBe(5);
+  await page.getByText("La trompette te répond").click();
+  await page.getByRole("button", { name: "Retour" }).click();
+  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await page.getByRole("button", { name: "Funk", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: "La trompette te répond" })).toBeChecked();
+  await expect(phrase).toHaveText("Joue une phrase, puis laisse un silence.");
 });

@@ -9,7 +9,7 @@ import { listMicrophones, openMicrophone } from "./micro";
 import { cueOf, type Cue } from "./music";
 import { Stretcher } from "./stretch";
 import { modelNotes, Studio } from "./studio";
-import { VOICES, type SaxVoice } from "./timbre";
+import { reachOf, voiceOf, type SaxVoice } from "./timbre";
 import { WaitingBand, type Touch } from "./waiting";
 import type { AudioEngine, BandHandle, BandRequest, Recording, TakeRequest } from "./types";
 import { PEAK, wav } from "./wav";
@@ -170,23 +170,23 @@ function partnerOf({ score, speed }: Timeline): { readonly partner: SaxVoice; re
   const partner = voiceOf(lead?.voice);
   return lead && partner && { partner, notes: withinReach(modelNotes(makeTimeline(compileScore({ ...score.song, melody: lead.melody }), speed)), partner) };
 }
-/** Un son enregistré se joue bien jusqu'à trois demi-tons plus bas ou plus haut. */
-const STRETCH = 3;
 /** Le même air, à l'octave où l'instrument a le moins de notes hors de sa portée. */
-function withinReach<T extends { readonly midi: number }>(notes: readonly T[], { sounds }: SaxVoice): T[] {
-  const midis = sounds.map((s) => s.midi);
-  const [low, high] = [Math.min(...midis) - STRETCH, Math.max(...midis) + STRETCH];
+function withinReach<T extends { readonly midi: number }>(notes: readonly T[], voice: SaxVoice): T[] {
+  const [low, high] = reachOf(voice);
   const lost = (by: number): number => notes.filter(({ midi }) => midi + by < low || midi + by > high).length;
   const up = [0, 12, -12].reduce((best, by) => (lost(by) < lost(best) ? by : best));
   return notes.map((n) => ({ ...n, midi: n.midi + up }));
 }
 
-const voiceOf = (id: string | undefined): SaxVoice | undefined => Object.values(VOICES).flat().find((v) => v.id === id);
-
-/** Un musicien derrière le joueur : assez fort pour qu'on suive ses notes, assez bas pour lui laisser la place. */
+/** La force d'un musicien à côté du joueur, qui reste devant. */
+const BESIDE = 0.75;
+/** Derrière lui : assez fort pour qu'on suive ses notes, assez bas pour lui laisser la place. */
 const BEHIND = 0.55;
 /** La place de celui qui joue une prise. */
-const windOf = (out: ReturnType<Studio["openBand"]>, { voice, behind }: TakeRequest): AudioNode => out.wind(voiceOf(voice), behind, behind === undefined ? 1 : BEHIND);
+export function windOf(out: Pick<ReturnType<Studio["openBand"]>, "wind">, { voice, beside, behind }: TakeRequest): AudioNode {
+  if (beside) return out.wind(voiceOf(voice), PARTNER_PAN, BESIDE);
+  return out.wind(voiceOf(voice), behind, behind === undefined ? 1 : BEHIND);
+}
 
 /** Tout ce que rejoue une prise, daté en secondes du contexte. */
 function planTake(studio: Studio, { sounds, zero, voice }: TakeRequest, out: AudioNode): Planned[] {

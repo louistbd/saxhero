@@ -5,8 +5,9 @@ import { INSTRUMENTS, type InstrumentId } from "../core/instruments";
 import { compileScore, makeTimeline, type SongSource } from "../core/notation";
 import { songFor } from "../core/transpose";
 import { SONGS } from "../songs";
-import { planBand, touchesOf } from "./engine";
+import { planBand, touchesOf, windOf } from "./engine";
 import type { Studio } from "./studio";
+import type { TakeRequest } from "./types";
 import { drawing, nuance, VOICES, type SaxVoice } from "./timbre";
 
 describe("voix du joueur", () => {
@@ -167,6 +168,25 @@ describe("en duo", () => {
     const tenor = secondVoice(songFor(georgia, "sax", -14), "trompette");
     const low = compileScore({ ...tenor, melody: tenor.lead!.melody }).notes.map((n) => n.midi - 14);
     expect(winds(tenor, { melody: false }).map((n) => n.midi)).toEqual(low.map((midi) => midi + 12));
+  });
+});
+
+describe("la place des musiciens", () => {
+  /** De gauche (−1) à droite (1), et sa force. */
+  const place = (take: Partial<TakeRequest>): readonly [string | undefined, number | undefined, number] => {
+    let found: [string | undefined, number | undefined, number] | undefined;
+    const outs = { wind: (voice?: SaxVoice, pan?: number, level = 1) => { found = [voice?.id, pan, level]; } } as unknown as ReturnType<Studio["openBand"]>;
+    windOf(outs, { sounds: [], zero: 0, ...take });
+    return found!;
+  };
+  it("le joueur est devant, au milieu ; celui qui lui répond, un peu à droite et moins fort ; ses riffs, derrière", () => {
+    expect(place({})).toEqual([undefined, undefined, 1]);
+    const [voice, pan, level] = place({ voice: "trompette", beside: true });
+    expect([voice, pan]).toEqual(["trompette", 0.35]);
+    const [, left, low] = place({ voice: "tenor", behind: -0.65 });
+    expect(left).toBe(-0.65);
+    expect(low).toBeLessThan(level);
+    expect(level).toBeLessThan(1);
   });
 });
 

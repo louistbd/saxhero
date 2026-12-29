@@ -77,6 +77,12 @@ Huit phrases sur douze te donnent un chapeau : le casque de studio.
 Dans « Jeu libre », choisis un orchestre, joue une petite phrase, puis appuie sur Entrée : l'orchestre la remet en rythme et la répète en
 boucle. À toi de jouer par-dessus. Change de son et ajoute un autre riff : il y a de la place pour quatre. Retour arrière enlève le dernier.
 
+## Le dialogue
+
+Toujours dans « Jeu libre », avec un orchestre, allume « La trompette te répond ». Joue une phrase, puis laisse un silence : elle reprend ton
+idée à sa façon, et ses notes s'allument en jaune. Dès que tu rejoues, elle te laisse la place. Si tu joues de la trompette, c'est un
+saxophone qui te répond. « Réécouter » garde toute la conversation.
+
 ## En duo
 
 Un interrupteur sur chaque morceau, à l'accueil. L'autre musicien joue la mélodie, et toi tu l'accompagnes avec la deuxième voix :
