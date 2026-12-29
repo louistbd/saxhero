@@ -16,6 +16,8 @@ async function relire(page: Page, chemin: string, points: readonly (readonly [nu
     const film = document.createElement("video");
     film.muted = true;
     film.src = URL.createObjectURL(fichier);
+    // Le WebKit de Linux ne dessine que les vidéos qui sont dans la page.
+    document.body.append(film);
     await new Promise((ok, non) => { film.onloadeddata = ok; film.onerror = () => non(new Error(`Film illisible : ${film.error?.message}`)); });
     const toile = document.createElement("canvas");
     [toile.width, toile.height] = [film.videoWidth, film.videoHeight];
