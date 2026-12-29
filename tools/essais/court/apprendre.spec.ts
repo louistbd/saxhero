@@ -1,50 +1,10 @@
 import type { Page } from "@playwright/test";
-import type { Key } from "../../../src/core/keys";
-import { commencer, expect, lancer, ouvrir, test } from "../aides";
+import { commencer, eleve, expect, lancer, ouvrir, test } from "../aides";
 
 const PROGRES = "saxhero.apprentissage";
 
-/** Un élève au clavier : pose des clés, ou joue juste, étape après étape, en attendant l'heure quand l'orchestre joue. */
-async function eleve(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const doigtes = "/src/core/fingerings.ts";
-    const { primaryFingering } = (await import(doigtes)) as typeof import("../../../src/core/fingerings");
-    const { app, run } = window.saxhero;
-    const touches = app.settings.bindings;
-    const envoyer = (type: string, code: string): void => void dispatchEvent(new KeyboardEvent(type, { code, cancelable: true }));
-    let poses = new Set<string>();
-    const poser = (cles: readonly Key[]): void => {
-      const voulues = new Set(cles.map((k) => touches[k][0]!));
-      for (const c of poses) if (!voulues.has(c)) envoyer("keyup", c);
-      for (const c of voulues) if (!poses.has(c)) envoyer("keydown", c);
-      poses = voulues;
-    };
-    const voulu = (): Key[] => [...primaryFingering(run().timeline.notes[run().next]!.midi)];
-    let minuterie = 0;
-    window.eleve = {
-      poser, voulu,
-      arreter: () => clearInterval(minuterie),
-      jouer() {
-        let partie: unknown;
-        let vue = -1;
-        clearInterval(minuterie);
-        minuterie = window.setInterval(() => {
-          const r = run();
-          if (r !== partie) { partie = r; vue = -1; }
-          const note = r.timeline.notes[r.next];
-          if (r.phase !== "joue" || !note || r.next === vue) return;
-          if (r.options.mode !== "apprendre" && r.time < note.start - 0.01) return;
-          vue = r.next;
-          poser(voulu());
-          if (!app.settings.autoBreath) { envoyer("keyup", "KeyN"); envoyer("keydown", "KeyN"); }
-        }, 10);
-      },
-    };
-  });
-}
 declare global {
   interface Window {
-    eleve: { poser(cles: readonly Key[]): void; voulu(): Key[]; jouer(): void; arreter(): void };
     /** Noms des étapes vues. */
     etapes: string[];
     /** L'heure de chaque son lancé. */

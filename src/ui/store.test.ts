@@ -36,6 +36,9 @@ describe("réglages", () => {
     for (const broken of [0, 3, 7, 5.5, "6", null, [6]]) expect(parseSettings({ room: broken }).room, JSON.stringify(broken)).toBeUndefined();
     expect(parseSettings({ narrow: "oui" }).narrow).toBe(false);
   });
+  it("à l'entraînement, l'orchestre n'attend que si le joueur l'a demandé", () => {
+    expect([parseSettings({}).waits, parseSettings({ waits: true }).waits, parseSettings({ waits: 1 }).waits]).toEqual([false, true, false]);
+  });
   it("joue seul, sauf si le joueur a choisi le duo", () => {
     expect([parseSettings({}).duo, parseSettings({ duo: true }).duo, parseSettings({ duo: "oui" }).duo]).toEqual([false, true, false]);
   });

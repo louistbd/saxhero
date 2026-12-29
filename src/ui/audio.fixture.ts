@@ -29,7 +29,8 @@ export function fakeAudio(): FakeAudio {
       a.waiting.push(band);
       return {
         go: (from: number, to: number, pace: number) => { if (band.ended) throw new Error("Cet orchestre est parti"); band.goes.push({ at: a.now, from, to, pace }); },
-        stop: (ringing?: boolean) => { band.ended ??= ringing ? "en douceur" : "net"; },
+        // Comme le vrai : l'arrêter net après coup coupe aussi ce qui s'éteignait.
+        stop: (ringing?: boolean) => { band.ended = ringing ? "en douceur" : "net"; },
       };
     },
     startTake: (take: TakeRequest) => { a.takes.push(take); return { stop: () => { a.stopped++; } }; },

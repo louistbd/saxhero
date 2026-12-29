@@ -422,12 +422,47 @@ describe("Apprendre avec l'orchestre qui attend", () => {
     expect(run.phase).toBe("fini");
     expect(audio.waiting[0]!.ended).toBe("en douceur");
   });
+  it("au souffle automatique, la note tient pendant qu'on cherche la suivante, mais s'arrête à un silence écrit", () => {
+    const { run, wait, play, notes } = begin();
+    play();
+    wait(9);
+    expect([run.blowing, run.sounding.pitch]).toEqual([true, notes[0]!.midi]);
+    for (let i = 1; i < 4; i++) { play(); wait(0.65); }
+    // Le do de quatre temps, puis un soupir. Les doigts restent posés.
+    while (run.time < notes[3]!.end - 0.02) { expect(run.blowing).toBe(true); wait(0.01); }
+    wait(0.2);
+    expect([run.next, run.blowing]).toEqual([4, false]);
+    play();
+    expect([run.blowing, run.sounding.pitch]).toEqual([true, notes[4]!.midi]);
+  });
+  it("avec le vrai souffle, c'est le joueur qui s'arrête", () => {
+    const { run, wait, play, notes } = begin({ autoBreath: false });
+    for (let i = 0; i < 4; i++) { play(); wait(0.65); }
+    while (run.time < notes[3]!.end) wait(0.01);
+    wait(2);
+    expect(run.blowing).toBe(true);
+  });
+  it("tout un passage se joue ainsi, jusqu'au bout de sa dernière mesure, et dit comment ça s'est passé", () => {
+    const { audio, run, wait, play, notes } = begin({ fromMeasure: 3, toMeasure: 4 });
+    let ended = 0;
+    run.onFinish = () => { ended++; };
+    for (const seconds of [1, 4, 1]) { play(); wait(seconds); }
+    play();
+    expect(audio.waiting[0]!.goes.map((g) => g.from)).toEqual(notes.slice(4, 8).map((n) => n.start));
+    expect(audio.waiting[0]!.goes.at(-1)!.to).toBeCloseTo(run.timeline.seconds(4 * 192));
+    wait(3);
+    expect([run.phase, ended]).toEqual(["joue", 0]);
+    wait(3);
+    expect([run.phase, ended]).toEqual(["fini", 1]);
+    expect(run.follower!.waits).toBe(1);
+    expect(run.follower!.speed).toBeCloseTo((notes[7]!.start - notes[4]!.start) / 6, 1);
+  });
   it("sans lui, rien ne change : le morceau attend en silence", () => {
     const { audio, run, wait, play, notes } = begin({ follow: false });
     play();
     wait(0.8);
     expect(run.time).toBeCloseTo(notes[1]!.start, 2);
-    expect(run.due).toBe(-Infinity);
+    expect([run.due, run.follower]).toEqual([-Infinity, undefined]);
     expect(audio.waiting).toEqual([]);
   });
 });
@@ -507,6 +542,16 @@ describe("une partie sur un clavier qui s'arrête à six touches", () => {
     wait(1);
     expect(run.phase).toBe("fini");
     expect(audio.bands).toEqual([]);
+  });
+  it("S'entraîner avec l'orchestre qui attend complète sans rien dire, comme le reste du jeu", () => {
+    const { run, put, wait, fingers } = begin({ mode: "apprendre", follow: true, trust: true }, 5);
+    for (const n of run.timeline.notes) {
+      put(...codes(n.midi));
+      for (let i = 0; i < 45 && run.next === n.index; i++) wait(0.01);
+      expect([run.next, run.sounding.pitch], `note ${n.index}`).toEqual([n.index + 1, n.midi]);
+      wait(0.7);
+    }
+    expect(fingers.narrow).toBe(false);
   });
   it("Apprendre croit aussi le joueur quand rien d'autre ne trahit le clavier", () => {
     const { run, put, wait, fingers } = begin({ mode: "apprendre" }, 5);

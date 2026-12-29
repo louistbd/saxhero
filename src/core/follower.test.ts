@@ -97,6 +97,31 @@ describe("l'orchestre qui attend", () => {
     follower.play(12.25, 2.25, 3);
     expect(follower.pace).toBeCloseTo(1);
   });
+  it("compte les fois où il a attendu le joueur. Le temps de réagir ne compte pas, la première note non plus", () => {
+    const follower = new Follower(0.6, 0);
+    let i = 0;
+    const late = (seconds: number): void => follower.play(follower.due === -Infinity ? 100 : follower.due + seconds, i * 0.5, ++i * 0.5);
+    for (const seconds of [0, 0.1, 0.4, -0.3, 0]) late(seconds);
+    expect(follower.waits).toBe(0);
+    for (const seconds of [0.8, 0.1, 6]) late(seconds);
+    expect(follower.waits).toBe(2);
+    follower.rest();
+    late(0);
+    expect(follower.waits).toBe(2);
+  });
+  it("dit à quelle vitesse le passage a été joué, hésitations comprises, pauses exclues", () => {
+    const follower = new Follower(0.6, 0);
+    expect(follower.speed).toBeUndefined();
+    follower.play(10, 0, 0.5);
+    expect(follower.speed).toBeUndefined();
+    noires(follower, every(1, 4, 11), 1);
+    expect(follower.speed).toBeCloseTo(0.5);
+    follower.rest();
+    noires(follower, every(1, 5, 900), 5);
+    expect(follower.speed).toBeCloseTo(0.5);
+    follower.play(909, 5, 5.5); // une noire qui se fait attendre cinq secondes
+    expect(follower.speed).toBeCloseTo(4.5 / 13);
+  });
   it("après une pause, reprend à la note attendue, à la même allure : la pause ne compte pas", () => {
     const follower = new Follower(0.6, 0);
     noires(follower, every(0.6, 8));

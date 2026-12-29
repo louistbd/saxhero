@@ -134,6 +134,7 @@ sax » ou « Avec ta trompette ». Le jeu écoute au micro, et tout le reste est
 ## L'orchestre qui attend
 
 Dans Apprendre, une phrase se jouait note par note, dans le silence. Maintenant le piano et la basse la jouent avec le joueur, et l'attendent.
+S'entraîner le propose aussi, pour un passage ou pour tout le morceau : l'interrupteur « L'orchestre t'attend », que le jeu retient.
 
 - Une bonne note, et ils partent avec elle. Ils avancent jusqu'à la suivante, tiennent leur dernier accord, et attendent. Les notes de
   l'écran avancent avec eux, et s'arrêtent sous la barre.
@@ -146,6 +147,11 @@ Dans Apprendre, une phrase se jouait note par note, dans le silence. Maintenant 
   n'est pas arrivée.
 - Ils jouent la version légère du morceau d'un bout à l'autre : ni batterie, ni cuivres, ni arrêts. Joué si lentement, un silence de plus
   d'un temps serait un trou : l'accord est alors tenu jusqu'au suivant. Mesuré : le joueur reste 3 à 10 dB devant, sans un claquement.
+- Au souffle automatique, le sax tient sa note pendant qu'on cherche la suivante, mais s'arrête là où un silence est écrit.
+- Dans S'entraîner, la vitesse, « Accélère » et le métronome disparaissent : c'est le joueur qui mène. À la fin d'un tour, le jeu dit combien de
+  fois l'orchestre a attendu, à partir d'une demi-seconde. Zéro fois : le passage est réussi, et « Sans m'attendre » le reprend en rythme, à la
+  vitesse que le joueur vient de tenir.
+- Dans S'entraîner, un clavier qui s'arrête à six touches est complété sans rien dire, comme dans Jouer.
 - En duo, l'autre musicien joue l'air, et attend aussi.
 - Au micro, l'orchestre se tait : sans casque, il ferait entendre la note attendue, et le morceau avancerait tout seul. Sur la musique du
   joueur aussi : un disque n'attend personne.
@@ -276,7 +282,7 @@ Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. 
 
 - Le bilan montre le morceau mesure par mesure : une colonne pleine et verte, tout y est juste ; plus elle est rouge, plus
   il y a de notes ratées. Il nomme le passage le plus dur et l'ouvre dans S'entraîner d'un clic.
-- **S'entraîner** commence à 70 % de la vitesse et accélère après chaque tour sans faute, jusqu'à la vraie vitesse.
+- **S'entraîner** commence à 70 % de la vitesse et accélère après chaque tour sans faute, jusqu'à la vraie vitesse. « Tout » prend le morceau entier.
   Un tour raté ne ralentit rien. « Accélère » se coupe.
 - **Réécouter** : le jeu garde chaque geste à son heure, sans micro. Il rejoue la partie telle quelle, fautes comprises, avec
   l'orchestre. **Garder le son** en fait un fichier WAV, calculé sur l'ordinateur du joueur : rien n'est envoyé.

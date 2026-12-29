@@ -6,7 +6,7 @@ import { RATE } from "../../../src/core/pulse";
 import { band } from "../../../src/core/sound.fixture";
 import type { Tune } from "../../../src/core/tune";
 import type { SoloRun } from "../../../src/ui/soloRun";
-import { bilan, expect, lancer, mains, noter, NOTES, ouvrir, phase, RECORDS, REGLAGES, test } from "../aides";
+import { bilan, expect, lancer, mains, noter, NOTES, ouvrir, phase, quitter, RECORDS, REGLAGES, test } from "../aides";
 import { entendu, fauxMicro, gestes, jouerLeMorceau, jouerUnAir, jouerUnSol, REPONSE, repondreAuxClics } from "../musicien";
 
 const ALTO = -9;
@@ -66,6 +66,20 @@ for (const [instrument, id, bouton, transposition] of [["sax", "tenor", "Avec to
     expect([justesse, ratees], recit).toEqual([100, 0]);
   });
 }
+
+test("au micro, l'orchestre n'attend pas : sans casque, il ferait entendre la note attendue", async ({ page }) => {
+  await fauxMicro(page);
+  await ouvrir(page, { reglages: { waits: true, real: { sax: regle("alto") } } });
+  await prendre(page);
+  await lancer(page, "entrainer");
+  await expect(page.getByText("Vitesse", { exact: true })).toBeVisible();
+  await expect(page.getByText("L'orchestre t'attend")).toBeHidden();
+  expect(await page.evaluate(() => window.saxhero.run().options.mode)).toBe("entrainer");
+  await quitter(page);
+  await lancer(page, "apprendre");
+  await page.getByRole("button", { name: /^Phrase 1 sur/ }).click();
+  expect(await page.evaluate(() => { const { options, follower } = window.saxhero.run(); return [options.mode, follower]; })).toEqual(["apprendre", undefined]);
+});
 
 test("un micro refusé le dit, et se rouvre ; débranché en pleine partie aussi", async ({ page }) => {
   await fauxMicro(page, { refus: "NotAllowedError" });

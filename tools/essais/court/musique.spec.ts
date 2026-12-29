@@ -5,7 +5,7 @@ import type { SongSource } from "../../../src/core/notation";
 import { RATE } from "../../../src/core/pulse";
 import { band } from "../../../src/core/sound.fixture";
 import type { SoloRun } from "../../../src/ui/soloRun";
-import { bilan, expect, ouvrir, robot, test } from "../aides";
+import { bilan, expect, ouvrir, quitter, robot, test } from "../aides";
 
 /** Huit mesures à nous, à 120 : le petit orchestre des tests, et un air en hauteurs réelles. */
 const AIR = [64, 67, 72, 71, 67, 69, 65, 69, 71, 67, 74, 71, 72, 67, 64, 67, 72].map((midi, i) => ({ midi, tick: (4 + i) * 48, ticks: 44 }));
@@ -42,7 +42,7 @@ const retour = async (page: Page): Promise<void> => {
 };
 
 test("une chanson déposée s'écoute, s'écrit, se joue, et reste là après rechargement", async ({ page }) => {
-  await ouvrir(page);
+  await ouvrir(page, { reglages: { waits: true } });
   await ecouter(page);
   await expect(page.getByLabel("Titre")).toHaveValue("Rue du port");
   await expect(page.getByRole("button", { name: /= 120$/ })).toHaveAttribute("aria-pressed", "true");
@@ -63,8 +63,14 @@ test("une chanson déposée s'écoute, s'écrit, se joue, et reste là après re
   // Do, fa, sol, do, do, fa : ce que joue le petit orchestre, puis une mesure de silence.
   expect((await garde(page)).chords.replaceAll("7", "")).toBe("C | F | G | C | C | F | F");
 
-  // Une autre visite : le robot joue à l'heure de la musique, et tout tombe juste.
+  // Une autre visite. Un disque n'attend personne : à l'entraînement, le bouton n'est pas là.
   await retour(page);
+  await page.locator(".morceau.choisi .mode.entrainer").click();
+  await expect(page.locator(".jeu.entrainer")).toBeVisible();
+  await expect(page.getByText("L'orchestre t'attend")).toBeHidden();
+  expect(await page.evaluate(() => window.saxhero.run().options.mode)).toBe("entrainer");
+  await quitter(page);
+  // Le robot joue à l'heure de la musique, et tout tombe juste.
   await page.locator(".morceau.choisi .mode.jouer").click();
   await expect(page.locator(".jeu.jouer")).toBeVisible();
   expect(await page.evaluate(() => window.saxhero.app.audio.music === window.saxhero.run().timeline.score.song.recording!.id)).toBe(true);

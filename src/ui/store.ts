@@ -41,6 +41,8 @@ export interface Settings {
   readonly byEar: boolean;
   /** En duo : l'autre instrument joue l'air, et le joueur la deuxième voix. */
   readonly duo: boolean;
+  /** À l'entraînement, l'orchestre attend le joueur à chaque note. */
+  readonly waits: boolean;
   /** L'orchestre choisi pour un morceau, quand ce n'est pas le sien. */
   readonly bands: Readonly<Record<string, Style>>;
   /** Les morceaux sur sa musique où le joueur a fait baisser la voix. */
@@ -74,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showFingerings: true,
   byEar: false,
   duo: false,
+  waits: false,
   bands: {},
   hushed: [],
   room: undefined,
@@ -145,6 +148,7 @@ export function parseSettings(raw: Record<string, unknown>): Settings {
     motion: bool(raw["motion"], d.motion),
     byEar: bool(raw["byEar"], d.byEar),
     duo: bool(raw["duo"], d.duo),
+    waits: bool(raw["waits"], d.waits),
     bands: Object.fromEntries(Object.entries(object(raw["bands"])).flatMap(([id, band]) => (isStyle(band) ? [[id, band]] : []))),
     hushed: Array.isArray(raw["hushed"]) ? raw["hushed"].filter((id) => typeof id === "string") : d.hushed,
     room: isRoom(raw["room"]) ? raw["room"] : d.room,

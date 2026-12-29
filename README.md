@@ -47,6 +47,9 @@ Le bouton « Apprendre » de chaque morceau. D'abord les notes nouvelles, une pa
 jouent avec toi, et t'attendent : tu joues une note, ils avancent jusqu'à la suivante. Prends ton temps, ils prennent ton allure. À la fin du
 passage, tout s'enchaîne au ralenti avec l'orchestre entier.
 
+Pour jouer ainsi un passage ou le morceau entier, va dans « S'entraîner » et allume « L'orchestre t'attend ». À la fin, il te dit combien de fois
+il t'a attendu. Zéro fois : c'est réussi, et tu peux reprendre le même passage en rythme.
+
 ## Jouer de son vrai instrument
 
 Tu as un saxophone ou une trompette ? À l'accueil, clique sur « Avec ton sax » ou « Avec ta trompette », et autorise le micro. Tiens un sol,

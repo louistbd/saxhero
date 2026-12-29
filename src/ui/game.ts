@@ -1,3 +1,4 @@
+import type { Follower } from "../core/follower";
 import type { JudgeEvent } from "../core/judge";
 import { compileScore, type SongSource } from "../core/notation";
 import type { Summary } from "../core/score";
@@ -30,10 +31,12 @@ interface Practice {
   /** La vitesse monte après chaque tour sans faute. */
   climb: boolean;
 }
-/** Vitesse où commence l'entraînement. */
+/** Vitesse où commence l'entraînement, et la plus lente. */
 const SLOW = 0.7;
-/** Ce qu'elle gagne après un tour sans faute. */
+const SLOWEST = 0.4;
+/** Ce qu'elle gagne après un tour sans faute, et le pas du curseur. */
 const CLIMB = 0.1;
+const STEP = 0.05;
 /** Silence au début du fichier son, et résonance à la fin, en secondes. */
 const BEFORE = 0.3;
 const AFTER = 2.5;
@@ -43,10 +46,13 @@ const percent = (v: number): string => `${Math.round(v * 100)} %`;
 export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?: Passage): Screen {
   const score = compileScore(song);
   const last = score.measures.length;
+  const hasNotes = ({ from, to }: Passage): boolean => score.notes.some((n) => n.measure + 1 >= from && n.measure + 1 <= to);
   // Une introduction jouée par l'orchestre seul n'a rien à travailler.
-  const passagesToPractice = song.sections.filter((s) => score.notes.some((n) => n.measure + 1 >= s.from && n.measure + 1 <= s.to));
+  const passagesToPractice = song.sections.filter(hasNotes);
   const { from: firstBar, to: lastBar } = passage ?? passagesToPractice[0]!;
   const practice: Practice = { speed: SLOW, from: firstBar, to: lastBar, metronome: true, climb: true };
+  /** L'orchestre peut attendre le joueur. Pas au micro : sans casque, il y entendrait la note attendue. Et un disque n'attend personne. */
+  const canWait = mode === "entrainer" && !app.live && !song.recording;
   const stage = createStage(app, song);
   const launcher = createLauncher(app);
   let demo = false;
@@ -76,8 +82,10 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
 
   function create(): Run {
     const training = mode === "entrainer";
+    const follow = canWait && app.settings.waits && !demo && hasNotes(practice);
     return new Run(score, app.audio, {
-      mode: demo ? "entrainer" : mode,
+      mode: demo ? "entrainer" : follow ? "apprendre" : mode,
+      ...(follow && { follow, trust: true }),
       speed: training ? practice.speed : 1,
       autoBreath: app.autoBreath,
       instrument: app.player,
@@ -143,6 +151,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   }
 
   function onEvent(e: JudgeEvent): void {
+    // Quand l'orchestre attend, une note n'est ni en avance ni en retard.
+    if (run.follower) return;
     if (e.type === "hit") {
       const side = e.grade === "parfait" ? "" : e.delta < 0 ? " Trop tôt" : " Trop tard";
       say({ parfait: "Parfait !", bien: "Bien !", juste: "Juste" }[e.grade] + side, e.grade);
@@ -168,6 +178,13 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
   }
   const pauseChoices = (): (Node | false)[] => [button("Recommencer", () => restart(demo)), mode === "jouer" && button(demo ? "À moi de jouer" : "Écouter", () => restart(!demo)), button("Quitter", leave)];
 
+  /** L'orchestre a suivi le joueur jusqu'au bout du passage. S'il ne l'a jamais attendu, c'est réussi. */
+  function arrived({ waits }: Follower): void {
+    if (waits === 0) return mastered();
+    restart();
+    lapText.textContent = `L'orchestre t'a attendu ${waits > 1 ? `${waits} fois` : "une fois"}.`;
+  }
+
   /** Un tour sans faute fait monter la vitesse ; à la vraie vitesse, le passage est réussi. */
   function onLap({ counts }: Summary): void {
     const lost = counts.raté;
@@ -185,16 +202,22 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
 
   function mastered(): void {
     run.stop();
+    lapText.textContent = "";
     app.audio.effect("record");
     const whole = practice.from <= passagesToPractice[0]!.from && practice.to === last;
     const next = passagesToPractice.find((s) => s.from > practice.to);
-    panel.open("Passage réussi !", h("p", {}, `${whole ? "Le morceau entier" : barsText(practice)}, à la vraie vitesse, sans une faute.`),
-      h("div", { class: "modes" }, button("Jouer le morceau", () => app.show((a) => gameScreen(a, song, "jouer")), true),
+    const { follower } = run;
+    const how = !follower ? "à la vraie vitesse, sans une faute" : `d'une traite${follower.speed ? `, à ${percent(follower.speed)} de la vitesse` : ""}`;
+    // La suite, quand l'orchestre attendait : le même passage en rythme, à la vitesse que le joueur vient de tenir.
+    const alone = (): void => { setSpeed(Math.min(1, Math.max(SLOWEST, Math.round((follower!.speed ?? SLOW) / STEP) * STEP))); setWaits(false); };
+    panel.open("Passage réussi !", h("p", {}, `${whole ? "Le morceau entier" : barsText(practice)}, ${how}.`),
+      h("div", { class: "modes" }, follower ? button("Sans m'attendre", alone, true) : button("Jouer le morceau", () => app.show((a) => gameScreen(a, song, "jouer")), true),
         !!next && button("Passage suivant", () => { setBars(next); setSpeed(SLOW); restart(); }), button("Encore", () => restart()), button("Quitter", leave)));
   }
 
   function onFinish(): void {
     if (demo) return restart(false);
+    if (run.follower) return arrived(run.follower);
     const { pearls, newHat, tour, record, open } = finishRun(app, run, {
       again: () => restart(), listen: hearAgain, leave, play: (id) => void launcher.start(SONGS.find((s) => s.id === id)!, "jouer"),
       practise: (hard) => app.show((a) => gameScreen(a, song, "entrainer", hard)), setLatency: () => app.show(latencyScreen),
@@ -223,7 +246,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
     }, onProgress);
   }, () => `${plainName(song.title)}${song.lead ? "-en-duo" : ""}.wav`);
 
-  /** Changent la vitesse et le passage, et ce que l'atelier en montre. */
+  /** Changent la vitesse, le passage et l'attente, et ce que l'atelier en montre. */
+  let setWaits = (waits: boolean): void => { app.update({ waits }); };
   let setSpeed = (speed: number): void => { practice.speed = speed; };
   let setBars = ({ from, to }: Passage): void => { practice.from = from; practice.to = to; };
 
@@ -235,7 +259,8 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
     };
     const from = measures((v) => setBars({ from: v, to: Math.max(v, practice.to) }));
     const to = measures((v) => setBars({ from: Math.min(v, practice.from), to: v }));
-    const passages = passagesToPractice.map((s) => ({ s, el: h("button", { type: "button", class: "lien", onclick: (e) => {
+    const all = { name: "Tout", from: passagesToPractice[0]!.from, to: last };
+    const passages = [...passagesToPractice, ...(passagesToPractice.length > 1 ? [all] : [])].map((s) => ({ s, el: h("button", { type: "button", class: "lien", onclick: (e) => {
       (e.currentTarget as HTMLElement).blur();
       setBars(s);
       restart();
@@ -248,7 +273,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
       for (const { s, el: b } of passages) b.setAttribute("aria-current", String(s.from === bars.from && s.to === bars.to));
     };
     setBars(practice);
-    const speed = slider("Vitesse", practice.speed * 100, { min: 40, max: 100, step: 5 }, (v) => `${v} %`, (v) => { practice.speed = v / 100; });
+    const speed = slider("Vitesse", practice.speed * 100, { min: SLOWEST * 100, max: 100, step: STEP * 100 }, (v) => `${v} %`, (v) => { practice.speed = v / 100; });
     const cursor = speed.querySelector("input")!;
     cursor.addEventListener("change", () => restart());
     setSpeed = (v) => {
@@ -257,9 +282,18 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
     };
     const climb = toggle("Accélère", practice.climb, (on) => { practice.climb = on; });
     climb.title = `Après chaque tour sans faute, la vitesse monte de ${percent(CLIMB)}.`;
-    return h("div", { class: "atelier" }, speed,
+    const metronome = toggle("Métronome", practice.metronome, (on) => { practice.metronome = on; restart(); });
+    const wait = toggle("L'orchestre t'attend", app.settings.waits, (on) => { app.update({ waits: on }); showSpeed(); restart(); });
+    wait.title = "Tu joues une note, il avance jusqu'à la suivante. Il prend ton allure.";
+    wait.hidden = !canWait;
+    const waiting = wait.querySelector("input")!;
+    setWaits = (on) => { if (on !== waiting.checked) waiting.click(); };
+    // Quand l'orchestre prend l'allure du joueur, il n'y a plus de vitesse à régler.
+    const showSpeed = (): void => { for (const part of [speed, climb, metronome]) part.hidden = canWait && app.settings.waits; };
+    showSpeed();
+    return h("div", { class: "atelier" }, wait, speed,
       h("span", { class: "boucle" }, "Mesures ", h("label", {}, h("span", { class: "cache" }, "de"), from), " à ", h("label", {}, h("span", { class: "cache" }, "à"), to)), listenButton,
-      h("div", { class: "passages" }, ...passages.map((p) => p.el)), climb, toggle("Métronome", practice.metronome, (on) => { practice.metronome = on; restart(); }));
+      h("div", { class: "passages" }, ...passages.map((p) => p.el)), climb, metronome);
   }
 
   const el: HTMLElement = h("main", { class: `ecran jeu ${mode}` }, stage.canvas,
@@ -268,9 +302,9 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, passage?:
       ...(mode === "jouer" ? [h("div", { class: "compteurs" }, h("p", { class: "points" }, points),
         h("p", { class: "serie" }, multiplier, h("span", { class: "crans", aria: { hidden: "true" } }, ...pips))),
       h("div", { class: "ecoute" }, keepButton, h("button", { type: "button", class: "lien", onclick: () => backToResults() }, "Revenir au bilan"))]
-        : [practiceBar()])),
+        : [practiceBar(), lapText])),
     h("div", { class: "avancee", aria: { hidden: "true" } }, progress),
-    verdict, mode === "jouer" ? combo : lapText, stage.keys,
+    verdict, mode === "jouer" && combo, stage.keys,
     panel.el);
   let shownLevel = 1;
   let shownStreak = 0;

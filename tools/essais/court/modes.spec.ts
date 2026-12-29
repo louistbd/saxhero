@@ -1,4 +1,5 @@
-import { expect, lancer, mains, ouvrir, phase, robot, temps, test, tours } from "../aides";
+import type { Locator } from "@playwright/test";
+import { eleve, expect, lancer, mains, ouvrir, phase, robot, temps, test, tours } from "../aides";
 
 test("Apprendre n'avance pas sur une mauvaise note, et le vrai clavier fait avancer", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
@@ -67,6 +68,52 @@ test("S'entraîner garde la vitesse tant qu'il reste une faute, et dit combien",
   await expect(page.locator(".tour")).toHaveText("Une seule note ratée. On recommence !", { timeout: 15_000 });
   await expect(page.locator(".atelier output").first()).toHaveText("70 %");
   expect(await tours(page)).toBe(1);
+});
+
+test("S'entraîner : l'orchestre peut attendre, dit combien de fois il l'a fait, puis rend le tempo", async ({ page }) => {
+  await ouvrir(page);
+  await lancer(page, "entrainer");
+  const reglage = (nom: string): Locator => page.getByText(nom, { exact: true });
+  await expect(reglage("Vitesse")).toBeVisible();
+  await reglage("L'orchestre t'attend").click();
+  // Il prend l'allure du joueur : il n'y a plus de vitesse à régler.
+  for (const nom of ["Vitesse", "Accélère", "Métronome"]) await expect(reglage(nom)).toBeHidden();
+  await page.locator("select").nth(1).selectOption("2");
+  await page.evaluate(() => { window.verdicts = []; });
+  await eleve(page);
+  const attendue = (): Promise<number> => page.evaluate(() => window.saxhero.run().next);
+  // Deux notes, puis on cherche la troisième. Le jeu ne dit rien : elle n'est ni en retard, ni ratée.
+  for (const note of [1, 2]) {
+    await page.evaluate(() => window.eleve.poser(window.eleve.voulu()));
+    await expect.poll(attendue).toBe(note);
+  }
+  await page.waitForTimeout(2000);
+  expect(await attendue()).toBe(2);
+  expect(await page.evaluate(() => window.verdicts)).toEqual([]);
+  await page.evaluate(() => window.eleve.jouer(true));
+  await expect(page.locator(".tour")).toHaveText(/^L'orchestre t'a attendu (une|\d+) fois\.$/, { timeout: 15_000 });
+  // Au tour d'après, plus rien ne le fait attendre.
+  await expect(page.getByRole("heading", { name: "Passage réussi !" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".etiquette p")).toHaveText(/^Mesure 2, d'une traite, à \d+ % de la vitesse\.$/);
+  await page.getByRole("button", { name: "Sans m'attendre" }).click();
+  await expect(reglage("Vitesse")).toBeVisible();
+  expect(await page.evaluate(() => window.saxhero.run().options)).toMatchObject({ mode: "entrainer", loop: true, fromMeasure: 2, toMeasure: 2 });
+});
+
+test("S'entraîner retient que l'orchestre attend, mais pas quand il fait écouter, ni là où il joue seul", async ({ page }) => {
+  await ouvrir(page, { reglages: { waits: true } });
+  await lancer(page, "entrainer");
+  const mode = (): Promise<string> => page.evaluate(() => window.saxhero.run().options.mode);
+  expect(await mode()).toBe("apprendre");
+  await page.getByRole("button", { name: "Écouter" }).click();
+  expect(await mode()).toBe("entrainer");
+  await page.getByRole("button", { name: "À moi de jouer" }).click();
+  expect(await mode()).toBe("apprendre");
+  // L'introduction : une mesure sans note.
+  await page.locator("select").nth(0).selectOption("1");
+  await page.locator("select").nth(1).selectOption("1");
+  expect(await mode()).toBe("entrainer");
+  expect(await phase(page)).toBe("joue");
 });
 
 test("S'entraîner : la vitesse choisie change vraiment le tempo", async ({ page }) => {
