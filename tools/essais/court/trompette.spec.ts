@@ -89,7 +89,7 @@ test("tablature de trompette : 31 notes, leurs pistons, et on les essaie", async
   await expect(page.locator(".note")).toHaveCount(31);
   await page.getByRole("button", { name: "ré médium" }).click();
   await expect(page.locator(".doigte-choix").first().locator(".baisse")).toHaveText(["1"]);
-  await expect(page.locator(".fiche-note")).toContainText("Son réel : do.");
+  await expect(page.locator(".fiche")).toContainText("Son réel : do.");
   await tenir(page, "KeyJ", "KeyS");
   await expect(page.locator(".note-jouee")).toHaveText("Tu joues si♭ médium.");
   await lever(page, "KeyS");
