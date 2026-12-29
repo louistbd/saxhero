@@ -72,6 +72,11 @@ Trop facile ? En pause ou au bilan, « à l'oreille » cache les notes : il ne r
 
 Huit phrases sur douze te donnent un chapeau : le casque de studio.
 
+## Le riff
+
+Dans « Jeu libre », choisis un orchestre, joue une petite phrase, puis appuie sur Entrée : l'orchestre la remet en rythme et la répète en
+boucle. À toi de jouer par-dessus. Change de son et ajoute un autre riff : il y a de la place pour quatre. Retour arrière enlève le dernier.
+
 ## En duo
 
 Un interrupteur sur chaque morceau, à l'accueil. L'autre musicien joue la mélodie, et toi tu l'accompagnes avec la deuxième voix :

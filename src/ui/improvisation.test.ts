@@ -4,9 +4,11 @@ import { fingering } from "../core/keys";
 import { compileScore, makeTimeline } from "../core/notation";
 import { JAMS } from "../songs/jams";
 import { createImprovisation, LONGEST } from "./improvisation";
+import type { Layer } from "./riffs";
 
 const timeline = makeTimeline(compileScore(JAMS[0]!.song), 1);
 const TURN = timeline.duration;
+const BAR = TURN / timeline.score.measures.length;
 
 function studio() {
   const bands: BandRequest[] = [];
@@ -98,6 +100,34 @@ describe("une improvisation à réécouter", () => {
     play(impro, 1, 2, 3, 4, 5);
     impro.play();
     expect(takes[1]!.sounds.filter((s) => s.breath)).toHaveLength(5);
+  });
+  it("rejoue aussi les riffs qui tournaient, de leur entrée à leur départ, et les met dans le fichier", async () => {
+    const { audio, takes, files, stopped } = studio();
+    const impro = createImprovisation(audio);
+    const riff = { bars: 1, period: BAR, start: 0, notes: [{ midi: 60, at: 0, long: 0.3, legato: false }] };
+    const history: Layer[] = [{ riff, voice: "tenor", behind: -0.35, from: 2.5 * BAR, to: 6.5 * BAR }];
+    impro.begin(timeline, history);
+    expect(impro.sounds).toEqual([]);
+    play(impro, BAR, 3 * BAR, 5 * BAR);
+    // Celui-ci entre en cours de route, et tourne encore à la fin.
+    history.push({ riff, voice: "alto", behind: 0.35, from: 9.5 * BAR, to: Infinity });
+    play(impro, 11 * BAR);
+    expect(impro.sounds).toHaveLength(8);
+    const others = (all: readonly TakeRequest[]): unknown[] => all.slice(1).map((t) => [t.voice, t.behind, t.sounds.filter((s) => s.breath).map((s) => Math.round((s.at / BAR) * 100) / 100)]);
+    // Il sonne encore un peu après la dernière note, comme l'orchestre.
+    const both = [["tenor", -0.35, [3, 4, 5, 6]], ["alto", 0.35, [10, 11, 12]]];
+    impro.play();
+    expect(others(takes)).toEqual(both);
+    expect(new Set(takes.map((t) => t.zero)).size).toBe(1);
+    impro.stop();
+    expect(stopped()).toBe(4);
+    await impro.keep(() => {});
+    expect(others(files[0]!.takes)).toEqual(both);
+    // Une autre improvisation, sans riff.
+    impro.begin(timeline);
+    play(impro, 1, 2, 3, 4);
+    impro.play();
+    expect(takes).toHaveLength(4);
   });
   it("n'enregistre pas pendant la réécoute", () => {
     const { audio, takes } = studio();

@@ -211,6 +211,20 @@ aussitôt, de mémoire. Douze phrases, de deux à neuf notes. C'est ainsi que le
   qui avance par petits pas, un motif qui revient, une fin posée sur l'accord. Aucune n'est prise dans un morceau existant.
 - Au micro, on répond avec son vrai instrument. La partie se réécoute et se garde comme les autres.
 
+## Le riff
+
+Dans le jeu libre, avec un orchestre. Le joueur invente une petite phrase et appuie sur Entrée : l'orchestre la répète en boucle, et il joue
+par-dessus. C'est ce que fait une section de cuivres derrière un soliste.
+
+- Le riff, c'est la dernière phrase jouée : une mesure de silence la sépare de ce qui précède. Il entre tout de suite, à sa place dans la mesure.
+- Le jeu remet ses notes sur les temps, avec le balancement de l'orchestre (`src/core/riff.ts`). Un tour dure une, deux ou quatre mesures : ce
+  que demande la phrase, plus le silence qu'on laisse avant d'appuyer.
+- Quatre au plus. Chacun garde le son choisi quand on l'a joué, et sa place, à gauche ou à droite. Le joueur reste au milieu et devant : à force
+  égale, 5 dB au-dessus d'un riff, un peu plus de 2 dB au-dessus de quatre.
+- « Enlever », ou Retour arrière, retire le dernier. Changer d'orchestre les retire tous : ils vont avec son allure et ses accords.
+- « Réécouter » et « Garder le son » les font entendre aussi. Au micro, tout marche pareil.
+- Si le joueur a choisi Entrée ou Retour arrière pour jouer, ces touches ne commandent plus rien : il lui reste les deux boutons.
+
 ## Improviser
 
 Sur chaque morceau du jeu. Son orchestre joue le morceau entier, une fois, de l'introduction à la fin ; la page est blanche, et ce que joue

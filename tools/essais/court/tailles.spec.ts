@@ -52,6 +52,12 @@ for (const instrument of ["sax", "trompette"] as const)
           expect(await caches(page), `rien n'est posé sur l'instrument : ${note}`).toEqual([]);
         }
       }
+      if (ecran === "Jeu libre") {
+        // La plus longue grille : seize mesures.
+        await page.getByRole("button", { name: "Manouche", exact: true }).click();
+        await expect(page.locator(".accords .ici")).toHaveCount(1);
+        await expect.poll(() => coupes(page), "avec un orchestre").toEqual([]);
+      }
       await page.getByRole("button", { name: "Retour" }).click();
       await expect(page.locator(".morceaux")).toBeVisible();
     }

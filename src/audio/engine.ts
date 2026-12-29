@@ -183,6 +183,11 @@ function withinReach<T extends { readonly midi: number }>(notes: readonly T[], {
 
 const voiceOf = (id: string | undefined): SaxVoice | undefined => Object.values(VOICES).flat().find((v) => v.id === id);
 
+/** Un musicien derrière le joueur : assez fort pour qu'on suive ses notes, assez bas pour lui laisser la place. */
+const BEHIND = 0.55;
+/** La place de celui qui joue une prise. */
+const windOf = (out: ReturnType<Studio["openBand"]>, { voice, behind }: TakeRequest): AudioNode => out.wind(voiceOf(voice), behind, behind === undefined ? 1 : BEHIND);
+
 /** Tout ce que rejoue une prise, daté en secondes du contexte. */
 function planTake(studio: Studio, { sounds, zero, voice }: TakeRequest, out: AudioNode): Planned[] {
   const line = studio.openLine(out, voiceOf(voice));
@@ -256,7 +261,7 @@ export function createAudioEngine(): AudioEngine {
     fade.gain.linearRampToValueAtTime(0, seconds);
     fade.connect(offline.destination);
     const twin = studio.twin(offline, fade);
-    const plan = [...bands.flatMap((r) => planBand(twin, r, twin.openBand())), ...takes.flatMap((t) => planTake(twin, t, twin.openBand().wind(voiceOf(t.voice)))),
+    const plan = [...bands.flatMap((r) => planBand(twin, r, twin.openBand())), ...takes.flatMap((t) => planTake(twin, t, windOf(twin.openBand(), t))),
       ...effects.map(({ name, at }): Planned => ({ at, play: (when) => twin.effect(name, when) }))]
       .filter((p) => p.at < seconds).sort((a, b) => a.at - b.at);
     let next = 0;
@@ -323,7 +328,7 @@ export function createAudioEngine(): AudioEngine {
         },
       };
     },
-    startTake: (take) => start((out) => planTake(studio, take, out.wind(voiceOf(take.voice)))),
+    startTake: (take) => start((out) => planTake(studio, take, windOf(out, take))),
     render,
     recordTake: async (o, onProgress) => new Blob([wav(await render(o, ctx.sampleRate, onProgress), ctx.sampleRate, PEAK)], { type: "audio/wav" }),
     openMicrophone: (id) => openMicrophone(ctx, id),

@@ -153,22 +153,29 @@ function lateness(ticks: readonly number[], swing: number, sigma: number): numbe
   return gaps[Math.floor(gaps.length / 2)] ?? 0;
 }
 
-/** `human` : écart habituel de celui qui joue, en secondes. */
-export function writeDown(played: readonly Played[], { bpm, swing }: Tempo, human = HUMAN): TuneNote[] {
+/**
+ * Met chaque note à sa place, en tics, et enlève le retard régulier des doigts. Celles de passage, et celles qui n'ont pas de place, s'en vont.
+ * `human` : écart habituel de celui qui joue, en secondes.
+ */
+export function settle(played: readonly Played[], { bpm, swing }: Tempo, human = HUMAN): (Played & { readonly tick: number })[] {
   /** Tics par seconde. */
   const second = (bpm / 60) * TICKS;
   const notes = tidy(played, Math.min(0.075, 12 / bpm)).sort((a, b) => a.start - b.start);
   const starts = notes.map((n) => n.start * second);
   const late = lateness(starts, swing, human * second);
   const slots = place(starts.map((t) => t - late), swing, human * second);
-  const kept = notes.flatMap((n, i) => (slots[i] === undefined ? [] : [{ midi: n.midi, tick: slots[i]!, start: n.start, end: n.end }]));
+  return notes.flatMap((n, i) => (slots[i] === undefined ? [] : [{ ...n, start: n.start - late / second, end: n.end - late / second, tick: slots[i]! }]));
+}
+
+export function writeDown(played: readonly Played[], { bpm, swing }: Tempo, human = HUMAN): TuneNote[] {
+  const kept = settle(played, { bpm, swing }, human);
   return kept.map(({ midi, tick, end }, i) => {
     const next = kept[i + 1];
     const room = next ? next.tick - tick : Infinity;
     // Un petit trou, ou une note détachée dans son temps : elle va jusqu'à la suivante. Sinon, elle s'arrête sur un temps.
     if (next && (room <= TICKS || next.start - end < Math.max(0.12, 15 / bpm))) return { midi, tick, ticks: room };
     const first = (Math.floor(tick / TICKS) + 1) * TICKS;
-    const stop = Math.max(first, Math.round((end * second - late) / TICKS) * TICKS);
+    const stop = Math.max(first, Math.round(end * (bpm / 60)) * TICKS);
     return { midi, tick, ticks: Math.min(room, stop - tick) };
   });
 }

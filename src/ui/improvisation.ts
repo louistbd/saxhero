@@ -1,9 +1,11 @@
 /** Ce qu'on vient d'improviser au jeu libre : enregistré au fil de l'eau, à réécouter avec le même orchestre, ou à garder en fichier. */
-import type { AudioEngine, BandHandle, BandRequest } from "../audio/types";
+import type { AudioEngine, BandHandle, BandRequest, TakeRequest } from "../audio/types";
 import type { Fingering } from "../core/keys";
 import type { Timeline } from "../core/notation";
+import { riffSounds } from "../core/riff";
 import type { Sounding } from "../core/soloist";
-import { recentPart, soundsBetween, Tape, type Take, type TakeHands } from "../core/take";
+import { recentPart, soundsBetween, Tape, type Take, type TakeHands, type TakeSound } from "../core/take";
+import type { Layer } from "./riffs";
 
 /** Ce qu'on réécoute au plus, en secondes. Plus long, on garde la fin. */
 export const LONGEST = 150;
@@ -23,8 +25,13 @@ export interface Shown {
   readonly measure: number;
 }
 export interface Improvisation {
-  /** On repart de zéro. `turn` : ce que l'orchestre joue à chaque tour, s'il est là. Les heures se comptent alors depuis son premier temps. */
-  begin(turn: Timeline | undefined): void;
+  /**
+   * On repart de zéro. `turn` : ce que l'orchestre joue à chaque tour, s'il est là. Les heures se comptent alors depuis son premier temps.
+   * `riffs` : ceux du joueur, qui tournent avec lui ; la liste continue de se remplir.
+   */
+  begin(turn: Timeline | undefined, riffs?: readonly Layer[]): void;
+  /** Ce qu'on a entendu du joueur depuis. */
+  readonly sounds: readonly TakeSound[];
   sound(at: number, sounding: Sounding): void;
   hands(at: number, hands: Omit<TakeHands, "at">): void;
   /** Il y a de quoi réécouter. */
@@ -38,8 +45,8 @@ export interface Improvisation {
 }
 
 export function createImprovisation(audio: Pick<AudioEngine, "clock" | "heard" | "startBand" | "startTake" | "recordTake">): Improvisation {
-  interface Recorded { readonly tape: Tape; readonly turn: Timeline | undefined }
-  let recording: Recorded = { tape: new Tape(), turn: undefined };
+  interface Recorded { readonly tape: Tape; readonly turn: Timeline | undefined; readonly riffs: readonly Layer[] }
+  let recording: Recorded = { tape: new Tape(), turn: undefined, riffs: [] };
   /** La dernière qui valait la peine : elle reste tant que la suivante n'a rien donné. */
   let kept: Recorded | undefined;
   let playback: { readonly take: Take; readonly turn: Timeline | undefined; readonly zero: number; readonly to: number; readonly handles: readonly BandHandle[] } | undefined;
@@ -47,11 +54,11 @@ export function createImprovisation(audio: Pick<AudioEngine, "clock" | "heard" |
   const worth = ({ tape }: Recorded): boolean => tape.take.sounds.filter((s) => s.breath).length >= FEWEST;
   const best = (): Recorded | undefined => (worth(recording) ? recording : kept);
 
-  /** Les orchestres et les notes à jouer. `at` : l'heure où tout commence. */
-  function parts(at: number): { bands: BandRequest[]; sounds: ReturnType<typeof soundsBetween>; zero: number; take: Take; turn: Timeline | undefined; from: number; to: number } | undefined {
+  /** Les orchestres et les musiciens : le joueur d'abord, puis ses riffs. `at` : l'heure où tout commence. */
+  function parts(at: number): { bands: BandRequest[]; takes: TakeRequest[]; zero: number; take: Take; turn: Timeline | undefined; from: number; to: number } | undefined {
     const chosen = best();
     if (!chosen) return undefined;
-    const { tape: { take }, turn } = chosen;
+    const { tape: { take }, turn, riffs } = chosen;
     const part = recentPart(take.sounds, LONGEST, turn?.duration);
     if (!part) return undefined;
     const { from, to } = part;
@@ -59,7 +66,8 @@ export function createImprovisation(audio: Pick<AudioEngine, "clock" | "heard" |
     const bands: BandRequest[] = [];
     if (turn) for (let k = Math.round(from / turn.duration); k * turn.duration < to; k++)
       bands.push({ timeline: turn, fromTick: 0, toTick: turn.score.ticks, startAt: zero + k * turn.duration, countInBeats: 0, melody: false, metronome: false });
-    return { bands, sounds: soundsBetween(take.sounds, from, to), zero, take, turn, from, to };
+    const loops = riffs.map((l): TakeRequest => ({ sounds: riffSounds(l.riff, Math.max(from, l.from), Math.min(to + AFTER, l.to)), zero, voice: l.voice, behind: l.behind }));
+    return { bands, takes: [{ sounds: soundsBetween(take.sounds, from, to), zero }, ...loops.filter((l) => l.sounds.length)], zero, take, turn, from, to };
   }
 
   function stop(): void {
@@ -69,11 +77,12 @@ export function createImprovisation(audio: Pick<AudioEngine, "clock" | "heard" |
 
   return {
     stop,
-    begin(turn) {
+    begin(turn, riffs = []) {
       stop();
       kept = best();
-      recording = { tape: new Tape(), turn };
+      recording = { tape: new Tape(), turn, riffs };
     },
+    get sounds() { return recording.tape.take.sounds; },
     sound: (at, sounding) => { if (!playback) recording.tape.sound(at, sounding); },
     hands: (at, hands) => { if (!playback) recording.tape.hands(at, hands); },
     get ready() { return best() !== undefined; },
@@ -81,12 +90,12 @@ export function createImprovisation(audio: Pick<AudioEngine, "clock" | "heard" |
     play() {
       stop();
       const p = parts(audio.clock());
-      if (p) playback = { take: p.take, turn: p.turn, zero: p.zero, to: p.to, handles: [...p.bands.map((b) => audio.startBand(b)), audio.startTake({ sounds: p.sounds, zero: p.zero })] };
+      if (p) playback = { take: p.take, turn: p.turn, zero: p.zero, to: p.to, handles: [...p.bands.map((b) => audio.startBand(b)), ...p.takes.map((t) => audio.startTake(t))] };
     },
     async keep(onProgress) {
       const p = parts(0);
       if (!p) throw new Error("Rien à garder");
-      return audio.recordTake({ bands: p.bands, takes: [{ sounds: p.sounds, zero: p.zero }], seconds: BEFORE + p.to - p.from + AFTER }, onProgress);
+      return audio.recordTake({ bands: p.bands, takes: p.takes, seconds: BEFORE + p.to - p.from + AFTER }, onProgress);
     },
     shown() {
       if (!playback) return undefined;

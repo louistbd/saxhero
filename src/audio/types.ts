@@ -28,6 +28,8 @@ export interface TakeRequest {
   readonly zero: number;
   /** Un autre musicien, avec une voix déjà chargée (`loadVoice`) : il joue les notes écrites du joueur, à la même hauteur que lui. */
   readonly voice?: string;
+  /** Il joue derrière le joueur, un peu moins fort, de gauche (−1) à droite (1). */
+  readonly behind?: number;
 }
 
 /** Un son à calculer sans le faire entendre. Toutes les heures sont en secondes du fichier : `startAt` des orchestres, `zero` des prises. */

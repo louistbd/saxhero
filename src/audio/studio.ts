@@ -434,10 +434,11 @@ export class Studio {
   }
 
   /** Sortie d'une reprise d'orchestre : la couper n'arrête qu'elle. `voice` : qui joue la mélodie, le joueur sinon. */
-  openBand(): { readonly band: GainNode; readonly music: GainNode; readonly clicks: GainNode; wind(voice?: SaxVoice, pan?: number): GainNode; close(): void } {
+  openBand(): { readonly band: GainNode; readonly music: GainNode; readonly clicks: GainNode; wind(voice?: SaxVoice, pan?: number, level?: number): GainNode; close(): void } {
     const open: GainNode[] = [];
-    const to = (place: AudioNode): GainNode => {
+    const to = (place: AudioNode, level = 1): GainNode => {
       const gain = this.ctx.createGain();
+      gain.gain.value = level;
       gain.connect(place);
       open.push(gain);
       return gain;
@@ -445,10 +446,10 @@ export class Studio {
     return {
       band: to(this.#band), music: to(this.#music), clicks: to(this.#clicks),
       // Un instrument à vent : celui du joueur, ou celui d'un autre musicien.
-      wind: (voice = this.#timbre, pan = 0) => to(this.#place(this.#player(voice).input, pan)),
+      wind: (voice = this.#timbre, pan = 0, level = 1) => to(this.#place(this.#player(voice).input, pan), level),
       close: () => {
         for (const g of open) {
-          g.gain.setValueAtTime(1, this.ctx.currentTime);
+          g.gain.setValueAtTime(g.gain.value, this.ctx.currentTime);
           g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.012);
         }
       },

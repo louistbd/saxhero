@@ -1,5 +1,6 @@
 /** Jeu libre : le clavier devient un saxophone ou une trompette, ou on joue du sien ; seul, ou avec l'orchestre qui tourne. Ni morceau, ni score, ni fausse note. */
 import { parseChords } from "../core/notation";
+import { riffOf, type Riff } from "../core/riff";
 import { frenchName, frenchNameOfMidi, parsePitch, pitchToMidi } from "../core/pitch";
 import { scaleFor } from "../core/transpose";
 import { actionLabel, codeLabel, currentLayout, type Action } from "../input/bindings";
@@ -13,6 +14,7 @@ import { homeScreen } from "./home";
 import { createLobby } from "./lobby";
 import { createImprovisation } from "./improvisation";
 import { handsOf, keepSoundButton, keycap, toggle, voicePicker } from "./parts";
+import { createRiffs, MOST } from "./riffs";
 import { write } from "./still";
 import { themeNamed, wear } from "./themes";
 
@@ -20,9 +22,11 @@ import { themeNamed, wear } from "./themes";
 const chordName = (symbol: string, transposition: number): string =>
   `${frenchNameOfMidi(parseChords(symbol).root - transposition)}\u00a0${symbol.replace(/^[A-G][#b]?/, "")}`.trim();
 
-/** La feuille de l'orchestre : la grille, et les notes qui vont avec. */
-function createSheet(app: App): { readonly el: HTMLElement; show(jam: Jam | undefined): void; draw(measure: number, sounding: number | undefined): void } {
+const ADVICE = "Ces notes sonnent bien du début à la fin. Joue-les dans l'ordre que tu veux.";
+/** La feuille de l'orchestre : la grille, et les notes qui vont avec. `say` : une phrase entre les deux, à la place du conseil. */
+function createSheet(app: App): { readonly el: HTMLElement; show(jam: Jam | undefined): void; say(text?: string): void; draw(measure: number, sounding: number | undefined): void } {
   const el = h("section", { class: "grille", hidden: true, aria: { label: "Grille de l'orchestre" } });
+  const line = h("p", { aria: { live: "polite" } }, ADVICE);
   let bars: HTMLElement[] = [];
   let notes: { readonly name: number; readonly el: HTMLElement }[] = [];
   return {
@@ -36,10 +40,9 @@ function createSheet(app: App): { readonly el: HTMLElement; show(jam: Jam | unde
         const keys = handsOf(app.fingering(midi)).flat().map((k) => keycap(app.labels.get(k) ?? "?"));
         return { name: midi % 12, el: h("li", {}, h("strong", {}, frenchName(parsePitch(text))), !app.real && h("span", {}, ...keys)) };
       });
-      el.replaceChildren(h("ol", { class: "accords" }, ...bars),
-        h("p", {}, "Ces notes sonnent bien du début à la fin. Joue-les dans l'ordre que tu veux."),
-        h("ul", { class: "bonnes-notes" }, ...notes.map((n) => n.el)));
+      el.replaceChildren(h("ol", { class: "accords" }, ...bars), line, h("ul", { class: "bonnes-notes" }, ...notes.map((n) => n.el)));
     },
+    say: (text = ADVICE) => { line.textContent = text; },
     draw(measure, sounding) {
       bars.forEach((bar, i) => bar.classList.toggle("ici", measure >= 0 && i === measure % bars.length));
       for (const n of notes) n.el.classList.toggle("jouee", sounding !== undefined && sounding % 12 === n.name);
@@ -54,6 +57,7 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
   const station = createStation(app);
   const backing = createBacking(app.audio);
   const impro = createImprovisation(app.audio);
+  const riffs = createRiffs(app.audio, backing.since);
   /** L'instant où le joueur a joué ça, depuis le premier temps de l'orchestre s'il est là. */
   const since = (at: number): number => { const t = app.audio.heardAt(at) - app.latency; return backing.turn ? backing.since(t) : t; };
   const sounding = freePlay(app, { sound: (at, heard) => impro.sound(since(at), heard) });
@@ -77,8 +81,11 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
     return b;
   });
   function choose(next: Jam | undefined): void {
+    // Un riff va avec son orchestre : même allure, mêmes accords.
+    if (next !== jam) riffs.clear();
     jam = next;
     halt();
+    showRiffs();
     wanted++;
     rule.textContent = RULE;
     sheet.show(jam);
@@ -89,11 +96,14 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
       await app.audio.unlock();
       if (!(await app.loading) || jam !== next || !el.isConnected) return;
       backing.start(jam!.song);
-      impro.begin(backing.turn);
+      riffs.restart();
+      impro.begin(backing.turn, riffs.history);
+      looped = -Infinity;
     })();
   }
   /** Plus rien ne joue ; ce qui a été improvisé reste à réécouter. */
   function halt(): void {
+    riffs.stop();
     backing.stop();
     impro.begin(undefined);
   }
@@ -105,14 +115,52 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
     listening = !impro.playing;
     // L'orchestre repart de son premier temps, pour une nouvelle improvisation.
     if (!listening) return choose(jam);
+    riffs.stop();
     backing.stop();
     impro.play();
   }
   let listening = false;
 
+  /** Les touches des riffs, si le joueur ne s'en sert pas pour jouer. */
+  const [ENTER, BACK] = ["Enter", "Backspace"].map((code) => (!app.real && app.fingers.isBound(code) ? undefined : code));
+  const riffRule = `Joue une phrase, puis ${ENTER ? codeLabel(ENTER) : "clique ici"} : l'orchestre la répète.`;
+  /** Quand on a demandé le dernier riff : ce qui a commencé avant n'est plus à reprendre. */
+  let looped = -Infinity;
+  const count = h("span", { class: "combien", hidden: true });
+  const riffButton = h("button", { type: "button", class: "mode vers-riff", onclick: () => { riffButton.blur(); loop(); } }, h("b", {}, "Le riff", count), h("small", {}, riffRule));
+  const dropButton = h("button", { type: "button", class: "lien enlever", hidden: true, onclick: () => { dropButton.blur(); drop(); } }, "Enlever");
+  const rhythm = ({ bars }: Riff): string => (bars === 1 ? "à chaque mesure" : `toutes les ${bars} mesures`);
+  function showRiffs(): void {
+    const { length } = riffs.layers;
+    count.hidden = dropButton.hidden = length === 0;
+    count.textContent = `${length} sur ${MOST}`;
+    sheet.say();
+  }
+  /** L'orchestre reprend la dernière phrase du joueur. */
+  function loop(): void {
+    if (!jam) return choose(JAMS[0]);
+    if (listening) return;
+    if (riffs.layers.length === MOST) return sheet.say(`${MOST} riffs tournent déjà : enlèves-en un pour en ajouter un autre.`);
+    const now = since(performance.now());
+    const riff = backing.turn && riffOf(impro.sounds, now, jam.song, looped);
+    if (!riff) return sheet.say(`${riffs.layers.length ? "Joue une autre phrase" : "Joue d'abord une phrase"}, puis ${ENTER ? codeLabel(ENTER) : "clique"} : l'orchestre la répétera.`);
+    looped = now;
+    riffs.add(riff, app.voice.id);
+    showRiffs();
+    sheet.say(`Ton riff revient ${rhythm(riff)}. Joue par-dessus !`);
+  }
+  function drop(): void {
+    riffs.remove();
+    showRiffs();
+  }
+
   // On compare les sons en jouant : les flèches changent de son sans lâcher la note. Haut et bas : l'orchestre.
   const voice = voicePicker(app);
   app.onKey((e, down) => {
+    if ((e.code === ENTER || e.code === BACK) && !(e.target instanceof HTMLButtonElement)) {
+      if (down && !e.repeat) (e.code === ENTER ? loop : drop)();
+      return true;
+    }
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.code];
     if (!step || (app.real && /Left|Right/.test(e.code))) return false;
     if (down && !e.repeat) {
@@ -160,7 +208,7 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
     h("section", { class: "libre-note" },
       h("div", { class: "orchestres", role: "group", aria: { label: "Orchestre" } }, ...orchestras),
       sheet.el, h("p", { class: "note-jouee", aria: { live: "off" } }, name, register), hint),
-    h("section", { class: "poste" }, station.el, echoButton,
+    h("section", { class: "poste" }, station.el, h("div", { class: "jeux" }, h("div", { class: "riff" }, riffButton, dropButton), echoButton),
       !app.real && h("div", { class: "disposition" }, layoutName, layoutButton,
         app.instrument === "sax" && toggle("Souffle automatique", app.settings.autoBreath, (on) => app.update({ autoBreath: on })))));
   choose(first);
@@ -181,9 +229,10 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
     el.classList.toggle("souffle", blows);
     write(hint, app.soundFailed ? "Les sons n'ont pas pu être chargés. Vérifie ta connexion, puis recharge la page."
       : app.loaded < 1 ? `Les sons arrivent : ${Math.round(app.loaded * 100)} %` : jam ? "" : explain());
+    riffs.frame();
     station.draw({ pressed: mine ? keys : again.keys, blowing: mine ? breath > 0 : again.blowing }, mine ? undefined : pitch);
     sheet.draw(again?.measure ?? backing.measure(), blows ? pitch : undefined);
     lobby.draw({ song: jam?.decor ?? "facettes", bpm: jam?.song.bpm ?? 100, at: 0.8, size: app.instrument === "sax" ? 0.74 : 0.62, act: blows ? "joue" : "attente" });
   });
-  return { el, destroy: () => { stop(); backing.stop(); impro.stop(); lobby.destroy(); station.destroy(); } };
+  return { el, destroy: () => { stop(); riffs.clear(); backing.stop(); impro.stop(); lobby.destroy(); station.destroy(); } };
 }

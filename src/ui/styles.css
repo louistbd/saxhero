@@ -496,9 +496,23 @@ progress::-moz-progress-bar { background: var(--or); }
 /* Au micro, le nom de la note est sur l'accordeur. */
 .libre.vrai .note-jouee { display: none; }
 .libre .poste { padding-right: 0; }
-.vers-echo { flex: 0 1 11.4rem; background: var(--or); font-size: 1.7rem; }
-/* Petit écran : le bouton reste à droite des touches, quitte à dépasser un peu devant le canard. */
-@media (max-width: 1200px) { .libre .poste { margin-right: -4.5rem; } .vers-echo { flex: none; font-size: 1.3rem; } .vers-echo small { display: none; } }
+/* Ce qu'on peut faire avec l'orchestre : à droite des touches, aussi large que la place le permet. */
+.jeux { flex: 1 1 11.4rem; max-width: 13.4rem; display: grid; gap: .9rem; }
+.jeux .mode { width: 100%; font-size: 1.7rem; }
+.vers-echo { background: var(--or); }
+.riff { position: relative; }
+/* Combien tournent : une pastille posée sur le coin de la carte, pour laisser toute la ligne au titre. */
+.combien { position: absolute; top: -.7rem; right: -.7rem; padding: .1rem .5rem; border: .16rem solid var(--encre); border-radius: .8rem; background: #9BEBBD; color: var(--encre); font: 700 1rem/1.2 "Baloo 2", "Sax Hero Signes"; }
+.enlever { position: absolute; right: -1rem; bottom: -.3rem; }
+/* Petit écran : les boutons restent à droite des touches, quitte à dépasser un peu devant le canard. */
+@media (max-width: 1200px) {
+  .libre .poste { margin-right: -4.5rem; }
+  .jeux { flex: none; align-self: flex-start; }
+  .jeux .mode { font-size: 1.3rem; }
+  .jeux small, .combien { display: none; }
+  .riff { display: grid; gap: .5rem; }
+  .enlever { position: static; padding-inline: 0; }
+}
 /* L'orchestre du jeu libre : une grille comme en ont les musiciens, noire sur blanc, et la mesure en cours en jaune. */
 .orchestres { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .8rem; -webkit-text-stroke: 0; }
 .orchestres .mode { padding: .35rem .75rem; font-size: .95rem; }
