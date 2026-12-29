@@ -429,8 +429,8 @@ export class Studio {
   #effect(name: EffectName): AudioBuffer {
     return this.#make(`effet-${name}`, () => effect(name, this.ctx.sampleRate));
   }
-  effect(name: EffectName): void {
-    this.#shot(this.#effect(name), this.ctx.currentTime, 1, this.#effects);
+  effect(name: EffectName, at = this.ctx.currentTime): AudioBufferSourceNode {
+    return this.#shot(this.#effect(name), at, 1, this.#effects);
   }
 
   /** Sortie d'une reprise d'orchestre : la couper n'arrête qu'elle. `voice` : qui joue la mélodie, le joueur sinon. */

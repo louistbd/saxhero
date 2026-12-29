@@ -2,7 +2,7 @@
  * Une partie en cours : relie l'horloge audio, l'accompagnement, les gestes et le jugement.
  * Ne touche ni au DOM ni au Canvas. Le temps vient toujours du moteur audio.
  */
-import type { AudioEngine, BandHandle, WaitingHandle } from "../audio/types";
+import type { AudioEngine, BandHandle, Recording, WaitingHandle } from "../audio/types";
 import { Follower } from "../core/follower";
 import { instrumentOf, usualFingering, type Instrument } from "../core/instruments";
 import { around } from "../core/fullKeyboard";
@@ -66,8 +66,9 @@ const ANNOUNCE = 1.2;
 const LEAD = 0.15;
 /** À la réécoute, sans décompte : la place d'une première note jouée en avance. */
 const EARLY = 0.2;
-/** Après la dernière mesure, le temps que tout s'éteigne. */
-const TAIL = 1.2;
+/** Après la dernière mesure, le temps que tout s'éteigne : à l'écran, puis dans un fichier. */
+export const TAIL = 1.2;
+export const RING = 2.5;
 /** Apprendre : après la dernière note d'une phrase, on laisse jouer l'orchestre au plus ce temps. */
 const LAST = 1.2;
 /** Trompette : les pistons ne bougent jamais tous ensemble. On attend ce temps avant de faire entendre une note qui n'est pas la bonne. */
@@ -161,6 +162,15 @@ export class Run {
   /** Tout ce que le joueur a fait depuis le début, ou depuis le début du tour. À la réécoute, c'est ce qu'on réécoute. */
   get take(): Take {
     return this.options.replay ?? this.#tape.take;
+  }
+
+  /** La partie et son orchestre, pour en faire un fichier. `startAt` : l'heure du premier temps dans ce fichier. */
+  recording(startAt: number): Recording {
+    const { timeline, take } = this;
+    return {
+      bands: [{ timeline, fromTick: 0, toTick: timeline.score.ticks, startAt, countInBeats: 0, melody: false, metronome: false }],
+      takes: [{ sounds: soundsBetween(take.sounds, -startAt, timeline.duration + 1), zero: startAt }], seconds: startAt + timeline.duration + RING,
+    };
   }
 
   get noteCount(): number {

@@ -1,5 +1,5 @@
 /** Pour les essais : le moteur de son, sans son. */
-import type { AudioEngine, BandRequest, TakeRequest } from "../audio/types";
+import type { AudioEngine, BandRequest, Recording, TakeRequest } from "../audio/types";
 import type { PlayerState } from "../core/judge";
 import type { Timeline } from "../core/notation";
 
@@ -9,14 +9,14 @@ export interface FakeAudio extends AudioEngine {
   takes: TakeRequest[];
   /** Les orchestres qui attendent : ce qu'on leur a demandé, et comment ils se sont arrêtés. */
   waiting: { readonly timeline: Timeline; readonly goes: { readonly at: number; readonly from: number; readonly to: number; readonly pace: number }[]; ended: "net" | "en douceur" | undefined }[];
-  files: Parameters<AudioEngine["recordTake"]>[0][];
+  files: Recording[];
   stopped: number;
   played: PlayerState[];
 }
 /** Faux moteur : une horloge qu'on avance à la main, avec 40 ms de latence de sortie. */
 export function fakeAudio(): FakeAudio {
   const a = {
-    now: 10, bands: [] as BandRequest[], takes: [] as TakeRequest[], waiting: [] as FakeAudio["waiting"], files: [] as Parameters<AudioEngine["recordTake"]>[0][], stopped: 0, played: [] as PlayerState[],
+    now: 10, bands: [] as BandRequest[], takes: [] as TakeRequest[], waiting: [] as FakeAudio["waiting"], files: [] as Recording[], stopped: 0, played: [] as PlayerState[],
     music: undefined, openMusic: async () => {}, load: async () => {}, unlock: async () => {},
     clock: () => a.now,
     heard: () => a.now - 0.04,
@@ -34,7 +34,8 @@ export function fakeAudio(): FakeAudio {
       };
     },
     startTake: (take: TakeRequest) => { a.takes.push(take); return { stop: () => { a.stopped++; } }; },
-    recordTake: async (o: Parameters<AudioEngine["recordTake"]>[0]) => { a.files.push(o); return new Blob(); },
+    recordTake: async (o: Recording) => { a.files.push(o); return new Blob(); },
+    render: async (o: Recording) => { a.files.push(o); return [new Float32Array(1), new Float32Array(1)]; },
     loadVoice: async () => {},
     click: () => {}, setVolumes: () => {}, setVoice: async () => {}, effect: () => {},
     setReal: () => {}, microphones: async () => [], openMicrophone: async () => { throw new Error("Pas de micro ici"); },

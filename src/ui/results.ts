@@ -8,7 +8,7 @@ import { publicFile } from "../files";
 import { SONGS } from "../songs";
 import type { App } from "./app";
 import { h } from "./dom";
-import { choice as button, gain, hatGoal, hatIcon, medal, relief, type Overlay } from "./parts";
+import { choice as button, gain, hatGoal, hatIcon, medal, percent, relief, type Overlay } from "./parts";
 import type { Run } from "./run";
 import { hatRank, progressOf, rankOf, saveBest, saveRank } from "./store";
 
@@ -34,7 +34,6 @@ export interface NextSteps {
 }
 
 const CHEERS = ["Aïe, les oreilles !", "Ça vient !", "Pas mal !", "Bien joué !", "Superbe !", "Magnifique !"] as const;
-const percent = (v: number): string => `${Math.round(v * 100)} %`;
 export const barsText = ({ from, to }: Passage): string => (from === to ? `Mesure ${from}` : `Mesures ${from} à ${to}`);
 const row = (name: string, value: string, className = ""): Node => h("div", { class: className }, h("dt", {}, name), h("dd", {}, value));
 

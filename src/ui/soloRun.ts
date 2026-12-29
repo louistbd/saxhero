@@ -2,7 +2,7 @@
  * « Improviser », sans l'écran : l'orchestre joue le morceau une fois, de l'introduction à la fin, et ce que fait le joueur
  * s'écrit à la place de la mélodie. Rien n'est attendu de lui, donc rien n'est jugé. Le temps vient toujours du moteur audio.
  */
-import type { AudioEngine, BandHandle, BandRequest, TakeRequest } from "../audio/types";
+import type { AudioEngine, BandHandle, BandRequest, Recording } from "../audio/types";
 import { chordsOf, harmonyAt, inChord, octaveOf, soloSong, type Harmony } from "../core/chorus";
 import { instrumentOf, type Instrument } from "../core/instruments";
 import { compileScore, makeTimeline, TICKS, type SongSource, type Timeline } from "../core/notation";
@@ -10,7 +10,7 @@ import type { Sounding } from "../core/soloist";
 import { soundsBetween, Tape, type Take } from "../core/take";
 import { Recorder, writeDown, type TuneNote } from "../core/transcribe";
 import type { NoteResult } from "../render/types";
-import type { Hands, Phase } from "./run";
+import { RING, TAIL, type Hands, type Phase } from "./run";
 import type { Shown } from "./stage";
 
 export interface SoloOptions {
@@ -26,9 +26,6 @@ export interface SoloOptions {
 const LEAD = 0.15;
 /** À la réécoute, sans décompte : la place d'une première note jouée en avance. */
 const EARLY = 0.2;
-/** Après la dernière mesure, le temps que tout s'éteigne : à l'écran, puis dans un fichier. */
-const TAIL = 1.2;
-const FADE = 2.5;
 /** Notes relues à chaque instant : bien plus que ce que la page en montre. */
 const SEEN = 48;
 /** La page se récrit toutes les trois images : l'œil n'y voit rien, et le dessin garde son temps. */
@@ -218,10 +215,10 @@ export class SoloRun {
   }
 
   /** Le solo et son orchestre, pour en faire un fichier. `startAt` : l'heure du premier temps dans ce fichier. */
-  recording(startAt: number): { readonly bands: readonly BandRequest[]; readonly takes: readonly TakeRequest[]; readonly seconds: number } {
+  recording(startAt: number): Recording {
     const end = this.#band.seconds(this.#to);
     return {
-      bands: [this.#music(0, startAt, 0)], takes: [{ sounds: soundsBetween(this.take.sounds, -startAt, end + 1), zero: startAt }], seconds: startAt + end + FADE,
+      bands: [this.#music(0, startAt, 0)], takes: [{ sounds: soundsBetween(this.take.sounds, -startAt, end + 1), zero: startAt }], seconds: startAt + end + RING,
     };
   }
 

@@ -1,3 +1,12 @@
+/** Niveau de la plus forte valeur d'un son gardé : aussi fort que possible, sans saturer. */
+export const PEAK = 0.89;
+/** Par quoi multiplier un son pour que sa plus forte valeur soit à ce niveau, de 0 à 1. Un silence reste un silence. */
+export function gainTo(channels: readonly Float32Array[], peak: number): number {
+  let top = 0;
+  for (const a of channels) for (const x of a) top = Math.max(top, Math.abs(x));
+  return top ? peak / top : 0;
+}
+
 /** Un fichier son WAV en 16 bits, lu partout sans rien installer. `peak` : niveau de la plus forte valeur, de 0 à 1. */
 export function wav(channels: readonly Float32Array[], rate: number, peak: number): Uint8Array<ArrayBuffer> {
   const sides = channels.length;
@@ -16,9 +25,7 @@ export function wav(channels: readonly Float32Array[], rate: number, peak: numbe
   v.setUint16(34, 16, true);
   word(36, "data");
   v.setUint32(40, length * sides * 2, true);
-  let top = 0;
-  for (const a of channels) for (const x of a) top = Math.max(top, Math.abs(x));
-  const gain = top ? (peak / top) * 32767 : 0;
+  const gain = gainTo(channels, peak) * 32767;
   channels.forEach((a, side) => {
     for (let i = 0; i < length; i++) v.setInt16(44 + (i * sides + side) * 2, Math.round(a[i]! * gain), true);
   });

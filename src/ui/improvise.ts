@@ -9,13 +9,12 @@ import { createLauncher } from "./launch";
 import { addSong, mySongs } from "./library";
 import { choice as button, hatGain, hatGoal, keepSoundButton, overlay } from "./parts";
 import { SoloRun } from "./soloRun";
-import { createStage } from "./stage";
+import { createStage, SOLO_AT } from "./stage";
 import { write } from "./still";
 import { hatRank, progressOf, saveRank } from "./store";
 import { themeOf, wear } from "./themes";
+import { keepVideo, offerVideo, soloFilm, videoButton } from "./video";
 
-/** Place de la ligne de jeu : à gauche, ce qu'on vient d'écrire ; à droite, les accords qui arrivent. */
-const PLAY_AT = 0.44;
 /** Silence au début du fichier son, en secondes. */
 const BEFORE = 0.3;
 /** Après ces quelques notes, le joueur a compris : on le laisse jouer. */
@@ -38,6 +37,8 @@ export function improviseScreen(app: App, song: SongSource): Screen {
   /** Le dernier solo fini, à réécouter ou à garder. */
   let finished: { readonly solo: SoloRun; readonly reward: Reward | undefined; kept?: SongSource } | undefined;
   let results = false;
+  /** Pendant que la vidéo se prépare : de quoi l'abandonner. */
+  let filming: (() => void) | undefined;
 
   const measure = h("span", { class: "mesure" });
   const modeName = h("span", {});
@@ -68,6 +69,7 @@ export function improviseScreen(app: App, song: SongSource): Screen {
   const leave = (): void => { app.audio.effect("retour"); app.show(app.menu.screen); };
 
   function togglePause(): void {
+    if (filming) return endFilm();
     if (run.phase === "joue") {
       run.pause();
       panel.open("Pause", h("div", { class: "modes" }, button("Reprendre", togglePause, true),
@@ -106,8 +108,18 @@ export function improviseScreen(app: App, song: SongSource): Screen {
       reward ? hatGain(SOLO_HAT, reward, "Un solo sur cinq morceaux", fresh) : !shines(rank) && hatGoal(SOLO_HAT, ownsHat(SOLO_HAT, rank), text),
       h("p", { class: "conseil" }, advice(notes, inside)),
       h("div", { class: "modes" }, button("Réécouter", hearAgain, true), button("Recommencer", restart), button("Quitter", leave)),
-      h("div", { class: "autres" }, keepButton(), keepSound), saved);
+      h("div", { class: "autres" }, keepButton(), keepSound, film), saved);
     write(saved, "");
+    offerVideo(film);
+  }
+  /** Le solo en images. Rien d'autre ne bouge pendant ce temps : l'ordinateur est tout à lui. */
+  const film = videoButton(() => {
+    filming = keepVideo(panel, soloFilm(app, finished!.solo), `${plainName(song.title)}-mon-solo.mp4`, { done: endFilm, cancel: endFilm });
+  });
+  function endFilm(): void {
+    filming?.();
+    filming = undefined;
+    showResults(false);
   }
 
   const saved = h("p", { class: "garde", aria: { live: "polite" } });
@@ -158,6 +170,7 @@ export function improviseScreen(app: App, song: SongSource): Screen {
   /** La partie du morceau qu'on entend : le thème, le pont… */
   const section = (): string => song.sections.findLast((s) => s.from <= run.measure)?.name ?? "";
   const stop = everyFrame((frameMs) => {
+    if (filming) return;
     sounding();
     run.frame(frameMs);
     const { countdown, chords, up, shown, page } = run;
@@ -168,12 +181,13 @@ export function improviseScreen(app: App, song: SongSource): Screen {
     write(hint, learned ? "" : "Invente la mélodie : les notes grises vont avec l'accord, les autres sont permises.");
     progress.style.transform = `scaleX(${Math.min(1, Math.max(0, run.time / run.duration))})`;
     const writing = !results && !run.options.replay;
-    stage.draw(shown, { playAt: PLAY_AT, chords: { list: chords, up }, writing, listening: results, finale: results && page.notes.length > 0 ? "fete" : undefined });
+    stage.draw(shown, { playAt: SOLO_AT, chords: { list: chords, up }, writing, listening: results, finale: results && page.notes.length > 0 ? "fete" : undefined });
   });
 
   return {
     el,
     destroy() {
+      filming?.();
       launcher.cancel();
       stop();
       run.stop();

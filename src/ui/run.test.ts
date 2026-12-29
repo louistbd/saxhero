@@ -10,6 +10,7 @@ import { Fingers } from "../input/fingers";
 import { NarrowKeyboard } from "../input/narrow.fixture";
 import { saints } from "../songs/saints";
 import { fakeAudio } from "./audio.fixture";
+import { robot } from "./robot.fixture";
 import { Run, type RunOptions } from "./run";
 
 /** Un couplet fixe : ces tests ne changent pas quand on arrange les vrais morceaux. */
@@ -26,22 +27,6 @@ const options = (over: Partial<RunOptions> = {}): RunOptions => ({
   mode: "jouer", speed: 1, autoBreath: false, fromMeasure: 1, toMeasure: score.measures.length,
   loop: false, metronome: false, demo: false, latency: 0, ...over,
 });
-
-/** Joue tout seul, avec un décalage constant en secondes. */
-function robot(run: Run, audio: ReturnType<typeof fakeAudio>, shift = 0, until = 400): void {
-  let breath = 0;
-  let played = -1;
-  for (let i = 0; i < until * 100 && run.phase === "joue"; i++) {
-    audio.now += 0.01;
-    const t = audio.heard() - audio.bands.at(-1)!.startAt + run.timeline.seconds(audio.bands.at(-1)!.fromTick);
-    const note = run.timeline.notes.findLast((n) => n.start + shift <= t + 1e-9);
-    if (note && note.index !== played) {
-      played = note.index;
-      run.input(audio.now * 1000, { state: { breath: ++breath, pitch: note.midi }, keys: primaryFingering(note.midi) });
-    }
-    run.frame(audio.now * 1000);
-  }
-}
 
 describe("une partie", () => {
   it("place le morceau après un décompte d'une mesure", () => {
@@ -853,6 +838,18 @@ describe("la réécoute", () => {
     again.frame(audio.now * 1000);
     expect(audio.played.every((s) => s.breath === 0)).toBe(true);
     expect(again.hands.state.pitch).not.toBe(60);
+  });
+  it("dit de quoi en faire un fichier : l'orchestre sans la mélodie, et le joueur, à la même heure", () => {
+    const { run } = played();
+    const file = run.recording(0.3);
+    expect(file.bands).toHaveLength(1);
+    expect(file.bands[0]).toMatchObject({ timeline: run.timeline, fromTick: 0, toTick: score.ticks, startAt: 0.3, countInBeats: 0, melody: false, metronome: false });
+    expect(file.takes).toHaveLength(1);
+    expect(file.takes[0]!.zero).toBe(0.3);
+    expect(file.takes[0]!.sounds.filter((s) => s.breath)).toEqual(run.take.sounds.filter((s) => s.breath));
+    // Le dernier accord a le temps de s'éteindre.
+    expect(file.seconds - 0.3 - run.timeline.duration).toBeGreaterThan(2);
+    expect(file.seconds - 0.3 - run.timeline.duration).toBeLessThan(3);
   });
   it("oublie la pause", () => {
     const audio = fakeAudio();

@@ -8,8 +8,8 @@ import { actionLabel } from "../input/bindings";
 import { createStaffRenderer } from "../render/staff";
 import type { StaffView } from "../render/types";
 import type { App } from "./app";
-import { surface } from "./dom";
-import { createConsole } from "./keyboard";
+import { surface, type Surface } from "./dom";
+import { createConsole, type KeyboardView } from "./keyboard";
 import { createDresser } from "./lobby";
 import type { Run } from "./run";
 
@@ -43,12 +43,18 @@ export interface Stage {
   readonly keys: HTMLElement;
   /** À appeler quand une nouvelle partie commence. */
   reset(): void;
-  draw(run: Shown, options?: StageOptions): void;
+  /** Rend la place de chaque chose, ou rien si la fenêtre est trop petite pour dessiner. */
+  draw(run: Shown, options?: StageOptions): Places | undefined;
   /** L'instant du morceau sous un point de la fenêtre, s'il est sur la page. Les notes défilent. */
   timeAt(x: number, y: number): number | undefined;
   destroy(): void;
 }
 
+/** Le haut de la partition et sa hauteur, la barre de jeu, et le bord droit du canard. */
+export interface Places { readonly haut: number; readonly bande: number; readonly jeu: number; readonly pavillon: number }
+
+/** « Improviser » : place de la ligne de jeu. À gauche, ce qu'on vient d'écrire ; à droite, les accords qui arrivent. */
+export const SOLO_AT = 0.44;
 const QUACK_SECONDS = 0.7;
 /** Au bilan, le chapeau gagné tombe après la lettre et le score. */
 export const HAT_DELAY = 1.3;
@@ -66,10 +72,11 @@ export function stageLayout(width: number, height: number, clear: boolean, instr
   return { top, band, hero, heroX: Math.max(hero * 0.46, width * away), feet: height * 0.975 };
 }
 
-export function createStage(app: App, song: SongSource): Stage {
+/** `on` : où dessiner, quand ce n'est pas sur la page. */
+export function createStage(app: App, song: SongSource, on?: { readonly view: Surface; readonly keys: KeyboardView }): Stage {
   let staff = createStaffRenderer();
-  const view = surface("decor", `Partition de ${song.title} : les notes arrivent vers la ligne de jeu`);
-  const keys = createConsole(app);
+  const view = on?.view ?? surface("decor", `Partition de ${song.title} : les notes arrivent vers la ligne de jeu`);
+  const keys = on?.keys ?? createConsole(app);
   const dress = createDresser(app);
   let placed = "";
   let page: { readonly top: number; readonly bottom: number; readonly at: (x: number) => number } | undefined;
@@ -81,7 +88,7 @@ export function createStage(app: App, song: SongSource): Stage {
     timeAt: (x, y) => (page && y > page.top && y < page.bottom ? page.at(x) : undefined),
     draw(run, options = {}) {
       const { width, height } = view;
-      if (width < 100 || height < 100) return;
+      if (width < 100 || height < 100) return undefined;
       const { calm } = app;
       const { hands, timeline, time, results, sounding } = run;
       const level = options.multiplier ?? 1;
@@ -119,16 +126,18 @@ export function createStage(app: App, song: SongSource): Stage {
       if (upset && !options.finale) drawQuack(ctx, bellOf(instrument, l.heroX, l.feet, l.hero), quack, l.hero * 0.13, run.couacs.length, calm);
       drawHits(ctx, results, time, (note) => ({ x: places.noteX(note), y: places.noteY(note) }), places.gap, [width * 0.87, l.top * 0.5], calm);
 
+      const spots: Places = { haut: l.top, bande: l.band, jeu: places.playX, pavillon: rightOf(instrument, l.heroX, l.hero) };
       const now = `${width}|${height}|${places.playX}`;
-      if (now !== placed) {
+      const root = view.canvas.parentElement;
+      if (root && now !== placed) {
         placed = now;
-        const root = view.canvas.parentElement!;
-        for (const [name, value] of Object.entries({ haut: l.top, bande: l.band, jeu: places.playX, pavillon: rightOf(instrument, l.heroX, l.hero) })) root.style.setProperty(`--${name}`, `${Math.round(value)}px`);
+        for (const [name, value] of Object.entries(spots)) root.style.setProperty(`--${name}`, `${Math.round(value)}px`);
       }
       // Une note à retrouver ne se trahit pas : ni touches à enfoncer, ni vert avant qu'elle sonne.
       const secret = !!options.hidden?.has(run.target);
       const expected = target && !options.hideExpected && !secret ? app.fingering(target.midi) : undefined;
       keys.draw({ pressed: hands.keys, expected, blowing: hands.state.breath > 0, right: right && !secret, judged: !options.listening });
+      return spots;
     },
     destroy: () => view.destroy(),
   };

@@ -64,6 +64,21 @@ export function surface(className: string, label: string): Surface {
   };
 }
 
+/** Une image de taille fixe, hors de la page. */
+export function plate(width: number, height: number): Surface {
+  const canvas = h("canvas", { width, height });
+  const ctx = canvas.getContext("2d")!;
+  return {
+    canvas, width, height,
+    begin() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      return ctx;
+    },
+    destroy: () => {},
+  };
+}
+
 /** Rappelle `draw` à chaque image jusqu'à l'arrêt, avec l'heure de l'image : elle avance plus régulièrement que `performance.now()`. */
 export function everyFrame(draw: (frameMs: number) => void): () => void {
   let id = requestAnimationFrame(function loop(frameMs) {

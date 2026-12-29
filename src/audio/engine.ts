@@ -11,8 +11,8 @@ import { Stretcher } from "./stretch";
 import { modelNotes, Studio } from "./studio";
 import { VOICES, type SaxVoice } from "./timbre";
 import { WaitingBand, type Touch } from "./waiting";
-import type { AudioEngine, BandHandle, BandRequest, TakeRequest } from "./types";
-import { wav } from "./wav";
+import type { AudioEngine, BandHandle, BandRequest, Recording, TakeRequest } from "./types";
+import { PEAK, wav } from "./wav";
 
 /** On programme d'avance : un ralentissement de l'écran plus court que ça ne s'entend pas. */
 const AHEAD = 1.2;
@@ -189,8 +189,6 @@ function planTake(studio: Studio, { sounds, zero, voice }: TakeRequest, out: Aud
   return sounds.map((s) => ({ at: zero + s.at, play: (at) => studio.perform(line, s, at) }));
 }
 
-/** Niveau de la plus forte valeur du fichier : aussi fort que possible, sans saturer. */
-const PEAK = 0.89;
 /** Le fichier se calcule par tranches de ce temps. */
 const STEP = 1;
 /** Le fichier s'éteint doucement sur ce temps. */
@@ -250,6 +248,31 @@ export function createAudioEngine(): AudioEngine {
     };
   }
 
+  /** Le même studio, dans un contexte qui calcule au lieu de jouer. */
+  async function render({ bands, takes, effects = [], seconds }: Recording, rate: number, onProgress?: (ratio: number) => void): Promise<Float32Array<ArrayBuffer>[]> {
+    const offline = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
+    const fade = offline.createGain();
+    fade.gain.setValueAtTime(1, Math.max(0, seconds - FADE));
+    fade.gain.linearRampToValueAtTime(0, seconds);
+    fade.connect(offline.destination);
+    const twin = studio.twin(offline, fade);
+    const plan = [...bands.flatMap((r) => planBand(twin, r, twin.openBand())), ...takes.flatMap((t) => planTake(twin, t, twin.openBand().wind(voiceOf(t.voice)))),
+      ...effects.map(({ name, at }): Planned => ({ at, play: (when) => twin.effect(name, when) }))]
+      .filter((p) => p.at < seconds).sort((a, b) => a.at - b.at);
+    let next = 0;
+    const feed = (until: number): void => { while (next < plan.length && plan[next]!.at < until) { const p = plan[next++]!; p.play(Math.max(0, p.at)); } };
+    // Tout programmer d'un coup ralentit beaucoup le calcul. Firefox ne sait pas s'arrêter en route.
+    const stops = "suspend" in offline;
+    if (stops) for (let t = STEP; t < seconds; t += STEP) void offline.suspend(t).then(() => {
+      onProgress?.(t / seconds);
+      feed(t + STEP + AHEAD);
+      return offline.resume();
+    });
+    feed(stops ? STEP + AHEAD : Infinity);
+    const sound = await offline.startRendering();
+    return [0, 1].map((side) => sound.getChannelData(side));
+  }
+
   return {
     load(onProgress) {
       loading ??= studio
@@ -301,28 +324,8 @@ export function createAudioEngine(): AudioEngine {
       };
     },
     startTake: (take) => start((out) => planTake(studio, take, out.wind(voiceOf(take.voice)))),
-    async recordTake({ bands, takes, seconds }, onProgress) {
-      const offline = new OfflineAudioContext(2, Math.ceil(seconds * ctx.sampleRate), ctx.sampleRate);
-      const fade = offline.createGain();
-      fade.gain.setValueAtTime(1, Math.max(0, seconds - FADE));
-      fade.gain.linearRampToValueAtTime(0, seconds);
-      fade.connect(offline.destination);
-      const twin = studio.twin(offline, fade);
-      const plan = [...bands.flatMap((r) => planBand(twin, r, twin.openBand())), ...takes.flatMap((t) => planTake(twin, t, twin.openBand().wind(voiceOf(t.voice))))]
-        .filter((p) => p.at < seconds).sort((a, b) => a.at - b.at);
-      let next = 0;
-      const feed = (until: number): void => { while (next < plan.length && plan[next]!.at < until) { const p = plan[next++]!; p.play(Math.max(0, p.at)); } };
-      // Tout programmer d'un coup ralentit beaucoup le calcul. Firefox ne sait pas s'arrêter en route.
-      const stops = "suspend" in offline;
-      if (stops) for (let t = STEP; t < seconds; t += STEP) void offline.suspend(t).then(() => {
-        onProgress?.(t / seconds);
-        feed(t + STEP + AHEAD);
-        return offline.resume();
-      });
-      feed(stops ? STEP + AHEAD : Infinity);
-      const sound = await offline.startRendering();
-      return new Blob([wav([sound.getChannelData(0), sound.getChannelData(1)], sound.sampleRate, PEAK)], { type: "audio/wav" });
-    },
+    render,
+    recordTake: async (o, onProgress) => new Blob([wav(await render(o, ctx.sampleRate, onProgress), ctx.sampleRate, PEAK)], { type: "audio/wav" }),
     openMicrophone: (id) => openMicrophone(ctx, id),
     microphones: listMicrophones,
     setReal: (transposition) => studio.useReal(transposition),

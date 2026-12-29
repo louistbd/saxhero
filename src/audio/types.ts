@@ -30,6 +30,15 @@ export interface TakeRequest {
   readonly voice?: string;
 }
 
+/** Un son à calculer sans le faire entendre. Toutes les heures sont en secondes du fichier : `startAt` des orchestres, `zero` des prises. */
+export interface Recording {
+  readonly bands: readonly BandRequest[];
+  readonly takes: readonly TakeRequest[];
+  /** La salle, qui applaudit. */
+  readonly effects?: readonly { readonly name: EffectName; readonly at: number }[];
+  readonly seconds: number;
+}
+
 export interface BandHandle {
   /** Arrête tout de suite, sans claquement. */
   stop(): void;
@@ -111,11 +120,10 @@ export interface AudioEngine {
   openMusic(id: string, bytes: ArrayBuffer): Promise<void>;
   /** Rejoue ce qu'a joué le joueur, avec sa voix du moment, ou ce que joue un autre musicien. */
   startTake(take: TakeRequest): BandHandle;
-  /**
-   * Calcule un fichier WAV sans rien faire entendre : l'orchestre et les prises, avec les volumes du joueur.
-   * Toutes les heures sont en secondes du fichier : `startAt` des orchestres, et `zero` des prises.
-   */
-  recordTake(o: { readonly bands: readonly BandRequest[]; readonly takes: readonly TakeRequest[]; readonly seconds: number }, onProgress?: (ratio: number) => void): Promise<Blob>;
+  /** Calcule un son sans rien faire entendre, avec les volumes du joueur : la voie de gauche, puis celle de droite. */
+  render(o: Recording, rate: number, onProgress?: (ratio: number) => void): Promise<readonly Float32Array<ArrayBuffer>[]>;
+  /** La même chose, dans un fichier WAV. */
+  recordTake(o: Recording, onProgress?: (ratio: number) => void): Promise<Blob>;
   /** Ouvre un micro : celui de l'ordinateur, ou celui qu'on nomme. Dans un geste du joueur, à qui le navigateur demande son accord. Échoue avec une `MicroError`. */
   openMicrophone(id?: string): Promise<Microphone>;
   /** Les micros de l'ordinateur, une fois l'accord donné. */

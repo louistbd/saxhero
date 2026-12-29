@@ -1,10 +1,11 @@
 /** Morceaux d'écran réutilisés. */
 import { HATS, type Reward } from "../core/hats";
 import type { InstrumentId } from "../core/instruments";
-import type { MissReason } from "../core/judge";
+import type { JudgeEvent, MissReason } from "../core/judge";
 import { KEY_INFO, LIPS, TRUMPET_KEYS, VALVES, type Fingering, type Key, type Lip } from "../core/keys";
 import type { SongSource } from "../core/notation";
 import type { BarResult, Passage } from "../core/stumbles";
+import type { Verdict } from "../render/film";
 import { paintHat } from "../render/scene";
 import type { Box } from "../render/types";
 import type { App } from "./app";
@@ -55,6 +56,8 @@ export function hatGain(id: string, reward: Reward, why: string, fresh: boolean)
 /** Ce qu'il reste à faire pour un chapeau. `owned` : il est à soi, il ne lui manque que de briller. */
 export const hatGoal = (id: string, owned: boolean, text: string): HTMLElement =>
   h("p", { class: "gain a-venir" }, hatIcon(id, owned), h("span", {}, text));
+
+export const percent = (v: number): string => `${Math.round(v * 100)} %`;
 
 /** Garde un son en fichier. Le bouton dit où en est le calcul, puis où est le fichier. */
 export function keepSoundButton(make: (onProgress: (ratio: number) => void) => Promise<Blob>, name: () => string): HTMLButtonElement {
@@ -139,6 +142,16 @@ export function handsOf(keys: Fingering): readonly (readonly Key[])[] {
 /** Pourquoi une note est ratée. Au micro, on ne voit pas les doigts : on n'entend que la note. */
 export const missText = (reason: MissReason, real: boolean): string =>
   ({ fausse: real ? "Fausse note" : "Mauvais doigté", liée: real ? "Détache la note" : "Souffle à nouveau", silence: "Raté" })[reason];
+
+/** Ce que le jeu dit d'une note, et la couleur du mot. Un couac s'entend et se voit déjà : il efface seulement le mot d'avant. */
+export function verdictOf(e: JudgeEvent, real: boolean): { readonly text: string; readonly kind: Verdict } | undefined {
+  switch (e.type) {
+    case "hit": return { text: { parfait: "Parfait !", bien: "Bien !", juste: "Juste" }[e.grade] + (e.grade === "parfait" ? "" : e.delta < 0 ? " Trop tôt" : " Trop tard"), kind: e.grade };
+    case "miss": return { text: missText(e.reason, real), kind: "rate" };
+    case "couac": return { text: "", kind: "rate" };
+    default: return undefined;
+  }
+}
 
 /** Les touches d'un doigté, main par main. Celles de `pressed` sont montrées enfoncées. `breath` : la touche qui souffle, quand le jeu choisit les lèvres. */
 export function fingeringText(keys: Fingering, labels: ReadonlyMap<Key, string>, instrument: InstrumentId, pressed: Fingering = new Set(), breath?: string): HTMLElement {

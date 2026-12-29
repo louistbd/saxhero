@@ -132,8 +132,9 @@ changer « Partie à jouer ».
 
 ## Se réécouter
 
-À la fin d'un morceau, « Réécouter » rejoue ta partie avec l'orchestre, et « Garder le son » en fait un fichier WAV dans tes
-téléchargements. En jeu libre, les mêmes boutons gardent ce que tu viens d'improviser. Tout se calcule sur ton ordinateur.
+À la fin d'un morceau, « Réécouter » rejoue ta partie avec l'orchestre. « Garder le son » en fait un fichier WAV dans tes téléchargements,
+et « Garder la vidéo » un film à envoyer à un ami : la partition, les touches que tu enfonces, le son, et ton rang à la fin.
+« Improviser » garde tes solos de la même façon, et le jeu libre en garde le son. Tout se calcule sur ton ordinateur.
 
 ## Les touches
 

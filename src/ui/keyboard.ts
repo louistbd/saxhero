@@ -1,6 +1,7 @@
 /** Le clavier dessiné : où poser les doigts, et ce que fait chaque touche. */
 import { LIPS, SAX_KEYS, VALVES, type Fingering, type Key, type SaxKey } from "../core/keys";
 import { ACTIONS, codeLabel, currentLayout, KEYBOARD_ROWS, type Action } from "../input/bindings";
+import type { Pad, PadState } from "../render/film";
 import type { App } from "./app";
 import { h } from "./dom";
 
@@ -90,11 +91,29 @@ const RARE = SAX_KEYS.filter((k) => !EVERYDAY.has(k));
 /** Les petites clés à montrer, de gauche à droite : celles qu'on attend, et celles qu'on tient. */
 export const extraKeysToShow = (wanted: ReadonlySet<Key>, down: ReadonlySet<Key>): Key[] => RARE.filter((k) => wanted.has(k) || down.has(k));
 
+/** Trompette avec les vraies lèvres : chaque touche de la main gauche souffle sa note. */
+const realLips = (app: App): boolean => app.instrument === "trompette" && !app.real && !app.fingers.playing.autoLips;
+/** Le jeu souffle tout seul, ou le joueur souffle vraiment : pas de touche de souffle à montrer. */
+const noBreathKey = (app: App): boolean => realLips(app) || app.autoBreath || !!app.real;
+const breathLabel = (app: App): string => codeLabel(app.settings.bindings[app.breathFor(67)][0] ?? "");
+
+/** Ce que montre chaque touche, d'après ce qu'on attend et ce qui est tenu. */
+function padStates({ pressed, expected, right = false, judged = true }: KeyboardState): { readonly wanted: ReadonlySet<Key>; readonly down: ReadonlySet<Key>; of(key: Key): PadState } {
+  const wanted = new Set<Key>(expected ? keysToTouch(expected) : []);
+  const down = new Set<Key>(keysToTouch(pressed));
+  return {
+    wanted, down,
+    of(key) {
+      if (!down.has(key)) return wanted.has(key) && !right ? "attendue" : "libre";
+      return right || !judged || wanted.has(key) || !expected || (key === "g1" && wanted.has("bis")) ? "juste" : "trop";
+    },
+  };
+}
+
 /** Le pupitre : les touches de tous les jours, en gros boutons, et celles en plus quand il en faut. */
 export function createConsole(app: App): KeyboardView {
   const trumpet = app.instrument === "trompette";
-  /** Trompette avec les vraies lèvres : chaque touche de la main gauche souffle sa note. */
-  const lips = trumpet && !app.real && !app.fingers.playing.autoLips;
+  const lips = realLips(app);
   const caps = new Map<Key, HTMLElement>();
   const cap = (key: Key, className = "bouton", ...more: Node[]): HTMLElement => {
     const el = h("span", { class: className }, h("b", {}, ""), ...more);
@@ -113,27 +132,41 @@ export function createConsole(app: App): KeyboardView {
   let drawn = "";
   return {
     el,
-    draw({ pressed, expected, blowing, right = false, judged = true }) {
-      const wanted = new Set<Key>(expected ? keysToTouch(expected) : []);
-      const down = new Set<Key>(keysToTouch(pressed));
-      const silent = lips || app.autoBreath || !!app.real;
+    draw(keys) {
+      const { right = false, judged = true, blowing } = keys;
+      const { wanted, down, of } = padStates(keys);
+      const silent = noBreathKey(app);
       const state = [[...wanted], [...down], right, judged, blowing, silent, [...app.labels.values()]].join("|");
       if (state === drawn) return;
       drawn = state;
-      const paint = (button: HTMLElement, key: Key): void => {
-        const isDown = down.has(key);
-        const fine = right || !judged || wanted.has(key) || !expected || (key === "g1" && wanted.has("bis"));
-        button.classList.toggle("attendue", wanted.has(key) && !isDown && !right);
-        button.classList.toggle("enfoncee", isDown);
-        button.classList.toggle("trop", isDown && !fine);
+      for (const [key, button] of caps) {
+        const now = of(key);
+        button.classList.toggle("attendue", now === "attendue");
+        button.classList.toggle("enfoncee", now === "juste" || now === "trop");
+        button.classList.toggle("trop", now === "trop");
         button.firstElementChild!.textContent = app.labels.get(key) ?? "";
-      };
-      for (const [key, button] of caps) paint(button, key);
+      }
       const shown = extraKeysToShow(wanted, down);
       extras.forEach((button, i) => { button.hidden = !shown.includes(RARE[i]!); });
       breath.hidden = silent;
       breath.classList.toggle("enfoncee", blowing);
-      breath.firstElementChild!.textContent = codeLabel(app.settings.bindings[app.breathFor(67)][0] ?? "");
+      breath.firstElementChild!.textContent = breathLabel(app);
     },
   };
+}
+
+/** Le même pupitre, à dessiner sur une vidéo : ses rangées, main par main. Avec un vrai instrument, il n'y a pas de touches à montrer. */
+export function padRows(app: App, keys: KeyboardState): readonly (readonly (readonly Pad[])[])[] {
+  if (app.real) return [];
+  const { wanted, down, of } = padStates(keys);
+  const pad = (key: Key, width: number, height: number, name?: string): Pad => ({ label: app.labels.get(key) ?? "", state: of(key), width, height, ...(name && { name }) });
+  const lips = realLips(app);
+  const hands = app.instrument === "trompette" ? [...(lips ? [LIPS.filter((l) => l !== "levreDoGrave").map((l) => pad(l, 2.35, 2.6))] : []), VALVES.map((v) => pad(v, 4.6, 3.7))]
+    : HANDS.map((hand, i) => [...hand.map((k) => pad(k, 3.9, 3.7)), ...(i === 0 ? [pad("bis", 2.6, 2.6)] : [])]);
+  const extras = extraKeysToShow(wanted, down).map((k) => pad(k, 5.6, 3, ROLE[k]));
+  // La barre, ou le souffle de la trompette, prend la place que les autres lui laissent.
+  const breath: Pad[] = noBreathKey(app) ? [] : [{ label: breathLabel(app), name: ROLE.souffle, state: keys.blowing ? "juste" : "libre", width: app.instrument === "sax" ? 6.6 : 0, height: 3 }];
+  const wide = lips ? "levreDoGrave" : app.instrument === "sax" ? "octave" : undefined;
+  const thumbs = [...(wide ? [pad(wide, 0, 3)] : []), ...extras, ...breath];
+  return thumbs.length ? [hands, [thumbs]] : [hands];
 }

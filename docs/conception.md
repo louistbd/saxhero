@@ -286,6 +286,13 @@ Le jeu se joue au clavier ; la feuille sert au vrai instrument, sur un pupitre. 
   Un tour raté ne ralentit rien. « Accélère » se coupe.
 - **Réécouter** : le jeu garde chaque geste à son heure, sans micro. Il rejoue la partie telle quelle, fautes comprises, avec
   l'orchestre. **Garder le son** en fait un fichier WAV, calculé sur l'ordinateur du joueur : rien n'est envoyé.
+- **Garder la vidéo** en fait un film mp4 à envoyer à un ami : 1280 × 720, 30 images par seconde, environ 17 Mo par minute. On y voit la partition,
+  les points, les touches enfoncées, puis une carte avec le rang. « Improviser » garde aussi ses solos.
+  - Ce n'est pas une capture de l'écran : le jeu rejoue la partie sans un son et la dessine image par image, au plus vite. L'image tombe donc
+    exactement sur le son, même si l'ordinateur est lent, et la taille de la fenêtre n'y change rien. `MediaRecorder`, essayé d'abord, décalait
+    le son de 20 à 90 ms.
+  - Le navigateur compresse (H.264, ou VP9 à défaut, avec un son AAC ou Opus) et le jeu range le tout dans le fichier (`src/core/mp4.ts`).
+    S'il ne sait pas compresser, le bouton ne se montre pas.
 - La salle réagit : applaudissements polis pour un D ou un E, une vraie salle pour un C ou un B, une ovation pour un A ou un S.
 
 ## Technique
