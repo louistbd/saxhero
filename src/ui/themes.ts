@@ -175,6 +175,7 @@ const THEMES: readonly Theme[] = [
   { name: "blackandtan", teinte: "#A596EE", sur: ENCRE },
   { name: "lovedbyyou", teinte: "#9699EE", sur: ENCRE },
   { name: "aintshesweet", teinte: "#EEE796", sur: ENCRE },
+  { name: "littledream", teinte: "#EE96A9", sur: ENCRE },
   // Les villes de la tournée. Chicago a déjà la couleur de son morceau.
   { name: "nouvelle-orleans", teinte: "#3DCB6C", sur: ENCRE },
   { name: "memphis", teinte: "#5FB2FF", sur: ENCRE },

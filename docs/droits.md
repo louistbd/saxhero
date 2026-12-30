@@ -870,10 +870,6 @@ de passage, orchestre et solo éventuel sont à nous.
 
 ## Classiques demandés et non ajoutés
 
-- **Dream a Little Dream of Me** : déposé fin décembre 1930, mais publié en 1931 (New York, Davis, Coots & Engel :
-  [Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/213945), lu en extrait). Le centre de Duke le dit
-  libre aux États-Unis depuis le 1ᵉʳ janvier 2026, à cause du dépôt ([Duke](https://cspd.law.duke.edu/publicdomainday/2026), lu en
-  extrait). Notre règle regarde la publication : il attend le 1ᵉʳ janvier 2027. Ses deux compositeurs sont nés dans le Wisconsin.
 - **Basin Street Blues** : le couplet a été ajouté en 1931, et la plus ancienne édition trouvée au catalogue est de 1933
   ([Morgan Library](https://themorgan.org/node/1283076), lu en extrait).
 - **High Society** : la seule transcription lisible suit une version déposée en 1931.
@@ -892,6 +888,18 @@ de passage, orchestre et solo éventuel sont à nous.
 
 Milton Ager (paroles de Jack Yellen, non utilisées), 1927. Partition publiée à New York par Ager, Yellen & Bornstein en 1927 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/213279), lu en extrait). Ager est né à Chicago ([Songwriters Hall of Fame](https://www.songhall.org/profile/Milton_Ager), lu en extrait). Libre aux États-Unis (1930 ou avant) ; en France, L123-12. Accords
 de passage, orchestre et solo éventuel sont à nous.
+
+## Dream a Little Dream of Me (moyen)
+
+Fabian Andre et Wilbur Schwandt (paroles de Gus Kahn, non utilisées). **Deux dates** : déposé fin décembre 1930
+([article](https://en.wikipedia.org/wiki/Dream_a_Little_Dream_of_Me), lu en extrait), publié en 1931 à New York par Davis, Coots & Engel
+([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/213945), lu en extrait).
+
+**États-Unis** : une musique déposée avant d'être publiée y est protégée à partir du dépôt. 1930 et 95 ans : libre depuis le
+1ᵉʳ janvier 2026, ce que dit aussi le centre de Duke ([Duke](https://cspd.law.duke.edu/publicdomainday/2026), lu en extrait).
+**France** : L123-12 ; les deux compositeurs sont nés dans le Wisconsin. **Exception à notre habitude**, qui regarde la date de
+publication : elle a été décidée par le responsable du projet. À partir du 1ᵉʳ janvier 2027, les deux dates donnent le même
+résultat. Nous n'avons pas vu le dépôt lui-même. Accords de passage et orchestre sont à nous.
 
 ## Les sons
 
