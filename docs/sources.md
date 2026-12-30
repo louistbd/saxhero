@@ -959,6 +959,14 @@ La mélodie et la grille sont lues par un script dans `src/openbook/a/aint_she_s
 transposées ; une seconde lecture par un autre script donne les mêmes intervalles. Refrain entier, puis sa dernière phrase. **Accords corrigés par nous** : à la cinquième mesure, la transcription n'a pas les mêmes accords qu'à la reprise, sur le même air ; nous mettons partout ceux de la reprise. La transcription elle-même n'a
 pas été comparée à la partition d'origine.
 
+### Dream a Little Dream of Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/d/dream_a_little_dream_of_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook) ;
+une seconde lecture par un autre script donne les mêmes intervalles, sauf pour les triolets, qu'elle ne lit pas. Refrain entier, puis
+sa dernière phrase. **À écouter** : dans le pont, deux notes graves (do ré écrits, mesures 20 et 24 du jeu) descendent brusquement ;
+elles sont dans la transcription, mais pourraient y être notées une octave trop bas. La transcription n'a pas été comparée
+à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
