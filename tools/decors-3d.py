@@ -489,8 +489,31 @@ def village(s):
     return ("#FFE6CC", 5200, "#8FB4FF", 8000, 0.6)
 
 
+def swan(s, x, y, k, way):
+    """Un cygne sur l'eau ; k : échelle, way : 1 s'il regarde à droite, -1 à gauche."""
+    white, shade, black = "#FFFFFF|0.5", "#E4E9FA|0.55", "#1F1B33|0.25"
+    at = lambda a, b, z: V(x + way * a * k, y + b * k, z * k)
+    s.blob(at(0.1, 0, 0), (2.45 * k, 1.5 * k, 1.3 * k), white)
+    s.sweep(sax3d.spline([at(1.3, 0, 0.2), at(2.45, 0, 1.25), at(2.2, 0, 2.7), at(2.2, 0, 3.9), at(3.0, 0, 4.4), at(3.4, 0, 4.25)], 40), np.interp(np.linspace(0, 1, 40), [0, 0.2, 0.5, 1], [0.95, 0.62, 0.44, 0.42]) * k, white, 24)
+    s.blob(at(3.35, 0, 4.28), (0.66 * k, 0.5 * k, 0.5 * k), white)
+    s.sweep([at(3.72, 0, 4.24), at(3.95, 0, 4.17)], np.array([0.37, 0.27]) * k, black, 20)
+    s.sweep(sax3d.spline([at(3.9, 0, 4.18), at(4.3, 0, 4.03), at(4.72, 0, 3.93)], 12), np.linspace(0.27, 0.13, 12) * k, "#FF8A2E|0.4", 20)
+    s.ball(at(3.56, -0.44, 4.42), 0.1 * k, black)
+    # Aile relevée : trois rangs de plumes, du bas vers le haut.
+    for row, (count, z, long) in enumerate(((5, 0.35, 2.7), (4, 0.85, 2.4), (3, 1.3, 2.0))):
+        for j in range(count):
+            a, lift = 1.15 - 0.42 * j - 0.1 * row, 0.16 * j
+            for side in (-1, 1):
+                b = side * (1.32 - 0.2 * row)
+                points = sax3d.spline([at(a, b * 0.9, z), at(a - long * 0.5, b, z + 0.28 + lift), at(a - long, b * 0.72, z + 0.85 + lift * 1.6)], 14)
+                s.sweep(points, np.interp(np.linspace(0, 1, 14), [0, 0.12, 0.5, 0.85, 1], [0.08, 0.34, 0.44, 0.28, 0.06]) * k, (shade, white, white)[row], 20, flat=0.45, flat_dir=V(0, 1, 0))
+    for j in (-1, 0, 1):
+        s.sweep([at(-1.7, 0.4 * j, 0.5), at(-2.5, 0.45 * j, 1.0), at(-3.0, 0.4 * j, 1.5)], np.array([0.5, 0.36, 0.08]) * k, shade, 14)
+
+
 def lac(s):
-    """Le Lac des cygnes : une scène de bois posée sur l'eau, au clair de lune."""
+    """Le Lac des cygnes : une scène de bois posée sur l'eau, au clair de lune.
+    Un cygne nage au centre, sous la partition ; l'autre à droite de la tête du canard, visible au choix du morceau."""
     s.backdrop("#7FD6E8", "#3A6FD0", "#1A1F6E")
     water = sax3d.material("eau", tuple(srgb("#1C6FA8")), 0, 0.06, 0.6, bump=0.035)
     s.materials["eau"] = water
@@ -502,7 +525,7 @@ def lac(s):
         s.lathe([(0.001, 0), (1.5, 0), (1.65, 0.3), (1.0, h * 0.55), (0.05, h)], V(x, 40 + (k % 3), -1.2), UP, ("#1F6F7A", "#1A6170")[k % 2] + "|0.8", 24)
     s.ball(V(9, 56, 15.0), 5.0, "#FFF3C9|0.8|1.7")
     # Scène flottante : planches rondes, bord clair, lampions.
-    c, r_ = V(-6.5, -3.4, 0), 11.6
+    c, r_ = V(-15.3, -3.4, 0), 11.2
     s.drum((c[0], c[1], -1.0), r_ + 0.35, 0.85, "#7A3F6E", soft=0.25, segments=96)
     for k, y in enumerate(np.arange(-r_ + 0.55, r_, 1.12)):
         half = math.sqrt(max(r_ ** 2 - y ** 2, 0.5))
@@ -513,16 +536,10 @@ def lac(s):
         s.drum((px, py, -0.4), 0.2, 3.0, "#7A3F6E", soft=0.06)
         s.blob((px, py, 3.05), (0.62, 0.62, 0.72), "#FFD27A|0.3|4.5")
         s.bulb((px, py - 0.9, 3.0), 90, "#FFC46B", 0.5)
-    # Deux cygnes.
-    for x, y, k, way in ((10.6, 6.2, 1.0, -1), (16.4, 12.5, 0.72, -1)):
-        s.blob((x, y, -0.1), (2.5 * k, 1.5 * k, 1.25 * k), "#FFFFFF|0.45")
-        s.blob((x - way * 1.5 * k, y, 0.75 * k), (1.35 * k, 1.05 * k, 0.8 * k), "#FFFFFF|0.45")
-        s.sweep(sax3d.spline([V(x + way * a * k, y, z * k) for a, z in ((1.6, 0.3), (2.6, 1.5), (2.1, 2.9), (2.3, 4.1), (3.2, 4.5))], 30), np.linspace(0.62, 0.42, 30) * k, "#FFFFFF|0.45", 20)
-        s.blob((x + way * 3.4 * k, y, 4.45 * k), (0.72 * k, 0.52 * k, 0.5 * k), "#FFFFFF|0.45")
-        s.drum((x + way * 3.9 * k, y, 4.35 * k), 0.3 * k, 1.0 * k, "#FF8A2E", 0.1 * k, V(way, 0, -0.18), 0.05, 20)
-        s.ball(V(x + way * 3.6 * k, y - 0.45 * k, 4.6 * k), 0.11 * k, "#1F1B33|0.2")
+    swan(s, 0.0, -3.8, 0.8, -1)
+    swan(s, -6.6, 18, 0.8, 1)
     # Nénuphars et leurs fleurs.
-    for k, (x, y, q) in enumerate(((7.4, 0.6, 1.5), (10.6, -2.6, 1.9), (14.6, 1.8, 1.7), (12.8, -5.6, 1.3), (17.4, -2.2, 2.0), (-20.4, 5.2, 1.7), (-16.6, 9.8, 1.4), (4.4, 10.4, 1.3), (-3, 12.6, 1.2))):
+    for k, (x, y, q) in enumerate(((7.4, 0.6, 1.5), (10.6, -2.6, 1.9), (14.6, 1.8, 1.7), (12.8, -5.6, 1.3), (17.4, -2.2, 2.0), (-9.2, 9.4, 1.7), (-16.6, 10.4, 1.4), (4.4, 10.4, 1.3), (-3, 12.6, 1.2))):
         cut = rad(40 + 77 * k)
         rim = [(q * math.cos(cut + a), q * math.sin(cut + a)) for a in np.linspace(0.25, 2 * math.pi - 0.25, 40)] + [(0, 0)]
         s.plate(rim, V(x, y, -0.86), V(0, 0, 1), V(0, 1, 0), 0.16, ("#35C46B", "#2BAF6E")[k % 2], bevel=0.05)
@@ -534,7 +551,7 @@ def lac(s):
                     s.sweep([V(x, y, -0.6) + out * ring * u * 1.5 + UP * tilt * u * 1.3 for u in (0, 0.35, 0.7, 1)], [0.1, 0.27, 0.24, 0.05], "#FF9AC8|0.4", 14, flat=0.45, flat_dir=UP)
             s.ball(V(x, y, -0.3), 0.24, "#FFD23D|0.4|0.6")
     # Roseaux, sur les deux bords.
-    for x0, y0, count in ((-19.6, 1.5, 9), (18.4, 5.0, 9), (20.6, -1.5, 6)):
+    for x0, y0, count in ((-20.2, 9.8, 9), (18.4, 5.0, 9), (20.6, -1.5, 6)):
         for j in range(count):
             x, y, h = x0 + s.rng.uniform(-1.9, 1.9), y0 + s.rng.uniform(-1.5, 1.5), s.rng.uniform(4.6, 8.0)
             lean = s.rng.uniform(-0.9, 0.9)
