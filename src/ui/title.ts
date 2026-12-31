@@ -46,7 +46,8 @@ export function titleScreen(app: App): Screen {
     const welcomed = app.settings.welcomed || app.settings.trumpetWelcomed;
     app.show(i === 0 && !welcomed ? chooseInstrumentScreen : entries[i]![2]);
   };
-  const buttons = entries.map(([name, what], i) => h("button", { type: "button", class: i < MAIN.length ? "entree" : "entree petite", aria: { label: name }, title: what, onclick: () => enter(i), onpointerenter: () => pick(i) }, h("b", {}, name), i < MAIN.length && h("small", {}, what)));
+  // Une souris qui bouge choisit. Posée là où le menu s'ouvre, elle ne compte pas : Firefox la dit « entrée » dans le bouton.
+  const buttons = entries.map(([name, what], i) => h("button", { type: "button", class: i < MAIN.length ? "entree" : "entree petite", aria: { label: name }, title: what, onclick: () => enter(i), onpointermove: () => pick(i) }, h("b", {}, name), i < MAIN.length && h("small", {}, what)));
   let at = 0;
   function pick(i: number): void {
     at = i;

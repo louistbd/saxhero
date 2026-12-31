@@ -40,8 +40,8 @@ export function chooseInstrumentScreen(app: App): Screen {
   const lobby = createLobby(app);
   const start = (instrument: InstrumentId): void => { app.update({ instrument }); app.audio.effect("valider"); app.show(firstStepsScreen); };
   const button = (instrument: InstrumentId, name: string): HTMLElement =>
-    // Le canard prend l'instrument qu'on regarde.
-    h("button", { type: "button", class: "mode", onclick: () => start(instrument), onfocus: () => app.update({ instrument }), onpointerenter: () => app.update({ instrument }) }, h("b", {}, name));
+    // Le canard prend l'instrument qu'on regarde. Une souris posée là ne regarde rien : il faut la bouger.
+    h("button", { type: "button", class: "mode", onclick: () => start(instrument), onfocus: () => app.update({ instrument }), onpointermove: () => { if (app.instrument !== instrument) app.update({ instrument }); } }, h("b", {}, name));
   const el = h("main", { class: "ecran premiers-pas" }, lobby.canvas, entrance(() => { app.welcome(); app.show(homeScreen); }),
     h("section", { class: "pas" }, h("h2", {}, "Quel instrument ?"), h("div", { class: "modes choix-instrument" }, button("sax", "Saxophone"), button("trompette", "Trompette"))));
   wear(el, themeNamed("lumiere"));

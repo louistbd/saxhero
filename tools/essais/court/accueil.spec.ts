@@ -1,6 +1,6 @@
 /** L'accueil avec tous les vrais morceaux : rien ne déborde, et on retrouve le morceau qu'on vient de jouer. */
 import type { Page } from "@playwright/test";
-import { expect, ouvrir, quitter, test } from "../aides";
+import { expect, ouvrir, preparer, quitter, test } from "../aides";
 
 /** Le morceau choisi est entier dans la liste, et la page ne défile pas. */
 const enPlace = (page: Page): Promise<void> => expect.poll(() => page.evaluate(() => {
@@ -46,3 +46,44 @@ for (const [width, height] of [[1024, 600], [1280, 720], [1440, 810]] as const)
     await expect(page.locator(".morceau:visible")).toHaveCount(visibles);
     await enPlace(page);
   });
+
+test("dans le menu, une souris posée ne choisit rien : il faut la bouger", async ({ page }) => {
+  await preparer(page);
+  await page.goto("/");
+  const vestiaire = page.getByRole("button", { name: "Vestiaire" });
+  const choisie = page.locator(".entree.choisi");
+  await expect(choisie).toHaveText(/^Jouer/);
+  await vestiaire.hover();
+  await expect(choisie).toHaveText("Vestiaire");
+
+  // Le menu s'ouvre sous la souris, sans qu'on y touche.
+  await page.reload();
+  await expect(choisie).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(choisie).toHaveText(/^Jouer/);
+  await page.keyboard.press("Space");
+  await expect(page.locator(".accueil")).toBeVisible();
+});
+
+test("à la première visite non plus : la trompette posée sous la souris ne se choisit pas toute seule", async ({ page }) => {
+  await preparer(page, { reglages: { welcomed: false } });
+  await page.goto("/");
+  const joue = (): Promise<unknown> => page.evaluate(() => (JSON.parse(localStorage.getItem("saxhero.reglages")!) as { instrument?: string }).instrument ?? "sax");
+  const trompette = page.getByRole("button", { name: "Trompette" });
+  const choisie = page.locator(".entree.choisi");
+  await expect(choisie).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(trompette).toBeVisible();
+  const { x, y, width, height } = (await trompette.boundingBox())!;
+
+  await page.reload();
+  await expect(choisie).toBeVisible();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  for (let i = 0; i < 9 && !(await choisie.innerText()).startsWith("Jouer"); i++) await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Space");
+  await expect(trompette).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await joue()).toBe("sax");
+  await page.mouse.move(x + width / 2 + 4, y + height / 2);
+  await expect.poll(joue).toBe("trompette");
+});
