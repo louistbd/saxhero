@@ -59,8 +59,9 @@ Modifications (`tools/fabriquer-orchestre.mjs`) : début coupé, fin en fondu, h
 
 ## Polices
 
-- **Titan One**, Rodrigo Fuenzalida. Licence SIL OFL 1.1.
-- **Baloo 2**, Ek Type. Licence SIL OFL 1.1.
+- **Archivo**, © 2020 The Archivo Project Authors ([Omnibus-Type](https://github.com/Omnibus-Type/Archivo)), licence SIL OFL 1.1.
+  Modifications : « Sax Hero Large », « Sax Hero Titre » et « Sax Hero Serre » sont la même police, figée en très gras à trois largeurs
+  et renommée. Fabriquées par `tools/police-titres.py`. Licence complète : [public/polices/LICENCE-titres.txt](public/polices/LICENCE-titres.txt).
 - **Signes musicaux** : « Sax Hero Musique » et « Sax Hero Signes », versions modifiées de la police Bravura 1.392,
   © Steinberg Media Technologies GmbH, licence SIL OFL 1.1. Modifications : réduites aux signes
   utiles et renommées, car « Bravura » est un nom réservé. Fabriquées par `tools/police-musique.py`.

@@ -1,6 +1,6 @@
 /** « L'écho » : l'orchestre joue une phrase, le joueur la rejoue. */
 import type { Page } from "@playwright/test";
-import { expect, ouvrir, RECORDS, robot, test } from "../aides";
+import { expect, menu, ouvrir, RECORDS, robot, test } from "../aides";
 
 /** Du jeu libre à « L'écho », avec l'orchestre le plus rapide. Une partie de douze phrases dure une minute et demie : ici, il y en a moins. */
 async function entrer(page: Page, phrases = 3): Promise<void> {
@@ -9,7 +9,7 @@ async function entrer(page: Page, phrases = 3): Promise<void> {
     await route.fulfill({ response: reponse, body: (await reponse.text()).replace("EXCHANGES = 12", `EXCHANGES = ${phrases}`) });
   });
   await ouvrir(page);
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await page.getByRole("button", { name: "Manouche", exact: true }).click();
   await page.getByRole("button", { name: /^L'écho/ }).click();
   await expect(page.locator(".jeu.echo")).toBeVisible();
@@ -97,7 +97,7 @@ test("toutes les phrases de mémoire : le canard met son casque de studio, et le
   await page.evaluate(() => window.arreterRobot());
   await page.getByRole("button", { name: "Changer d'orchestre" }).click();
   await page.getByRole("button", { name: "Retour" }).click();
-  await page.getByRole("button", { name: "Vestiaire" }).click();
+  await menu(page, "Vestiaire");
   await expect(page.getByRole("button", { name: "Casque de studio, gagné" })).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -105,7 +105,7 @@ for (const [width, height] of [[1024, 640], [1160, 700], [1280, 640], [1920, 108
   test(`écran ${width} × ${height} : « L'écho » s'atteint, seul ou avec un orchestre`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await ouvrir(page);
-    await page.getByRole("button", { name: "Jeu libre" }).click();
+    await menu(page, "Jeu libre");
     const echo = page.getByRole("button", { name: /^L'écho/ });
     for (const orchestre of ["Seul", "Blues", "Manouche"]) {
       await page.getByRole("button", { name: orchestre, exact: true }).click();
@@ -120,22 +120,22 @@ test("partir pendant que les sons arrivent, ou cliquer deux fois : « L'écho »
   const vanne = new Promise<void>((r) => { ouvrirVanne = r; });
   await page.route("**/sons/trompette-*.mp3", async (route) => { await vanne; await route.continue(); });
   await ouvrir(page);
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   const echo = page.getByRole("button", { name: /^L'écho/ });
   await echo.click();
   await expect(echo).toContainText("Les sons arrivent");
   await echo.click();
   await page.getByRole("button", { name: "Retour" }).click();
-  await expect(page.locator(".ecran.accueil")).toBeVisible();
+  await expect(page.locator(".ecran.titre")).toBeVisible();
   ouvrirVanne();
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(1500);
-  await expect(page.locator(".ecran.accueil")).toBeVisible();
+  await expect(page.locator(".ecran.titre")).toBeVisible();
 });
 
 test("la phrase vient d'un autre instrument, à la hauteur de celui du joueur", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await page.waitForFunction(() => !!window.saxhero);
   const notes = await page.evaluate(async () => {
     const { audio } = window.saxhero.app;

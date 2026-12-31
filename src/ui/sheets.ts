@@ -15,6 +15,7 @@ import { choice as button, minutes, picker, slider } from "./parts";
 import { createPreview } from "./preview";
 import { openSheet } from "./sheetFile";
 import { backdrop, themeNamed, wear } from "./themes";
+import { titleScreen } from "./title";
 
 export const STYLES: readonly (readonly [Style, string])[] = [
   ["swing", "Swing"], ["bossa", "Bossa"], ["manouche", "Manouche"], ["nouvelle-orleans", "Nouvelle-Orléans"],
@@ -153,7 +154,7 @@ export function sheetsScreen(app: App, file?: File): Screen {
     ondrop: (e) => { e.preventDefault(); drop.classList.remove("vise"); void open(e.dataTransfer?.files[0]); },
   }, backdrop(theme),
   h("header", { class: "entete" }, h("h1", {}, "Mes partitions"),
-    h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+    h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(titleScreen) }, "Retour"))),
   h("div", { class: "colonnes" },
     h("section", { class: "fiche" }, h("h2", {}, "Ajouter une partition"), drop, message,
       h("h2", {}, "Comment avoir le fichier"),

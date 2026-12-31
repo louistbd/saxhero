@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import type { Tune } from "../../../src/core/tune";
-import { expect, ouvrir, test } from "../aides";
+import { expect, menu, ouvrir, test } from "../aides";
 
 /** Hauteur écrite, premier temps, durée en temps. */
 type Jouee = readonly [midi: number, temps: number, duree: number];
@@ -56,7 +56,7 @@ async function jouer(page: Page, air: readonly Jouee[], bpm: number): Promise<vo
 const brouillon = (page: Page): Promise<string> => page.evaluate(() =>
   (JSON.parse(localStorage.getItem("saxhero.brouillon") ?? '{"notes":[]}') as Tune).notes.map((n) => `${n.midi}@${n.tick / 48}+${n.ticks / 48}`).join(" "));
 async function enregistrer(page: Page, bpm: number): Promise<void> {
-  await page.getByRole("button", { name: "Créer", exact: true }).click();
+  await menu(page, "Créer");
   await page.getByLabel("Vitesse").fill(String(bpm));
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.locator(".jeu.creer")).toBeVisible();
@@ -107,12 +107,12 @@ test("un air joué au clavier est écrit, se corrige, se garde, se partage et se
   await page.keyboard.press("Space");
 
   // Retouché : la nouvelle version prend la place de l'ancienne.
-  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await menu(page, "Mes partitions");
   await page.getByRole("button", { name: "Retoucher" }).click();
   await page.keyboard.press("ArrowUp");
   await expect(choisie).toContainText("la♭");
   await page.getByRole("button", { name: "Garder" }).click();
-  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await menu(page, "Mes partitions");
   await expect(page.locator(".partitions .ligne")).toHaveCount(1);
 
   // Partagé, retiré, puis rouvert comme chez un ami.
@@ -131,7 +131,7 @@ test("un air joué au clavier est écrit, se corrige, se garde, se partage et se
   await expect(page.locator(".titre-jeu")).toContainText("note 1 sur 11");
   await expect(choisie).toContainText("la♭");
   await page.getByRole("button", { name: "Garder" }).click();
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.locator(".jeu.jouer .titre-jeu h1")).toHaveText("Sax du quai");
 });
 
@@ -165,7 +165,7 @@ test("on rejoue une partie sans perdre le reste, et un air pas fini attend le jo
   await page.reload();
   await page.locator(".ecran.titre").waitFor();
   await page.keyboard.press("Space");
-  await page.getByRole("button", { name: "Créer", exact: true }).click();
+  await menu(page, "Créer");
   await page.getByRole("button", { name: "Reprendre « Mon morceau »" }).click();
   await expect(page.locator(".titre-jeu")).toContainText("note 1 sur 11");
 });

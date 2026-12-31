@@ -1,7 +1,7 @@
 /** « Mes partitions » : un fichier MusicXML ou MIDI devient un morceau, qui reste là après rechargement. */
 import type { Page } from "@playwright/test";
 import { midiFile, tune } from "../../../src/core/midi.fixture";
-import { expect, ouvrir, test } from "../aides";
+import { expect, menu, morceaux, ouvrir, test } from "../aides";
 
 const note = (step: string, octave: number, duration = 1): string => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${duration}</duration></note>`;
 const accord = (root: string, kind: string): string => `<harmony><root><root-step>${root}</root-step></root><kind>${kind}</kind></harmony>`;
@@ -17,7 +17,7 @@ const deposer = (page: Page, name: string, contenu: string): Promise<void> => pa
 test("une partition déposée se règle, s'ajoute, se joue et se retire", async ({ page }) => {
   await ouvrir(page);
   await expect(page.getByRole("button", { name: /^À moi/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await menu(page, "Mes partitions");
   await deposer(page, "essai.musicxml", partition("Rue du port"));
 
   // Le titre se modifie, espaces et lettres du sax compris.
@@ -52,22 +52,23 @@ test("une partition déposée se règle, s'ajoute, se joue et se retire", async 
   await page.locator(".ecran.titre").waitFor();
   await page.keyboard.press("Space");
   await page.getByRole("button", { name: "Sax du quai, facile" }).click();
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.locator(".jeu")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /Quitter|Morceaux|Accueil/ }).click();
 
-  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await menu(page, "Mes partitions");
   await page.getByRole("button", { name: "Retirer" }).click();
   await page.getByRole("button", { name: "Retirer pour de bon" }).click();
   await expect(page.getByText("Rien pour l'instant.")).toBeVisible();
   await page.getByRole("button", { name: "Retour" }).click();
+  await morceaux(page);
   await expect(page.locator(".morceau")).toHaveCount(1);
 });
 
 test("une partition compressée (.mxl) s'ouvre et s'ajoute", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await menu(page, "Mes partitions");
   // Une vraie archive : le navigateur doit savoir la décompresser.
   await page.locator(".depot input").setInputFiles("tools/essais/court/essai.mxl");
   await expect(page.getByLabel("Titre")).toHaveValue("Rue du port, compressée");
@@ -77,7 +78,7 @@ test("une partition compressée (.mxl) s'ouvre et s'ajoute", async ({ page }) =>
 
 test("un fichier MIDI s'ouvre sans rien demander : l'air, les accords et l'orchestre se trouvent seuls", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await menu(page, "Mes partitions");
   // Un air à nous, sa basse et ses accords, comme les écrirait un logiciel de musique.
   const air = "C5:4 E5:4 G5:4 E5:4 A5:2 G5:2 F5:4 E5:4 D5:4 G5:4 E5:1 ".repeat(2);
   const midi = midiFile({
@@ -99,13 +100,13 @@ test("un fichier MIDI s'ouvre sans rien demander : l'air, les accords et l'orche
   const [garde] = await page.evaluate(() => JSON.parse(localStorage.getItem("saxhero.partitions")!) as { fifths: number; bpm: number; melody: string; chords: string }[]);
   expect([garde!.fifths, garde!.bpm, garde!.melody.split(" | ")[2]]).toEqual([3, 132, "A4:4 C#5:4 E5:4 C#5:4"]);
   expect(garde!.chords.split(" | ").slice(2, 6)).toEqual(["C", "Am7 Em7", "Dm7 G7", "C"]);
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.locator(".jeu")).toBeVisible();
 });
 
 test("un autre fichier est refusé, avec la marche à suivre", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await menu(page, "Mes partitions");
   await deposer(page, "photo.pdf", "%PDF-1.7 …");
   await expect(page.locator(".consigne")).toHaveText(/C'est un PDF.*MuseScore/);
   await deposer(page, "vide.xml", "<html></html>");
@@ -116,12 +117,12 @@ test("un autre fichier est refusé, avec la marche à suivre", async ({ page }) 
 
 test("sans fichier sous la main, l'exemple se règle, s'ajoute et se joue", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await menu(page, "Mes partitions");
   await page.getByRole("button", { name: "Essayer avec un exemple" }).click();
   await expect(page.getByRole("button", { name: "Bossa" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Funk" }).click();
   await page.getByRole("button", { name: "Ajouter au jeu" }).click();
   await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Les Saints à la plage");
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.locator(".jeu")).toBeVisible();
 });

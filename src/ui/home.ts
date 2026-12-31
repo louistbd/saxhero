@@ -1,4 +1,4 @@
-/** Le choix du morceau, comme dans un jeu de rythme : la liste à droite, le canard qui le joue à gauche. */
+/** Le choix du morceau, comme dans un jeu de rythme : la liste à droite ; à gauche la pochette du disque, le canard devant, et comment on le joue. */
 import { knowsChords } from "../core/chorus";
 import { BANDS, canCover, cover, recordKey } from "../core/cover";
 import { hasSecondVoice } from "../core/duo";
@@ -10,27 +10,22 @@ import { isMine, type Style } from "../core/sheetSong";
 import { loadScene } from "../render/scene";
 import { FAMOUS } from "../songs/famous";
 import type { App, Screen } from "./app";
-import { chartScreen } from "./chart";
 import { everyFrame, h } from "./dom";
-import { createScreen } from "./create";
 import { firstStepsScreen } from "./firstSteps";
-import { freePlayScreen } from "./freePlay";
 import { createLauncher } from "./launch";
-import { createLobby, logo } from "./lobby";
+import { createLobby } from "./lobby";
 import { allSongs } from "./library";
-import { musicScreen } from "./music";
 import { microScreen, realName, takeReal } from "./micro";
 import { PARTNER } from "./partner";
-import { handsPicker, hatIcon, instrumentPicker, medal, minutes, modeButtons, MODES, stars, toggle, voicePicker } from "./parts";
+import { handsPicker, hatIcon, instrumentPicker, keyHelp, medal, minutes, modeButtons, MODES, stars, toggle, voicePicker } from "./parts";
 import { createPreview } from "./preview";
 import { printScreen } from "./printSheet";
 import { write } from "./still";
-import { sheetsScreen, STYLES } from "./sheets";
-import { settingsScreen } from "./settings";
+import { STYLES } from "./sheets";
+import { createSleeve } from "./sleeve";
 import { bestOf, rankOf } from "./store";
 import { themeOf, wear } from "./themes";
-import { tourScreen } from "./tour";
-import { wardrobeScreen } from "./wardrobe";
+import { titleScreen } from "./title";
 
 let chosen = 0;
 interface Filter {
@@ -88,13 +83,14 @@ export function homeScreen(app: App): Screen {
   const preview = createPreview(app);
   const lobby = createLobby(app);
   const launcher = createLauncher(app);
+  const sleeve = createSleeve();
   const status = h("p", { class: "etat", aria: { live: "polite" } });
   let mode = 0;
 
   const start = (): void => void launcher.start(played[chosen]!, MODES[mode]!.mode, inDuo(songs[chosen]!));
   const buttons = modeButtons((i) => { mode = i; start(); });
   const modes = h("div", { class: "modes" }, ...buttons);
-  const what = h("p", {});
+  const what = h("p", { class: "role" });
   const { the: partner } = PARTNER[app.instrument];
   const duo = toggle("En duo", app.settings.duo, (on) => {
     app.audio.effect("valider");
@@ -128,35 +124,34 @@ export function homeScreen(app: App): Screen {
   const whatO = h("span", {});
   /** Qui fait quoi en duo. Sur la musique du joueur, c'est elle qui a l'air. */
   const roles = ({ recording }: SongSource): string => `${recording ? "Ta musique garde" : `${partner} joue`} l'air, et toi la deuxième voix.`;
-  const foot = h("div", { class: "quoi" }, what, band, quiet, duo, h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("valider"); app.show(printScreen(played[chosen]!, inDuo(songs[chosen]!))); } }, "Imprimer la partition"));
+  const facts = h("p", { class: "faits" });
+  const [keyO, keyD] = [h("kbd", {}, "O"), h("kbd", {}, "D")];
+  const foot = h("div", { class: "quoi" }, keyO, band, quiet, keyD, duo, h("button", { type: "button", class: "lien", onclick: () => { app.audio.effect("valider"); app.show(printScreen(played[chosen]!, inDuo(songs[chosen]!))); } }, "Imprimer la partition"));
 
   const cards = songs.map((song, i) => {
     // La médaille est celle de l'instrument. Le chapeau, lui, se gagne avec n'importe lequel.
     const rank = rankOf(song.id, app.instrument);
-    const goal = goalOf(song.id, rankOf(song.id));
     const level = h("span", {});
     const head = h("button", {
       class: "morceau-tete", type: "button", aria: { pressed: "false" },
       onclick: () => { if (i !== chosen) { select(i); app.audio.effect("choix"); } head.blur(); },
     }, h("b", {}, song.title), hatIcon(song.id, ownsHat(song.id, rankOf(song.id))), level, rank !== undefined ? medal(rank) : h("span", { class: "medaille vide", aria: { hidden: "true" } }));
-    const length = h("span", {});
-    const record = h("span", { class: "record" });
-    const el = h("article", { class: "morceau" }, head,
-      h("p", { class: "morceau-texte" }, `${song.mood}. `, length, record, goal && h("span", { class: "but" }, ` Rang ${goal.rank} pour ${goal.text}.`)));
+    const el = h("article", { class: "morceau" }, head);
     wear(el, themeOf(song));
-    return { el, head, level, length, record };
+    return { el, head, level };
   });
   /** Les étoiles et la durée changent avec l'orchestre. Chaque orchestre a ses records, et la deuxième voix aussi. */
   function showFacts(i: number): void {
-    const { head, level, length, record } = cards[i]!;
+    const { head, level } = cards[i]!;
     head.ariaLabel = `${songs[i]!.title}, ${played[i]!.level.toLocaleLowerCase("fr")}`;
     level.replaceChildren(stars(played[i]!));
-    const best = bestOf(recordKey(played[i]!, inDuo(songs[i]!)), app.way);
-    length.textContent = `${minutes(factsOf(played[i]!).seconds)}.`;
-    record.textContent = best ? ` Record : ${best.points.toLocaleString("fr-FR")}.` : " Pas encore de record.";
+    if (i !== chosen) return;
+    const song = songs[i]!;
+    const best = bestOf(recordKey(played[i]!, inDuo(song)), app.way);
+    const goal = goalOf(song.id, rankOf(song.id));
+    facts.replaceChildren(`${song.mood}. ${minutes(factsOf(played[i]!).seconds)}.`, h("span", { class: "record" }, best ? ` Record : ${best.points.toLocaleString("fr-FR")}.` : " Pas encore de record."),
+      ...(goal ? [h("span", { class: "but" }, `Rang ${goal.rank} pour ${goal.text}.`)] : []));
   }
-  songs.forEach((_, i) => showFacts(i));
-
   // Un filtre sans morceau n'est pas montré.
   const filters = FILTERS.map((f) => ({ f, count: songs.filter(f.keep).length })).filter(({ count }) => count > 0).map(({ f, count }) => ({
     f, el: h("button", { type: "button", class: "lien", title: f.what, onclick: (e) => { app.audio.effect("choix"); filter(f); (e.currentTarget as HTMLElement).blur(); } }, f.name, h("span", { class: "nombre" }, ` (${count})`)),
@@ -191,22 +186,15 @@ export function homeScreen(app: App): Screen {
   });
 
   const go = (to: (a: App) => Screen) => (): void => { app.audio.effect("valider"); app.show(to); };
+  const back = (): void => { app.audio.effect("retour"); app.show(titleScreen); };
   const el = h("main", { class: "ecran accueil" }, lobby.canvas,
-    h("header", { class: "entete" }, logo(),
-      h("nav", {},
-        h("button", { type: "button", class: "lien phare", onclick: go(tourScreen) }, "La tournée"),
-        h("button", { type: "button", class: "lien", onclick: go(musicScreen) }, "Ta musique"),
-        h("button", { type: "button", class: "lien", onclick: go(createScreen) }, "Créer"),
-        h("button", { type: "button", class: "lien", onclick: go(sheetsScreen) }, "Mes partitions"),
-        h("button", { type: "button", class: "lien", onclick: go(wardrobeScreen) }, "Vestiaire"),
-        h("button", { type: "button", class: "lien", onclick: go(freePlayScreen) }, "Jeu libre"),
-        h("button", { type: "button", class: "lien", onclick: go(chartScreen) }, "Tablature"),
-        h("button", { type: "button", class: "lien", onclick: go(settingsScreen) }, "Réglages"))),
+    h("header", { class: "entete" }, h("button", { type: "button", class: "lien retour", onclick: back }, "Menu"),
+      instrument.el, hands,
+      app.real ? h("div", { class: "vrai-instrument" }, h("b", {}, realName(app.real.id)), h("button", { type: "button", class: "lien", onclick: go(microScreen) }, "Régler")) : voice.el),
     filters.length > 1 && h("div", { class: "filtres", role: "group", aria: { label: "Choix des morceaux" } }, ...filters.map(({ el: b }) => b), search),
     list,
-    h("section", { class: "choix" }, instrument.el, hands,
-      app.real ? h("div", { class: "vrai-instrument" }, h("b", {}, realName(app.real.id)), h("button", { type: "button", class: "lien", onclick: go(microScreen) }, "Régler")) : voice.el),
-    h("p", { class: "aide-touches" }, h("kbd", {}, "V"), " instrument ", ...(app.real ? [] : [h("kbd", {}, "X"), h("kbd", {}, "C"), " son "]), h("kbd", {}, "O"), whatO, h("kbd", {}, "D"), " duo ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "←"), h("kbd", {}, "→"), " mode ", h("kbd", {}, "Entrée"), " jouer"),
+    h("section", { class: "vitrine", aria: { label: "Morceau choisi" } }, h("div", { class: "vitrine-scene" }, sleeve.el, lobby.front), facts, modes, what, foot),
+    keyHelp([["V"], "instrument"], ...(app.real ? [] : [[["X", "C"], "son"] as const]), [["O"], whatO], [["↑", "↓"], "morceau"], [["←", "→"], "mode"], [["Entrée"], "jouer"]),
     status);
 
   function filter(f: Filter): void {
@@ -237,9 +225,10 @@ export function homeScreen(app: App): Screen {
     const song = songs[chosen]!;
     cards.forEach((c, k) => { c.head.setAttribute("aria-pressed", String(k === chosen)); c.el.classList.toggle("choisi", k === chosen); });
     const card = cards[chosen]!;
-    card.el.append(modes, foot);
+    sleeve.show(song);
+    showFacts(chosen);
     buttons.forEach((b, k) => { b.hidden = !offered(song).includes(MODES[k]!); });
-    duo.hidden = !hasSecondVoice(song);
+    duo.hidden = keyD.hidden = !hasSecondVoice(song);
     duo.title = roles(song);
     band.hidden = !canCover(song);
     if (!band.hidden) {
@@ -247,7 +236,7 @@ export function homeScreen(app: App): Screen {
       band.value = played[chosen]!.style;
     }
     quiet.querySelector("input")!.checked = played[chosen]!.hush === true;
-    whatO.textContent = canHush(song) ? " voix " : " orchestre ";
+    whatO.textContent = canHush(song) ? "voix" : "orchestre";
     pick(buttons[mode]!.hidden ? 0 : mode);
     center(!app.calm);
     wear(el, themeOf(song));
@@ -266,6 +255,7 @@ export function homeScreen(app: App): Screen {
     buttons.forEach((b, k) => b.classList.toggle("choisi", k === mode));
     // En duo, c'est la voix du disque qui joue l'air : elle reste.
     quiet.hidden = !canHush(songs[chosen]!) || inDuo(songs[chosen]!);
+    keyO.hidden = band.hidden && quiet.hidden;
     what.textContent = inDuo(songs[chosen]!) && MODES[mode]!.mode !== "improviser" ? roles(songs[chosen]!) : `${MODES[mode]!.what}.`;
   }
 
@@ -297,11 +287,16 @@ export function homeScreen(app: App): Screen {
       if (down && !e.repeat && !duo.hidden) duo.querySelector("input")!.click();
       return true;
     }
+    if (e.code === "Escape") {
+      if (down && !e.repeat) back();
+      return true;
+    }
     // Un bouton choisi au clavier garde sa propre touche Entrée.
     if (e.code !== "Enter" || document.activeElement instanceof HTMLButtonElement) return false;
     if (down && !e.repeat && shown(chosen)) start();
     return true;
   });
+  songs.forEach((_, i) => showFacts(i));
   filter(filtered);
   select(chosen);
   pick(0);
@@ -311,7 +306,7 @@ export function homeScreen(app: App): Screen {
   const stop = everyFrame(() => {
     if (!placed) { placed = true; center(false); }
     const song = songs[chosen]!;
-    lobby.draw({ song: song.id, bpm: played[chosen]!.bpm, at: app.instrument === "sax" ? 0.21 : 0.185, size: 0.63 });
+    lobby.draw({ song: song.id, bpm: played[chosen]!.bpm, at: app.instrument === "sax" ? 0.68 : 0.6, size: 0.68, floor: 0.975 });
     write(status, launcher.status());
   });
   return { el, destroy: () => { launcher.cancel(); stop(); preview.stop(); lobby.destroy(); } };

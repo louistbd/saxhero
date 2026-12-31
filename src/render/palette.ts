@@ -1,24 +1,28 @@
-/** Couleurs du jeu : un dessin animé, aux traits épais. Seule source, à importer partout. */
+/** Couleurs du jeu : une scène dans l'ombre, du noir, du blanc, et l'encre du morceau (inks.ts). Seule source, à importer partout. */
 export const PALETTE = {
-  /** Tous les contours et les textes sur le papier. */
-  encre: "#1E1138",
-  papier: "#FFF6DF",
+  /** Les textes sur le papier, les panneaux sombres. */
+  encre: "#110D1F",
+  papier: "#FFFFFF",
   /** Notes sans la clé d'octave. */
-  grave: "#FF5A3D",
+  grave: "#FF5A36",
   /** Notes avec la clé d'octave : la barre espace. */
-  aigu: "#1698F5",
-  or: "#FFC727",
-  juste: "#22C46E",
+  aigu: "#2BA8FF",
+  or: "#FFD02E",
+  juste: "#2BD67F",
   /** Fausse note : le canard. */
-  canard: "#A143F0",
+  canard: "#B35CFF",
   nacre: "#FFFFFF",
 } as const;
 
 export const FONTS = {
-  /** Titres, noms de notes, chiffres. */
-  titre: '"Titan One"',
+  /** Titres, noms de notes. */
+  titre: '"Sax Hero Titre"',
+  /** Les scores, le nom du jeu, une ligne sur deux des pochettes. */
+  large: '"Sax Hero Large"',
+  /** Les longs titres, l'autre ligne des pochettes. */
+  serre: '"Sax Hero Serre"',
   /** Textes courants. */
-  texte: '"Baloo 2"',
+  texte: '"Archivo Variable"',
   /** Dièses et bémols au milieu d'un texte. */
   signes: '"Sax Hero Signes"',
   /** Signes musicaux, fabriquée par tools/police-musique.py. */

@@ -5,7 +5,7 @@ import type { SongSource } from "../../../src/core/notation";
 import { RATE } from "../../../src/core/pulse";
 import { band } from "../../../src/core/sound.fixture";
 import type { SoloRun } from "../../../src/ui/soloRun";
-import { bilan, expect, ouvrir, quitter, robot, test } from "../aides";
+import { bilan, expect, menu, ouvrir, quitter, robot, test } from "../aides";
 
 /** Huit mesures à nous, à 120 : le petit orchestre des tests, et un air en hauteurs réelles. */
 const AIR = [64, 67, 72, 71, 67, 69, 65, 69, 71, 67, 74, 71, 72, 67, 64, 67, 72].map((midi, i) => ({ midi, tick: (4 + i) * 48, ticks: 44 }));
@@ -20,7 +20,7 @@ const RELAIS = { name: "Deux trottoirs.wav", mimeType: "audio/wav", buffer: Buff
 
 const deposer = (page: Page, fichier = FICHIER): Promise<void> => page.locator(".depot input").setInputFiles(fichier);
 async function ecouter(page: Page, fichier = FICHIER): Promise<void> {
-  await page.getByRole("button", { name: "Ta musique" }).click();
+  await menu(page, "Ta musique");
   await deposer(page, fichier);
   await expect(page.getByRole("heading", { name: "Ta partition" })).toBeVisible({ timeout: 40_000 });
 }
@@ -53,7 +53,7 @@ test("une chanson déposée s'écoute, s'écrit, se joue, et reste là après re
   await expect(page.getByRole("button", { name: "Arrêter" })).toBeVisible();
   await page.getByRole("button", { name: "Ajouter au jeu" }).click();
   await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port");
-  await expect(page.locator(".morceau.choisi .mode.improviser")).toBeVisible();
+  await expect(page.locator(".vitrine .mode.improviser")).toBeVisible();
 
   // Le morceau n'emporte que les temps et les notes ; le son est rangé à part, entier.
   const { recording, tune } = await garde(page);
@@ -65,13 +65,13 @@ test("une chanson déposée s'écoute, s'écrit, se joue, et reste là après re
 
   // Une autre visite. Un disque n'attend personne : à l'entraînement, le bouton n'est pas là.
   await retour(page);
-  await page.locator(".morceau.choisi .mode.entrainer").click();
+  await page.locator(".vitrine .mode.entrainer").click();
   await expect(page.locator(".jeu.entrainer")).toBeVisible();
   await expect(page.getByText("L'orchestre t'attend")).toBeHidden();
   expect(await page.evaluate(() => window.saxhero.run().options.mode)).toBe("entrainer");
   await quitter(page);
   // Le robot joue à l'heure de la musique, et tout tombe juste.
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.locator(".jeu.jouer")).toBeVisible();
   expect(await page.evaluate(() => window.saxhero.app.audio.music === window.saxhero.run().timeline.score.song.recording!.id)).toBe(true);
   await robot(page);
@@ -90,8 +90,8 @@ test("sur sa musique aussi : en duo, un solo qui s'invente et se garde, et les a
   await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port");
   await page.keyboard.press("d");
   await expect(page.getByLabel("En duo")).toBeChecked();
-  await expect(page.locator(".quoi p")).toHaveText("Ta musique garde l'air, et toi la deuxième voix.");
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await expect(page.locator(".vitrine .role")).toHaveText("Ta musique garde l'air, et toi la deuxième voix.");
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.locator(".titre-jeu p")).toHaveText(/^Jouer en duo, /);
   const { song, notes } = await page.evaluate(() => { const { song, notes } = window.saxhero.run().timeline.score; return { song, notes: notes.map((n) => n.midi) }; });
   expect(song.lead!.voice).toBeUndefined();
@@ -103,7 +103,7 @@ test("sur sa musique aussi : en duo, un solo qui s'invente et se garde, et les a
   await page.getByRole("button", { name: "Autre morceau" }).click();
 
   // Un solo : l'accord du moment, ce qu'on joue, puis le solo posé sur la même musique.
-  await page.locator(".morceau.choisi .mode.improviser").click();
+  await page.locator(".vitrine .mode.improviser").click();
   await expect(page.locator(".jeu.improviser")).toBeVisible();
   const solo = (): Promise<{ accord: string; notes: number[] }> => page.evaluate(() => {
     const run = window.saxhero.run() as unknown as SoloRun;
@@ -169,7 +169,7 @@ test("la voix se baisse comme au karaoké : l'air passe derrière, le reste ne b
   await page.keyboard.press("d");
   await expect(voix).toBeVisible();
 
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.locator(".jeu.jouer")).toBeVisible();
   expect(await page.evaluate(() => window.saxhero.run().timeline.score.song.hush)).toBe(true);
   const [avant, apres] = [await forceDeLAir(page, false), await forceDeLAir(page, true)];
@@ -189,7 +189,7 @@ test("deux solistes, un de chaque côté du disque : l'air s'écrit en entier, e
   await expect(page.getByLabel("Baisser la voix")).toBeChecked();
   const places = (await garde(page)).recording!.hush!.places.map((p) => Math.sign(p.side - Math.PI / 4));
   expect(places).toEqual([-1, 1]);
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.locator(".jeu.jouer")).toBeVisible();
   // En hauteurs réelles, au ton de la partition près : le même air, note pour note.
   const notes = await page.evaluate(() => window.saxhero.run().timeline.score.notes.map((n) => n.midi));
@@ -222,7 +222,7 @@ test("une musique perdue se redemande ; un autre fichier est refusé", async ({ 
     };
   }));
   await retour(page);
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.getByRole("heading", { name: "Il me faut ta musique" })).toBeVisible();
   await page.locator(".depot input").setInputFiles({ ...FICHIER, buffer: Buffer.from(wav([son.left.slice(0, 90_000)], RATE, 0.8)) });
   await expect(page.locator(".consigne")).toContainText("n'est pas le fichier d'origine");
@@ -232,7 +232,7 @@ test("une musique perdue se redemande ; un autre fichier est refusé", async ({ 
   // Retirer le morceau jette aussi sa musique.
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /Quitter|Morceaux|Accueil/ }).click();
-  await page.getByRole("button", { name: "Ta musique" }).click();
+  await menu(page, "Ta musique");
   await page.getByRole("button", { name: "Retirer" }).click();
   await page.getByRole("button", { name: "Retirer pour de bon" }).click();
   await expect(page.getByText("Rien pour l'instant.")).toBeVisible();
@@ -242,7 +242,7 @@ test("une musique perdue se redemande ; un autre fichier est refusé", async ({ 
 test("le joueur enregistre son propre air sur sa musique, et un fichier illisible le dit", async ({ page }) => {
   await ouvrir(page);
   // Un son déposé dans « Mes partitions » arrive au bon endroit.
-  await page.getByRole("button", { name: "Mes partitions" }).click();
+  await menu(page, "Mes partitions");
   await page.locator(".depot input").setInputFiles({ name: "abîmé.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("rien de bon") });
   await expect(page.getByRole("heading", { name: "Ta musique", exact: true })).toBeVisible();
   await expect(page.locator(".consigne")).toContainText("Ton navigateur ne sait pas lire ce fichier");

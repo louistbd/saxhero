@@ -3,6 +3,7 @@ import type { AudioEngine, EffectName, Recording } from "../audio/types";
 import type { JudgeEvent } from "../core/judge";
 import type { SongSource } from "../core/notation";
 import { drawBill, drawHeader, drawPads, drawVerdict, type Bill, type Header } from "../render/film";
+import { inkOf } from "../render/inks";
 import type { App } from "./app";
 import { download, h, plate } from "./dom";
 import { FILM, filmRecipe, Left, makeFilm, project, type Film, type Recipe, type Replay } from "./film";
@@ -19,9 +20,9 @@ const CARD = 4.6;
 /** Taille d'un texte courant, comme dans une fenêtre de cette taille. */
 const UNIT = 15;
 /** La carte de fin, à droite du canard et de la ligne de jeu. */
-const BILL = { x: 604, y: 118, width: 640, height: 490 } as const;
+const BILL = { x: 590, y: 96, width: 640, height: 530 } as const;
 /** La couleur de chaque lettre, comme au bilan. */
-const MEDALS: Readonly<Record<(typeof RANKS)[number], string>> = { S: "#FFC727", A: "#6FE09F", B: "#7FC6FF", C: "#FFB3A3", D: "#D9CDE8", E: "#D9CDE8" };
+const MEDALS: Readonly<Record<(typeof RANKS)[number], string>> = { S: "#FFD02E", A: "#59E89C", B: "#6CC4FF", C: "#FFA48C", D: "#C9BFDC", E: "#C9BFDC" };
 
 let known: Promise<Recipe | undefined> | undefined;
 /** Ce que ce navigateur sait compresser. Rien : le jeu ne propose pas de vidéo. */
@@ -58,6 +59,7 @@ function filmOf<R extends Replay>(app: App, { song, by, recording, end, open, lo
     sound: (rate) => app.audio.render({ ...recording, effects: [{ name: end.effect, at: closing }], seconds }, rate),
     roll() {
       const view = plate(width, height);
+      const ink = inkOf(song.id);
       let keys: KeyboardState | undefined;
       const stage = createStage(app, song, { view, keys: { el: view.canvas, draw: (state) => { keys = state; } } });
       let now = 0;
@@ -76,9 +78,9 @@ function filmOf<R extends Replay>(app: App, { song, by, recording, end, open, lo
         const { haut, bande, jeu, pavillon } = stage.draw(shown, over ? { ...options, chords: undefined, multiplier: end.happy ? 4 : 1, finale: end.happy ? "fete" : "couac" } : { ...options, multiplier: level })!;
         const ctx = view.canvas.getContext("2d")!;
         const under = haut + bande;
-        if (over) drawBill(ctx, BILL, bill, at - closing, app.calm);
+        if (over) drawBill(ctx, BILL, ink, bill, at - closing, app.calm);
         else {
-          drawHeader(ctx, width, haut, { title: song.title, by, progress: now / (closing - BEFORE - TAIL), level, ...(points !== undefined && { points }) });
+          drawHeader(ctx, width, haut, ink, { title: song.title, by, progress: now / (closing - BEFORE - TAIL), level, ...(points !== undefined && { points }) });
           if (keys) drawPads(ctx, width - 1.8 * UNIT, under + 1.8 * UNIT, UNIT, padRows(app, keys));
           if (said) drawVerdict(ctx, Math.max(jeu, pavillon) + 0.8 * UNIT, under + 1.3 * UNIT + 2.9 * UNIT * 0.82, 2.9 * UNIT, said.text, said.kind, now - said.at, app.calm);
         }

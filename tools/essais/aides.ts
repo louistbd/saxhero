@@ -101,6 +101,18 @@ export async function commencer(page: Page): Promise<void> {
   await expect(page.locator(".ecran.titre")).toHaveCount(0);
 }
 
+/** Ouvre un écran par son nom dans le menu du jeu, depuis ce menu ou depuis le choix du morceau. */
+export async function menu(page: Page, nom: string): Promise<void> {
+  await expect(page.locator(".ecran:is(.titre, .accueil)")).toBeVisible();
+  if (await page.locator(".accueil").isVisible()) await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.locator(".ecran.titre").getByRole("button", { name: nom }).click();
+}
+/** Va au choix du morceau, si on n'y est pas déjà. */
+export async function morceaux(page: Page): Promise<void> {
+  await expect(page.locator(".ecran:is(.titre, .accueil)")).toBeVisible();
+  if (await page.locator(".ecran.titre").isVisible()) await menu(page, "Jouer");
+}
+
 /** Quitte une partie par le menu de pause. */
 export async function quitter(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Pause" }).click();
@@ -112,6 +124,7 @@ export const sonsPrets = (page: Page): Promise<void> =>
   expect(page.locator("html")).toHaveAttribute("data-sons", "prets", { timeout: 30_000 });
 
 export async function lancer(page: Page, mode: "apprendre" | "entrainer" | "jouer" | "improviser", titre?: string): Promise<void> {
+  await morceaux(page);
   const tetes = page.locator(".morceau-tete");
   const tete = titre === undefined ? tetes.first() : tetes.filter({ has: page.getByText(titre, { exact: true }) });
   // L'accueil s'ouvre sur les grands classiques : les autres morceaux sont sous « Tous ».

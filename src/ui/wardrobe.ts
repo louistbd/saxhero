@@ -11,6 +11,7 @@ import { createLobby } from "./lobby";
 import { choice, hatIcon, medal } from "./parts";
 import { hatRank, progressOf } from "./store";
 import { themeNamed, themeOf, wear } from "./themes";
+import { titleScreen } from "./title";
 import { tourScreen } from "./tour";
 
 const COLUMNS = 7;
@@ -65,7 +66,7 @@ export function wardrobeScreen(app: App): Screen {
     if (song) chooseSong(song.id);
     app.show(elsewhere?.screen ?? homeScreen);
   }, true);
-  const back = (): void => { app.audio.effect("retour"); app.show(homeScreen); };
+  const back = (): void => { app.audio.effect("retour"); app.show(titleScreen); };
 
   const el = h("main", { class: "ecran vestiaire" }, lobby.canvas,
     h("header", { class: "entete" }, h("h1", {}, "Vestiaire"),

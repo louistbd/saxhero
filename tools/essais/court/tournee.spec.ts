@@ -1,7 +1,7 @@
 /** La tournée : de ville en ville, les morceaux réussis, le rappel, la suite. Ses règles sont essayées dans src/core/tour.test.ts. */
 import type { Page } from "@playwright/test";
 import { STOPS } from "../../../src/core/tour";
-import { bilan, expect, ouvrir, robot, test } from "../aides";
+import { bilan, expect, menu, ouvrir, robot, test } from "../aides";
 
 const TOUS = STOPS.flatMap(({ songs, encore }) => [...songs, encore]);
 
@@ -9,7 +9,7 @@ const TOUS = STOPS.flatMap(({ songs, encore }) => [...songs, encore]);
 async function tournee(page: Page, rangs: Record<string, number> = {}): Promise<void> {
   await page.addInitScript((r) => { if (!localStorage.getItem("saxhero.rangs")) localStorage.setItem("saxhero.rangs", r); }, JSON.stringify(rangs));
   await ouvrir(page, { identifiants: TOUS });
-  await page.getByRole("button", { name: "La tournée" }).click();
+  await menu(page, "La tournée");
   await expect(page.locator(".affiche")).toBeVisible();
 }
 const ville = (page: Page, nom: string) => page.getByRole("button", { name: new RegExp(`^${nom},`) });
@@ -27,7 +27,7 @@ test("au début, une seule ville est ouverte, et son rappel attend", async ({ pa
   await page.keyboard.press("Enter");
   await expect(page.locator(".affiche")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator(".ecran.accueil")).toBeVisible();
+  await expect(page.locator(".ecran.titre")).toBeVisible();
 });
 
 test("trois morceaux réussis, un rappel, et la ville suivante s'ouvre", async ({ page }) => {

@@ -1,6 +1,6 @@
 /** Fluidité : combien d'images par seconde, et combien de temps le jeu lui-même prend pour dessiner. */
 import type { Page } from "@playwright/test";
-import { expect, lancer, noter, ouvrir, test } from "../aides";
+import { expect, lancer, menu, noter, ouvrir, test } from "../aides";
 
 test("le dessin d'une image laisse de la marge", async ({ page }) => {
   await page.addInitScript(() => {
@@ -109,7 +109,7 @@ test("quand rien ne bouge, l'accueil ne se redessine pas ; dès qu'on choisit un
 
 test("la tablature se repose, elle aussi, tant qu'on ne touche à rien", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Tablature", exact: true }).click();
+  await menu(page, "Tablature");
   await page.waitForTimeout(1500);
   // L'ombre et l'instrument, une fois par seconde. Il y en avait cent vingt.
   expect(await dessins(page, 3000)).toBeLessThanOrEqual(8);

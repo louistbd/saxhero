@@ -1,9 +1,10 @@
 /** Le décor vivant autour de la partition : la scène, le canard, le public, et tout ce qui saute aux yeux. */
 import type { InstrumentId } from "../core/instruments";
-import { DECORS, HATS, HERO, TRUMPETER, type HeroAct } from "./heros-data";
+import { HATS, HERO, TRUMPETER, type HeroAct } from "./heros-data";
 import { seeded } from "./layers";
-import { drawLettering } from "./lettering";
-import { PALETTE, withAlpha } from "./palette";
+import { decorOf, deepOf, inkOf } from "./inks";
+import { drawLettering, letteringWidth } from "./lettering";
+import { mix, PALETTE, withAlpha } from "./palette";
 import { pictures, posesOf } from "./pictures";
 import { drawNoteHead } from "./staff";
 import type { Box, NoteResult } from "./types";
@@ -15,8 +16,6 @@ const { encre: INK } = PALETTE;
 /** Le canard et son instrument. Les deux planches ont les mêmes cases et les mêmes poses, donc les mêmes chapeaux. */
 const PLAYERS: Readonly<Record<InstrumentId, { readonly file: string; readonly right: number; readonly bellX: number; readonly bellY: number }>> = { sax: HERO, trompette: TRUMPETER };
 
-/** Le décor d'un morceau. Une partition ajoutée, « partition-bossa-1x2y3z », prend celui de son style. */
-export const decorOf = (song: string): string | undefined => DECORS[song] ?? DECORS[song.replace(/-[^-]*$/, "")];
 /** Le décor est-il prêt à être montré ? */
 export const decorReady = (song: string): boolean => pictures.settled(decorOf(song) ?? "");
 /** Prépare les images d'un morceau, le canard et le chapeau porté avant de jouer. Au calme, les petites planches suffisent. */
@@ -62,6 +61,81 @@ function drawSnow(ctx: Ctx, box: Box, beat: number): void {
   ctx.fill();
 }
 
+/** Le décor le soir : dans l'ombre et l'encre du morceau, pour que le canard et la partition soient seuls en pleine lumière. */
+let evening: { readonly img: ImageBitmap; readonly ink: string; readonly canvas: HTMLCanvasElement } | undefined;
+function atNight(img: ImageBitmap, ink: string): HTMLCanvasElement {
+  if (evening?.img === img && evening.ink === ink) return evening.canvas;
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext("2d")!;
+  const paint = (mode: GlobalCompositeOperation, alpha: number, color: string | CanvasGradient): void => {
+    ctx.globalCompositeOperation = mode;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, img.width, img.height);
+  };
+  ctx.drawImage(img, 0, 0);
+  paint("color", 0.72, ink);
+  paint("multiply", 1, mix(ink, INK, 0.5));
+  const dusk = ctx.createLinearGradient(0, 0, 0, img.height);
+  dusk.addColorStop(0, withAlpha(INK, 0.72));
+  dusk.addColorStop(0.45, withAlpha(INK, 0.16));
+  dusk.addColorStop(1, withAlpha(INK, 0.3));
+  paint("source-over", 1, dusk);
+  evening = { img, ink, canvas };
+  return canvas;
+}
+
+const BEAM = { width: 512, height: 512, soft: 36 } as const;
+let beam: { readonly ink: string; readonly canvas: HTMLCanvasElement } | undefined;
+/** Le faisceau, peint une fois pour toutes : une pile de cônes de plus en plus étroits, pour un bord doux. */
+function beamOf(ink: string): HTMLCanvasElement {
+  if (beam?.ink === ink) return beam.canvas;
+  const canvas = document.createElement("canvas");
+  const { width, height, soft } = BEAM;
+  Object.assign(canvas, { width, height });
+  const ctx = canvas.getContext("2d")!;
+  const from = width * 0.76;
+  ctx.fillStyle = withAlpha(ink, 0.02);
+  for (let i = 0; i < soft; i++) {
+    const k = 1 - (0.62 * i) / soft;
+    ctx.beginPath();
+    ctx.moveTo(from - width * 0.07 * k, 0);
+    ctx.lineTo(from + width * 0.07 * k, 0);
+    ctx.lineTo(width * (0.5 + 0.48 * k), height);
+    ctx.lineTo(width * (0.5 - 0.48 * k), height);
+    ctx.fill();
+  }
+  const fade = ctx.createLinearGradient(0, 0, 0, height);
+  fade.addColorStop(0, withAlpha(INK, 1));
+  fade.addColorStop(1, withAlpha(INK, 0.22));
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, width, height);
+  beam = { ink, canvas };
+  return canvas;
+}
+
+/** Le projecteur : son faisceau, qui tombe sur le canard, et son rond de lumière au sol. En jeu, `low` : le rond seulement, la partition cache le reste. */
+export function drawSpotlight(ctx: Ctx, song: string, x: number, floor: number, size: number, low = false): void {
+  const ink = inkOf(song);
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  if (!low) ctx.drawImage(beamOf(ink), x - size * 0.8, 0, size * 1.6, floor);
+  ctx.translate(x, floor);
+  ctx.scale(1, 0.17);
+  const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.8);
+  pool.addColorStop(0, withAlpha(ink, 0.8));
+  pool.addColorStop(0.7, withAlpha(ink, 0.4));
+  pool.addColorStop(1, withAlpha(ink, 0));
+  ctx.fillStyle = pool;
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 0.8, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
 /** La scène, et sa lumière qui monte avec la série. */
 export function drawBackdrop(ctx: Ctx, box: Box, view: SceneView): void {
   const { x, y, width, height } = box;
@@ -71,10 +145,10 @@ export function drawBackdrop(ctx: Ctx, box: Box, view: SceneView): void {
     const [w, h] = [img.width * zoom, img.height * zoom];
     ctx.save();
     if (view.mirror) { ctx.translate(2 * x + width, 0); ctx.scale(-1, 1); }
-    ctx.drawImage(img, x + (width - w) / 2, y + (height - h) / 2, w, h);
+    ctx.drawImage(atNight(img, inkOf(view.song)), x + (width - w) / 2, y + (height - h) / 2, w, h);
     ctx.restore();
   } else {
-    ctx.fillStyle = "#4A2BB8";
+    ctx.fillStyle = deepOf(inkOf(view.song));
     ctx.fillRect(x, y, width, height);
   }
   if (SNOWY.has(view.song) && !view.calm) drawSnow(ctx, box, view.beat);
@@ -244,7 +318,7 @@ export const rightOf = (instrument: InstrumentId, x: number, height: number): nu
 
 const BURST = 0.5;
 const FLY = 0.55;
-const CONFETTI = ["#FF5A3D", "#1698F5", "#FFC727", "#22C46E", "#A143F0", "#FFFFFF"] as const;
+const CONFETTI = [PALETTE.grave, PALETTE.aigu, PALETTE.or, PALETTE.juste, PALETTE.canard, PALETTE.nacre] as const;
 
 /** Une note réussie éclate et s'envole vers le compteur. */
 export function drawHits(ctx: Ctx, results: ReadonlyMap<number, NoteResult>, time: number, place: (note: number) => { x: number; y: number }, gap: number, goal: readonly [number, number], calm: boolean): void {
@@ -289,11 +363,6 @@ function star(ctx: Ctx, x: number, y: number, r: number, turn: number, color: st
     const d = i % 2 ? r * 0.48 : r;
     ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
   }
-  ctx.closePath();
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = r * 0.42;
-  ctx.stroke();
   ctx.fillStyle = color;
   ctx.fill();
 }
@@ -316,9 +385,6 @@ export function drawQuack(ctx: Ctx, [x, y]: readonly [number, number], age: numb
     ctx.ellipse(0, 0, size * 0.34, size * 0.13, 0, 0, TAU);
     ctx.fillStyle = PALETTE.nacre;
     ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = size * 0.07;
-    ctx.stroke();
     ctx.restore();
   }
   ctx.save();
@@ -326,9 +392,17 @@ export function drawQuack(ctx: Ctx, [x, y]: readonly [number, number], age: numb
   ctx.translate(x + size * 0.9, y - size * (0.7 + (calm ? 0 : t * 0.8)));
   ctx.rotate(-0.14);
   ctx.scale(pop, pop);
-  ctx.strokeStyle = INK;
-  ctx.fillStyle = "#E3B8FF";
-  drawLettering(ctx, "Couac !", 0, 0, size, "center", size * 0.14);
+  // Une étiquette penchée, comme les boutons : on la lit même devant la partition.
+  const [half, up, down] = [letteringWidth(ctx, "Couac !", size) / 2 + size * 0.3, size * 0.98, size * 0.34];
+  ctx.fillStyle = PALETTE.canard;
+  ctx.beginPath();
+  ctx.moveTo(-half + size * 0.1, -up);
+  ctx.lineTo(half + size * 0.1, -up);
+  ctx.lineTo(half - size * 0.1, down);
+  ctx.lineTo(-half - size * 0.1, down);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.nacre;
+  drawLettering(ctx, "Couac !", 0, 0, size);
   ctx.restore();
 }
 

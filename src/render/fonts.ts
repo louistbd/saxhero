@@ -1,11 +1,12 @@
 /** Polices du jeu : tout doit être chargé avant le premier dessin, car le Canvas n'attend pas. */
-import texte from "@fontsource-variable/baloo-2/files/baloo-2-latin-wght-normal.woff2?url";
-import titre from "@fontsource/titan-one/files/titan-one-latin-400-normal.woff2?url";
+import texte from "@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url";
 import { publicFile } from "../files";
 import { FONTS } from "./palette";
 
 const FILES: readonly (readonly [family: string, url: string, shape: FontFaceDescriptors])[] = [
-  [FONTS.titre, titre, { weight: "400" }],
+  [FONTS.titre, publicFile("polices/titre.woff2"), {}],
+  [FONTS.large, publicFile("polices/large.woff2"), {}],
+  [FONTS.serre, publicFile("polices/serre.woff2"), {}],
   [FONTS.texte, texte, { weight: "400 800" }],
   [FONTS.signes, publicFile("polices/signes.woff2"), { unicodeRange: "U+266D-266F" }],
   [FONTS.musique, publicFile("polices/musique.woff2"), {}],

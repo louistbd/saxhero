@@ -19,6 +19,7 @@ import { choice as button, lipKeys, picker, slider, toggle } from "./parts";
 import { sheetsScreen, STYLES, TIMES } from "./sheets";
 import { createStage, type Shown } from "./stage";
 import { backdrop, themeNamed, wear } from "./themes";
+import { titleScreen } from "./title";
 
 const METERS = [[4, "4 temps"], [3, "3 temps, comme une valse"], [5, "5 temps"]] as const;
 /** Mesures de batterie, jouées en boucle. */
@@ -70,7 +71,7 @@ export function createScreen(app: App): Screen {
     h("header", { class: "entete" }, h("h1", {}, "Créer"),
       h("nav", {},
         h("button", { type: "button", class: "lien", onclick: () => app.show(sheetsScreen) }, "Mes partitions"),
-        h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+        h("button", { type: "button", class: "lien", onclick: () => app.show(titleScreen) }, "Retour"))),
     h("div", { class: "colonnes" },
       h("section", { class: "fiche" }, h("h2", {}, "Comment ça marche"),
         h("ol", { class: "etapes" },

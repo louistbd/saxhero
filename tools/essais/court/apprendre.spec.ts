@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { commencer, eleve, expect, lancer, ouvrir, test } from "../aides";
+import { commencer, eleve, expect, lancer, menu, ouvrir, test } from "../aides";
 
 const PROGRES = "saxhero.apprentissage";
 
@@ -164,7 +164,7 @@ test("La note qu'on tient avec l'orchestre reste affichée, sans reproche", asyn
 
 test("La fiche à relire montre les 33 notes, et rend sa couleur au jeu en partant", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Tablature" }).click();
+  await menu(page, "Tablature");
   await page.getByRole("button", { name: "Fiche à relire" }).click();
   await expect(page.locator(".relecture-note")).toHaveCount(33);
   await expect(page.locator("body"), "du papier blanc, pour lire l'encre noire").toHaveCSS("background-color", "rgb(255, 255, 255)");

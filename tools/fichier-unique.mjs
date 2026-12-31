@@ -91,8 +91,7 @@ for (const [name, content] of [
     ["Licences/Credits.txt", text("CREDITS.md")],
     ["Licences/Orchestre.txt", text("public/sons/LICENCE-orchestre.txt")],
     ["Licences/Signes musicaux.txt", text("public/polices/LICENCE-musique.txt")],
-    ["Licences/Police Titan One.txt", text("node_modules/@fontsource/titan-one/LICENSE")],
-    ["Licences/Police Baloo 2.txt", text("node_modules/@fontsource-variable/baloo-2/LICENSE")],
+    ["Licences/Lettres.txt", text("public/polices/LICENCE-titres.txt")],
   ])],
 ]) {
   writeFileSync(join(folder, name), content);

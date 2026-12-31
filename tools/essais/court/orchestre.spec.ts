@@ -3,7 +3,7 @@ import { RECORDS, commencer, expect, lancer, ouvrir, quitter, robot, sonsPrets, 
 
 test("un morceau se joue avec un autre orchestre, qui garde ses propres records", async ({ page }) => {
   await ouvrir(page, { reglages: { previews: false } });
-  const carte = page.locator(".morceau.choisi");
+  const carte = page.locator(".vitrine");
   const orchestre = page.getByLabel("Orchestre");
   // Celui du morceau d'abord, puis les autres.
   await expect(orchestre.locator("option")).toHaveText(["Swing", "Bossa", "Manouche", "Nouvelle-Orléans", "Soul", "Funk", "House"]);
@@ -42,10 +42,10 @@ test("un morceau se joue avec un autre orchestre, qui garde ses propres records"
 test("les étoiles suivent la vitesse de l'orchestre", async ({ page }) => {
   await ouvrir(page, { vraisMorceaux: true, reglages: { previews: false } });
   await page.getByRole("searchbox").fill("I Got Rhythm");
-  const carte = page.locator(".morceau.choisi");
-  await expect(carte.locator(".etoiles")).toHaveAttribute("aria-label", "Difficile");
+  const carte = page.locator(".vitrine");
+  await expect(page.locator(".morceau.choisi .etoiles")).toHaveAttribute("aria-label", "Difficile");
   await page.getByLabel("Orchestre").selectOption("Soul");
-  await expect(carte.locator(".etoiles")).toHaveAttribute("aria-label", "Moyen");
+  await expect(page.locator(".morceau.choisi .etoiles")).toHaveAttribute("aria-label", "Moyen");
   // Une valse n'a que son orchestre.
   await page.getByRole("searchbox").fill("valse");
   await expect(carte.locator(".mode.jouer")).toBeVisible();

@@ -13,7 +13,6 @@ import { createStation } from "./dial";
 import { createDialogue } from "./dialogue";
 import { loadEcho } from "./echo";
 import { everyFrame, h } from "./dom";
-import { homeScreen } from "./home";
 import { createLobby } from "./lobby";
 import { createImprovisation } from "./improvisation";
 import { handsOf, keepSoundButton, keycap, toggle, voicePicker } from "./parts";
@@ -21,6 +20,7 @@ import { PARTNER } from "./partner";
 import { createRiffs, MOST } from "./riffs";
 import { write } from "./still";
 import { themeNamed, wear } from "./themes";
+import { titleScreen } from "./title";
 
 /** Un accord réel, nommé comme le lit l'instrument : « Cm7 » devient « la m7 » à l'alto, « ré m7 » à la trompette. */
 const chordName = (symbol: string, transposition: number): string =>
@@ -246,7 +246,7 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
 
   const el = h("main", { class: app.real ? "ecran libre vrai" : "ecran libre" }, lobby.canvas,
     h("header", { class: "entete" }, h("h1", {}, "Jeu libre"),
-      h("nav", {}, keepButton, hearButton, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+      h("nav", {}, keepButton, hearButton, h("button", { type: "button", class: "lien", onclick: () => app.show(titleScreen) }, "Retour"))),
     !app.real && voice.el,
     h("section", { class: "libre-note" },
       h("div", { class: "orchestres", role: "group", aria: { label: "Orchestre" } }, ...orchestras),
@@ -278,7 +278,7 @@ export function freePlayScreen(app: App, first?: Jam): Screen {
     if (dialogue.talking !== spoke) sheet.say((spoke = !spoke) ? "Écoute…" : "À toi !");
     station.draw({ pressed: mine ? keys : again.keys, blowing: mine ? breath > 0 : again.blowing }, mine ? undefined : pitch);
     sheet.draw(again?.measure ?? backing.measure(), blows ? pitch : undefined, again ? again.other : dialogue.note);
-    lobby.draw({ song: jam?.decor ?? "facettes", bpm: jam?.song.bpm ?? 100, at: 0.8, size: app.instrument === "sax" ? 0.74 : 0.62, act: blows ? "joue" : "attente" });
+    lobby.draw({ song: jam?.decor ?? "facettes", bpm: jam?.song.bpm ?? 100, at: 0.795, size: app.instrument === "sax" ? 0.68 : 0.62, act: blows ? "joue" : "attente" });
   });
   return { el, destroy: () => { stop(); riffs.clear(); dialogue.stop(); backing.stop(); impro.stop(); lobby.destroy(); station.destroy(); } };
 }

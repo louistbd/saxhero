@@ -1,10 +1,10 @@
 /** Jeu libre : le sax seul, puis avec l'orchestre qui tourne. */
-import { expect, ouvrir, sonsPrets, test } from "../aides";
+import { expect, menu, ouvrir, sonsPrets, test } from "../aides";
 
 test("en jeu libre, l'orchestre tourne, la grille avance et les bonnes notes s'allument", async ({ page }) => {
   await ouvrir(page);
   await sonsPrets(page);
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   const grille = page.locator(".grille");
   await expect(grille).toBeHidden();
   await page.evaluate(() => {
@@ -61,7 +61,7 @@ test("en jeu libre, l'orchestre tourne, la grille avance et les bonnes notes s'a
 test("en jeu libre, on réécoute ce qu'on vient d'improviser, puis l'orchestre revient", async ({ page }) => {
   await ouvrir(page);
   await sonsPrets(page);
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   const reecouter = page.getByRole("button", { name: "Réécouter" });
   await expect(reecouter).toBeHidden();
   await page.getByRole("button", { name: "Funk", exact: true }).click();
@@ -91,7 +91,7 @@ test("en jeu libre, on réécoute ce qu'on vient d'improviser, puis l'orchestre 
 test("en jeu libre, le riff qu'on vient de jouer tourne avec l'orchestre, puis s'enlève", async ({ page }) => {
   await ouvrir(page);
   await sonsPrets(page);
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await page.evaluate(() => {
     const { audio } = window.saxhero.app;
     const vrai = audio.startTake.bind(audio);
@@ -166,7 +166,7 @@ test("en jeu libre, le riff qu'on vient de jouer tourne avec l'orchestre, puis s
 test("en jeu libre, la trompette répond aux phrases du joueur, et la réécoute garde la conversation", async ({ page }) => {
   await ouvrir(page);
   await sonsPrets(page);
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await page.evaluate(() => {
     const { audio } = window.saxhero.app;
     const vrai = audio.startTake.bind(audio);
@@ -236,7 +236,7 @@ test("en jeu libre, la trompette répond aux phrases du joueur, et la réécoute
   expect((await prises()).length).toBe(5);
   await page.getByText("La trompette te répond").click();
   await page.getByRole("button", { name: "Retour" }).click();
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await page.getByRole("button", { name: "Funk", exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "La trompette te répond" })).toBeChecked();
   await expect(phrase).toHaveText("Joue une phrase, puis laisse un silence.");

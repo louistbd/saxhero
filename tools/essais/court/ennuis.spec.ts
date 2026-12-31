@@ -1,5 +1,5 @@
 /** Les cas qui fâchent : focus perdu, touches fantômes, fenêtre qui change, petits écrans. */
-import { bilan, expect, lancer, mains, ouvrir, phase, quitter, robot, temps, test } from "../aides";
+import { bilan, expect, lancer, mains, menu, ouvrir, phase, quitter, robot, temps, test } from "../aides";
 
 const cacher = (cachee: boolean): void => {
   Object.defineProperty(document, "hidden", { configurable: true, get: () => cachee });
@@ -35,16 +35,16 @@ test("perdre le focus (autre fenêtre) lève les doigts et met en pause", async 
 
 test("touche fantôme : une touche relâchée pendant un autre écran ne reste pas enfoncée", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: true } });
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await page.keyboard.down("KeyS");
   await expect(page.locator(".libre.souffle")).toBeVisible();
   await page.getByRole("button", { name: "Retour" }).click();
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await page.getByRole("button", { name: "Tester le clavier" }).click();
   await page.keyboard.up("KeyS");
   await page.getByRole("button", { name: "Passer le test" }).click();
   await expect(page.locator(".accueil")).toBeVisible();
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   // Une autre touche réveille le jeu libre : le si ne doit pas être encore là.
   await page.keyboard.down("KeyD");
   await expect(page.locator(".note-jouee strong")).toHaveText("do");

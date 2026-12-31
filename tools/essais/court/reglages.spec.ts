@@ -1,8 +1,8 @@
-import { commencer, expect, lancer, mains, ouvrir, preparer, REGLAGES, sonsPrets, test } from "../aides";
+import { commencer, expect, lancer, mains, menu, ouvrir, preparer, REGLAGES, sonsPrets, test } from "../aides";
 
 test("les réglages sont gardés après un rechargement", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: true } });
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await page.getByText("Souffle automatique").click();
   await page.getByText("Nom des notes").click();
   await page.getByLabel("Orchestre").fill("0.25");
@@ -14,10 +14,10 @@ test("les réglages sont gardés après un rechargement", async ({ page }) => {
   await page.reload();
   await commencer(page);
   await sonsPrets(page);
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await expect(page.locator(".indice")).toContainText("Souffle avec V");
   await page.getByRole("button", { name: "Retour" }).click();
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await expect(page.getByLabel("Nom des notes")).not.toBeChecked();
   await expect(page.getByLabel(/^Souffle automatique/)).not.toBeChecked();
   await expect(page.getByLabel("Orchestre")).toHaveValue("0.25");
@@ -33,7 +33,7 @@ test("les réglages sont gardés après un rechargement", async ({ page }) => {
 
 test("les crédits des sons se lisent dans le jeu", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await page.getByRole("button", { name: "Crédits" }).click();
   await expect(page.locator(".credits")).toContainText("Jeffrey Learman");
   await expect(page.getByRole("link", { name: "CC BY 4.0" }).first()).toHaveAttribute("href", /creativecommons/);
@@ -43,7 +43,7 @@ test("les crédits des sons se lisent dans le jeu", async ({ page }) => {
 
 test("une touche prise à une clé est signalée, puis remise d'origine", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await page.getByRole("button", { name: "souffle N ou B" }).click();
   await page.keyboard.press("KeyS");
   await expect(page.locator(".consigne")).toContainText("Sans touche");
@@ -54,7 +54,7 @@ test("une touche prise à une clé est signalée, puis remise d'origine", async 
 
 test("les touches enregistrées avant la nouvelle disposition sont remplacées", async ({ page }) => {
   await ouvrir(page, { reglages: { bindings: { octave: ["KeyC"], g1: ["KeyF"], g2: ["KeyD"], g3: ["KeyS"], souffle: ["Space"] } } });
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await page.keyboard.down("KeyS");
   await expect(page.locator(".note-jouee strong")).toHaveText("si");
   await page.keyboard.up("KeyS");
@@ -65,16 +65,16 @@ test("les touches enregistrées avant la nouvelle disposition sont remplacées",
 test("le joueur choisit les lettres QWERTY ou AZERTY, et son choix est gardé", async ({ page }) => {
   await ouvrir(page, { reglages: { layout: "qwerty" } });
   const touches = page.locator(".clavier .case b");
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await expect(touches.first()).toHaveText("Q");
   await page.getByRole("button", { name: "Passer en AZERTY" }).click();
   await expect(touches.first()).toHaveText("A");
   await page.reload();
   await commencer(page);
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await expect(touches.first()).toHaveText("A");
   await page.getByRole("button", { name: "Retour" }).click();
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await page.getByRole("button", { name: "QWERTY" }).click();
   await expect(page.getByRole("button", { name: "clé de do grave '" })).toBeVisible();
 });
@@ -127,7 +127,7 @@ test("à l'accueil, les flèches changent de morceau et Entrée le lance", async
 
 test("le test du clavier passe avec de vraies touches et mène à l'accueil", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await page.getByRole("button", { name: "Tester le clavier" }).click();
   const mainsPosees = ["KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "KeyL"];
   const essais = [
@@ -144,13 +144,13 @@ test("le test du clavier passe avec de vraies touches et mène à l'accueil", as
   await expect(page.getByRole("heading", { name: "Ton clavier est prêt" })).toBeVisible();
   await page.getByRole("button", { name: /^Vrai souffle/ }).click();
   await expect(page.locator(".accueil")).toBeVisible();
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await expect(page.getByLabel("Souffle automatique")).not.toBeChecked();
 });
 
 test("un clavier qui bloque une touche reçoit un conseil", async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await page.getByRole("button", { name: "Tester le clavier" }).click();
   const essais = [
     ["KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "KeyL"], ["KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "KeyL", "KeyN"],

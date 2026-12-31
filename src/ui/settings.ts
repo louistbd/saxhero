@@ -4,11 +4,11 @@ import { actionLabel, currentLayout, originalKeys, rebind, unboundActions, type 
 import type { App, Screen } from "./app";
 import { creditsScreen } from "./credits";
 import { h } from "./dom";
-import { homeScreen } from "./home";
 import { keyboardTestScreen } from "./keyboardTestScreen";
 import { latencyScreen } from "./latency";
 import { instrumentPicker, keycap, slider, toggle } from "./parts";
 import { backdrop, themeNamed, wear } from "./themes";
+import { titleScreen } from "./title";
 
 const GROUPS: Readonly<Record<InstrumentId, readonly { title: string; actions: readonly Action[] }[]>> = {
   sax: [
@@ -57,7 +57,7 @@ export function settingsScreen(app: App): Screen {
   const range = { min: 0, max: 1, step: 0.05 };
   const el = h("main", { class: "ecran page" }, backdrop(themeNamed("velours")),
     h("header", { class: "entete" }, h("h1", {}, "Réglages"),
-      h("nav", {}, ...([["Tester le clavier", keyboardTestScreen], ["Régler la latence", latencyScreen], ["Crédits", creditsScreen], ["Retour", homeScreen]] as const)
+      h("nav", {}, ...([["Tester le clavier", keyboardTestScreen], ["Régler la latence", latencyScreen], ["Crédits", creditsScreen], ["Retour", titleScreen]] as const)
         .map(([name, screen]) => h("button", { type: "button", class: "lien", onclick: () => app.show(screen) }, name)))),
     h("div", { class: "colonnes" },
       h("section", { class: "fiche" },

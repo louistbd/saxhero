@@ -1,6 +1,6 @@
 /** Beaucoup de claviers, dont ceux des Mac, s'arrêtent à six touches à la fois. Or le ré médium en demande sept. */
 import type { Page } from "@playwright/test";
-import { bilan, brancherEtroit, expect, lancer, mains, NOTES, ouvrir, REGLAGES, robot, test } from "../aides";
+import { bilan, brancherEtroit, expect, lancer, mains, menu, NOTES, ouvrir, REGLAGES, robot, test } from "../aides";
 
 /** Les six doigts. */
 const DOIGTS = ["KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "KeyL"];
@@ -52,7 +52,7 @@ test("Apprendre ne reste pas bloqué au ré médium, et le jeu dit ce qu'il a co
 test("Tablature : le jeu dit ce qui manque, puis reconnaît la note", async ({ page }) => {
   await ouvrir(page);
   await brancherEtroit(page);
-  await page.getByRole("button", { name: "Tablature" }).click();
+  await menu(page, "Tablature");
   await page.getByRole("button", { name: "ré médium" }).click();
   const jouee = page.locator(".note-jouee");
   await bouger(page, true, [...DOIGTS, "Space"]);
@@ -66,7 +66,7 @@ test("Tablature : le jeu dit ce qui manque, puis reconnaît la note", async ({ p
 test("Jeu libre : l'octave se fait aussi avec Maj, que ces claviers ne comptent pas", async ({ page }) => {
   await ouvrir(page, { reglages: { narrow: true } });
   await brancherEtroit(page);
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await expect(page.locator(".indice")).toContainText("fais l'octave avec Maj g.");
   for (const c of [...DOIGTS, "ShiftLeft"]) await page.keyboard.down(c);
   expect(await mains(page)).toMatchObject({ note: 74 });
@@ -82,7 +82,7 @@ test("Jeu libre : l'octave se fait aussi avec Maj, que ces claviers ne comptent 
 test("le test du clavier mesure la limite, rassure, et le jeu s'en souvient", async ({ page }) => {
   await ouvrir(page);
   await brancherEtroit(page);
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await page.getByRole("button", { name: "Tester le clavier" }).click();
   const essais = [[...DOIGTS, "KeyN"], [...DOIGTS, "Space", "KeyN"], ["Space", "KeyR", "KeyE", "KeyW", "KeyI", "KeyN"], [...DOIGTS, "Quote", "KeyN"]];
   for (const codes of essais) {

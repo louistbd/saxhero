@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { bilan, expect, lancer, ouvrir, quitter, robot, test } from "../aides";
+import { bilan, expect, lancer, menu, ouvrir, quitter, robot, test } from "../aides";
 
 const NOTES = "saxhero.notes";
 const gardees = (page: Page): Promise<Record<string, Record<string, [number, number]>>> => page.evaluate((cle) => JSON.parse(localStorage.getItem(cle) ?? "{}"), NOTES);
@@ -8,7 +8,7 @@ test("la Tablature s'ouvre sur la note qui échappe, et la fait travailler dans 
   test.setTimeout(120_000);
   await page.addInitScript(([cle, notes]) => { if (!localStorage.getItem(cle)) localStorage.setItem(cle, notes); }, [NOTES, '{"souffle":{"74":[0.4,5]},"auto":{"60":[0,9]}}'] as const);
   await ouvrir(page, { reglages: { autoBreath: false } });
-  await page.getByRole("button", { name: "Tablature" }).click();
+  await menu(page, "Tablature");
   const [choisie, fiche] = [page.locator('.registre .note[aria-pressed="true"]'), page.locator(".fiche-note")];
   await expect(choisie).toHaveAttribute("aria-label", "ré médium");
   await expect(fiche).toContainText("Réussie 4 fois sur 10.");
@@ -50,7 +50,7 @@ test("la Tablature s'ouvre sur la note qui échappe, et la fait travailler dans 
   // L'autre façon de jouer garde son propre compte.
   expect((await gardees(page))["auto"]).toEqual({ "60": [0, 9] });
   await page.getByRole("button", { name: "Retour" }).click();
-  await expect(page.locator(".morceaux")).toBeVisible();
+  await expect(page.locator(".ecran.titre")).toBeVisible();
 });
 
 test("la démonstration et la réécoute n'apprennent rien au jeu", async ({ page }) => {

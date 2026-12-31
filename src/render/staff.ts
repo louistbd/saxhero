@@ -383,14 +383,10 @@ function drawLine(f: Frame, strip: Strip, cells: readonly (PageCell | undefined)
 
 /** Le papier, son ombre et ses deux gros traits. */
 function drawPaper({ ctx, box, m }: Frame): void {
-  const edge = m.gap * 0.34;
-  ctx.fillStyle = withAlpha(INK, 0.35);
+  ctx.fillStyle = withAlpha(INK, 0.4);
   ctx.fillRect(box.x, box.y + box.height, box.width, m.gap * 0.85);
   ctx.fillStyle = PAPER;
   ctx.fillRect(box.x, box.y, box.width, box.height);
-  ctx.fillStyle = INK;
-  ctx.fillRect(box.x, box.y - edge / 2, box.width, edge);
-  ctx.fillRect(box.x, box.y + box.height - edge / 2, box.width, edge);
 }
 
 export function glyphAt({ ctx, m }: Frame, glyph: string, x: number, y: number, scale = 1): void {

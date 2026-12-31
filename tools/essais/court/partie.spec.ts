@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
-import { bilan, expect, lancer, NOTES, noter, ouvrir, RECORDS, robot, test } from "../aides";
+import { bilan, expect, lancer, menu, morceaux, noter, NOTES, ouvrir, RECORDS, robot, test } from "../aides";
 
 test("jouée juste avec le vrai souffle : tout est bon, et le record est gardé", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
-  await expect(page.locator(".morceau.choisi .record")).toContainText("Pas encore de record");
+  await expect(page.locator(".vitrine .record")).toContainText("Pas encore de record");
   await lancer(page, "jouer");
   await robot(page);
   const b = await bilan(page);
@@ -12,12 +12,13 @@ test("jouée juste avec le vrai souffle : tout est bon, et le record est gardé"
   expect(b.tenue).toBeGreaterThan(90);
   expect(Math.abs(b.ecart)).toBeLessThan(35);
   await page.getByRole("button", { name: "Autre morceau" }).click();
-  await expect(page.locator(".morceau.choisi .record")).toContainText("Record :");
+  await expect(page.locator(".vitrine .record")).toContainText("Record :");
   // Le souffle automatique a son propre record.
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await page.getByText("Souffle automatique").click();
   await page.getByRole("button", { name: "Retour" }).click();
-  await expect(page.locator(".morceau.choisi .record")).toContainText("Pas encore de record");
+  await morceaux(page);
+  await expect(page.locator(".vitrine .record")).toContainText("Pas encore de record");
 });
 
 test("jouée juste avec le souffle automatique : tout est bon", async ({ page }) => {
@@ -130,7 +131,7 @@ test("ne rien jouer rate tout, sans couac ni record", async ({ page }) => {
   await lancer(page, "jouer");
   expect(await bilan(page)).toMatchObject({ titre: "Aïe, les oreilles !", justesse: 0, ratees: NOTES, couacs: 0 });
   await page.getByRole("button", { name: "Autre morceau" }).click();
-  await expect(page.locator(".morceau.choisi .record")).toContainText("Pas encore de record");
+  await expect(page.locator(".vitrine .record")).toContainText("Pas encore de record");
 });
 
 test("rejouer repart de zéro", async ({ page }) => {

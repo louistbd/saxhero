@@ -52,7 +52,7 @@ function echoScreen(app: App, jam: Jam, from: Jam | undefined): Screen {
   const turn = h("strong", {});
   const word = h("span", {});
   const panel = overlay();
-  const pauseButton = h("button", { type: "button", class: "rond", aria: { label: "Pause" }, onclick: () => { pauseButton.blur(); togglePause(); } }, h("span", {}, "Ⅱ"));
+  const pauseButton = h("button", { type: "button", class: "rond pause", aria: { label: "Pause" }, onclick: () => { pauseButton.blur(); togglePause(); } });
   /** Ce qu'on a dit de la dernière réponse, et de la phrase qui suit. */
   let said = { cheer: "", then: "" };
   /** La dernière partie finie, à réécouter ou à garder, et son bilan. */

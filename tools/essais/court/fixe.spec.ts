@@ -1,6 +1,6 @@
 /** La partition fixe : les notes ne bougent pas, la barre avance, et le jeu juge pareil. */
 import type { Page } from "@playwright/test";
-import { bilan, expect, lancer, ouvrir, robot, temps, test } from "../aides";
+import { bilan, expect, lancer, menu, ouvrir, robot, temps, test } from "../aides";
 
 /** La fin de la première ligne, loin de la barre jaune pendant la première mesure. */
 async function finDeLigne(page: Page): Promise<Buffer> {
@@ -22,7 +22,7 @@ for (const stillPage of [true, false])
 
 test("partition fixe : on la choisit dans les réglages, et jouée juste, tout est bon", async ({ page }) => {
   await ouvrir(page, { reglages: { autoBreath: false } });
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   const bouton = page.getByLabel("Partition fixe");
   await expect(bouton).not.toBeChecked();
   await page.getByText("Partition fixe").click();

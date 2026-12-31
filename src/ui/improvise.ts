@@ -47,7 +47,7 @@ export function improviseScreen(app: App, song: SongSource): Screen {
   const word = h("strong", {});
   const hint = h("span", {});
   const panel = overlay();
-  const pauseButton = h("button", { type: "button", class: "rond", aria: { label: "Pause" }, onclick: () => { pauseButton.blur(); togglePause(); } }, h("span", {}, "Ⅱ"));
+  const pauseButton = h("button", { type: "button", class: "rond pause", aria: { label: "Pause" }, onclick: () => { pauseButton.blur(); togglePause(); } });
 
   function create(replay?: SoloRun): SoloRun {
     return new SoloRun(app.audio, { song, latency: app.latency, ...(replay && { replay }) });

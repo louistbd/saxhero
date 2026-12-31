@@ -1,6 +1,6 @@
 /** Un petit portable : une fois les barres du navigateur ôtées, il reste peu de hauteur. Rien ne doit y être coupé ni caché. */
 import type { Page } from "@playwright/test";
-import { expect, ouvrir, quitter, test } from "../aides";
+import { expect, menu, morceaux, ouvrir, quitter, test } from "../aides";
 
 /** Ce qui dépasse de l'écran ou de son cadre, et les boutons qu'autre chose recouvre. Ce qui défile exprès ne compte pas. */
 const coupes = (page: Page): Promise<string[]> => page.evaluate(() => {
@@ -40,7 +40,7 @@ for (const instrument of ["sax", "trompette"] as const)
     await ouvrir(page, { vraisMorceaux: true, reglages: { previews: false, instrument, trumpetWelcomed: true } });
     await expect.poll(() => coupes(page), "accueil").toEqual([]);
     for (const ecran of ["La tournée", "Ta musique", "Créer", "Mes partitions", "Vestiaire", "Jeu libre", "Tablature", "Réglages"]) {
-      await page.getByRole("button", { name: ecran, exact: true }).click();
+      await menu(page, ecran);
       await expect(page.getByRole("heading", { name: ecran, level: 1 })).toBeVisible();
       await expect.poll(() => coupes(page), ecran).toEqual([]);
       if (ecran === "Tablature") {
@@ -61,8 +61,10 @@ for (const instrument of ["sax", "trompette"] as const)
         await expect.poll(() => coupes(page), "avec un orchestre").toEqual([]);
       }
       await page.getByRole("button", { name: "Retour" }).click();
-      await expect(page.locator(".morceaux")).toBeVisible();
+      await expect(page.locator(".ecran.titre")).toBeVisible();
     }
+    await expect.poll(() => coupes(page), "le menu").toEqual([]);
+    await morceaux(page);
     await page.getByRole("button", { name: "Imprimer la partition" }).click();
     await expect(page.getByRole("heading", { name: "La partition", level: 1 })).toBeVisible();
     await expect.poll(() => coupes(page), "La partition").toEqual([]);

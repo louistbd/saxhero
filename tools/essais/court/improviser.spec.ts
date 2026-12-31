@@ -1,7 +1,7 @@
 /** « Improviser » : l'orchestre joue le morceau, et ce qu'invente le joueur s'écrit sur la page. */
 import type { Page } from "@playwright/test";
 import type { SoloRun } from "../../../src/ui/soloRun";
-import { expect, lancer, ouvrir, phase, test } from "../aides";
+import { expect, lancer, menu, ouvrir, phase, test } from "../aides";
 
 /** Ce que la page montre : la hauteur et le temps où commence chaque note. */
 const ecrit = (page: Page): Promise<{ midi: number; temps: number }[]> => page.evaluate(() =>
@@ -119,7 +119,7 @@ test("un solo de seize notes donne l'ampoule des bonnes idées, un plus court di
   expect(await page.evaluate(() => window.saxhero.app.settings.hat)).toBe("idee");
   // Il ne se gagne qu'une fois ; le bilan dit alors comment le faire briller.
   await page.locator(".etiquette").getByRole("button", { name: "Quitter" }).click();
-  await page.getByRole("button", { name: "Vestiaire" }).click();
+  await menu(page, "Vestiaire");
   await expect(page.getByRole("button", { name: "Ampoule des bonnes idées, gagné" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".chapeau-texte")).toContainText("Improvise un solo de seize notes sur cinq morceaux pour faire briller l'ampoule des bonnes idées. Encore quatre.");
 });

@@ -1,4 +1,4 @@
-import { commencer, expect, preparer, sonsPrets, test } from "../aides";
+import { commencer, expect, menu, preparer, sonsPrets, test } from "../aides";
 
 test("échec du chargement des sons : message clair, puis nouvel essai réussi", async ({ page, erreurs }) => {
   let panne = true;
@@ -54,7 +54,7 @@ test("cliquer puis aller ailleurs pendant le chargement : le jeu n'arrache pas l
   await page.goto("/");
   await commencer(page);
   await page.locator(".mode.jouer").click();
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   ouvrirVanne();
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(1500);

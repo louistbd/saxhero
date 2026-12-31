@@ -86,7 +86,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
   let finale: "fete" | "couac" | undefined;
   /** Instant où le chapeau gagné touche la tête du canard. */
   let hatLands = Infinity;
-  const pauseButton = h("button", { type: "button", class: "rond", aria: { label: "Pause" }, onclick: () => { pauseButton.blur(); togglePause(); } }, h("span", {}, "Ⅱ"));
+  const pauseButton = h("button", { type: "button", class: "rond pause", aria: { label: "Pause" }, onclick: () => { pauseButton.blur(); togglePause(); } });
 
   function create(): Run {
     const training = mode === "entrainer";

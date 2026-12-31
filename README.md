@@ -52,14 +52,14 @@ il t'a attendu. Zéro fois : c'est réussi, et tu peux reprendre le même passag
 
 ## Travailler une note
 
-Quand tu joues un morceau ou que tu t'entraînes, le jeu retient les notes que tu réussis. À l'accueil, « Tablature » les montre toutes avec
+Quand tu joues un morceau ou que tu t'entraînes, le jeu retient les notes que tu réussis. Dans le menu, « Tablature » les montre toutes avec
 leurs doigtés. Sous chaque note déjà jouée, une petite barre : en vert ce que tu réussis, en rouge ce qui t'échappe encore. L'écran s'ouvre sur
 la note qui t'échappe le plus. « Travailler cette note » t'emmène dans un vrai morceau, sur quelques mesures où elle revient souvent. Clique
 encore : c'est un autre morceau.
 
 ## Jouer de son vrai instrument
 
-Tu as un saxophone ou une trompette ? À l'accueil, clique sur « Avec ton sax » ou « Avec ta trompette », et autorise le micro. Tiens un sol,
+Tu as un saxophone ou une trompette ? Au choix du morceau, clique sur « Avec ton sax » ou « Avec ta trompette », et autorise le micro. Tiens un sol,
 puis réponds à huit clics : le jeu sait alors si tu joues du soprano, de l'alto, du ténor, du baryton ou de la trompette, et l'orchestre se met
 dans ton ton. Mets un casque, avec un fil si tu peux : le micro ne doit entendre que toi.
 
@@ -67,9 +67,9 @@ Le son du micro reste dans ton ordinateur : il n'est ni envoyé ni gardé.
 
 ## La tournée
 
-Le bouton doré de l'accueil. Huit villes à gagner, de La Nouvelle-Orléans à Paris, avec quatre morceaux chacune. Réussis-en trois
+Dans le menu, juste sous « Jouer ». Huit villes à gagner, de La Nouvelle-Orléans à Paris, avec quatre morceaux chacune. Réussis-en trois
 (rang C ou mieux), et le public demande un rappel. Réussis le rappel : la ville est à toi, et la suivante s'ouvre. Tous les morceaux
-restent aussi à l'accueil, sans rien à débloquer.
+restent aussi dans « Jouer », sans rien à débloquer.
 
 ## L'écho
 
@@ -92,7 +92,7 @@ saxophone qui te répond. « Réécouter » garde toute la conversation.
 
 ## En duo
 
-Un interrupteur sur chaque morceau, à l'accueil. L'autre musicien joue la mélodie, et toi tu l'accompagnes avec la deuxième voix :
+Un interrupteur sous chaque morceau, ou la touche D. L'autre musicien joue la mélodie, et toi tu l'accompagnes avec la deuxième voix :
 une trompette joue avec ton saxophone, un saxophone avec ta trompette. Tu peux jouer cette voix, l'apprendre, la travailler et l'imprimer,
 et elle a ses propres records. Sur une chanson à toi, c'est la chanson qui garde la mélodie. Avec un ami qui joue du même instrument que toi, imprimez les deux voix et jouez ensemble.
 
@@ -121,7 +121,7 @@ dans la fenêtre de ton navigateur. Ça marche aussi avec tes propres partitions
 
 ## Jouer sur sa propre musique
 
-À l'accueil, « Ta musique » ouvre une chanson que tu as sur ton ordinateur, en `.mp3`, `.m4a`, `.ogg`, `.flac` ou `.wav`. Le jeu l'écoute
+Dans le menu, « Ta musique » ouvre une chanson que tu as sur ton ordinateur, en `.mp3`, `.m4a`, `.ogg`, `.flac` ou `.wav`. Le jeu l'écoute
 quelques secondes, trouve les temps, l'air et les accords, et écrit la partition. Tu choisis peu, moyen ou toutes les notes, tu écoutes, puis tu joues.
 
 - Le rythme va deux fois trop vite ou trop lentement : change « Vitesse ».
@@ -140,7 +140,7 @@ dans ton navigateur : rien n'est envoyé.
 
 ## Jouer ses propres partitions
 
-À l'accueil, « Mes partitions » ouvre un fichier MusicXML (`.musicxml`, `.mxl` ou `.xml`), le format qu'exportent
+Dans le menu, « Mes partitions » ouvre un fichier MusicXML (`.musicxml`, `.mxl` ou `.xml`), le format qu'exportent
 [MuseScore](https://musescore.org), les autres logiciels de partition et les applications qui lisent une page photographiée.
 Le jeu transpose la mélodie pour l'alto, lit les accords et invente l'orchestre. Pour une page déjà écrite pour sax alto, choisir
 « Écrite pour : sax alto » : les notes restent celles de la page. Le fichier reste dans le navigateur : rien n'est envoyé.
@@ -179,7 +179,7 @@ Le jeu le remarque et complète : tous les morceaux se jouent. En jeu libre, qua
 
 ### Trompette
 
-À l'accueil, clique sur « Trompette », ou appuie sur V. La main droite tient les pistons, la main gauche souffle.
+Au choix du morceau, clique sur « Trompette », ou appuie sur V. La main droite tient les pistons, la main gauche souffle.
 
 | Geste | Touches |
 | --- | --- |

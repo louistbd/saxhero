@@ -17,6 +17,7 @@ import { choice as button, minutes, picker } from "./parts";
 import { createPreview } from "./preview";
 import { about, sheetsScreen, songLine, STYLES } from "./sheets";
 import { backdrop, themeNamed, wear } from "./themes";
+import { titleScreen } from "./title";
 
 const AMOUNTS: readonly (readonly [Amount, string])[] = [["peu", "Peu"], ["moyen", "Moyen"], ["toutes", "Toutes"]];
 const METERS = [[4, "4 temps"], [3, "3 temps, comme une valse"]] as const;
@@ -195,7 +196,7 @@ export function musicScreen(app: App, { file: first, lost, again }: Asked = {}):
     ondrop: (e) => { e.preventDefault(); drop.classList.remove("vise"); void open(e.dataTransfer?.files[0]); },
   }, backdrop(themeNamed("partition-house")),
   h("header", { class: "entete" }, h("h1", {}, "Ta musique"),
-    h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+    h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(titleScreen) }, "Retour"))),
   h("div", { class: "colonnes" },
     h("section", { class: "fiche" }, h("h2", {}, lost ? "Il me faut ta musique" : "Jouer sur une chanson"), drop, message,
       h("h2", {}, "Ce qui marche le mieux"),

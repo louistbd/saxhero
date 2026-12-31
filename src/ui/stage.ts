@@ -3,7 +3,7 @@ import type { InstrumentId } from "../core/instruments";
 import { plays, surely } from "../core/judge";
 import type { SongSource } from "../core/notation";
 import { nearestTo } from "../core/trumpet";
-import { bellOf, drawBackdrop, drawConfetti, drawHero, drawHits, drawQuack, rightOf } from "../render/scene";
+import { bellOf, drawBackdrop, drawConfetti, drawHero, drawHits, drawQuack, drawSpotlight, rightOf } from "../render/scene";
 import { actionLabel } from "../input/bindings";
 import { createStaffRenderer } from "../render/staff";
 import type { StaffView } from "../render/types";
@@ -97,6 +97,10 @@ export function createStage(app: App, song: SongSource, on?: { readonly view: Su
       const fixed = app.settings.stillPage && !free;
       const { instrument } = app;
       const l = stageLayout(width, height, fixed || free, instrument);
+      // Au bilan, la partition s'en va : le canard a la scène pour lui. Ce qu'on vient d'inventer, lui, reste à lire.
+      const bow = !!options.finale && !options.writing;
+      const hero = bow ? Math.min(height * 0.76, width * 0.4) : l.hero;
+      const [heroX, feet] = bow ? [width * 0.2, height * 0.965] : [l.heroX, l.feet];
       const beat = run.beat;
       const right = !!target && surely(hands.state, target.midi);
       // Avant de souffler, les pistons donnent plusieurs notes : le repère se pose sur la plus proche de celle qu'on attend.
@@ -106,6 +110,7 @@ export function createStage(app: App, song: SongSource, on?: { readonly view: Su
       const ctx = view.begin();
 
       drawBackdrop(ctx, { x: 0, y: 0, width, height }, scene);
+      if (!bow) drawSpotlight(ctx, scene.song, heroX, feet, hero, true);
       if (level === 4 && !calm) drawConfetti(ctx, { x: 0, y: 0, width, height }, beat, 46);
       const places = staff.draw(ctx, { x: 0, y: l.top, width, height: l.band }, {
         timeline, time, results, next: run.next,
@@ -118,13 +123,19 @@ export function createStage(app: App, song: SongSource, on?: { readonly view: Su
 
       page = { top: l.top, bottom: l.top + l.band, at: (x) => time + (x - places.playX) / places.pixelsPerSecond };
 
+      if (bow) {
+        drawBackdrop(ctx, { x: 0, y: 0, width, height }, scene);
+        drawSpotlight(ctx, scene.song, heroX, feet, hero);
+        if (level === 4 && !calm) drawConfetti(ctx, { x: 0, y: 0, width, height }, beat, 46);
+      }
+
       const quack = run.couacs.reduce((age, at) => (time - at >= 0 && time - at < age ? time - at : age), Infinity);
       const upset = quack < QUACK_SECONDS;
       // Au calme, il garde la pose : changer à chaque note le ferait gigoter.
       const act = options.finale ?? (calm ? "joue" : upset ? "couac" : run.blowing ? "joue" : "attente");
-      drawHero(ctx, l.heroX, l.feet, l.hero, { instrument, act, beat, blowing: run.blowing, calm, hat: dress(options.finale ? HAT_DELAY : 0), ...(upset && !calm && !options.finale ? { since: quack } : {}) });
+      drawHero(ctx, heroX, feet, hero, { instrument, act, beat, blowing: run.blowing, calm, hat: dress(options.finale ? HAT_DELAY : 0), ...(upset && !calm && !options.finale ? { since: quack } : {}) });
       if (upset && !options.finale) drawQuack(ctx, bellOf(instrument, l.heroX, l.feet, l.hero), quack, l.hero * 0.13, run.couacs.length, calm);
-      drawHits(ctx, results, time, (note) => ({ x: places.noteX(note), y: places.noteY(note) }), places.gap, [width * 0.87, l.top * 0.5], calm);
+      if (!bow) drawHits(ctx, results, time, (note) => ({ x: places.noteX(note), y: places.noteY(note) }), places.gap, [width * 0.87, l.top * 0.5], calm);
 
       const spots: Places = { haut: l.top, bande: l.band, jeu: places.playX, pavillon: rightOf(instrument, l.heroX, l.hero) };
       const now = `${width}|${height}|${places.playX}`;

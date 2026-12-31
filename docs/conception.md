@@ -438,9 +438,15 @@ Le jeu retient, note par note, ce que le joueur réussit. La Tablature le montre
 
 ## Visuel
 
-Un jeu vidéo, en dessin animé : couleurs franches et gros contours. Le héros est un canard saxophoniste, parce qu'une
-fausse note de sax s'appelle un canard. Les couleurs sont dans `src/render/palette.ts`
-et `src/ui/themes.ts`, seules sources.
+Une affiche de concert de jazz qui serait un jeu de rythme. Tout a été refait le 31 décembre 2026, à la demande de Louis, en
+regardant les grands jeux du genre. Le héros est un canard saxophoniste, parce qu'une fausse note de sax s'appelle un canard.
+
+- **Une encre par morceau.** Le décor est dans l'ombre, teinté d'une seule couleur franche ; le canard et la partition sont en
+  pleine lumière. La même encre va aux boutons, à la pochette et au bilan. Les encres sont dans `src/render/inks.ts`, les autres
+  couleurs dans `src/render/palette.ts`, seules sources.
+- **Des lettres d'affiche** : Archivo très gras, en trois largeurs. Large pour les scores et le nom du jeu, normale pour les titres
+  et les notes, serrée pour les longs titres. Le texte courant est en Archivo aussi. `tools/police-titres.py` les fabrique.
+- **Aucun contour noir**, aucune bulle : des plaques penchées de neuf degrés pour ce qui se clique, des panneaux blancs pour ce qui se lit.
 
 - **Rien ne bouge tout seul** : Louis avait mal à la tête. Le canard garde sa pose, le décor est immobile, et le public de
   canetons a été retiré : ne pas le remettre. « Animations », dans les réglages, rend le mouvement à qui le veut.
@@ -453,9 +459,12 @@ et `src/ui/themes.ts`, seules sources.
 - Un anneau monte et descend avec les doigts. Une fausse note fait « Couac ! ».
 - **Les touches du bas** : dorée, à enfoncer ; verte, tenue à raison ; vert pâle, à lever pour la note qui s'annonce ; violette, de trop.
   Tant que la note suivante commence à peine (110 ms), les doigts de la précédente sont encore permis : qui ne se trompe pas ne voit jamais de violet.
-- Écran titre, puis choix du morceau : les flèches et Entrée suffisent. Le canard joue l'extrait.
-- Bilan : une lettre de E à S, comme dans les jeux de rythme.
+- L'écran titre est le menu : Jouer, La tournée, Jeu libre, puis les autres écrans en plus petit. Les flèches et Espace suffisent.
+- Choix du morceau : à gauche la pochette du disque, dont les lettres se règlent sur le titre, avec les quatre façons de jouer ;
+  à droite la liste. Le canard joue l'extrait.
+- Bilan : la partition s'en va, le canard a la scène pour lui, et une lettre géante, de E à S, dit le rang.
+- Pause : une bande de l'encre du morceau, d'un bord à l'autre.
 - Première visite : quatre notes à jouer avec S, D et F, puis le premier morceau. Pas de texte à lire.
-- Lettres : Titan One pour les titres et les notes, Baloo 2 pour le reste. Dièses et bémols tirés de Bravura.
+- Dièses et bémols sont tirés de Bravura.
 - Juste et raté se distinguent aussi par la forme et par un mot, pas seulement par la couleur.
 - Le sax de la tablature enfonce ses clés en même temps que le joueur.

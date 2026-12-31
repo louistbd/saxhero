@@ -1,6 +1,6 @@
 /** La trompette : choisir l'instrument, le souffle, les lèvres, et tous les écrans à son nom. */
 import type { Page } from "@playwright/test";
-import { bilan, commencer, expect, lancer, mains, ouvrir, preparer, robot, test } from "../aides";
+import { bilan, commencer, expect, lancer, mains, menu, ouvrir, preparer, robot, test } from "../aides";
 
 const TROMPETTE = { instrument: "trompette", trumpetWelcomed: true };
 const tenir = async (page: Page, ...codes: string[]): Promise<void> => { for (const c of codes) await page.keyboard.down(c); };
@@ -14,7 +14,7 @@ for (const autoLips of [true, false])
     expect(await bilan(page)).toMatchObject({ titre: "Magnifique !", justesse: 100, ratees: 0, couacs: 0 });
     // Chaque façon de jouer a son record.
     await page.getByRole("button", { name: "Autre morceau" }).click();
-    const record = page.locator(".morceau.choisi .record");
+    const record = page.locator(".vitrine .record");
     await expect(record).toContainText("Record :");
     await page.getByRole("button", { name: "Saxophone" }).click();
     await expect(record).toContainText("Pas encore de record");
@@ -85,7 +85,7 @@ test("à l'accueil, V change d'instrument, et le choix est gardé", async ({ pag
 
 test("tablature de trompette : 31 notes, leurs pistons, et on les essaie", async ({ page }) => {
   await ouvrir(page, { reglages: TROMPETTE });
-  await page.getByRole("button", { name: "Tablature" }).click();
+  await menu(page, "Tablature");
   await expect(page.locator(".note")).toHaveCount(31);
   await page.getByRole("button", { name: "ré médium" }).click();
   await expect(page.locator(".doigte-choix").first().locator(".baisse")).toHaveText(["1"]);
@@ -101,7 +101,7 @@ test("tablature de trompette : 31 notes, leurs pistons, et on les essaie", async
 
 test("on crée un air à la trompette, et on le rejoue au saxophone", async ({ page }) => {
   await ouvrir(page, { reglages: { ...TROMPETTE, welcomed: true } });
-  await page.getByRole("button", { name: "Créer" }).click();
+  await menu(page, "Créer");
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.locator(".creer .atelier p")).toHaveText(/Joue ton air/, { timeout: 30_000 });
   // Sol à vide, la avec 1 et 2, do à vide : la main gauche choisit la hauteur.
@@ -120,7 +120,7 @@ test("on crée un air à la trompette, et on le rejoue au saxophone", async ({ p
   await page.getByRole("button", { name: "Garder" }).click();
   await expect(page.locator(".morceau.choisi")).toContainText("Mon morceau");
   await page.getByRole("button", { name: "Saxophone" }).click();
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.locator(".jeu.jouer")).toBeVisible();
   const notes = (): Promise<number[]> => page.evaluate(() => window.saxhero.run().timeline.notes.slice(0, 3).map((n) => n.midi));
   await expect.poll(notes).toEqual([67, 69, 72]);
@@ -129,7 +129,7 @@ test("on crée un air à la trompette, et on le rejoue au saxophone", async ({ p
 
 test("en jeu libre, la main gauche choisit la hauteur et les bonnes notes sont celles de la trompette", async ({ page }) => {
   await ouvrir(page, { reglages: TROMPETTE });
-  await page.getByRole("button", { name: "Jeu libre" }).click();
+  await menu(page, "Jeu libre");
   await expect(page.locator(".indice")).toContainText("Ta main gauche souffle");
   const note = page.locator(".note-jouee");
   await tenir(page, "KeyD");
@@ -144,7 +144,7 @@ test("en jeu libre, la main gauche choisit la hauteur et les bonnes notes sont c
 
 test("les touches de la trompette se changent sans toucher à celles du sax", async ({ page }) => {
   await ouvrir(page, { reglages: { ...TROMPETTE, welcomed: true } });
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await menu(page, "Réglages");
   await expect(page.locator(".reglage-touche")).toHaveCount(9);
   await page.getByRole("button", { name: "premier piston J" }).click();
   await page.keyboard.press("KeyU");

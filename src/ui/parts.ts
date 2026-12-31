@@ -122,6 +122,9 @@ export function minutes(seconds: number): string {
 }
 
 /** Une touche du clavier dessinée. */
+/** Les touches utiles sur cet écran, en bas : chaque groupe dit ce que ses touches font. */
+export const keyHelp = (...groups: readonly (readonly [readonly string[], string | Node])[]): HTMLElement =>
+  h("p", { class: "aide-touches" }, ...groups.map(([keys, what]) => h("span", {}, ...keys.map((k) => h("kbd", {}, k)), " ", what, " ")));
 export const keycap = (text: string, pressed = false): HTMLElement => h("kbd", { class: pressed ? "touche enfoncee" : "touche" }, text);
 
 const ORDER: readonly Key[] = [

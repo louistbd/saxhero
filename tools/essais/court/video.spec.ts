@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { wav } from "../../../src/audio/wav";
 import { RATE } from "../../../src/core/pulse";
 import { band } from "../../../src/core/sound.fixture";
-import { bilan, expect, lancer, noter, ouvrir, phase, robot, test } from "../aides";
+import { bilan, expect, lancer, menu, noter, ouvrir, phase, robot, test } from "../aides";
 
 type Couleur = readonly [number, number, number];
 interface Film { readonly largeur: number; readonly hauteur: number; readonly duree: number; readonly points: readonly Couleur[]; readonly son: { readonly duree: number; readonly premier: number; readonly fort: number } }
@@ -43,11 +43,11 @@ async function relire(page: Page, chemin: string, points: readonly (readonly [nu
 }
 /** La compression change un peu les couleurs. */
 const proche = (vue: Couleur, voulue: Couleur): boolean => vue.every((v, i) => Math.abs(v - voulue[i]!) < 24);
-const VERT: Couleur = [0x22, 0xc4, 0x6e], PAPIER: Couleur = [0xff, 0xf6, 0xdf];
-/** La touche S sur le pupitre, à côté de sa lettre. */
-const TOUCHE_S = [794, 520] as const;
-/** Un coin de la carte de fin, loin de ses textes. */
-const CARTE = [630, 580] as const;
+const VERT: Couleur = [0x2b, 0xd6, 0x7f], ENCRE: Couleur = [0xff, 0xd0, 0x2e];
+/** La touche S, à côté de sa lettre. */
+const TOUCHE_S = [812, 505] as const;
+/** Le bout de la plaque de la fin, à l'encre du morceau, loin de son texte. */
+const CARTE = [1200, 432] as const;
 
 const garderLaVideo = (page: Page) => page.getByRole("button", { name: "Garder la vidéo" });
 /** Ce navigateur sait-il faire une vidéo ? Sinon, le jeu n'en propose pas. */
@@ -90,7 +90,7 @@ test("Garder la vidéo donne un film de toute la partie : les notes, les touches
   const film = await relire(page, chemin, [[1.2, ...TOUCHE_S], [2.1, ...TOUCHE_S], [7, ...CARTE], [9, ...CARTE], [12, ...CARTE]]);
   expect([film.largeur, film.hauteur]).toEqual([1280, 720]);
   expect(film.duree).toBeCloseTo(12.5, 0);
-  expect(film.points.map((vue, i) => proche(vue, i < 2 ? VERT : PAPIER)), JSON.stringify(film.points)).toEqual([false, true, false, true, true]);
+  expect(film.points.map((vue, i) => proche(vue, i < 2 ? VERT : ENCRE)), JSON.stringify(film.points)).toEqual([false, true, false, true, true]);
   // L'orchestre part avec l'image, et le son est aussi fort que dans « Garder le son ».
   expect(film.son.duree).toBeCloseTo(film.duree, 0);
   expect(film.son.premier).toBeGreaterThan(0.28);
@@ -167,11 +167,11 @@ test("sur sa propre chanson, la musique est dans la vidéo, et le jeu rappelle q
   const air = [64, 67, 72, 71, 67, 69, 65, 69, 71, 67, 74, 71].map((midi, i) => ({ midi, tick: (4 + i) * 48, ticks: 44 }));
   const { left, right } = band({ bpm: 120, beats: 4, bars: 4, melody: air });
   await ouvrir(page, { reglages: { previews: false } });
-  await page.getByRole("button", { name: "Ta musique" }).click();
+  await menu(page, "Ta musique");
   await page.locator(".depot input").setInputFiles({ name: "Rue du port.wav", mimeType: "audio/wav", buffer: Buffer.from(wav([left, right], RATE, 0.8)) });
   await page.getByRole("button", { name: "Ajouter au jeu" }).click({ timeout: 40_000 });
   await expect(page.locator(".morceau.choisi .morceau-tete b")).toHaveText("Rue du port");
-  await page.locator(".morceau.choisi .mode.jouer").click();
+  await page.locator(".vitrine .mode.jouer").click();
   await expect(page.locator(".jeu.jouer")).toBeVisible();
   await robot(page);
   await bilan(page);

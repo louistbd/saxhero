@@ -13,7 +13,6 @@ import { SONGS } from "../songs";
 import { freePlay, type App, type Screen } from "./app";
 import { createStation } from "./dial";
 import { everyFrame, h, surface } from "./dom";
-import { homeScreen } from "./home";
 import { keysToTouch } from "./keyboard";
 import { createLauncher } from "./launch";
 import { fingeringText, pistons, saxBox } from "./parts";
@@ -21,6 +20,7 @@ import { barsText } from "./results";
 import { createStill, write } from "./still";
 import { masteryOf } from "./store";
 import { backdrop, themeNamed, wear } from "./themes";
+import { titleScreen } from "./title";
 import { reviewScreen } from "./review";
 
 const { papier: PAPER, encre: INK } = PALETTE;
@@ -136,7 +136,7 @@ export function chartScreen(app: App, first?: number): Screen {
   const rows = ROWS[app.instrument];
   const el = h("main", { class: trumpet ? "ecran tablature trompette" : "ecran tablature" }, backdrop(themeNamed("saints")),
     h("header", { class: "entete" }, h("h1", {}, "Tablature"),
-      h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(reviewScreen) }, "Fiche à relire"), h("button", { type: "button", class: "lien", onclick: () => app.show(homeScreen) }, "Retour"))),
+      h("nav", {}, h("button", { type: "button", class: "lien", onclick: () => app.show(reviewScreen) }, "Fiche à relire"), h("button", { type: "button", class: "lien", onclick: () => app.show(titleScreen) }, "Retour"))),
     h("section", { class: "notes" },
       h("div", { class: "registres" }, ...rows.map((r, i) =>
         h("div", { class: "registre" }, h("h3", {}, r.title), ...all.filter((m) => m <= r.to && m > (rows[i - 1]?.to ?? 0)).map((m) => buttons.get(m)!)))),

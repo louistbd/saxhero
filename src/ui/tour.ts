@@ -2,18 +2,20 @@
 import type { SongSource } from "../core/notation";
 import { nextSong, STOPS, stopGoal, tourState, type StopState } from "../core/tour";
 import { publicFile } from "../files";
+import { FONTS } from "../render/palette";
 import { loadScene } from "../render/scene";
 import { SONGS } from "../songs";
 import type { App, Screen } from "./app";
 import { everyFrame, h } from "./dom";
-import { homeScreen } from "./home";
 import { createLauncher } from "./launch";
 import { createLobby } from "./lobby";
-import { medal, modeButtons, MODES, stars } from "./parts";
+import { keyHelp, medal, modeButtons, MODES, stars } from "./parts";
 import { createPreview } from "./preview";
 import { write } from "./still";
 import { rankOf } from "./store";
+import { widthOf } from "./sleeve";
 import { themeNamed, wear } from "./themes";
+import { titleScreen } from "./title";
 
 /** Gardés d'une visite à l'autre : la ville qu'on regardait, son morceau, et jusqu'où la tournée était allée. */
 let at = 0;
@@ -22,13 +24,6 @@ let reached: number | undefined;
 
 /** Sur l'affiche, un nom long prend deux lignes. */
 const LINES: Readonly<Record<string, readonly string[]>> = { "nouvelle-orleans": ["La Nouvelle-", "Orléans"] };
-/** Largeur d'un texte dans la police des titres, à la taille 1 : chaque ville s'étire jusqu'aux bords de l'affiche. */
-function widthOf(text: string): number {
-  const pen = document.createElement("canvas").getContext("2d")!;
-  pen.font = '100px "Titan One"';
-  return pen.measureText(text).width / 100;
-}
-
 export function tourScreen(app: App): Screen {
   const state = tourState(rankOf);
   const here = state.findLastIndex((s) => s.open);
@@ -70,7 +65,7 @@ export function tourScreen(app: App): Screen {
     const lines = LINES[stop.id] ?? [stop.name];
     const el = h("article", { class: open ? "affiche" : "affiche fermee", aria: { label: stop.name } },
       h("header", {}, h("p", {}, !open ? "Bientôt, un canard joue à" : won ? "Ce soir encore, un canard joue à" : "Ce soir, un canard joue à"),
-        h("h2", { aria: { label: stop.name } }, ...lines.map((text) => { const line = h("span", {}, text); line.style.setProperty("--large", widthOf(text).toFixed(3)); return line; }))),
+        h("h2", { aria: { label: stop.name } }, ...lines.map((text) => { const line = h("span", {}, text); line.style.setProperty("--large", widthOf(text, FONTS.titre).toFixed(3)); return line; }))),
       h("p", { class: "histoire" }, stop.story),
       h("ol", { class: "programme" }, ...rows.map((r) => r.el)),
       h("p", { class: "pied" }, stopGoal(s)),
@@ -114,11 +109,11 @@ export function tourScreen(app: App): Screen {
     void loadScene(app, s.stop.id, app.hat.id).then(() => { if (at === i) decor = s.stop.id; });
   }
 
-  const back = (): void => { app.audio.effect("retour"); app.show(homeScreen); };
+  const back = (): void => { app.audio.effect("retour"); app.show(titleScreen); };
   const el = h("main", { class: "ecran tournee" }, lobby.canvas,
     h("header", { class: "entete" }, h("h1", {}, "La tournée"),
       h("nav", {}, h("button", { type: "button", class: "lien", onclick: back }, "Retour"))),
-    h("p", { class: "aide-touches" }, h("kbd", {}, "←"), h("kbd", {}, "→"), " ville ", h("kbd", {}, "↑"), h("kbd", {}, "↓"), " morceau ", h("kbd", {}, "Entrée"), " jouer"),
+    keyHelp([["←", "→"], "ville"], [["↑", "↓"], "morceau"], [["Entrée"], "jouer"]),
     sheet,
     h("nav", { class: "route", aria: { label: "Les villes" } }, ...steps, vehicle),
     status);
