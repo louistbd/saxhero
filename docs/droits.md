@@ -916,6 +916,11 @@ Accords de passage et orchestre sont à nous.
 Herman Hupfeld, 1931. Partition publiée à New York par Harms en 1931 ([Morgan Library](https://themorgan.org/node/1273691), lu en extrait), pour « Everybody's Welcome », joué à Broadway la même année ; une édition de Chappell, à Londres, est datée « vers 1931 » ([V&A](https://collections.vam.ac.uk/item/O1287455/as-time-goes-by-sheet-music-hupfeld-herman), lu en extrait) : c'est la limite dite en haut de cette page. Hupfeld est né à Montclair, dans le New Jersey ([article](https://en.wikipedia.org/wiki/Herman_Hupfeld), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## Minnie the Moocher (moyen)
+
+Cab Calloway, Irving Mills et Clarence Gaskill, 1931. Partition publiée à New York par Gotham Music Service en 1931 ([Morgan Library](https://www.themorgan.org/node/1282456), lu en extrait). Calloway est né à Rochester, Gaskill à Philadelphie ([article](https://en.wikipedia.org/wiki/Clarence_Gaskill), lu en extrait) ; Mills, éditeur à New York, est né à Odessa, hors de l'Union européenne ([article](https://jazzstandards.com/biographies/biography_81.htm), lu en extrait). Les cris des disques ne sont pas repris. Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

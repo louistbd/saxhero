@@ -188,6 +188,7 @@ export const DECORS: Readonly<Record<string, string>> = {
   littledream: "decors/minuit.webp",
   allofme: "decors/club.webp",
   timegoesby: "decors/salon.webp",
+  minnie: "decors/harlem.webp",
   "partition-swing": "decors/cave.webp",
   "partition-bossa": "decors/terrasse.webp",
   "partition-manouche": "decors/auberge.webp",
