@@ -45,14 +45,14 @@ describe("un autre orchestre pour le même air", () => {
       expect(cover(song, "funk"), song.id).toBe(song);
     }
     expect(canCover({ ...georgia, recording: {} as NonNullable<SongSource["recording"]> })).toBe(false);
-    expect(SONGS.filter(canCover)).toHaveLength(158);
+    expect(SONGS.filter(canCover)).toHaveLength(159);
   });
   it("a ses propres records, à l'air comme en duo", () => {
     expect([recordKey(georgia), recordKey({ ...georgia, lead: { melody: "" } })]).toEqual(["georgia", "georgia/duo"]);
     const funk = cover(georgia, "funk");
     expect([recordKey(funk), recordKey(funk, true)]).toEqual(["georgia/funk", "georgia/duo/funk"]);
   });
-  it.each(BANDS)("%s : sait jouer les 158 morceaux à quatre temps", (band) => {
+  it.each(BANDS)("%s : sait jouer les 159 morceaux à quatre temps", (band) => {
     SONGS.filter(canCover).forEach((song, i) => {
       const player = i % 2 ? "sax" : "trompette";
       const score = compileScore(songFor(cover(song, band), player));
