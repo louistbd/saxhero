@@ -68,6 +68,7 @@ import { joie } from "./joie";
 import { justyou } from "./justyou";
 import { lac } from "./lac";
 import { ladybegood } from "./ladybegood";
+import { lazyriver } from "./lazyriver";
 import { letsdoit } from "./letsdoit";
 import { littledream } from "./littledream";
 import { liza } from "./liza";
@@ -163,5 +164,5 @@ import { zigzag } from "./zigzag";
 export const SONGS: readonly SongSource[] = [
   lumiere, jingle, trottoir, saints, joie, aurevoir, motherless, minuitbleu, chariot, frankie, brume, georgia, sunnyside, embraceable, blackbird, whoopee, blueskies, greensleeves, russianlullaby, cucaracha, singinrain, teafortwo, avalon, someone, whispering, myideal, dreamer, illgetby, sweetsue, whydoilove, smiling, anythinglove, swonderful, blueheaven, always, whatllido, justyou, dosomething, manhattan, carelesslove, sheik, confessin, seeyoudreams, liza, strikeup, everybodyloves, runninwild, sorrynow, behappy, yessir, icried, jada, chinaboy, makebelieve, aintshesweet, outofnowhere,
   facettes, velours, lac, carmen, grace, glory, yeuxnoirs, bailey, riverside, sable, valse, mybaby, sweetgeorgia, ladybegood, indiana, honeysuckle, misbehavin, loveme, stardust, stlouis, loveforsale, quartdetour, anatole, butnotforme, manilove, deuxfenetres, threewords, dinah, tigerrag, whyborn, sposin, melancholybaby, newbaby, paloma, coquette, hadtobeyou, olmanriver, exactlylikeyou, memoriesofyou, somebodylovesme, meantome, sweetlorraine, lovindatman, someofthesedays, morethan, timeonmyhands, blackandblue, roseroom, gethappy, themthere, drivingcrazy, chicago, birthblues, howlong, crush, withoutasong, muskrat, waydown, darktown, babywontyou, thouswell, tookadvantage, onehour, sometimeshappy, amiblue, rockinchair, alexander, butterfly, fineanddandy, stjames, blueroom, letsdoit, crazyrhythm, funnythatway, margie, bill, squeezeme, virginia, blackandtan, lovedbyyou, littledream, allofme, timegoesby, minnie, moodindigo,
-  entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome, troisportes, fascinating, royalgarden, nobodyknows, nagasaki, thatsaplenty,
+  entertainer, montagne, cancan, hongroise, zigzag, mapleleaf, rhythm, softly, charleston, afteryouvegone, ritz, lovercome, troisportes, fascinating, royalgarden, nobodyknows, nagasaki, thatsaplenty, lazyriver,
 ];

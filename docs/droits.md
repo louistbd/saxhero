@@ -931,6 +931,11 @@ Accords de passage et orchestre sont à nous.
 Johnny Green (paroles d'Edward Heyman, non utilisées), 1931. Partition publiée à New York par Famous Music en 1931 ([Morgan Library](https://themorgan.org/node/1283856), lu en extrait). Green est né à New York ([article](https://en.wikipedia.org/wiki/Johnny_Green), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## Lazy River (difficile)
+
+Hoagy Carmichael et Sidney Arodin, 1931. Partition publiée à New York par Southern Music en 1931 ([université du Maine](https://digitalcommons.library.umaine.edu/mmb-vp-copyright/2928), lu en extrait) ; certaines sources disent 1930, ce qui ne change rien. Arodin est né à Westwego, en Louisiane ([article](https://en.wikipedia.org/wiki/Sidney_Arodin), lu en extrait), Carmichael dans l'Indiana. Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
