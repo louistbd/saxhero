@@ -2,7 +2,7 @@
 
 Un jeu de rythme pour saxophonistes et trompettistes, dans le navigateur. On joue du sax alto ou de la trompette avec le
 clavier de l'ordinateur et les vrais doigtés, avec un orchestre : swing, bossa, manouche, blues, ragtime, soul ou funk.
-Plus de cent morceaux : de grands standards de jazz comme Georgia on My Mind, I Got Rhythm ou Star Dust, nos compositions,
+Plus de 160 morceaux : de grands standards de jazz comme All of Me, Georgia on My Mind, As Time Goes By ou Star Dust, nos compositions,
 et des airs célèbres comme Jingle Bells ou Le Lac des cygnes. On peut aussi y déposer ses propres partitions, ou une chanson à soi
 et jouer par-dessus.
 

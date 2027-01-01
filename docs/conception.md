@@ -55,7 +55,7 @@ Toutes les touches sont modifiables. Dans les réglages, un test du clavier comp
 ### Les claviers qui s'arrêtent à six touches
 
 Le ré médium demande sept clés : six doigts et l'octave. Or beaucoup de claviers, dont ceux des Mac, ne transmettent que six touches
-à la fois ; la septième n'est jamais vue. Sans aide, 147 des 153 morceaux auraient des notes impossibles.
+à la fois ; la septième n'est jamais vue. Sans aide, 162 des 169 morceaux auraient des notes impossibles.
 
 - Six touches vues, et la note attendue en demande plus : si les touches vues lui ressemblent, le jeu complète, la note sonne et compte.
   Deux d'entre elles peuvent ne pas être les siennes, parce qu'un clavier plein ne dit pas non plus qu'on vient d'en lâcher une.
@@ -66,7 +66,7 @@ Le ré médium demande sept clés : six doigts et l'octave. Or beaucoup de clavi
 - Un clavier qui laisse passer sept touches est jugé à la lettre. Cela se voit en jouant, et n'est jamais enregistré : on peut
   changer de clavier.
 
-Contrôlé sur des claviers simulés, avec les 153 morceaux. Reste à essayer sur de vrais claviers.
+Contrôlé sur des claviers simulés, avec les 169 morceaux. Reste à essayer sur de vrais claviers.
 
 ## Les doigtés
 
@@ -277,7 +277,7 @@ deux parties à jouer, sans un écran de plus.
 - La tournée, l'écho et l'improvisation ne changent pas.
 - Sur la musique du joueur, la chanson garde l'air et aucun autre musicien ne vient. Le jeu écrit la deuxième voix sur l'air et les accords
   qu'il y a trouvés à l'oreille : elle ne vaut que ce qu'ils valent.
-- Contrôle sur les 153 morceaux : plus de neuf notes sur dix en tierces ou en sixtes, et chacun se joue sans faute sur les claviers à six touches.
+- Contrôle sur les 169 morceaux : plus de neuf notes sur dix en tierces ou en sixtes, et chacun se joue sans faute sur les claviers à six touches.
 - **À confirmer à l'oreille** : aucun musicien ne l'a encore jugée.
 
 ## Changer d'orchestre
@@ -390,7 +390,7 @@ Le jeu retient, note par note, ce que le joueur réussit. La Tablature le montre
   silence avant le retour, final plus fort, fin nette. Un thème court se rejoue, de une à quatre fois. Le fichier reste dans son navigateur : rien n'est envoyé ni publié.
   Une page photographiée pour sax alto garde ses notes telles quelles. Un exemple est prêt pour essayer sans fichier.
   Un **fichier MIDI** s'ouvre aussi (`src/core/midi.ts`) : le jeu range les parties de la plus chantante à la moins chantante, remet les
-  notes sur des figures lisibles, même jouées à la main, et retrouve la tonalité. Contrôle : les 153 morceaux du jeu, écrits en MIDI avec
+  notes sur des figures lisibles, même jouées à la main, et retrouve la tonalité. Contrôle : les 169 morceaux du jeu, écrits en MIDI avec
   tout leur orchestre puis relus, reviennent avec leur mélodie note pour note.
 - **Ta musique** : comme dans osu!, le joueur dépose une chanson à lui (.mp3, .m4a, .ogg, .flac, .wav) et joue par-dessus. Le jeu écoute le
   fichier dans le navigateur (`src/core/listen.ts`) : il trouve les temps un par un, la mesure, l'accord du disque et l'air, puis écrit la partition
