@@ -1,6 +1,6 @@
 /** Les plus connus, dans l'ordre où l'accueil les montre. Rien que du jazz : c'est ce que le joueur vient chercher. */
 export const FAMOUS: readonly string[] = [
-  "georgia", "saints", "allofme", "littledream", "timegoesby", "teafortwo", "singinrain", "mybaby", "lovedbyyou", "sunnyside", "minnie", "rhythm", "misbehavin", "sweetgeorgia", "blueskies",
+  "georgia", "saints", "allofme", "littledream", "timegoesby", "teafortwo", "singinrain", "mybaby", "moodindigo", "lovedbyyou", "sunnyside", "minnie", "rhythm", "misbehavin", "sweetgeorgia", "blueskies",
   "stjames", "ritz", "entertainer", "smiling", "charleston", "blackbird", "manilove", "stardust", "stlouis", "aintshesweet", "honeysuckle", "tigerrag",
   "sheik", "ladybegood", "someone", "embraceable", "olmanriver", "hadtobeyou", "nobodyknows", "butnotforme", "loveforsale", "whoopee",
   "swonderful", "yeuxnoirs", "blueheaven", "afteryouvegone", "indiana", "softly", "riverside", "mapleleaf",

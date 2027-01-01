@@ -921,6 +921,11 @@ Accords de passage et orchestre sont à nous.
 Cab Calloway, Irving Mills et Clarence Gaskill, 1931. Partition publiée à New York par Gotham Music Service en 1931 ([Morgan Library](https://www.themorgan.org/node/1282456), lu en extrait). Calloway est né à Rochester, Gaskill à Philadelphie ([article](https://en.wikipedia.org/wiki/Clarence_Gaskill), lu en extrait) ; Mills, éditeur à New York, est né à Odessa, hors de l'Union européenne ([article](https://jazzstandards.com/biographies/biography_81.htm), lu en extrait). Les cris des disques ne sont pas repris. Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## Mood Indigo (moyen)
+
+Duke Ellington et Barney Bigard (paroles d'Irving Mills, non utilisées), 1931. Partition publiée à New York par Gotham Music Service en 1931 ([Morgan Library](https://www.themorgan.org/node/1282471), lu en extrait). Ellington est né à Washington et Bigard à La Nouvelle-Orléans. L'arrangement du disque n'est pas repris. Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
