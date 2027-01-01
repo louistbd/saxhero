@@ -209,7 +209,7 @@ export function homeScreen(app: App): Screen {
   function refresh(typed = false): void {
     const kept = order.filter(shown);
     cards.forEach((c, i) => { c.el.hidden = !kept.includes(i); });
-    nothing.textContent = kept.length === 0 ? "Aucun morceau ne correspond. Les airs d'après 1930 sont presque tous protégés : joue-les toi-même dans « Créer », ou ajoute-les avec « Mes partitions »." : query ? "" : filtered.note ?? "";
+    nothing.textContent = kept.length === 0 ? "Aucun morceau ne correspond. Les airs d'après 1931 sont presque tous protégés : joue-les toi-même dans « Créer », ou ajoute-les avec « Mes partitions »." : query ? "" : filtered.note ?? "";
     if (kept.length === 0) return;
     const wanted = plain(query).trim();
     const best = typed && wanted ? (kept.find((i) => plain(songs[i]!.title).startsWith(wanted)) ?? kept.find((i) => plain(songs[i]!.title).includes(wanted)) ?? kept[0]!) : chosen;

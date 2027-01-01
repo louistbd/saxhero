@@ -15,16 +15,18 @@ travers un moteur de recherche (extraits), car le réseau de la session bloquait
   Pour la musique, les prorogations de guerre s'ajoutent : 8 ans et 120 jours pour une œuvre parue avant 1948. Le « Boléro »
   de Ravel, mort en 1937, n'est libre que depuis 2016 ([Livres Hebdo](https://www.livreshebdo.fr/article/le-bolero-et-la-duree-des-droits),
   lu en extrait). Un auteur européen mort après 1947 n'est donc pas libre en France par les seuls 70 ans.
-- **États-Unis** : ce qui a été publié en 1930 ou avant est libre depuis le 1ᵉʳ janvier 2026
-  ([Bibliothèque du Congrès](https://blogs.loc.gov/copyright/2025/12/lifecycle-of-copyright-1930-works-in-the-public-domain/),
+- **États-Unis** : 95 ans, comptés en années entières. Ce qui a été publié en 1931 ou avant est libre depuis le 1ᵉʳ janvier 2027
+  ([Duke](https://cspd.law.duke.edu/publicdomainday/2027), lu à travers des pages qui le citent ; même règle un an plus tôt :
+  [Bibliothèque du Congrès](https://blogs.loc.gov/copyright/2025/12/lifecycle-of-copyright-1930-works-in-the-public-domain/),
   [Cornell](https://guides.library.cornell.edu/copyright/publicdomain)).
 
-**Règle des standards américains (« L123-12 » dans la suite).** Œuvre publiée d'abord aux États-Unis, en 1930 ou avant, par
+**Règle des standards américains (« L123-12 » dans la suite).** Œuvre publiée d'abord aux États-Unis, en 1931 ou avant, par
 des auteurs qui ne sont pas ressortissants de l'Union européenne : elle est libre là-bas, donc sa protection en France ne
 dure pas plus longtemps, même si ses auteurs sont morts il y a moins de 70 ans. Limite à connaître : si une œuvre a été
 publiée dans les 30 jours au Royaume-Uni ou au Canada, un ayant droit pourrait soutenir que son pays d'origine n'est pas
-les États-Unis. Nous n'avons pas pu le contrôler titre par titre. Rien de 1931 ou après n'est ajouté avant le
-1ᵉʳ janvier de l'année où il devient libre. Ni paroles, ni solo ou arrangement de disque.
+les États-Unis. Nous n'avons pas pu le contrôler titre par titre. Rien de 1932 ou après n'est ajouté avant le
+1ᵉʳ janvier de l'année où il devient libre. Ni paroles, ni solo ou arrangement de disque. Plus bas, « 1930 ou avant » est la
+mention des morceaux ajoutés en 2026 : elle reste vraie.
 
 **« Mes partitions ».** Le joueur peut ouvrir un fichier MusicXML à lui. Il est lu dans son navigateur et y reste : le jeu
 n'envoie, ne publie et ne partage rien, et le dépôt n'en contient aucun. Au joueur d'avoir le droit de s'en servir.
@@ -872,7 +874,10 @@ de passage, orchestre et solo éventuel sont à nous.
 
 - **Basin Street Blues** : le couplet a été ajouté en 1931, et la plus ancienne édition trouvée au catalogue est de 1933
   ([Morgan Library](https://themorgan.org/node/1283076), lu en extrait).
-- **High Society** : la seule transcription lisible suit une version déposée en 1931.
+- **High Society** : la seule transcription lisible porte trois dates, 1931, 1949 et 1987,
+  sans dire ce qui est de quand. La marche de Porter Steele, de 1901, est libre ; il en faudrait une édition ancienne.
+- **Just Friends** et **Heartaches** (1931) : un des auteurs, John Klenner, est né en Allemagne et mort en 1955
+  ([article](https://en.wikipedia.org/wiki/John_Klenner), lu en extrait) ; sa nationalité n'a pas été établie. Même règle que pour Tin Roof Blues.
 - **Tin Roof Blues** : un des auteurs, Mel Stitzel, est né en Allemagne et mort en 1952 ; sa nationalité n'a pas été établie.
 - **Creole Love Call**, **West End Blues**, **King Porter Stomp**, **Struttin' with Some Barbecue** : déjà écartés plus haut ;
   réexaminés, rien de nouveau : les transcriptions suivent un disque ou un arrangement tardif.
@@ -898,7 +903,7 @@ Fabian Andre et Wilbur Schwandt (paroles de Gus Kahn, non utilisées). **Deux da
 **États-Unis** : une musique déposée avant d'être publiée y est protégée à partir du dépôt. 1930 et 95 ans : libre depuis le
 1ᵉʳ janvier 2026, ce que dit aussi le centre de Duke ([Duke](https://cspd.law.duke.edu/publicdomainday/2026), lu en extrait).
 **France** : L123-12 ; les deux compositeurs sont nés dans le Wisconsin. **Exception à notre habitude**, qui regarde la date de
-publication : elle a été décidée par le responsable du projet. À partir du 1ᵉʳ janvier 2027, les deux dates donnent le même
+publication : elle a été décidée par le responsable du projet. Depuis le 1ᵉʳ janvier 2027, les deux dates donnent le même
 résultat. Nous n'avons pas vu le dépôt lui-même. Accords de passage et orchestre sont à nous.
 
 ## Les sons
