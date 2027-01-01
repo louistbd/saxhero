@@ -96,7 +96,7 @@ test("l'accueil s'ouvre sur les grands classiques, du plus connu au moins connu"
   const choisi = page.locator(".morceau.choisi .morceau-tete b");
   await expect(page.getByRole("button", { name: /^Grands classiques/ })).toHaveAttribute("aria-current", "true");
   await expect(choisi).toHaveText("Georgia on My Mind");
-  expect((await visibles.allInnerTexts()).slice(0, 3)).toEqual(["Georgia on My Mind", "When the Saints Go Marching In", "Dream a Little Dream of Me"]);
+  expect((await visibles.allInnerTexts()).slice(0, 3)).toEqual(["Georgia on My Mind", "When the Saints Go Marching In", "All of Me"]);
   await page.keyboard.press("ArrowDown");
   await expect(choisi).toHaveText("When the Saints Go Marching In");
   // « Tous » retrouve l'ordre du plus facile au plus difficile, et garde le morceau choisi.

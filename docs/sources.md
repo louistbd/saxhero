@@ -967,6 +967,12 @@ sa dernière phrase. **À écouter** : dans le pont, deux notes graves (do ré �
 elles sont dans la transcription, mais pourraient y être notées une octave trop bas. La transcription n'a pas été comparée
 à la partition d'origine.
 
+### All of Me : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/a/all_of_me.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; le logiciel de gravure LilyPond, qui lit la même transcription de son côté, donne les mêmes notes aux mêmes endroits. Le refrain, puis sa deuxième moitié.
+La transcription elle-même n'a pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

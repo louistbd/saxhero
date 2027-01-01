@@ -906,6 +906,11 @@ Fabian Andre et Wilbur Schwandt (paroles de Gus Kahn, non utilisées). **Deux da
 publication : elle a été décidée par le responsable du projet. Depuis le 1ᵉʳ janvier 2027, les deux dates donnent le même
 résultat. Nous n'avons pas vu le dépôt lui-même. Accords de passage et orchestre sont à nous.
 
+## All of Me (moyen)
+
+Gerald Marks et Seymour Simons, 1931. Partition publiée à New York par Irving Berlin Inc. en 1931 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/213283), lu en extrait). Marks est né à Saginaw et Simons à Detroit, dans le Michigan ([Marks](https://en.wikipedia.org/wiki/Gerald_Marks), [Simons](https://en.wikipedia.org/wiki/Seymour_Simons), lus en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
