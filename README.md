@@ -10,7 +10,7 @@ et jouer par-dessus.
 
 ## Jouer sur son ordinateur
 
-**[Télécharger le jeu](https://github.com/louistbd/saxhero/raw/main/Sax-Hero.zip)** (16 Mo, version du 31 décembre 2026)
+**[Télécharger le jeu](https://github.com/louistbd/saxhero/raw/main/Sax-Hero.zip)** (16 Mo, version du 1er janvier 2027)
 
 1. Ouvre le fichier téléchargé, `Sax-Hero.zip`.
 2. Double-clique sur `Sax Hero.html`. Le jeu s'ouvre dans ton navigateur : prends Chrome ou Edge.
