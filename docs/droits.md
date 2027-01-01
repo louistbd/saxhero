@@ -976,6 +976,11 @@ Accords de passage et orchestre sont à nous.
 Harry Barris (paroles de Gordon Clifford, non utilisées), 1931. Partition publiée à New York en 1931 ([Morgan Library](https://themorgan.org/music-manuscripts-and-printed-music/150774), lu en extrait). Barris est né à New York ([article](https://en.wikipedia.org/wiki/Harry_Barris), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## You're My Everything (moyen)
+
+Harry Warren (paroles de Mort Dixon et Joe Young, non utilisées), 1931. Partition publiée à New York par Harms en 1931 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/151094), lu en extrait), pour « The Laugh Parade ». Warren est né à New York ([article](https://en.wikipedia.org/wiki/Harry_Warren), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
