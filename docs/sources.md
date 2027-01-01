@@ -1021,6 +1021,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/b/beautiful_
 transposées ; le logiciel de gravure LilyPond, qui lit la même transcription de son côté, donne les mêmes notes aux mêmes endroits. Le refrain deux fois, avec ses deux fins. **Rythme changé par nous** : deux anticipations et deux notes liées de la transcription, à la mode des jazzmen, sont remises sur le temps.
 La transcription elle-même n'a pas été comparée à la partition d'origine.
 
+### Dancing in the Dark : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/d/dancing_in_the_dark.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; le logiciel de gravure LilyPond, qui lit la même transcription de son côté, donne les mêmes notes aux mêmes endroits. Le refrain entier. **Accord changé par nous** : la deuxième mesure garde l'accord de la première, comme à la reprise.
+La transcription elle-même n'a pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

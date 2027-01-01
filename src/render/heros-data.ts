@@ -195,6 +195,7 @@ export const DECORS: Readonly<Record<string, string>> = {
   devilsea: "decors/vine.webp",
   sleepytime: "decors/pont.webp",
   beautifullove: "decors/cave.webp",
+  dancingdark: "decors/concert.webp",
   "partition-swing": "decors/cave.webp",
   "partition-bossa": "decors/terrasse.webp",
   "partition-manouche": "decors/auberge.webp",
