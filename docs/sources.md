@@ -973,6 +973,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/a/all_of_me.
 transposées ; le logiciel de gravure LilyPond, qui lit la même transcription de son côté, donne les mêmes notes aux mêmes endroits. Le refrain, puis sa deuxième moitié.
 La transcription elle-même n'a pas été comparée à la partition d'origine.
 
+### As Time Goes By : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/a/as_time_goes_by.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; le logiciel de gravure LilyPond, qui lit la même transcription de son côté, donne les mêmes notes aux mêmes endroits. Le refrain entier, sans le couplet.
+La transcription elle-même n'a pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.

@@ -911,6 +911,11 @@ résultat. Nous n'avons pas vu le dépôt lui-même. Accords de passage et orche
 Gerald Marks et Seymour Simons, 1931. Partition publiée à New York par Irving Berlin Inc. en 1931 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/213283), lu en extrait). Marks est né à Saginaw et Simons à Detroit, dans le Michigan ([Marks](https://en.wikipedia.org/wiki/Gerald_Marks), [Simons](https://en.wikipedia.org/wiki/Seymour_Simons), lus en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## As Time Goes By (moyen)
+
+Herman Hupfeld, 1931. Partition publiée à New York par Harms en 1931 ([Morgan Library](https://themorgan.org/node/1273691), lu en extrait), pour « Everybody's Welcome », joué à Broadway la même année ; une édition de Chappell, à Londres, est datée « vers 1931 » ([V&A](https://collections.vam.ac.uk/item/O1287455/as-time-goes-by-sheet-music-hupfeld-herman), lu en extrait) : c'est la limite dite en haut de cette page. Hupfeld est né à Montclair, dans le New Jersey ([article](https://en.wikipedia.org/wiki/Herman_Hupfeld), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
