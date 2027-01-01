@@ -926,6 +926,11 @@ Accords de passage et orchestre sont à nous.
 Duke Ellington et Barney Bigard (paroles d'Irving Mills, non utilisées), 1931. Partition publiée à New York par Gotham Music Service en 1931 ([Morgan Library](https://www.themorgan.org/node/1282471), lu en extrait). Ellington est né à Washington et Bigard à La Nouvelle-Orléans. L'arrangement du disque n'est pas repris. Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## Out of Nowhere (facile)
+
+Johnny Green (paroles d'Edward Heyman, non utilisées), 1931. Partition publiée à New York par Famous Music en 1931 ([Morgan Library](https://themorgan.org/node/1283856), lu en extrait). Green est né à New York ([article](https://en.wikipedia.org/wiki/Johnny_Green), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

@@ -991,6 +991,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/m/mood_indig
 transposées ; le logiciel de gravure LilyPond, qui lit la même transcription de son côté, donne les mêmes notes aux mêmes endroits. Les deux thèmes à la suite.
 La transcription elle-même n'a pas été comparée à la partition d'origine.
 
+### Out of Nowhere : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/o/out_of_nowhere.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; le logiciel de gravure LilyPond, qui lit la même transcription de son côté, donne les mêmes notes aux mêmes endroits. Le refrain entier.
+La transcription elle-même n'a pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
@@ -1023,6 +1029,7 @@ Le champ `playedBy` d'un morceau dit seulement que l'un d'eux l'a enregistré. R
   [discographie](https://cannonball-adderley.com/miles/miles01.htm).
 - Parker, suite : *My Melancholy Baby* (6 juin 1950) : [fiche](https://musicfactsdb.com/Recording/Index/396646).
   *I've Found a New Baby* (30 novembre 1940) : [MusicBrainz](https://musicbrainz.org/work/c088e36a-9320-3d40-be1c-59c6b6b49d25).
+  *Out of Nowhere* (Dial, 4 novembre 1947) : [séances Savoy et Dial](https://en.wikipedia.org/wiki/Charlie_Parker%27s_Savoy_and_Dial_sessions), lu en extrait.
   *Why Do I Love You?* (12 mars 1951) et *La Paloma* (janvier 1952) :
   [South of the Border](https://jazzjournal.co.uk/2020/12/04/charlie-parker-south-of-the-border/).
 
