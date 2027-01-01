@@ -141,7 +141,7 @@ function drawLine({ paper, layout: whole, gap, view }: Page, index: number, star
 function roomOf({ glyphs, ties, triplets }: Pick<StaffLayout, "glyphs" | "ties" | "triplets">, { bars }: PaperLine, gap: number): { above: number; below: number } {
   const marks = [
     ...glyphs.flatMap((g) => [g.stem?.y2 ?? g.y, ...(g.symbol.kind === "note" ? [-1, 1].map((side) => g.y + side * (g.accidental ? 1.5 : 0.6) * gap) : [])]),
-    ...ties.map((t) => t.from.y + (t.above ? -1 : 1) * 2.2 * gap), ...triplets.flatMap((t) => [t.y - 0.7 * gap, t.y + 0.7 * gap]),
+    ...ties.map((t) => t.from.y + (t.above ? -1 : 1) * 2.2 * gap), ...triplets.flatMap((t) => [t.y - 0.95 * gap, t.y + 0.7 * gap]),
   ].map((y) => y / gap);
   const silence = bars.some((b) => b.count > 1);
   return { above: Math.max(silence ? 2.4 : 0.8, -4 - Math.min(-4, ...marks) + 0.4), below: Math.max(1, ...marks.map((y) => y + 0.3)) };

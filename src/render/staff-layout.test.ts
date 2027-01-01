@@ -124,7 +124,7 @@ describe("noms et schémas", () => {
       const timeline = makeTimeline(compileScore(s), 1);
       const { above, below } = staffReach(timeline);
       const { glyphs, triplets } = layoutStaff(timeline, 14 * GAP, GAP);
-      const ys = [...glyphs.flatMap((g) => [g.y, g.stem?.y2 ?? g.y]), ...triplets.flatMap((t) => [t.y - 0.6 * GAP, t.y + 0.6 * GAP])];
+      const ys = [...glyphs.flatMap((g) => [g.y, g.stem?.y2 ?? g.y]), ...triplets.flatMap((t) => [t.y - 0.95 * GAP, t.y + 0.65 * GAP])];
       expect(Math.min(...ys), s.title).toBeGreaterThan((-4 - above) * GAP);
       // Les noms commencent un tiers d'interligne plus bas que la place réservée.
       expect(Math.max(...ys), s.title).toBeLessThan((below + 0.35) * GAP);

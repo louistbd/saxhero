@@ -329,7 +329,7 @@ function roomFor(timeline: Timeline): Room {
   const degrees = timeline.score.notes.map((n) => staffDegree(n.pitch));
   // Hampes, ligatures et chiffres de triolet, en interlignes sous la ligne du bas, à une vitesse de défilement ordinaire.
   const { glyphs, triplets } = layoutStaff(timeline, 14, 1);
-  const marks = [...glyphs.flatMap(({ stem }) => (stem ? [stem.y1, stem.y2] : [])), ...triplets.flatMap((t) => [t.y - 0.65, t.y + 0.65])];
+  const marks = [...glyphs.flatMap(({ stem }) => (stem ? [stem.y1, stem.y2] : [])), ...triplets.flatMap((t) => [t.y - 0.95, t.y + 0.65])];
   const highest = (Math.max(...degrees) - BOTTOM_LINE - 8) / 2;
   const above = Math.max(1.6, highest + 1.3, -4 - Math.min(...marks) + 0.15);
   const room: Room = {
