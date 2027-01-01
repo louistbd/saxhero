@@ -941,6 +941,11 @@ Accords de passage et orchestre sont à nous.
 Harold Arlen (paroles de Ted Koehler, non utilisées), 1931. Partition publiée à New York par Mills Music en 1931 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/82234), lu en extrait), pour une revue du Cotton Club. Arlen est né à Buffalo ([article](https://en.wikipedia.org/wiki/Harold_Arlen), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## When It's Sleepy Time Down South (moyen)
+
+Leon René, Otis René et Clarence Muse, 1931. Partition publiée à New York par Freed & Powers en 1931 ([Morgan Library](https://themorgan.org/node/1250096), lu en extrait). Leon René est né à Covington, en Louisiane ([article](https://en.wikipedia.org/wiki/Leon_Ren%C3%A9), lu en extrait), Otis René à La Nouvelle-Orléans, Muse à Baltimore ([article](https://en.wikipedia.org/wiki/Clarence_Muse), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

@@ -1009,6 +1009,12 @@ La mélodie et la grille sont lues par un script dans `src/openbook/b/between_th
 transposées ; le logiciel de gravure LilyPond, qui lit la même transcription de son côté, donne les mêmes notes aux mêmes endroits. Le refrain, puis sa dernière phrase. Les croches pointées suivies d'une double croche deviennent des croches balancées.
 La transcription elle-même n'a pas été comparée à la partition d'origine.
 
+### When It's Sleepy Time Down South : thème repris d'une transcription, **pas d'édition ancienne**
+
+La mélodie et la grille sont lues par un script dans `src/openbook/w/when_its_sleepy_time_down_south.ly.tera` d'[openbook](https://github.com/veltzer/openbook), puis
+transposées ; le logiciel de gravure LilyPond, qui lit la même transcription de son côté, donne les mêmes notes aux mêmes endroits. Le refrain entier, avec la deuxième fin.
+La transcription elle-même n'a pas été comparée à la partition d'origine.
+
 ### Le Blues du velours bleu
 
 Composition originale : pas de source.
