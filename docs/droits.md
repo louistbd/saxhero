@@ -956,6 +956,11 @@ Accords de passage et orchestre sont à nous.
 Arthur Schwartz (paroles de Howard Dietz, non utilisées), 1931. Partition publiée à New York par Harms en 1931 ([Morgan Library](https://themorgan.org/node/1210301), lu en extrait), pour « The Band Wagon ». Schwartz est né à Brooklyn ([Songwriters Hall of Fame](https://www.songhall.org/profile/Arthur_Schwartz), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## When Your Lover Has Gone (facile)
+
+Einar Aaron Swan, 1931. Partition publiée à New York par Remick Music en 1931 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/151063), lu en extrait). Swan est né à Fitchburg, dans le Massachusetts ([article](https://en.wikipedia.org/wiki/Einar_Swan), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
