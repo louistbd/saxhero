@@ -192,6 +192,7 @@ export const DECORS: Readonly<Record<string, string>> = {
   moodindigo: "decors/club.webp",
   outofnowhere: "decors/toit.webp",
   lazyriver: "decors/fleuve.webp",
+  devilsea: "decors/vine.webp",
   "partition-swing": "decors/cave.webp",
   "partition-bossa": "decors/terrasse.webp",
   "partition-manouche": "decors/auberge.webp",

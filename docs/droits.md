@@ -936,6 +936,11 @@ Accords de passage et orchestre sont à nous.
 Hoagy Carmichael et Sidney Arodin, 1931. Partition publiée à New York par Southern Music en 1931 ([université du Maine](https://digitalcommons.library.umaine.edu/mmb-vp-copyright/2928), lu en extrait) ; certaines sources disent 1930, ce qui ne change rien. Arodin est né à Westwego, en Louisiane ([article](https://en.wikipedia.org/wiki/Sidney_Arodin), lu en extrait), Carmichael dans l'Indiana. Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## Between the Devil and the Deep Blue Sea (moyen)
+
+Harold Arlen (paroles de Ted Koehler, non utilisées), 1931. Partition publiée à New York par Mills Music en 1931 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/82234), lu en extrait), pour une revue du Cotton Club. Arlen est né à Buffalo ([article](https://en.wikipedia.org/wiki/Harold_Arlen), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
