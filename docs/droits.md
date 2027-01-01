@@ -946,6 +946,11 @@ Accords de passage et orchestre sont à nous.
 Leon René, Otis René et Clarence Muse, 1931. Partition publiée à New York par Freed & Powers en 1931 ([Morgan Library](https://themorgan.org/node/1250096), lu en extrait). Leon René est né à Covington, en Louisiane ([article](https://en.wikipedia.org/wiki/Leon_Ren%C3%A9), lu en extrait), Otis René à La Nouvelle-Orléans, Muse à Baltimore ([article](https://en.wikipedia.org/wiki/Clarence_Muse), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## Beautiful Love (facile)
+
+Victor Young, Wayne King et Egbert Van Alstyne (paroles de Haven Gillespie, non utilisées), 1931. Copyright de 1931 ([catalogue de Santa Cruz](https://sheetmusic.santacruzpl.org/items/show/60707), lu en extrait) ; l'éditeur n'a pas été trouvé au catalogue, la transcription dit « Movietone Music, New York, 1931 ». Young est né à Chicago ([article](https://en.wikipedia.org/wiki/Victor_Young), lu en extrait), King et Van Alstyne dans l'Illinois ([King](https://encyclopediadubuque.org/index.php/KING,_Wayne), [Van Alstyne](https://ragpiano.com/comps/vanalsty.shtml), lus en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`
