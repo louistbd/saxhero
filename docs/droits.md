@@ -966,6 +966,11 @@ Accords de passage et orchestre sont à nous.
 Harry Barris (paroles de Ted Koehler et Billy Moll, non utilisées), 1931. Partition publiée à New York par Shapiro, Bernstein & Co. en 1931 ([Morgan Library](https://www.themorgan.org/music-manuscripts-and-printed-music/151078), lu en extrait). Barris est né à New York ([article](https://en.wikipedia.org/wiki/Harry_Barris), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
 Accords de passage et orchestre sont à nous.
 
+## Sweet and Lovely (moyen)
+
+Gus Arnheim, Harry Tobias et Jules Lemare, 1931. Partition publiée à New York par Robbins Music en 1931 ([Morgan Library](https://themorgan.org/node/1249771), lu en extrait). Jules Lemare est un nom de plume de Charles N. Daniels ([discographie UCSB](https://adpprod2.library.ucsb.edu/names/113303), lu en extrait), né au Kansas ([Songwriters Hall of Fame](https://www.songhall.org/profile/Neil_Moret), lu en extrait) ; Arnheim est né à Philadelphie ([article](https://en.wikipedia.org/wiki/Gus_Arnheim), lu en extrait). Libre aux États-Unis (1931 ou avant) ; en France, L123-12.
+Accords de passage et orchestre sont à nous.
+
 ## Les sons
 
 Licences lues dans les fichiers des sources : `LICENSE` de VCSL, de Meatbass et de Virtuosity Drums (CC0 1.0), `LICENSE`

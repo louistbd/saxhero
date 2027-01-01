@@ -3,5 +3,5 @@ export const FAMOUS: readonly string[] = [
   "georgia", "saints", "allofme", "littledream", "timegoesby", "teafortwo", "singinrain", "mybaby", "moodindigo", "lovedbyyou", "sunnyside", "minnie", "rhythm", "misbehavin", "sweetgeorgia", "blueskies",
   "stjames", "ritz", "entertainer", "smiling", "charleston", "blackbird", "manilove", "stardust", "outofnowhere", "stlouis", "aintshesweet", "honeysuckle", "lazyriver", "tigerrag",
   "sheik", "ladybegood", "someone", "embraceable", "devilsea", "olmanriver", "sleepytime", "hadtobeyou", "beautifullove", "dancingdark", "nobodyknows", "butnotforme", "loveforsale", "lovergone", "whoopee", "wraptroubles",
-  "swonderful", "yeuxnoirs", "blueheaven", "afteryouvegone", "indiana", "softly", "riverside", "mapleleaf",
+  "swonderful", "sweetandlovely", "yeuxnoirs", "blueheaven", "afteryouvegone", "indiana", "softly", "riverside", "mapleleaf",
 ];
