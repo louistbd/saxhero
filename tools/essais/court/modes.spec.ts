@@ -142,3 +142,51 @@ test("Écouter joue tout seul, puis rend la main", async ({ page }) => {
   await expect.poll(ecoute, { timeout: 15_000 }).toBe(false);
   expect(await temps(page)).toBeLessThan(0);
 });
+
+test("« Tous les tons » : chaque tour réussi monte le passage d'un demi-ton, jusqu'au douzième", async ({ page }) => {
+  test.setTimeout(150_000);
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await lancer(page, "entrainer");
+  await page.locator("select").nth(1).selectOption("2");
+  await page.locator(".atelier input[type=range]").fill("100");
+  await page.getByText("Tous les tons").click();
+  await expect(page.getByText("Accélère")).toBeHidden();
+  const ton = page.locator(".titre-jeu p");
+  const notes = (): Promise<number[]> => page.evaluate(() => window.saxhero.run().timeline.score.notes.filter((n) => n.measure === 1).map((n) => n.midi));
+  const debut = await notes();
+  for (let n = 1; n <= 12; n++) {
+    await expect(ton).toContainText(`ton ${n} sur 12`, { timeout: 20_000 });
+    // Un demi-ton de plus à chaque fois, à l'octave près, et tout le passage ensemble.
+    const ecarts = new Set((await notes()).map((m, i) => m - debut[i]!));
+    expect([...ecarts].map((e) => (e + 12) % 12)).toEqual([n - 1]);
+    if (n > 1) await page.evaluate(() => window.arreterRobot());
+    await robot(page);
+  }
+  await expect(page.getByRole("heading", { name: "Les douze tons !" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".etiquette p")).toHaveText("Mesure 2, dans les douze tons, à 100 % de la vitesse.");
+  await page.evaluate(() => window.arreterRobot());
+  await page.getByRole("button", { name: "Encore" }).click();
+  await expect(ton).toContainText("ton 1 sur 12");
+  expect(await notes()).toEqual(debut);
+});
+
+test("« Tous les tons » : une note ratée garde le ton, et l'interrupteur ramène au ton du morceau", async ({ page }) => {
+  await ouvrir(page, { reglages: { autoBreath: false } });
+  await lancer(page, "entrainer");
+  await page.locator("select").nth(1).selectOption("2");
+  await page.locator(".atelier input[type=range]").fill("100");
+  await page.getByText("Tous les tons").click();
+  const ton = page.locator(".titre-jeu p");
+  await robot(page, { fausses: [1] });
+  await expect(page.locator(".tour")).toHaveText("Une seule note ratée. On recommence !", { timeout: 15_000 });
+  await expect(ton).toContainText("ton 1 sur 12");
+  await page.evaluate(() => window.arreterRobot());
+  await robot(page);
+  await expect(ton).toContainText("ton 2 sur 12", { timeout: 20_000 });
+  await page.evaluate(() => window.arreterRobot());
+  await expect(page.locator(".atelier output").first()).toHaveText("100 %");
+  await page.getByText("Tous les tons").click();
+  await expect(ton).not.toContainText("sur 12");
+  expect(await page.evaluate(() => window.saxhero.run().timeline.score.notes[0]!.midi)).toBe(65);
+  await expect(page.locator("select").nth(1)).toHaveValue("2");
+});

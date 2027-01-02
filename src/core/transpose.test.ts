@@ -5,7 +5,8 @@ import { REALS, realsOf } from "./real";
 import { compileScore, keyAlter, parseChords, type SongSource } from "./notation";
 import { parsePitch, pitchToMidi } from "./pitch";
 import { JAMS } from "../songs/jams";
-import { scaleFor, songFor } from "./transpose";
+import { secondVoice } from "./duo";
+import { inKey, scaleFor, songFor } from "./transpose";
 
 const midis = (song: SongSource): number[] => compileScore(song).notes.map((n) => n.midi);
 const real = (song: SongSource): number[] => midis(song).map((m) => m + instrumentOf(song).transposition);
@@ -144,4 +145,50 @@ describe.each(SONGS)("$id à la trompette", (song) => {
     expect(Math.abs(trumpet.fifths)).toBeLessThanOrEqual(Math.max(1, Math.abs(song.fifths)));
     expect(signs(trumpet)).toBe(signs(song));
   });
+});
+
+describe("le même passage dans les douze tons", () => {
+  it("monte tout d'autant : l'air, l'armure, les accords et les cuivres", () => {
+    const song = inKey(tiny, 2);
+    expect(song.melody).toBe("A4:4 B4:4 G#5:2 | C#5:1");
+    expect(song.fifths).toBe(3);
+    expect(song.chords).toBe("C F7 | Em7b5/Bb");
+    expect(song.horns).toBe("[E4 G4]:2 r:2 | C4:1");
+    expect(instrumentOf(song)).toEqual(instrumentOf(tiny));
+  });
+  it("ne touche à rien dans le ton du départ, et y revient au bout de douze", () => {
+    expect(inKey(tiny, 0)).toBe(tiny);
+    expect(inKey(tiny, 12)).toBe(tiny);
+  });
+  it("passe à l'octave du dessous quand le passage monterait trop haut", () => {
+    const high = { ...tiny, melody: "D6:2 F#6:2 | B4:1" };
+    expect(midis(inKey(high, 1, { from: 1, to: 1 }))).toEqual([75, 79, 60]);
+  });
+  it("emmène aussi l'air du duo", () => {
+    const duo = secondVoice(tiny, "cuivre");
+    const gap = (song: SongSource): number[] => parts(song.lead!.melody).map((m, i) => m - parts(song.melody)[i]!);
+    expect(gap(inKey(duo, 3))).toEqual(gap(duo));
+    expect(inKey(duo, 3).lead!.voice).toBe("cuivre");
+  });
+  for (const id of ["sax", "trompette"] as const)
+    it(`garde chaque passage entier, sans replier une note, dès qu'une des deux octaves le permet : ${id}`, () => {
+      const broken: string[] = [];
+      for (const source of SONGS) {
+        const song = songFor(source, id);
+        const notes = compileScore(song).notes;
+        for (const s of song.sections) {
+          const at = notes.flatMap((n, i) => (n.measure + 1 >= s.from && n.measure + 1 <= s.to ? [i] : []));
+          const { lowest, highest } = INSTRUMENTS[id];
+          for (let up = 1; at.length && up < 12; up++) {
+            const there = midis(inKey(song, up, s));
+            if (there.some((m) => m < lowest || m > highest)) broken.push(`${song.id} ${s.name} +${up} sort de l'étendue`);
+            // Un passage de plus de deux octaves ne tient pas partout : une note y change d'octave.
+            if (![up, up - 12].some((by) => at.every((i) => notes[i]!.midi + by >= lowest && notes[i]!.midi + by <= highest))) continue;
+            const by = new Set(at.map((i) => there[i]! - notes[i]!.midi));
+            if (by.size !== 1 || mod12([...by][0]!) !== up) broken.push(`${song.id} ${s.name} +${up}`);
+          }
+        }
+      }
+      expect(broken).toEqual([]);
+    });
 });

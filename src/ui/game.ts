@@ -3,6 +3,7 @@ import type { JudgeEvent } from "../core/judge";
 import { compileScore, type SongSource } from "../core/notation";
 import type { Summary } from "../core/score";
 import type { Passage } from "../core/stumbles";
+import { inKey } from "../core/transpose";
 import { plainName } from "../core/tune";
 import type { Screen } from "./app";
 import type { App } from "./app";
@@ -26,6 +27,13 @@ const MODE_NAME: Record<GameMode, string> = { entrainer: "S'entraîner", jouer: 
 
 /** Ce qu'on vient travailler, et ce qu'on y cherche, à dire au joueur en arrivant. */
 export type Work = Passage & { readonly about?: string };
+/** « Tous les tons » : le morceau dans son ton, de combien de demi-tons on est monté, et combien de tons sont déjà réussis. */
+interface Keys {
+  readonly home: SongSource;
+  readonly up: number;
+  readonly done: number;
+}
+const ALL_KEYS = 12;
 
 interface Practice {
   speed: number;
@@ -44,15 +52,16 @@ const STEP = 0.05;
 /** Silence au début du fichier son, en secondes. */
 const BEFORE = 0.3;
 
-/** `work` : ce qu'il faut travailler, si on vient du bilan ou de la Tablature. */
-export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Work): Screen {
+/** `work` : ce qu'il faut travailler, si on vient du bilan ou de la Tablature. `same` : l'atelier qu'on avait, quand le passage change de ton. */
+export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Work, same?: Practice, inKeys?: Keys): Screen {
+  let keys = inKeys;
   const score = compileScore(song);
   const last = score.measures.length;
   const hasNotes = ({ from, to }: Passage): boolean => score.notes.some((n) => n.measure + 1 >= from && n.measure + 1 <= to);
   // Une introduction jouée par l'orchestre seul n'a rien à travailler.
   const passagesToPractice = song.sections.filter(hasNotes);
   const { from: firstBar, to: lastBar } = work ?? passagesToPractice[0]!;
-  const practice: Practice = { speed: SLOW, from: firstBar, to: lastBar, metronome: true, climb: true };
+  const practice: Practice = { speed: SLOW, metronome: true, climb: true, ...same, from: firstBar, to: lastBar };
   /** L'orchestre peut attendre le joueur. Pas au micro : sans casque, il y entendrait la note attendue. Et un disque n'attend personne. */
   const canWait = mode === "entrainer" && !app.live && !song.recording;
   const stage = createStage(app, song);
@@ -128,6 +137,9 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
     results!.show(false);
   }
 
+  const nameMode = (): void => {
+    modeName.textContent = run.options.replay ? "Réécoute" : `${MODE_NAME[mode]}${song.lead ? " en duo" : ""}${keys ? `, ton ${keys.done + 1} sur ${ALL_KEYS}` : ""}`;
+  };
   function begin(next: Run, onEnd: () => void): void {
     run.stop();
     remember();
@@ -144,7 +156,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
     finale = undefined;
     hatLands = Infinity;
     el?.classList.remove("bilan-ouvert", "reecoute");
-    modeName.textContent = run.options.replay ? "Réécoute" : `${MODE_NAME[mode]}${song.lead ? " en duo" : ""}`;
+    nameMode();
     run.start();
   }
 
@@ -187,9 +199,22 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
   }
   const pauseChoices = (): (Node | false)[] => [button("Recommencer", () => restart(demo)), mode === "jouer" && button(demo ? "À moi de jouer" : "Écouter", () => restart(!demo)), button("Quitter", leave)];
 
+  /** Le même atelier, le morceau tant de demi-tons plus haut que le sien. Rien : il revient dans son ton, et y reste. */
+  function changeKey(to: Keys | undefined, about = ""): void {
+    const home = keys?.home ?? song;
+    const { from, to: until } = practice;
+    app.show((a) => gameScreen(a, to ? inKey(home, to.up, practice) : home, "entrainer", { from, to: until, about }, practice, to));
+  }
+  /** Un tour réussi dans ce ton : le passage monte d'un demi-ton, et au bout de douze il est su partout. */
+  function keyDone({ home, up, done }: Keys): void {
+    if (done + 1 >= ALL_KEYS) return mastered();
+    app.audio.effect("serie");
+    changeKey({ home, up: up + 1, done: done + 1 }, `Réussi ! Un demi-ton plus haut : ton ${done + 2} sur ${ALL_KEYS}.`);
+  }
+
   /** L'orchestre a suivi le joueur jusqu'au bout du passage. S'il ne l'a jamais attendu, c'est réussi. */
   function arrived({ waits }: Follower): void {
-    if (waits === 0) return mastered();
+    if (waits === 0) return keys ? keyDone(keys) : mastered();
     restart();
     lapText.textContent = `L'orchestre t'a attendu ${waits > 1 ? `${waits} fois` : "une fois"}.`;
   }
@@ -202,6 +227,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
       lapText.textContent = lost > 1 ? `${lost} notes ratées. On recommence !` : lost === 1 ? "Une seule note ratée. On recommence !" : "Un souffle de trop. On recommence !";
       return;
     }
+    if (keys) return keyDone(keys);
     if (!practice.climb) { lapText.textContent = "Sans faute !"; return; }
     if (practice.speed >= 1) return mastered();
     app.audio.effect("serie");
@@ -218,11 +244,14 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
     const next = passagesToPractice.find((s) => s.from > practice.to);
     const { follower } = run;
     const how = !follower ? "à la vraie vitesse, sans une faute" : `d'une traite${follower.speed ? `, à ${percent(follower.speed)} de la vitesse` : ""}`;
+    const said = keys ? `dans les douze tons, à ${percent(follower?.speed ?? practice.speed)} de la vitesse` : how;
+    // Le passage suivant, ou le même encore une fois, repart du ton du morceau.
+    const again = (): void => (keys ? changeKey({ ...keys, up: 0, done: 0 }) : restart());
     // La suite, quand l'orchestre attendait : le même passage en rythme, à la vitesse que le joueur vient de tenir.
     const alone = (): void => { setSpeed(Math.min(1, Math.max(SLOWEST, Math.round((follower!.speed ?? SLOW) / STEP) * STEP))); setWaits(false); };
-    panel.open("Passage réussi !", h("p", {}, `${whole ? "Le morceau entier" : barsText(practice)}, ${how}.`),
-      h("div", { class: "modes" }, follower ? button("Sans m'attendre", alone, true) : button("Jouer le morceau", () => app.show((a) => gameScreen(a, song, "jouer")), true),
-        !!next && button("Passage suivant", () => { setBars(next); setSpeed(SLOW); restart(); }), button("Encore", () => restart()), button("Quitter", leave)));
+    panel.open(keys ? "Les douze tons !" : "Passage réussi !", h("p", {}, `${whole ? "Le morceau entier" : barsText(practice)}, ${said}.`),
+      h("div", { class: "modes" }, follower && !keys ? button("Sans m'attendre", alone, true) : button("Jouer le morceau", () => app.show((a) => gameScreen(a, keys?.home ?? song, "jouer")), true),
+        !!next && button("Passage suivant", () => { setBars(next); setSpeed(SLOW); again(); }), button("Encore", again), button("Quitter", leave)));
   }
 
   function onFinish(): void {
@@ -263,8 +292,10 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
   let setBars = ({ from, to }: Passage): void => { practice.from = from; practice.to = to; };
 
   function practiceBar(): HTMLElement {
+    /** Un autre passage : les douze tons sont à refaire, et il tient peut-être mieux à l'autre octave. */
+    const moved = (): void => (keys && keys.up > 0 ? changeKey({ ...keys, done: 0 }) : restart());
     const measures = (onPick: (v: number) => void): HTMLSelectElement => {
-      const select = h("select", { onchange: () => { onPick(Number(select.value)); select.blur(); restart(); } },
+      const select = h("select", { onchange: () => { onPick(Number(select.value)); select.blur(); moved(); } },
         ...Array.from({ length: last }, (_, i) => h("option", { value: String(i + 1) }, i + 1)));
       return select;
     };
@@ -274,7 +305,7 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
     const passages = [...passagesToPractice, ...(passagesToPractice.length > 1 ? [all] : [])].map((s) => ({ s, el: h("button", { type: "button", class: "lien", onclick: (e) => {
       (e.currentTarget as HTMLElement).blur();
       setBars(s);
-      restart();
+      moved();
     } }, s.name) }));
     setBars = (bars) => {
       practice.from = bars.from;
@@ -293,6 +324,16 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
     };
     const climb = toggle("Accélère", practice.climb, (on) => { practice.climb = on; });
     climb.title = `Après chaque tour sans faute, la vitesse monte de ${percent(CLIMB)}.`;
+    const allKeys = toggle("Tous les tons", !!keys, (on) => {
+      const away = (keys?.up ?? 0) % ALL_KEYS !== 0;
+      if (!on && away) return changeKey(undefined);
+      keys = on ? { home: song, up: 0, done: 0 } : undefined;
+      showSpeed();
+      nameMode();
+    });
+    allKeys.title = "Après chaque tour sans faute, le passage monte d'un demi-ton. Douze tours, et tu le sais partout.";
+    // Un disque ne change pas de ton.
+    allKeys.hidden = !!song.recording;
     const metronome = toggle("Métronome", practice.metronome, (on) => { practice.metronome = on; restart(); });
     const wait = toggle("L'orchestre t'attend", app.settings.waits, (on) => { app.update({ waits: on }); showSpeed(); restart(); });
     wait.title = "Tu joues une note, il avance jusqu'à la suivante. Il prend ton allure.";
@@ -300,11 +341,15 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
     const waiting = wait.querySelector("input")!;
     setWaits = (on) => { if (on !== waiting.checked) waiting.click(); };
     // Quand l'orchestre prend l'allure du joueur, il n'y a plus de vitesse à régler.
-    const showSpeed = (): void => { for (const part of [speed, climb, metronome]) part.hidden = canWait && app.settings.waits; };
+    const showSpeed = (): void => {
+      for (const part of [speed, climb, metronome]) part.hidden = canWait && app.settings.waits;
+      // La vitesse reste la même d'un ton à l'autre.
+      if (keys) climb.hidden = true;
+    };
     showSpeed();
     return h("div", { class: "atelier" }, wait, speed,
       h("span", { class: "boucle" }, "Mesures ", h("label", {}, h("span", { class: "cache" }, "de"), from), " à ", h("label", {}, h("span", { class: "cache" }, "à"), to)), listenButton,
-      h("div", { class: "passages" }, ...passages.map((p) => p.el)), climb, metronome);
+      h("div", { class: "passages" }, ...passages.map((p) => p.el)), climb, allKeys, metronome);
   }
 
   const el: HTMLElement = h("main", { class: `ecran jeu ${mode}` }, stage.canvas,

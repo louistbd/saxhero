@@ -158,6 +158,22 @@ S'entraîner le propose aussi, pour un passage ou pour tout le morceau : l'inter
 
 Reste à essayer avec un vrai débutant : l'allure et les temps ci-dessus sont réglés sur des joueurs simulés.
 
+## Dans tous les tons
+
+Les musiciens de jazz travaillent une phrase dans les douze tons, pour pouvoir la ressortir n'importe où. L'interrupteur « Tous les tons »
+de S'entraîner le fait pour n'importe quel passage, à l'alto comme à la trompette.
+
+- Un tour sans faute, et le passage monte d'un demi-ton : l'air, l'armure, les accords et les cuivres (`inKey`, `src/core/transpose.ts`).
+  Une note ratée, et on reste dans le même ton. Le titre dit où on en est : « ton 3 sur 12 ».
+- La vitesse ne bouge pas toute seule : « Accélère » disparaît. Le joueur la règle quand il veut, et elle suit d'un ton à l'autre.
+- Quand le passage monterait trop haut pour l'instrument, il reprend une octave plus bas. Au sax, trois passages du jeu dépassent deux
+  octaves : dans quelques tons, une note y change d'octave.
+- Avec « L'orchestre t'attend », c'est un tour joué d'une traite qui fait monter.
+- Éteindre l'interrupteur ramène au ton du morceau. Changer de passage remet le compte à un.
+- Pas sur la musique du joueur : un disque ne change pas de ton.
+
+Reste à essayer par un vrai musicien : commencer par le ton du morceau et monter, ou suivre les quartes, comme certaines méthodes.
+
 ## Le jugement
 
 - Le début d'une note est le plus tardif de deux instants : le souffle et l'arrivée du bon doigté.

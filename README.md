@@ -50,6 +50,11 @@ passage, tout s'enchaîne au ralenti avec l'orchestre entier.
 Pour jouer ainsi un passage ou le morceau entier, va dans « S'entraîner » et allume « L'orchestre t'attend ». À la fin, il te dit combien de fois
 il t'a attendu. Zéro fois : c'est réussi, et tu peux reprendre le même passage en rythme.
 
+## Un passage dans tous les tons
+
+Comme les musiciens de jazz : dans « S'entraîner », choisis un passage et allume « Tous les tons ». Après chaque tour sans faute, le
+passage monte d'un demi-ton, l'orchestre aussi. Au bout de douze tours, tu le sais partout.
+
 ## Travailler une note
 
 Quand tu joues un morceau ou que tu t'entraînes, le jeu retient les notes que tu réussis. Dans le menu, « Tablature » les montre toutes avec
