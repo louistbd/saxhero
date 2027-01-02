@@ -1,4 +1,4 @@
-/** Les chapeaux du canard : un par morceau, à gagner en le jouant bien, puis ceux de la tournée, de l'oreille, du duo et des solos. */
+/** Les chapeaux du canard : un par morceau, à gagner en le jouant bien, puis ceux de la tournée, de l'oreille, du duo, des solos et du concert. */
 import { COUNT } from "./text";
 
 export interface Hat {
@@ -17,6 +17,8 @@ export const ECHO_HAT = "echo";
 export const DUO_HAT = "duo";
 /** Il se gagne en improvisant : soloProgress. */
 export const SOLO_HAT = "idee";
+/** Il se gagne avec le rang d'un concert entier, rappel compris : concertRank, dans concert.ts. */
+export const CONCERT_HAT = "concert";
 /** Dans l'ordre des morceaux. */
 export const HATS: readonly Hat[] = [
   { id: FIRST_HAT, name: "le chapeau rose" },
@@ -40,6 +42,7 @@ export const HATS: readonly Hat[] = [
   { id: ECHO_HAT, name: "le casque de studio" },
   { id: DUO_HAT, name: "la casquette à deux visières" },
   { id: SOLO_HAT, name: "l'ampoule des bonnes idées" },
+  { id: CONCERT_HAT, name: "le gramophone" },
 ];
 
 /** Rang de 0 (E) à 5 (S). */

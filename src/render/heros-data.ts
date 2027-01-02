@@ -235,4 +235,5 @@ export const HATS: Readonly<Record<string, { readonly file: string; readonly x: 
   echo: { file: "heros/chapeaux/echo.webp", x: 64, y: 52, width: 454, height: 408 },
   duo: { file: "heros/chapeaux/duo.webp", x: 94, y: 14, width: 407, height: 338 },
   idee: { file: "heros/chapeaux/idee.webp", x: 42, y: -92, width: 429, height: 403 },
+  concert: { file: "heros/chapeaux/concert.webp", x: 67, y: -79, width: 412, height: 392 },
 };

@@ -3,6 +3,7 @@ import { createAudioEngine } from "../audio/engine";
 import type { Microphone } from "../audio/micro";
 import { VOICES, type SaxVoice } from "../audio/timbre";
 import type { AudioEngine } from "../audio/types";
+import type { Concert } from "../core/concert";
 import { secondVoice } from "../core/duo";
 import { FIRST_HAT, ownsHat, shines } from "../core/hats";
 import { INSTRUMENTS, usualFingering, VALVES_ONLY, type Instrument, type InstrumentId } from "../core/instruments";
@@ -33,6 +34,8 @@ export interface Menu {
   readonly name?: string;
   /** La ville de la tournée où l'on joue : elle sert de scène, et son public parle au bilan. */
   readonly city?: string;
+  /** Le concert en cours : le bilan y inscrit le morceau, et propose la suite. */
+  readonly concert?: { now: Concert };
 }
 export type HandsListener = (performanceMs: number, hands: Hands) => void;
 /** Renvoie vrai pour garder la touche pour soi. */

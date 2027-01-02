@@ -2,6 +2,7 @@
 import { SONGS } from "../songs";
 import type { App, Screen } from "./app";
 import { chartScreen } from "./chart";
+import { concertScreen } from "./concert";
 import { createScreen } from "./create";
 import { everyFrame, h } from "./dom";
 import { chooseInstrumentScreen } from "./firstSteps";
@@ -20,6 +21,7 @@ type Entry = readonly [name: string, what: string, screen: (app: App) => Screen]
 const MAIN: readonly Entry[] = [
   ["Jouer", "Choisis un morceau", homeScreen],
   ["La tournée", "De ville en ville, jusqu'à Paris", tourScreen],
+  ["Le concert", "Trois morceaux, et un rappel", concertScreen],
   ["Jeu libre", "Improvise avec l'orchestre", freePlayScreen],
 ];
 const MORE: readonly Entry[] = [
@@ -60,7 +62,7 @@ export function titleScreen(app: App): Screen {
   wear(el, themeOf(song));
   pick(last < buttons.length ? last : 0);
 
-  /** Les trois grandes entrées, puis deux rangées de trois. */
+  /** Les quatre grandes entrées, puis deux rangées de trois. */
   const wide = MAIN.length;
   const moves: Readonly<Record<string, () => number>> = {
     ArrowDown: () => (at < wide ? at + 1 : at + 3 < buttons.length ? at + 3 : 0),

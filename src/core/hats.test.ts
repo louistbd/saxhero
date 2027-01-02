@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { SONGS } from "../songs";
 import { echoRank } from "./echo";
-import { DUO_HAT, duoProgress, ECHO_HAT, FIRST_HAT, goalOf, HATS, ownsHat, rewardFor, shines, SOLO_HAT, soloProgress, TOUR_HAT } from "./hats";
+import { CONCERT_HAT, DUO_HAT, duoProgress, ECHO_HAT, FIRST_HAT, goalOf, HATS, ownsHat, rewardFor, shines, SOLO_HAT, soloProgress, TOUR_HAT } from "./hats";
 
 describe("chapeaux", () => {
   it("celui de départ, un par morceau au plus, dans le même ordre, puis ceux de la tournée, de L'écho, du duo et des solos", () => {
     const known = new Set(HATS.map((h) => h.id));
-    expect(HATS.map((h) => h.id)).toEqual([FIRST_HAT, ...SONGS.map((s) => s.id).filter((id) => known.has(id)), TOUR_HAT, ECHO_HAT, DUO_HAT, SOLO_HAT]);
+    expect(HATS.map((h) => h.id)).toEqual([FIRST_HAT, ...SONGS.map((s) => s.id).filter((id) => known.has(id)), TOUR_HAT, ECHO_HAT, DUO_HAT, SOLO_HAT, CONCERT_HAT]);
   });
   it("celui du duo demande trois morceaux : rang B pour le gagner, rang S pour le faire briller", () => {
     expect([[], [5], [5, 5], [5, 5, 2], [3, 4, 5], [5, 5, 4, 1], [5, 3, 5, 5]].map((ranks) => duoProgress(ranks).rank)).toEqual([undefined, undefined, undefined, 2, 3, 4, 5]);

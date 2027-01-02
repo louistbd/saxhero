@@ -75,18 +75,19 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.12em); box-shado
 .logo .vinyle { height: .7em; margin-left: .045em; box-shadow: 0 0 0 .018em rgb(255 255 255 / .35); }
 
 /* Le titre, qui est aussi le menu */
-.titre-bloc { position: absolute; left: 55%; right: 3rem; top: 50%; transform: translateY(-52%); display: grid; gap: 2.4rem; }
-.titre .logo { font-size: min(9.4rem, 11.4vw); }
+.titre-bloc { position: absolute; left: 55%; right: 3rem; top: 50%; transform: translateY(-52%); display: grid; gap: min(2.4rem, 3.6vh); }
+.titre .logo { font-size: min(9.4rem, 11.4vw, 15.5vh); }
 .menu { display: grid; gap: .5rem; justify-items: start; }
 .entree { position: relative; isolation: isolate; display: flex; align-items: baseline; gap: 1.2rem; width: min(33rem, 100%); padding: .95rem 1.6rem .85rem; border: 0; background: none; color: #fff; text-align: left; }
 .entree::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--nuit); transform: skewX(var(--biais)); transform-origin: 0 100%; }
-.entree b { font: 400 2rem/1 var(--titre); letter-spacing: -.01em; }
+.entree b { font: 400 2rem/1 var(--titre); letter-spacing: -.01em; white-space: nowrap; }
 .entree small { font-size: 1.05rem; font-weight: 550; opacity: .85; }
 /* Chaque marche suit la pente du biais. */
 .menu > .entree:nth-child(1) { margin-left: 1.45rem; } .menu > .entree:nth-child(2) { margin-left: .75rem; }
 .entree.choisi { color: var(--encre); }
 .entree.choisi::before { background: var(--teinte); }
 .menu > .entree.choisi { width: min(36rem, 100%); }
+@media (max-height: 700px) { .menu > .entree { padding-block: .7rem .6rem; } .menu { gap: .4rem; } }
 .menu-suite { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem .45rem; width: min(33rem, 100%); margin-top: .5rem; }
 .entree.petite { width: auto; padding: .75rem .9rem .7rem; }
 .entree.petite b { font: 700 1.08rem/1 var(--texte); letter-spacing: 0; }
@@ -174,7 +175,7 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.12em); box-shado
 
 /* Vestiaire */
 .chapeaux { position: absolute; right: 1.8rem; top: 5.4rem; bottom: 1.6rem; left: 42%; display: flex; flex-direction: column; gap: .8rem; }
-.chapeaux-grille { flex: 1; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(7, minmax(0, 1fr)); gap: .45rem; }
+.chapeaux-grille { flex: 1; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); gap: .45rem; }
 .chapeau-case { position: relative; min-height: 0; display: grid; place-items: center; padding: .6rem; border: 0; background: var(--teinte); color: var(--encre); }
 .chapeau-case .chapeau { width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; object-fit: contain; }
 .chapeau-case.a-gagner { background: var(--nuit); }
@@ -231,6 +232,16 @@ kbd.enfoncee { background: var(--juste); transform: translateY(.12em); box-shado
 .tournee .etat { bottom: 7.6rem; }
 @media (max-height: 700px) { .affiche .numero-tete { padding-block: .16rem; } .etape { font-size: .94rem; } }
 .tournee .aide-touches { left: 1.8rem; right: auto; top: 5.3rem; bottom: auto; }
+
+/* Le concert : la même affiche, et sous elle de quoi en changer. */
+.concert .affiche { bottom: 5.6rem; }
+.concert .affiche > .modes { flex: none; justify-content: center; padding: .2rem 1.4rem 1rem; }
+.concert .numero-tete { font-size: 1.6rem; }
+.concert .numero .mode.jouer { --b: var(--encre); --t: #fff; font-size: 1.25rem; }
+.concert .numero .mode.jouer:hover { --b: #fff; --t: var(--encre); }
+.choix-concert { position: absolute; right: 2.1rem; bottom: 1.5rem; width: 37.4rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.choix-concert .disposition { color: #fff; flex-wrap: nowrap; }
+.concert .etat { bottom: 1.2rem; }
 
 /* En jeu */
 .bord { position: absolute; inset: 0 0 auto; height: var(--haut, 5.6rem); display: flex; align-items: center; gap: 1.1rem; padding: 0 1.6rem .5rem; }

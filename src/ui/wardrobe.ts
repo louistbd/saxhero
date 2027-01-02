@@ -1,9 +1,10 @@
 /** Le vestiaire : tous les chapeaux du canard, gagnés ou à gagner. Celui qu'on choisit va droit sur sa tête. */
 import { EXCHANGES, FINE } from "../core/echo";
-import { DUO_HAT, ECHO_HAT, goalOf, HATS, ownsHat, SOLO_HAT, TOUR_HAT } from "../core/hats";
+import { CONCERT_HAT, DUO_HAT, ECHO_HAT, goalOf, HATS, ownsHat, SOLO_HAT, TOUR_HAT } from "../core/hats";
 import { hatReady, loadScene } from "../render/scene";
 import { SONGS } from "../songs";
 import type { App, Screen } from "./app";
+import { concertScreen } from "./concert";
 import { everyFrame, h } from "./dom";
 import { freePlayScreen } from "./freePlay";
 import { chooseSong, homeScreen } from "./home";
@@ -14,7 +15,7 @@ import { themeNamed, themeOf, wear } from "./themes";
 import { titleScreen } from "./title";
 import { tourScreen } from "./tour";
 
-const COLUMNS = 7;
+const COLUMNS = 8;
 
 /** Les chapeaux qui ne viennent pas d'un seul morceau : leur décor, et où aller les gagner. */
 interface Elsewhere {
@@ -34,6 +35,10 @@ const ELSEWHERE: Readonly<Record<string, Elsewhere>> = {
     goals: [`À « L'écho », rejoue de mémoire ${FINE} phrases sur ${EXCHANGES} pour le gagner.`, `À « L'écho », rejoue les ${EXCHANGES} phrases de mémoire pour le faire briller.`, `${EXCHANGES} phrases sur ${EXCHANGES} : il brille de mille feux.`],
   },
   [DUO_HAT]: { decor: "teafortwo", go: "Jouer en duo", screen: (app) => { app.update({ duo: true }); return homeScreen(app); } },
+  [CONCERT_HAT]: {
+    decor: "broadway", go: "Aller au concert", screen: (app) => concertScreen(app),
+    goals: ["Joue un concert entier, rappel compris, avec un rang B de moyenne pour le gagner.", "Rang S aux quatre morceaux d'un concert pour le faire briller.", "Rang S du début au rappel : il brille de mille feux."],
+  },
   [SOLO_HAT]: { decor: "stardust", go: "Choisir un morceau", screen: (app) => homeScreen(app) },
 };
 const capital = (text: string): string => text[0]!.toLocaleUpperCase("fr") + text.slice(1);

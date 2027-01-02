@@ -39,7 +39,7 @@ for (const instrument of ["sax", "trompette"] as const)
     await page.setViewportSize({ width: 1280, height: 593 });
     await ouvrir(page, { vraisMorceaux: true, reglages: { previews: false, instrument, trumpetWelcomed: true } });
     await expect.poll(() => coupes(page), "accueil").toEqual([]);
-    for (const ecran of ["La tournée", "Ta musique", "Créer", "Mes partitions", "Vestiaire", "Jeu libre", "Tablature", "Réglages"]) {
+    for (const ecran of ["La tournée", "Le concert", "Ta musique", "Créer", "Mes partitions", "Vestiaire", "Jeu libre", "Tablature", "Réglages"]) {
       await menu(page, ecran);
       await expect(page.getByRole("heading", { name: ecran, level: 1 })).toBeVisible();
       await expect.poll(() => coupes(page), ecran).toEqual([]);

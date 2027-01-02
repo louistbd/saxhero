@@ -475,9 +475,62 @@ class Hats(decors3d.Set):
             way = aside * math.cos(a) + UP * math.sin(a)
             self.sweep([AXIS + UP * (z + 18.6) + way * d for d in (12.6, 13.8, 16.6, 17.8)], [0.6, 1.2, 1.2, 0.6], "#FFD23A|0.35|0.3", 14)
 
+    def concert(self):
+        """Le gramophone : la caisse en bois posée sur la tête, le disque, et le grand pavillon tourné vers le public."""
+        z = 0.2
+        wood, dark, red = "#B5622E|0.32", "#6E3216|0.35", "#E5324B|0.28"
+        ahead, along = V(0.90, -0.44, 0), V(0.44, 0.90, 0)
+        # La caisse, ronde comme la tête, et ses deux moulures dorées.
+        self.lathe([(11.6, z - 0.8), (12.2, z), (12.2, z + 1.2), (10.9, z + 1.7), (10.9, z + 6.4), (11.7, z + 6.9), (11.7, z + 7.8), (0.001, z + 7.8)], AXIS, UP, wood, 72)
+        self.ring(11.9, z + 1.5, 0.45, OR)
+        self.ring(11.5, z + 7.7, 0.45, OR)
+        for k in range(9):
+            a = 2 * math.pi * k / 9
+            out = V(math.cos(a), math.sin(a), 0)
+            self.lathe([(1.5, -0.3), (1.5, 0.3), (0.9, 0.75), (0.001, 0.8)], AXIS + out * 10.9 + UP * (z + 4.1), out, dark, 24)
+        # Le disque et son étiquette.
+        self.lathe([(9.9, z + 7.8), (9.9, z + 8.6), (0.001, z + 8.6)], AXIS, UP, "#17131F|0.25", 72)
+        for r in (5.2, 6.6, 8.0, 9.2):
+            self.ring(r, z + 8.6, 0.13, "#4A4358|0.3")
+        self.lathe([(3.4, z + 8.6), (3.4, z + 8.85), (0.001, z + 8.85)], AXIS, UP, OR, 48)
+        # Le col : il part de derrière, monte, et s'ouvre en fleur.
+        face = unit(ahead * 0.50 + UP * 0.42 + along * 0.72)
+        throat = AXIS + UP * (z + 16.0) - along * 7.5
+        start = AXIS - along * 8.6 + ahead * 3.0 + UP * (z + 7.4)
+        self.lathe([(1.9, 0), (1.9, 1.3), (1.1, 1.8), (0.001, 1.8)], start, UP, OR, 32)
+        neck = sax3d.spline([start + UP * 1.2, start + UP * 3.4 - along * 1.6, start + UP * 6.4 - along * 1.8, throat - face * 1.6, throat + face * 0.6], 50)
+        self.sweep(neck, np.linspace(1.0, 2.1, 50), OR, 24)
+        horn = [(2.0, 0), (2.7, 4.0), (3.9, 8.0), (5.7, 11.4), (8.4, 14.2), (11.4, 15.9), (12.8, 16.3)]
+        out = [(float(p[0]), float(p[2])) for p in sax3d.spline([V(r, 0, k) for r, k in horn], 40)]
+        inner = [(max(0.001, r - 0.45), k + 0.35) for r, k in reversed(out)]
+        segments = 96
+        def petals(p):
+            """Huit pétales : le bord ondule, le fond reste rond."""
+            d = p - throat
+            k = d @ face
+            flat = d - np.outer(k, face)
+            r = np.linalg.norm(flat, axis=1)
+            side = unit(np.cross(face, UP))
+            top = np.cross(side, face)
+            a = np.arctan2(flat @ top, flat @ side)
+            much = np.clip((r - 4.5) / 9.0, 0, 1) ** 1.5
+            wave = np.abs(np.cos(4 * a))
+            return p + flat * (0.10 * much * (wave - 0.6))[:, None] - np.outer(1.2 * much * (1 - wave), face)
+        self.bend(self.lathe(out, throat, face, red, segments), petals)
+        self.bend(self.lathe(inner, throat, face, "#FFB92E|0.25|0.1", segments), petals)
+        rim = [throat + face * 16.4 + (math.cos(a) * unit(np.cross(face, UP)) + math.sin(a) * np.cross(unit(np.cross(face, UP)), face)) * 12.8 for a in np.linspace(0, 2 * math.pi, 160, endpoint=False)]
+        self.bend(self.sweep(rim, 0.5, OR, 14, closed=True), petals)
+        self.lathe([(2.5, -0.5), (2.9, 0), (2.5, 0.6)], throat, face, OR, 40)
+        # La manivelle, sur le côté que voit le joueur.
+        hub = AXIS + along * 10.6 + ahead * 2.5 + UP * (z + 4.2)
+        way = unit(along + ahead * 0.35)
+        self.sweep([hub, hub + way * 3.6], 0.6, OR, 14)
+        self.sweep([hub + way * 3.6, hub + way * 3.9 + UP * 4.0], 0.55, OR, 14)
+        self.lathe([(0.9, 0), (1.15, 1.2), (0.9, 2.6), (0.001, 2.8)], hub + way * 3.9 + UP * 4.0, way, dark, 24)
+
 
 NAMES = ("rose", "jingle", "lumiere", "trottoir", "facettes", "saints", "velours", "lac", "carmen", "montagne", "entertainer", "cancan",
-         "joie", "aurevoir", "grace", "glory", "hongroise", "tournee", "echo", "duo", "idee")
+         "joie", "aurevoir", "grace", "glory", "hongroise", "tournee", "echo", "duo", "idee", "concert")
 FRAMES = [(name, k) for name, (_, count, _) in heros3d.LOOPS.items() for k in range(count)]
 FOLDER = heros3d.HEROS / "chapeaux"
 HEAVY = {"joie": 200_000, "tournee": 170_000}  # la perruque et la tour, pleines de détails, s'abîment si on les serre trop

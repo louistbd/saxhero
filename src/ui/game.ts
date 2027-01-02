@@ -229,12 +229,12 @@ export function gameScreen(app: App, song: SongSource, mode: GameMode, work?: Wo
     remember();
     if (demo) return restart(false);
     if (run.follower) return arrived(run.follower);
-    const { pearls, newHat, tour, record, open } = finishRun(app, run, {
+    const { pearls, newHat, ovation, record, open } = finishRun(app, run, {
       again: () => restart(), listen: hearAgain, leave, play: (id) => void launcher.start(SONGS.find((s) => s.id === id)!, "jouer"),
       practise: (hard) => app.show((a) => gameScreen(a, song, "entrainer", hard)), setLatency: () => app.show(latencyScreen),
     });
     if (newHat) hatLands = performance.now() + (HAT_DELAY + HAT_LANDING) * 1000;
-    const effect = pearls >= 4 || tour ? "ovation" : pearls >= 2 ? "foule" : "politesse";
+    const effect = pearls >= 4 || ovation ? "ovation" : pearls >= 2 ? "foule" : "politesse";
     app.audio.effect(effect);
     if (record) app.audio.effect("record");
     results = {

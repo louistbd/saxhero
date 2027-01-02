@@ -1,6 +1,6 @@
 /** La tournée : une affiche de concert par ville, et la route qui les relie. Les règles sont dans core/tour.ts. */
 import type { SongSource } from "../core/notation";
-import { nextSong, STOPS, stopGoal, tourState, type StopState } from "../core/tour";
+import { nextSong, STOPS, stopGoal, tourState, type Stop, type StopState } from "../core/tour";
 import { publicFile } from "../files";
 import { FONTS } from "../render/palette";
 import { loadScene } from "../render/scene";
@@ -24,6 +24,10 @@ let reached: number | undefined;
 
 /** Sur l'affiche, un nom long prend deux lignes. */
 const LINES: Readonly<Record<string, readonly string[]>> = { "nouvelle-orleans": ["La Nouvelle-", "Orléans"] };
+/** Le nom de la ville, en lettres qui remplissent l'affiche. */
+export const cityName = ({ id, name }: Stop): HTMLElement =>
+  h("h2", { aria: { label: name } }, ...(LINES[id] ?? [name]).map((text) => { const line = h("span", {}, text); line.style.setProperty("--large", widthOf(text, FONTS.titre).toFixed(3)); return line; }));
+
 export function tourScreen(app: App): Screen {
   const state = tourState(rankOf);
   const here = state.findLastIndex((s) => s.open);
@@ -62,10 +66,9 @@ export function tourScreen(app: App): Screen {
       const el = h("li", { class: ["numero", id === stop.encore && "rappel", !playable(id, s) && "ferme"].filter(Boolean).join(" ") }, head);
       return { id, el, head };
     });
-    const lines = LINES[stop.id] ?? [stop.name];
     const el = h("article", { class: open ? "affiche" : "affiche fermee", aria: { label: stop.name } },
       h("header", {}, h("p", {}, !open ? "Bientôt, un canard joue à" : won ? "Ce soir encore, un canard joue à" : "Ce soir, un canard joue à"),
-        h("h2", { aria: { label: stop.name } }, ...lines.map((text) => { const line = h("span", {}, text); line.style.setProperty("--large", widthOf(text, FONTS.titre).toFixed(3)); return line; }))),
+        cityName(stop)),
       h("p", { class: "histoire" }, stop.story),
       h("ol", { class: "programme" }, ...rows.map((r) => r.el)),
       h("p", { class: "pied" }, stopGoal(s)),

@@ -71,6 +71,12 @@ Dans le menu, juste sous « Jouer ». Huit villes à gagner, de La Nouvelle-Orl�
 (rang C ou mieux), et le public demande un rappel. Réussis le rappel : la ville est à toi, et la suivante s'ouvre. Tous les morceaux
 restent aussi dans « Jouer », sans rien à débloquer.
 
+## Le concert
+
+Dans le menu, sous « La tournée ». Une affiche, trois morceaux de jazz d'affilée : un pour ouvrir, un lent, un rapide. Joue-les avec un
+rang C de moyenne, et le public demande un rappel : un grand classique, gardé secret jusque-là. Trois niveaux, et un autre programme
+quand tu veux. Un concert entier au rang B de moyenne te donne un chapeau : le gramophone.
+
 ## L'écho
 
 Dans « Jeu libre », le bouton jaune. L'orchestre joue une phrase, tu la rejoues de mémoire. Il y en a douze, de plus en plus longues.

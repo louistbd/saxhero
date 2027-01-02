@@ -172,7 +172,7 @@ Reste à essayer avec un vrai débutant : l'allure et les temps ci-dessus sont r
 - Un duel contre un canard rival a été essayé puis retiré à la demande de Louis : ne pas le remettre.
 - Chaque morceau a son chapeau. Le rang B le fait gagner, le rang S le fait briller. Rien ne se perd ensuite.
   **Ces deux rangs sont validés** : ne pas les changer.
-- Quatre autres se gagnent ailleurs : à la tournée, à l'écho, en duo et en improvisant.
+- Cinq autres se gagnent ailleurs : à la tournée, à l'écho, en duo, en improvisant et au concert.
 - Au bilan, le chapeau gagné tombe sur la tête du canard. Sinon, le bilan dit ce qu'il reste à faire.
 - Tous se choisissent au vestiaire ; ceux qui restent à gagner n'y sont que des ombres.
 - Aucun achat, aucun compte à rebours, rien à faire chaque jour : on rejoue parce qu'on en a envie.
@@ -190,6 +190,19 @@ Chicago, Harlem, Broadway et Paris. Une affiche de concert par ville, et la rout
 - C'est un chemin, pas un verrou : tous les morceaux restent ouverts à l'accueil.
 - Les huit villes gagnées donnent un chapeau, la tour Eiffel de poche. Complet partout, elle brille.
 - Une phrase par ville dit ce qu'elle a donné au jazz ; chaque fait a sa source ([sources.md](sources.md)).
+
+## Le concert
+
+Trois morceaux d'affilée, comme sur scène, et un rappel si le public en redemande (`src/core/concert.ts`).
+
+- Le programme est tiré au sort parmi le jazz du niveau choisi : un morceau ni lent ni rapide pour ouvrir, le lent au milieu, le rapide
+  pour finir. « Autre programme » ne reprend rien du précédent, et change de ville.
+- Rang C de moyenne sur les trois, et le public demande le **rappel** : un grand classique du même niveau, gardé secret jusque-là.
+  Un morceau raté se rattrape donc avec les autres.
+- On ne recommence pas un morceau pendant le concert : la suite, ou s'arrêter là. Un morceau quitté au milieu, lui, se reprend.
+- Le niveau proposé d'abord : le suivant, dès que trois morceaux du niveau ont un rang B.
+- Chaque morceau garde son record, son rang et son chapeau, comme ailleurs. Le concert en cours se perd en fermant la page, rien d'autre.
+- Un concert entier au rang B de moyenne, rappel compris, donne un chapeau, le gramophone. Rang S aux quatre morceaux, il brille.
 
 ## L'écho
 
@@ -459,7 +472,7 @@ regardant les grands jeux du genre. Le héros est un canard saxophoniste, parce 
 - Un anneau monte et descend avec les doigts. Une fausse note fait « Couac ! ».
 - **Les touches du bas** : dorée, à enfoncer ; verte, tenue à raison ; vert pâle, à lever pour la note qui s'annonce ; violette, de trop.
   Tant que la note suivante commence à peine (110 ms), les doigts de la précédente sont encore permis : qui ne se trompe pas ne voit jamais de violet.
-- L'écran titre est le menu : Jouer, La tournée, Jeu libre, puis les autres écrans en plus petit. Les flèches et Espace suffisent.
+- L'écran titre est le menu : Jouer, La tournée, Le concert, Jeu libre, puis les autres écrans en plus petit. Les flèches et Espace suffisent.
 - Choix du morceau : à gauche la pochette du disque, dont les lettres se règlent sur le titre, avec les quatre façons de jouer ;
   à droite la liste. Le canard joue l'extrait.
 - Bilan : la partition s'en va, le canard a la scène pour lui, et une lettre géante, de E à S, dit le rang.

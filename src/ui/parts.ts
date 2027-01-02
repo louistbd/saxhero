@@ -109,10 +109,14 @@ export function slider(label: string, value: number, range: { min: number; max: 
 
 /** Une rangée de boutons dont un seul est choisi. `current` : le choix, après chaque clic. */
 export function picker<T>(label: string, options: readonly (readonly [T, string])[], current: () => T, onPick: (value: T) => void): HTMLElement {
+  return livePicker(label, options, current, onPick).el;
+}
+/** La même, quand le choix change aussi d'ailleurs : `show` le relit. */
+export function livePicker<T>(label: string, options: readonly (readonly [T, string])[], current: () => T, onPick: (value: T) => void): { readonly el: HTMLElement; show(): void } {
   const buttons = options.map(([value, name]) => h("button", { type: "button", class: "mode", onclick: () => { onPick(value); show(); } }, h("b", {}, name)));
   const show = (): void => buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(options[i]![0] === current())));
   show();
-  return h("div", { class: "disposition", role: "group", aria: { label } }, h("span", {}, label), h("div", {}, ...buttons));
+  return { show, el: h("div", { class: "disposition", role: "group", aria: { label } }, h("span", {}, label), h("div", {}, ...buttons)) };
 }
 
 /** Une durée à lire : « 1 min 05 ». */
