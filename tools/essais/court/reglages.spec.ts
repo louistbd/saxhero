@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { commencer, expect, lancer, mains, menu, ouvrir, preparer, REGLAGES, sonsPrets, test } from "../aides";
 
 test("les réglages sont gardés après un rechargement", async ({ page }) => {
@@ -87,8 +88,9 @@ test("des réglages abîmés n'empêchent pas de jouer", async ({ page }) => {
   await expect(page.locator(".premiers-pas")).toBeVisible();
 });
 
-test("première visite : quatre notes sous les doigts, puis le premier morceau", async ({ page }) => {
-  await preparer(page, { reglages: { welcomed: false } });
+/** La première visite au sax, jusqu'aux quatre notes trouvées. */
+async function quatreNotes(page: Page, vraisMorceaux = false): Promise<void> {
+  await preparer(page, { vraisMorceaux, reglages: { welcomed: false } });
   await page.goto("/");
   await commencer(page);
   const consigne = page.locator(".pas h2");
@@ -105,8 +107,22 @@ test("première visite : quatre notes sous les doigts, puis le premier morceau",
   await page.keyboard.up("KeyF");
   await expect(consigne).toContainText("Quatre notes");
   await page.keyboard.up("KeyD");
+}
+
+test("première visite : quatre notes sous les doigts, puis le premier morceau", async ({ page }) => {
+  await quatreNotes(page);
   await page.locator(".mode.jouer").click();
   await expect(page.locator(".jeu.jouer")).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await commencer(page);
+  await expect(page.locator(".accueil")).toBeVisible();
+});
+
+test("après les quatre notes, on peut partir en tournée", async ({ page }) => {
+  await quatreNotes(page, true);
+  await page.getByRole("button", { name: "Partir en tournée" }).click();
+  await expect(page.locator(".affiche h2")).toHaveAccessibleName("La Nouvelle-Orléans");
+  // La visite est finie : elle ne recommence pas.
   await page.reload();
   await commencer(page);
   await expect(page.locator(".accueil")).toBeVisible();

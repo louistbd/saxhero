@@ -10,6 +10,7 @@ import { gameScreen } from "./game";
 import { homeScreen } from "./home";
 import { createLobby, logo } from "./lobby";
 import { themeNamed, wear } from "./themes";
+import { tourScreen } from "./tour";
 
 interface Lesson { readonly say: (key: (k: Key) => string) => string; readonly midi: number }
 
@@ -71,6 +72,7 @@ export function firstStepsScreen(app: App): Screen {
     if (lesson) return;
     actions.replaceChildren(
       h("button", { type: "button", class: "mode jouer", onclick: () => done((a) => gameScreen(a, a.fit(SONGS[0]!), "jouer")) }, h("b", {}, "Jouer")),
+      h("button", { type: "button", class: "mode", onclick: () => done((a) => tourScreen(a)) }, h("b", {}, "Partir en tournée")),
       h("button", { type: "button", class: "mode", onclick: () => done(homeScreen) }, h("b", {}, "Voir les morceaux")));
     actions.querySelector("button")!.focus();
   }
